@@ -965,7 +965,14 @@ const ONE = {
   // nur primal & maskulin: Fleisch, Rohmilch, Eier, Butter, Käse, Meeresfrüchte – kein Obst
   foods: ['steak', 'beef', 'lamb', 'milk', 'eggs', 'butter', 'cheese', 'oysters', 'salmon', 'mussels', 'sardines', 'mackerel', 'chicken', 'lobster', 'shrimp'],
 };
+// „I love food“ / „Me too“: 2 Slides mit Zeichnung oben – erst Slop rundherum, dann echtes Essen + durchgestrichenes Fast Food
+const METOO = {
+  slop: ['burger', 'fries', 'nuggets', 'pizza', 'donut', 'chips', 'soda', 'candy', 'cookies', 'hotdog', 'icecream', 'muffin', 'noodles', 'coldcuts', 'pancakes'],
+  ban: ['burger', 'pizza', 'fries', 'hotdog', 'nuggets', 'donut'],
+  real: ['steak', 'beef', 'lamb', 'eggs', 'milk', 'butter', 'salmon', 'asparagus', 'tomatoes', 'sweetpotato', 'carrots', 'cucumber', 'avocado', 'berries', 'blueberries'],
+};
 const SERIES = {
+  metoo: { label: '„I love food“ – „Me too“', ex: 'Zeichnung + Slop · Chad + echtes Essen · immer 2 Slides', w: 3, niche: ['#primal', '#junkfood'] },
   one: { label: 'Ein-Satz-Collage', ex: 'Fixes 100% of your problems btw · immer 1 Slide', w: 3, niche: ['#primal', '#realfood'] },
   freq: { label: 'Everyday / Never', ex: 'Everyday · 3-4 times a week · Never', w: 4, niche: ['#primal', '#rawmilk'], min: 2 },
   love: { label: '„I love carbs“', ex: 'weinend · weinend · Chad', w: 3.5, niche: ['#carbs', '#primal'] },
@@ -1582,6 +1589,34 @@ function renderFeel(ctx, sl) {
     ctx.moveTo(x + cw * (1 - m), y + ch * m); ctx.lineTo(x + cw * m, y + ch * (1 - m)); ctx.stroke(); ctx.restore();
   }
 }
+// „I love food“ (Zeichnung oben, Slop am Rand) / „Me too“ (Chad oben, unten echtes Essen + Verbotsschild über Fast Food)
+function renderMetoo(ctx, sl) {
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  const txt = y => { let size = W * .09; ctx.font = capFont(size);
+    while (ctx.measureText(sl.hook).width > W * .48 && size > W * .045) { size *= .95; ctx.font = capFont(size); }
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; strokeText(ctx, sl.hook, W / 2, y, size); ctx.restore(); };
+  if (sl.variant === 'a') {
+    const slots = [[.17, .1, .3, .15], [.15, .3, .27, .16], [.13, .55, .23, .14], [.17, .76, .3, .18], [.83, .1, .3, .15], [.85, .3, .27, .16],
+      [.87, .55, .23, .14], [.83, .76, .3, .18], [.5, .7, .3, .15], [.5, .9, .32, .16]];
+    sl.items.filter(it => it.img).slice(0, slots.length).forEach((it, i) => { const [cx, cy, w, h] = slots[i];
+      drawCut(ctx, it.img, (cx - w / 2) * W, (cy - h / 2) * H, w * W, h * H, { pad: .04 }); });
+    if (sl.figure) drawFigureBox(ctx, sl.figure, W * .31, H * .06, W * .38, H * .34, 'center');
+    txt(H * .46);
+    return;
+  }
+  if (sl.figure) drawFigureBox(ctx, sl.figure, W * .26, H * .07, W * .48, H * .38, 'center');
+  txt(H * .52);
+  const good = sl.items.filter(it => it.img && it.role !== 'x'), bad = sl.items.find(it => it.img && it.role === 'x');
+  // links: echtes Essen, leicht überlappend
+  const cl = [[.02, .61, .3, .16], [.21, .59, .29, .17], [.04, .75, .28, .15], [.22, .75, .28, .16]];
+  good.slice(0, 4).forEach((it, i) => { const [x, y, w, h] = cl[i]; drawCut(ctx, it.img, x * W, y * H, w * W, h * H, { pad: .03 }); });
+  // rechts: Fast Food mit rotem Verbotsschild
+  const cx = W * .74, cy = H * .72, r = W * .21;
+  if (bad) drawCut(ctx, bad.img, cx - r * .8, cy - r * .8, r * 1.6, r * 1.6, { pad: .02 });
+  ctx.save(); ctx.strokeStyle = '#e3241b'; ctx.lineWidth = W * .028; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+  const d = r * Math.SQRT1_2; ctx.beginPath(); ctx.moveTo(cx - d, cy - d); ctx.lineTo(cx + d, cy + d); ctx.stroke(); ctx.restore();
+}
 // Ring: Lebensmittel am Rand, Text oder Zeichnung in der Mitte, weißer Hintergrund
 const RING = {
   // cx, cy, w, h (Anteile)
@@ -1691,6 +1726,7 @@ function renderGrid(ctx, sl) {
   if (sl.layout === 'freq') return renderFreq(ctx, sl);
   if (sl.layout === 'love') return renderLove(ctx, sl);
   if (sl.layout === 'ring') return renderRing(ctx, sl);
+  if (sl.layout === 'metoo') return renderMetoo(ctx, sl);
   if (sl.layout === 'collage') return KINGDRAW[sl.variant] ? KINGDRAW[sl.variant](ctx, sl) : renderCollage(ctx, sl);
   if (sl.layout === 'fg') return renderFeel(ctx, sl);
   if (sl.layout === 'hero') return renderHero(ctx, sl);
@@ -2036,6 +2072,11 @@ function planSlides(series, n, lang) {
     pickFresh(DAD.filter(d => CLAIMS[d.id]), d => 'dad' + d.id).slice(0, n).forEach(d => specs.push({ layout: 'ring', variant: 'dad',
       pool: why(d.id), cnt: 12, hook: quote(d[lang]), mood: 'none', key: 'dad' + d.id, claim: d.id, niche: (QUESTIONS.find(q => q.id === d.id) || {}).niche }));
   }
+  if (series === 'metoo') {   // immer genau 2 Slides
+    const q = t => lang === 'de' ? `„${t}“` : `“${t}”`;
+    specs.push({ layout: 'metoo', variant: 'a', hook: q(lang === 'de' ? 'Ich liebe Essen' : 'I love food'), mood: 'sad', key: 'metoo' });
+    specs.push({ layout: 'metoo', variant: 'b', hook: q(lang === 'de' ? 'Ich auch' : 'Me too'), mood: 'strong' });
+  }
   if (series === 'one') {   // immer genau 1 Slide, egal wie viele eingestellt sind
     const h = pickFresh(ONE.hooks, x => 'one' + x.id)[0];
     specs.push({ layout: 'ring', variant: 'one', pool: ONE.foods, cnt: 6, hook: h[lang], mood: 'none', key: 'one' + h.id });
@@ -2082,7 +2123,7 @@ let deck = load('hm2-deck', []);
 function pickSeries(n) {
   if (S.series !== 'random' && SERIES[S.series]) return S.series;   // gelöschte Arten → Zufall
   const cutsOk = Object.keys(CUTS).length > 20;   // Collagen nur, wenn die freigestellten Bilder geladen sind
-  const ok = Object.entries(SERIES).filter(([id, s]) => (n < 3 || !SHORT.includes(id)) && (!s.min || n >= s.min) && (cutsOk || !['king', 'feel', 'dad', 'diet', 'one', 'mog', 'freq', 'love'].includes(id))).map(([id]) => id);
+  const ok = Object.entries(SERIES).filter(([id, s]) => (n < 3 || !SHORT.includes(id)) && (!s.min || n >= s.min) && (cutsOk || !['king', 'feel', 'dad', 'diet', 'one', 'metoo', 'mog', 'freq', 'love'].includes(id))).map(([id]) => id);
   deck = deck.filter(id => ok.includes(id));
   if (!deck.length) {
     const inFeed = new Set([...feed.map(d => d.series), ...recent.series]);   // was gerade dran war, kommt ans Ende
@@ -2099,11 +2140,12 @@ function planPost(series, n, lang) {
   const duel = specs.some(s => s.mood === 'duel');
   const needStrong = specs.some(s => s.mood === 'strong' || s.mood === 'duel'), needSad = specs.some(s => s.mood === 'sad' || s.mood === 'duel');
   const kingPlain = series === 'king' && specs.some(s => ['plain', 'marble', 'split'].includes(s.variant));   // schlichte Variante: Figur steht mittig, also keine mit Schnittkante an der Seite
-  const kind = series === 'mog' || series === 'love' ? 'drawing'
+  const kind = series === 'mog' || series === 'love' || series === 'metoo' ? 'drawing'
     : series === 'king' ? null   // König vs. Untertan: eigene gemischte Auswahl (siehe only)
     : pickKind(needStrong, needSad);
   // heller Hintergrund: nur sauber freigestellte Figuren; Mog: männliche Zeichnungen
   const only = series === 'love' ? (f => (f.mood === 'sad' && (f.id !== 'muede' || !f.builtin)) || ['yeschad', 'manga'].includes(f.id) || !f.builtin)
+    : series === 'metoo' ? (f => !f.builtin || ['heulen', 'faust', 'muede', 'yeschad', 'manga'].includes(f.id))
     : series === 'mog' ? (f => f.mood === 'sad' || ['manga', 'yeschad'].includes(f.id) || !f.builtin) : ['king'].includes(series) ? (f => (kindOf(f) === 'royal' || f.royalOk) && (!kingPlain || !f.edge))
     : ['dad', 'diet'].includes(series) ? (f => !f.edge) : null;   // Figur schwebt mittig: keine mit seitlicher Schnittkante
   const fig = { strong: needStrong && (kind || series === 'king') ? nextFigure('strong', duel || series === 'king' || specs.some(s => s.big), kind, only) : null,
@@ -2136,6 +2178,8 @@ function planPost(series, n, lang) {
         return out.length === 3 ? out : [...out, ...chooseFour(idsPred(sp.slots.flat().filter(hasPhoto)), used, 3 - out.length)]; })()
     : sp.layout === 'freq' ? chooseCuts(vibeFoods(sp.pool.filter(hasCut), used, 4), used, 4)
     : sp.layout === 'love' ? [...chooseCuts(sp.love.junk, used, 5).map(it => ({ ...it, role: 'a' })), ...chooseCuts(sp.love.fake, used, 4).map(it => ({ ...it, role: 'b' })), ...chooseCuts(sp.love.real, used, 5).map(it => ({ ...it, role: 'c' }))]
+    : sp.layout === 'metoo' ? (sp.variant === 'a' ? chooseCuts(METOO.slop, used, 10)
+        : [...chooseCuts(METOO.real, used, 4), ...chooseCuts(METOO.ban, used, 1).map(it => ({ ...it, role: 'x' }))])
     : sp.layout === 'ring' ? (() => { const a = chooseCuts(sp.pool, used, sp.cnt); return a.length >= sp.cnt ? a : [...a, ...moreCuts(sp.pool, used, sp.cnt - a.length)]; })()   // fehlende Plätze: andere Fotos derselben passenden Lebensmittel
     : sp.layout === 'fg' ? (() => { const g = chooseCuts(sp.pool, used, sp.pool.filter(hasCut).length >= 8 ? 8 : 5);
         return [...g, ...chooseCuts(sp.bad, used, 4).map(it => ({ ...it, role: 'x' }))]; })()
