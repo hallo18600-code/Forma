@@ -19,7 +19,7 @@ const R_CATS=[
   {id:"nectar",k:["nektar","nectar","fruchtnektar","fruchtsaftgetrank","saftgetrank","juice drink","fruchtgetrank","multivitamingetrank"],n:["nektarine"],
    b:[24,12,24,26],g:["","","Etwas Vitamin C","Schnelle Energie"],x:["Zugesetzter Zucker, kaum Nährstoffe","Zugesetzter Zucker, flüssige Kalorien","Zugesetzter Zucker – schlechter als echter Saft","Lässt den Blutzucker stark schwanken"]},
   {id:"juice",k:["=jus","zumo","succo","saft","smoothie","schorle","=juice","direktsaft","shot","ingwershot"],n:["zitronensaft","limettensaft","saftig","nektarine","dicksaft","in tomatensaft","im tomatensaft","in tomato juice","in own juice","im eigenen saft","in eigenem saft","au jus"],w:1,
-   b:[44,30,64,62],g:["Schnelle Carbs & Kalium nach dem Training","","Vitamine & Antioxidantien aus Obst","Schnelle Energie & Vitamine"],x:["Kaum Protein","Flüssige Kalorien sättigen kaum","Fruchtzucker – in Maßen: ein Glas statt einer Flasche","Ohne Ballaststoffe geht der Zucker schnell ins Blut"]},
+   b:[44,30,46,56],g:["Schnelle Carbs & Kalium nach dem Training","","Vitamine & Antioxidantien aus Obst","Schnelle Energie & Vitamine"],x:["Kaum Protein","Flüssige Kalorien sättigen kaum","Fruchtzucker – in Maßen: ein Glas statt einer Flasche","Ohne Ballaststoffe geht der Zucker schnell ins Blut"]},
   {id:"plantmilk",f:(h,raw,c)=>rHit(h,h.trim().split(/[^a-z0-9%&]+/),c.k)||/(hafer|mandel|reis|cashew|soja|erbsen|dinkel|oat|almond|hanf|haselnuss|hazelnut|nocciola|almendra|zobi)[ -]?(drink|milch|milk)/.test(h)||/(bevanda|napitak|leche de|lait d.?amande|boisson)/.test(h),k:["hafermilch","haferdrink","hafer drink","oat drink","mandelmilch","mandeldrink","mandel drink","reisdrink","reismilch","cashewdrink","kokosdrink","erbsendrink","dinkeldrink"],
    b:[22,32,26,28],g:["","Wenig Kalorien","",""],x:["Fast kein Protein|Ersatzdrink, nicht naturbelassen","Ersatzdrink, nicht naturbelassen|Oft Zucker aus Getreide","Ersatzdrink mit Zusätzen & Öl","Kaum echte Nährstoffe|Ersatzdrink, nicht naturbelassen"]},
   {id:"ersatz",f:h=>(/(wilmersburger|vegan|veggie|vegetar|pflanzlich|plant.?based|fleischfrei|fleischlos|ohne fleisch|(chicken|meat|beef|fish)less|my veggie|aus erbsen|aus soja|aus weizen|aus sonnenblumen|inspired by)/.test(h)||/lupine/.test(h)&&/(joghurt|jogurt|yoghurt|yogurt|drink|quark|kase|creme)/.test(h)||/(sonnenblumen|erbsen|lupinen|weizen|jackfruit)[ -]?(hack|burger|wurst|schnitzel|nugget|gyros|filet)/.test(h))&&/(burger|wurst|schnitzel|hack|nugget|aufschnitt|salami|frikadell|bulette|chicken|steak|schinken|geschnetzelt|mortadella|filet|gyros|doner|kebab|bites|fischstabchen|thunfisch|lachs|salmon|fisch|garnel|lyoner|leberwurst|pastete|cevapcici|balls|mince)/.test(h)||/(vegan|pflanzlich|plant.?based)/.test(h)&&/(kase|cheese|joghurt|jogurt|quark|skyr|sahne|butter|mayo|cuisine|alternative|creme)/.test(h)||/(seitan|beyond meat|quorn|like meat|vegetarian butcher|sojaschnetzel|soja schnetzel|garden gourmet|veganz|planted|rugenwalder vegetar)/.test(h),
@@ -77,7 +77,7 @@ const R_CATS=[
   {id:"soy",k:["tofu","tempeh","=soja","soja","=soy","edamame","=miso","sojamilch","sojadrink","sojajoghurt","yuba","natto"],n:["sojasauce","sojasosse","sojasaus","soja saus","sauce soja","salsa di soia","salsa de soja","soy sauce","shoyu","tamari"],
    b:[42,42,24,36],g:["Pflanzliches Protein","Protein bei moderaten Kalorien","",""],x:["Soja, nicht naturbelassen","Soja, nicht naturbelassen","Verarbeitetes Soja – lieber Fisch, Ei, Fleisch","Soja, nicht naturbelassen"]},
   {id:"protdairy",k:["skyr","quark","huttenkase","korniger frischkase","cottage","high protein joghurt","protein joghurt","proteinjoghurt","griechischer joghurt","griechisch joghurt","=ymer","magerquark","speisequark","kwark","yopro"],w:1,d:1,
-   b:[94,95,58,74],g:["Sehr viel Protein, kaum Kalorien","Viel Protein, macht lange satt","Viel Protein für Kollagen","Protein hält Blutzucker stabil"],x:["","","Milchprodukt – kann bei manchen Unreinheiten fördern","Kaum Carbs für schnelle Energie"]},
+   b:[94,95,68,76],g:["Sehr viel Protein, kaum Kalorien","Viel Protein, macht lange satt","Viel Protein für Kollagen","Protein hält Blutzucker stabil"],x:["","","Milchprodukt – kann bei manchen Unreinheiten fördern","Kaum Carbs für schnelle Energie"]},
   {id:"kefir",k:["kefir","=ayran","dickmilch","sauermilch","buttermilch","butter milch","butter milk","=lassi","=laban"],w:1,d:1,
    b:[74,72,64,70],g:["Protein & fermentiert","Fermentiert & leicht","Fermentiert, mit lebenden Kulturen","Fermentiert, leicht verdaulich"],x:["Weniger Protein als Skyr","","Trotzdem ein Milchprodukt",""]},
   {id:"dairy",n:["kokosmilch","kokosnussmilch","coconut milk","lait de coco","kokosjoghurt","kokos joghurt","hafermilch","mandelmilch","reismilch","sojamilch","sojajoghurt","milchschokolade","milchreis","schokomilch"],k:["frischcreme","fromage blanc","fromage frais","=lait","leche entera","=leche","yaourt","yoghourt","=yogur","actimel","almighurt","=melk","creme entiere","creme legere","creme fleurette","smietana","philadelphia","=kiri","exquisa","=panna","nata montada","petit suisse","milch","joghurt","jogurt","yogurt","yoghurt","greek style yog","greek style natur","greek style plain","sahne","schmand","creme fraiche","frischkase","mascarpone","ricotta","=rahm","kaffeesahne","kondensmilch","schlagsahne","saure sahne","=milk"],w:1,d:1,
@@ -870,12 +870,16 @@ function scoreFood0(item,goal){
   if(id==="dairy"&&kc>150&&fa*9/kc>0.6&&pr<9){ const k=cl((9-pr)/2); score+=[-16,-14,-6,-8][gi]*k; if(k>=0.5) bad(g==="lose"?"Viel Fett, viele Kalorien":"Viel Fett, wenig Protein",11); }
   // Pflanzliches Proteinpulver: kein Milcheiweiß, also auch kein Molke-Hinweis für die Haut
   if(id==="whey"&&/(vegan|pflanzlich|erbse|pea |soja|reisprotein|plant)/.test(h)){ const i=cons.findIndex(x=>/Molke/.test(x.t)); if(i>=0) cons.splice(i,1); if(g==="skin") bad("Isoliertes Pulver mit Zusätzen",9); }
-  // Milch & Joghurt: Vollfett ist naturbelassener und für die Haut besser als fettarm
-  if(id==="dairy"||id==="kefir"){
+  // Studienlage Haut: Trinkmilch (v. a. fettarme) hängt am deutlichsten mit Unreinheiten zusammen;
+  // fermentierte Produkte (Joghurt, Kefir, Skyr, Quark) deutlich weniger. Vollfett ist naturbelassener.
+  const ferm=id==="kefir"||id==="protdairy"||/(joghurt|jogurt|yog|yaourt|skyr|quark|kefir|dickmilch|ayran)/.test(h);
+  if((id==="dairy"||id==="kefir")&&!ferm){
     const low=fa<2||/(fettarm|mager|entrahmt|0,1|0,3|1,5|light|leicht)/.test(h), full=!low&&(fa>=3||/(vollmilch|vollfett|3,5|3,8|4,0)/.test(h));
-    if(full){ score+=[2,0,10,3][gi]; if(g!=="lose"&&!heavy) good(g==="skin"?"Vollfett: besser für die Haut als fettarm":"Vollfett: naturbelassener",g==="skin"?13:10); }
-    else if(low){ score+=[-1,2,-6,-2][gi]; if(g==="skin") bad("Fettarm: für die Haut eher ungünstiger",11); else if(g==="lose") good("Fettarm: weniger Kalorien",9); }
+    if(full){ score+=[2,0,4,3][gi]; if(g!=="lose"&&!heavy) good(g==="skin"?"Vollfett: besser für die Haut als fettarm":"Vollfett: naturbelassener",g==="skin"?13:10); }
+    else if(low){ score+=[-1,2,-6,-2][gi]; if(g==="skin") bad("Fettarme Milch: für die Haut am ungünstigsten",11); else if(g==="lose") good("Fettarm: weniger Kalorien",9); }
+    if(g==="skin"&&!heavy&&kc<90) bad("Trinkmilch kann Unreinheiten fördern",10);
   }
+  if((id==="dairy"||id==="kefir")&&ferm&&!heavy&&su<=6){ score+=[2,0,8,3][gi]; if(g==="skin") good("Fermentiert: für die Haut verträglicher als Milch",11); }
   // Naturbelassenes Lebensmittel, aber stark verarbeitet (z. B. Fruchtjoghurt mit Zusätzen)
   if(cat&&cat.w&&heavy){ score-=nova>=4?14:9; bad(PROC,14); }
   if(sa>1.5&&id!=="spice") { score-=Math.min(10,(sa-1.5)*4); bad((g==="skin"?"Viel Salz – kann aufschwemmen":"Viel Salz")+" ("+rG(sa)+" g)",9); }
@@ -950,7 +954,9 @@ function rPersonal(c,AA){
   const hp=[].concat(ha.stoert||[]), hk=g==="skin"?1:0.5, H=(v,t,src)=>add(soft,v*hk,t,"Haut: "+src);
   const dairyAni=["protdairy","kefir","dairy","cheese","whey","coffeemilk"].includes(id)&&!plant;
   if(hp.includes("Unreinheiten")){
-    if(dairyAni&&!["cheese"].includes(id)) H(-7,"Milch kann Unreinheiten verstärken","Unreinheiten");
+    // Trinkmilch stärker als fermentierte Produkte (Joghurt, Skyr, Quark, Kefir)
+    const fermD=["protdairy","kefir"].includes(id)||/(joghurt|jogurt|yog|yaourt|skyr|quark|kefir|dickmilch|ayran)/.test(" "+NORM(item.name||"")+" ");
+    if(dairyAni&&!["cheese"].includes(id)) H(fermD?-3:-8,fermD?"Milchprodukt: bei Unreinheiten in Maßen":"Milch kann Unreinheiten verstärken","Unreinheiten");
     else if(su>=12&&!R_FRUITY.includes(id)) H(-6,"Zucker kann Unreinheiten verstärken","Unreinheiten");
     if(/zink|omega/i.test(micro)||["fattyfish","organ"].includes(id)) H(5,"Liefert Zink/Omega-3 für die Haut","Unreinheiten");
   }
