@@ -958,7 +958,13 @@ const LOVE = [
   { id: 'snacks', en: '"I love snacks"', de: '„Ich liebe Snacks“', junk: ['chips', 'candy', 'cookies', 'donut', 'nuggets'], fake: ['ricecakes', 'cerealbar', 'granola'], real: ['cheese', 'dates', 'berries', 'almonds', 'walnuts', 'kiwi', 'honey'] },
   { id: 'breakfast', en: '"I love breakfast"', de: '„Ich liebe Frühstück“', junk: ['pancakes', 'donut', 'cookies', 'soda', 'coldcuts'], fake: ['cereal', 'granola', 'cerealbar'], real: ['eggs', 'milk', 'honey', 'berries', 'steak', 'butter', 'banana', 'oranges', 'yogurt'] },
 ];
+// „Fixes 100% of your problems btw“: immer nur EINE Folie, Essen locker verteilt um einen Satz
+const ONE = {
+  hooks: [{ id: 'fix100', en: 'Fixes 100% of your problems btw', de: 'Löst 100 % deiner Probleme btw' }],
+  foods: ['milk', 'eggs', 'pomegranate', 'steak', 'blueberries', 'beef', 'honey', 'salmon', 'oysters', 'butter', 'berries', 'dates', 'kiwi', 'cheese', 'figs', 'raspberries', 'lamb'],
+};
 const SERIES = {
+  one: { label: 'Ein-Satz-Collage', ex: 'Fixes 100% of your problems btw · immer 1 Slide', w: 3, niche: ['#primal', '#realfood'] },
   freq: { label: 'Everyday / Never', ex: 'Everyday · 3-4 times a week · Never', w: 4, niche: ['#primal', '#rawmilk'], min: 2 },
   love: { label: '„I love carbs“', ex: 'weinend · weinend · Chad', w: 3.5, niche: ['#carbs', '#primal'] },
   dad: { label: 'Dad, warum …?', ex: '„Dad why am I never sick?“ – Essen im Kreis', w: 4, niche: ['#primal', '#realfood'] },
@@ -1582,10 +1588,12 @@ const RING = {
        [.17, .885, .32, .2], [.5, .885, .3, .2], [.83, .885, .32, .2]],
   7: [[.2, .14, .36, .22], [.8, .14, .36, .22], [.14, .42, .27, .2], [.86, .42, .27, .2],
       [.18, .84, .34, .24], [.5, .87, .3, .2], [.82, .84, .34, .24]],
+  // „Fixes 100%…“: oben Mitte, links/rechts oben, links/rechts unten, unten Mitte – Mitte frei für den Satz
+  one: [[.5, .17, .36, .3], [.21, .37, .36, .2], [.8, .37, .34, .2], [.21, .72, .34, .3], [.82, .72, .3, .2], [.55, .88, .34, .18]],
 };
 function renderRing(ctx, sl) {
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
-  const foods = sl.items.filter(it => it.img), slots = RING[sl.variant === 'mog' ? 7 : 12];
+  const foods = sl.items.filter(it => it.img), slots = RING[sl.variant === 'mog' ? 7 : sl.variant === 'one' ? 'one' : 12];
   foods.slice(0, slots.length).forEach((it, i) => {
     const [cx, cy, w, h] = slots[i], z = sl.style.zoom[i % 4];
     drawCut(ctx, it.img, (cx - w / 2) * W, (cy - h / 2) * H, w * W, h * H, { pad: .02, scale: 1 + (z.z - 1) * .2 });
@@ -1595,7 +1603,14 @@ function renderRing(ctx, sl) {
     return;
   }
   ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  if (sl.variant === 'diet') {
+  if (sl.variant === 'one') {
+    // großer weißer Text mit schwarzem Rand (TikTok-Stil), quer über die Mitte, max. 2 Zeilen
+    let size = W * .085; ctx.font = capFont(size);
+    let lines = wrap(ctx, sl.hook, W * .78);
+    while ((lines.length > 2 || lines.some(l => ctx.measureText(l).width > W * .84)) && size > W * .045) { size *= .95; ctx.font = capFont(size); lines = wrap(ctx, sl.hook, W * .78); }
+    const lh = size * 1.12;
+    lines.forEach((l, i) => strokeText(ctx, l, W / 2, H * .53 + (i - (lines.length - 1) / 2) * lh, size));
+  } else if (sl.variant === 'diet') {
     // schlichter schwarzer Text wie TikToks „Klassisch“
     let size = W * .085; ctx.font = capFont(size);
     let lines = wrap(ctx, sl.hook, W * .38);
@@ -2019,6 +2034,10 @@ function planSlides(series, n, lang) {
     pickFresh(DAD.filter(d => CLAIMS[d.id]), d => 'dad' + d.id).slice(0, n).forEach(d => specs.push({ layout: 'ring', variant: 'dad',
       pool: why(d.id), cnt: 12, hook: quote(d[lang]), mood: 'none', key: 'dad' + d.id, claim: d.id, niche: (QUESTIONS.find(q => q.id === d.id) || {}).niche }));
   }
+  if (series === 'one') {   // immer genau 1 Slide, egal wie viele eingestellt sind
+    const h = pickFresh(ONE.hooks, x => 'one' + x.id)[0];
+    specs.push({ layout: 'ring', variant: 'one', pool: ONE.foods, cnt: 6, hook: h[lang], mood: 'none', key: 'one' + h.id });
+  }
   if (series === 'diet') {
     pickFresh(DIETS, d => 'diet' + d.id).slice(0, n).forEach(d => specs.push({ layout: 'ring', variant: 'diet',
       pool: d.foods, cnt: 12, hook: d[lang], mood: 'none', key: 'diet' + d.id, niche: d.niche }));
@@ -2061,7 +2080,7 @@ let deck = load('hm2-deck', []);
 function pickSeries(n) {
   if (S.series !== 'random' && SERIES[S.series]) return S.series;   // gelöschte Arten → Zufall
   const cutsOk = Object.keys(CUTS).length > 20;   // Collagen nur, wenn die freigestellten Bilder geladen sind
-  const ok = Object.entries(SERIES).filter(([id, s]) => (n < 3 || !SHORT.includes(id)) && (!s.min || n >= s.min) && (cutsOk || !['king', 'feel', 'dad', 'diet', 'mog', 'freq', 'love'].includes(id))).map(([id]) => id);
+  const ok = Object.entries(SERIES).filter(([id, s]) => (n < 3 || !SHORT.includes(id)) && (!s.min || n >= s.min) && (cutsOk || !['king', 'feel', 'dad', 'diet', 'one', 'mog', 'freq', 'love'].includes(id))).map(([id]) => id);
   deck = deck.filter(id => ok.includes(id));
   if (!deck.length) {
     const inFeed = new Set([...feed.map(d => d.series), ...recent.series]);   // was gerade dran war, kommt ans Ende
