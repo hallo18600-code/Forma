@@ -960,8 +960,10 @@ const LOVE = [
 ];
 // „Fixes 100% of your problems btw“: immer nur EINE Folie, Essen locker verteilt um einen Satz
 const ONE = {
-  hooks: [{ id: 'fix100', en: 'Fixes 100% of your problems btw', de: 'Löst 100 % deiner Probleme btw' }],
-  foods: ['milk', 'eggs', 'pomegranate', 'steak', 'blueberries', 'beef', 'honey', 'salmon', 'oysters', 'butter', 'berries', 'dates', 'kiwi', 'cheese', 'figs', 'raspberries', 'lamb'],
+  hooks: [{ id: 'fix100', en: 'Fixes 100% of your problems btw', de: 'Löst 100 % deiner Probleme btw' },
+    { id: 'allneed', en: 'this is all you need btw', de: 'mehr brauchst du nicht btw' }],
+  // nur primal & maskulin: Fleisch, Rohmilch, Eier, Butter, Käse, Meeresfrüchte – kein Obst
+  foods: ['steak', 'beef', 'lamb', 'milk', 'eggs', 'butter', 'cheese', 'oysters', 'salmon', 'mussels', 'sardines', 'mackerel', 'chicken', 'lobster', 'shrimp'],
 };
 const SERIES = {
   one: { label: 'Ein-Satz-Collage', ex: 'Fixes 100% of your problems btw · immer 1 Slide', w: 3, niche: ['#primal', '#realfood'] },
