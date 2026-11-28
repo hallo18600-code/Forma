@@ -632,10 +632,14 @@ function aussehenAdvice(a){
   const mus=ziel.includes("Mehr Muskeln")?muskelTips(a,lvl,g,fatGoal,prot,lifts):[];
   let items=pickTips(groups,mus.length?3:4);   // mit Muskel-Tipps weniger andere
   if(!items.length&&!mus.length) items=[tip("Training nach Plan","Training nach Plan halten","Regelmäßigkeit bringt mehr als jedes Extra.",{once:1})];
+  // Routine-Zeile: abwechselnd ein täglicher Punkt aus Muskel- und aus den anderen Zielen (Bauchfett, Haltung …),
+  // damit nicht nur Muskel-Punkte drinstehen; einmalige Tipps (once) gehören nicht in die tägliche Routine
+  const rMus=dailyTips(mus), rOth=dailyTips(items), rItems=mus.length?[{k:"Training nach Plan"}]:[];
+  for(let i=0;i<Math.max(rMus.length,rOth.length);i++){ if(rMus[i]) rItems.push(rMus[i]); if(rOth[i]) rItems.push(rOth[i]); }
   if(mus.length){ items.forEach(i=>i.grp=i.grp||"Look & Körper"); items=mus.concat(items); }
   const kfaTxt=a.kfa==="Weiß nicht"?`KFA ca. ${kfaGuess()} % (geschätzt)`:`KFA ${a.kfa||"–"}`;
   return {lead:`${kfaTxt} · ${ziel.length?ziel.join(", "):"kein Fokus"}`,
-    routine:sumRoutine("Aussehen",items,"","Training nach Plan"), items};
+    routine:sumRoutine("Aussehen",rItems.length?rItems:items,"","Training nach Plan"), items};
 }
 
 // ---------- Gesundheit ----------
