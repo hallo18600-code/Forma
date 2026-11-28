@@ -25,7 +25,7 @@ JS = r"""()=>{
  // 1) + 2) Kein Score bei fehlenden Werten, ehrliche Texte – für alle Produkte und alle Ziele
  let n=0, mono=0, monoN=0, none=0;
  for(let i=0;i<rows.length;i++){ const x=rows[i], it=dbItem(x), C=rClassify(it);
-  const missSu=x[7]==null&&x[5]>0.5, missSa=x[9]==null;
+  const missSu=x[7]==null&&x[5]>0.5, missSa=x[9]==null&&!rPureSup(it);   // reine Supplements brauchen keinen Salzwert
   const impl=!missSu&&!missSa&&rImplausible(it).length>0;   // offensichtlich falsche Werte: kein Score (eigene Prüfung in tests/werte.py)
   for(const g of G){ const r=scoreFood(it,g); n++; const t=r.good.concat(r.bad).join(" | "), d=`${it.name} (${it.brand||""}, ${g}) → ${r.score}`;
    if(impl){ if(r.score!==null||!r.noScore) fail("Score trotz unstimmiger Werte",d); continue; }

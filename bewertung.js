@@ -683,8 +683,17 @@ function rMissing(item){
   if(item.src!=="off"&&item.type!=="custom") return [];   // Basisdaten der App sind vollständig
   const no=v=>v==null||v===""||!Number.isFinite(+v), m=[];
   if(no(item.sugar)&&(+item.carbs||0)>0.5) m.push("Zucker");
-  if(no(item.salt)) m.push("Salz");
+  if(no(item.salt)&&!rPureSup(item)) m.push("Salz");
   return m;
+}
+// Reines Supplement (Kapseln, Tabletten, Pulver wie Creatin): Salz spielt dort keine Rolle → auch ohne Salzwert bewerten.
+// Streng: kaum Kalorien, kein Getränk, und das Wort muss klar auf ein Supplement deuten (nicht „Multivitaminsaft“).
+function rPureSup(item){
+  if(!item||!((+item.kcal||0)<20)||item.liquid===true) return false;
+  const h=" "+NORM((item.name||"")+" "+(item.brand||""))+" ";
+  if(/(saft|juice|nektar|drink|getrank|limo|schorle|wasser|water|tee |sirup|bonbon|gummi|riegel|bar |pudding|joghurt|kaffee|coffee|espresso|lungo|nespresso|sussstoff|sweetener|stevia|liquid)/.test(h)) return false;
+  if(!/(kapsel|capsule|tablette|tablet|softgel|pulver|powder|creatin|kreatin|creapure|monohydrat|magnesium|zink|zinc|vitamin d|vit\.? d|d3|b12|omega.?3|fischol|algenol|ashwagandha|kollagen|collagen|elektrolyt)/.test(h)) return false;
+  try{ return !!rSupKind(item,h,rClassify(item).cat); }catch(e){ return false; }
 }
 // Bewertung merken: hängt nur vom Produkt, vom Ziel und vom Profil/Fragebogen ab. Gleiche Eingaben → gleiche Bewertung,
 // ohne alles neu zu rechnen (Tages-Score, Hautanalyse und Listen bewerten dieselben Lebensmittel sehr oft).
