@@ -214,7 +214,7 @@ function skinCard(){
   const edit=cur==null||ui.skinEdit;
   const cov=info.cov||[], tested=cov.filter(c=>c.ok&&!ins.some(x=>x.f.id===c.id||(x.f.combo||[]).includes(c.id))).map(c=>c.name), few=cov.filter(c=>!c.ok).map(c=>c.name);
   const fewTxt=few.length?`Noch zu wenig Vergleichstage: ${few.join(", ")}.`:"";
-  const analysis=n<SK_MIN?`<div class="skbox">${skinProgress(n)}<div class="sub mt-2">Danach siehst du hier, was deinem Hautbild schadet oder guttut: Zucker, Fast Food, Milchprodukte, Schlaf, Wasser und deine Ernährung.</div></div>`
+  const analysis=n<SK_MIN?`<div class="skbox">${skinProgress(n)}<div class="sub mt-2">Danach siehst du hier, ob dein Hautbild an Tagen nach Zucker, Fast Food, Milchprodukten, wenig Schlaf oder wenig Wasser auffällig anders war. Das zeigt Muster in deinen Einträgen, keine Ursachen.</div></div>`
     :ins.length?`<div class="skins">${ins.map(x=>`<div class="skin-row"><div class="bubble${x.f.combo?" duo":""}">${x.f.emo}</div><div class="grow"><b>${esc(x.f.t)}</b><div class="sub">${[x.f.sub,x.n+" "+(x.n===1?"Tag":"Tage")].filter(Boolean).join(" · ")}</div>${x.m1!=null?`<div class="sub">Ø ${de(x.m1,1)} danach · Ø ${de(x.m0,1)} an anderen Tagen</div>`:""}</div><span class="skdelta ${x.diff<0?"down":"up"}">${x.diff>0?"+":"−"}${de(Math.abs(skinDiff(x)),1)}</span></div>`).join("")}</div>
       <div class="sub mt-2">Hautbild am Tag danach, verglichen mit deinen anderen Tagen (Punkte). Zeigt Auffälligkeiten in deinen Einträgen, keine Ursachen.${fewTxt?" "+fewTxt:""}</div>`
     :info.flat?`<div class="skbox sub">Du hast dein Hautbild bisher fast immer gleich bewertet. Deshalb gibt es nichts zu vergleichen.</div>`

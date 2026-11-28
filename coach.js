@@ -217,15 +217,54 @@ function coachData(){
   // (Strenger als die Hautanalyse mit 40 %: hier geht es um Durchschnittswerte, dort nur um Ja/Nein-Merkmale.)
   const full=D.filter(s=>{ const d=g(s); if(!d||!Array.isArray(d.meals)||d.meals.filter(m=>m&&m.portion>0).length<2) return false; return totals(s).kcal>=kGoal*0.6; });
   if(full.length>=CF_MIN){ const T=full.map(s=>totals(s)); o.protein={v:Math.round(avg(T.map(x=>x.protein))), n:full.length}; o.kcal={v:Math.round(avg(T.map(x=>x.kcal))), n:full.length}; }
+  // Was steht tatsächlich im Tagebuch? (nur volle Tage, ab 7) – damit der Coach nichts rät, was schon klappt,
+  // und Probleme mit eigenen Zahlen belegt
+  if(full.length>=7){ try{
+    const FM=SK_FM||skFoodMap(); let veg=0, soft=0, softSu=0, fish=0, dairy=0, late=0; const ds=[];
+    full.forEach(s=>{ const d=g(s); let vg=0, sf=false, fi=false, ev=0, tot=0;
+      (d.meals||[]).forEach(m=>{ if(!m||!(m.portion>0)) return; const p=FM.get(m.id); if(!p||p.type==="sup"||p.type==="care") return; const c=(!p.hidden&&skinCat(p))||{}, k=(p.kcal||0)*m.portion/100;
+        tot+=k; if(m.slot==="dinner"||m.slot==="snack") ev+=k;
+        if(["veg","skinveg","fermentedveg"].includes(c.id)) vg+=m.portion;
+        if(["softdrink","nectar","juice"].includes(c.id)&&(+p.sugar||0)>=5){ sf=true; softSu+=(+p.sugar)*m.portion/100; }
+        if(["fattyfish","leanfish"].includes(c.id)) fi=true; });
+      if(vg>=150) veg++; if(sf) soft++; if(fi) fish++; if(tot>0&&ev/tot>=0.5) late++;
+      const x=skinDayInfo(s); if(x&&x.dairy) dairy++; if(x&&x.score!=null) ds.push(x.score); });
+    const n=full.length;
+    o.diet={n, veg, soft, softSu:soft?Math.round(softSu/soft):0, fish, fishWk:r1(fish/n*7), dairy, late, ds:ds.length>=5?Math.round(avg(ds)):null};
+  }catch(e){} }
   // Training: Trainingstage pro Woche in den letzten 4 Wochen – nur, wenn die App schon so lange genutzt wird
   const used=Object.keys(state.days).filter(s=>{ const d=state.days[s]; return d&&((d.meals||[]).length||d.water>0||d.steps>0||d.sleep!=null||d.skin!=null); }).concat(state.workouts.map(w=>w.date)).sort()[0];
-  const w0=addDays(t0,-27);
+  // Training: ab 4 Wochen Nutzung über 4 Wochen, ab 2 Wochen über 2 Wochen
+  const w0=addDays(t0,-27), w14=addDays(t0,-13);
   if(used&&used<=w0){ const n=new Set(state.workouts.filter(w=>w.date>=w0&&w.date<=t0).map(w=>w.date)).size; o.train={v:r1(n/4), n}; }
+  else if(used&&used<=w14){ const n=new Set(state.workouts.filter(w=>w.date>=w14&&w.date<=t0).map(w=>w.date)).size; o.train={v:r1(n/2), n}; }
   // Hautbild: letzte 7 Tage und die 7 Tage davor (je mindestens 4 Bewertungen)
   const sk=(a,b)=>{ const l=[]; for(let i=a;i<=b;i++){ const d=g(addDays(t0,-i)); if(d&&Number.isFinite(d.skin)&&d.skin>=1&&d.skin<=10) l.push(d.skin); } return l; };
   const s1=sk(0,6), s2=sk(7,13);
   if(s1.length>=4&&s2.length>=4) o.skin={v:r1(avg(s1)), prev:r1(avg(s2)), n:s1.length};
   CF_MEMO.fp=fp; CF_MEMO.val=o; return o;
+}
+// Gewohnheiten, die laut Einträgen schon klappen (statt sie erneut zu raten) – je Thema
+function doneHabits(id){
+  const c=coachData(), t=targets(), p=state.profile, out=[];
+  const sleepOk=c.sleep&&c.sleep.v>=7&&c.sleep.short<=2, waterOk=c.water&&c.water.v>=(p.waterTarget||8), protOk=c.protein&&c.protein.v>=t.protein*0.9;
+  const d=c.diet;
+  if(id==="schlaf"&&sleepOk) out.push("Schlaf");
+  if((id==="gesundheit"||id==="aussehen")){ if(waterOk) out.push("Wasser"); if(protOk) out.push("Protein"); if(d&&d.veg>=d.n*0.7) out.push("Gemüse"); if(d&&d.soft===0) out.push("keine Softdrinks"); if(sleepOk) out.push("Schlaf"); }
+  if(id==="haut"){ if(waterOk) out.push("Wasser"); if(sleepOk) out.push("Schlaf"); if(d&&d.ds!=null&&d.ds>=75) out.push("Ernährung"); }
+  if(id==="haare"&&protOk) out.push("Protein");
+  return out.slice(0,4);
+}
+// Gewichtsverlauf beim Abnehmen mit den Einträgen verbinden (nur mit genug Wiegen/Tagen, siehe adaptAnalyze)
+function loseTrend(){
+  let an=null; try{ an=typeof adaptAnalyze==="function"?adaptAnalyze():null; }catch(e){}
+  if(!an||!an.ok) return "";
+  const w=+lastWeight()||70, kw=an.kgWeek;
+  if(an.unsure&&an.raw<0.8) return `Dein Gewicht blieb trotz Ø ${de(an.intake)} kcal fast gleich. Wahrscheinlich fehlen Einträge, z. B. Öl, Getränke oder Snacks. `;
+  if(kw< -w*0.01) return `Du nimmst schneller ab als geplant (${de(kw,1)} kg pro Woche). Etwas mehr essen schützt die Muskeln. `;
+  if(kw<=-0.15){ const wk=goalWeeks(); return `Zuletzt ${de(kw,1)} kg pro Woche${wk?`, noch etwa ${wk} Wochen bis ${de(+state.profile.target,1)} kg`:""}. `; }
+  if(Math.abs(kw)<0.1) return "Dein Gewicht ist zuletzt gleich geblieben. Der Richtwert passt sich automatisch an. ";
+  return "";
 }
 // Bis zu 3 Zahlen je Thema für die Kacheln oben im Coach-Thema
 function coachFacts(id){
@@ -249,6 +288,7 @@ function pickTips(groups,max){
   const gs=groups.map(g=>(g||[]).filter(Boolean)).filter(g=>g.length), out=[], seen=new Set();
   const add=t=>{ const id=t.k||t.title; if(seen.has(id)||out.length>=max) return false; seen.add(id); out.push(t); return true; };
   gs.forEach(g=>g.filter(t=>t.must).forEach(add));
+  gs.forEach(g=>g.filter(t=>t.data).forEach(add));   // mit eigenen Zahlen belegte Tipps vor allgemeinen
   const pos=gs.map(()=>0);
   for(let more=true; more&&out.length<max;){
     more=false;
@@ -279,9 +319,10 @@ function hautProblem(st,a,c){
       P.items=[bha(), nia("morgens","Reguliert den Talg und kann Mitesser verringern."), tip(null,"Nicht ausdrücken","Das reizt die Haut und kann die Poren weiten.")];
       P.pm.push("BHA"); P.am.push("Niacinamid"); P.photo=true; P.note="Erste Ergebnisse nach 6–12 Wochen. Sonst zum Hautarzt.";
     } else if(art==="Tiefe, schmerzhafte Knoten"){
-      P.items=[tip(null,"Zum Hautarzt","Knoten können Narben hinterlassen und brauchen oft verschreibungspflichtige Mittel.",{must:1}),
-        aze("10 %","Als Unterstützung bis zum Termin."), tip(null,"Nie ausdrücken","Das kann Narben hinterlassen.",{must:1})];
-      P.pm.push("Azelainsäure");
+      // Knoten: nur ärztlich abklären lassen – keine Wirkstoff-Empfehlung (das wäre Behandlung einer Erkrankung)
+      P.items=[tip(null,"Zum Hautarzt","Tiefe, schmerzhafte Knoten sollten ärztlich abgeklärt werden, weil sie Narben hinterlassen können.",{must:1}),
+        tip(null,"Nie ausdrücken","Das kann Narben hinterlassen.",{must:1}), tip(null,"Milde Pflege ohne Duft","Bis zum Termin nichts Reizendes ausprobieren.")];
+      P.mild=true;
     } else if(art==="Rote/braune Male"){
       P.items=[lsf("UV-Strahlung macht Flecken dunkler."), aze("10 %","Kann dunkle Flecken aufhellen."), nia("morgens","Kann neuen Flecken vorbeugen.")];
       P.am.push("Niacinamid"); P.pm.push("Azelainsäure"); P.note="Dunkle Flecken können über mehrere Monate verblassen.";
@@ -396,7 +437,8 @@ function hautAdvice(a){
   // Mehrere „…: Hautarzt.“-Hinweise zu einem Satz zusammenfassen
   const doc=notes.filter(x=>/: Hautarzt\.$/.test(x)).map(x=>x.replace(/: Hautarzt\.$/,""));
   if(doc.length>1) notes=notes.filter(x=>!/: Hautarzt\.$/.test(x)).concat(`Hautarzt, wenn: ${doc.join(" · ")}`);
-  return {lead:`Hautbild ${typ.toLowerCase()} · ${lead}`, routine, items, note:notes.slice(0,2).join(" ")};
+  // Kosmetische Pflege, keine Behandlung: immer dazuschreiben (MDR / keine Heilversprechen)
+  return {lead:`Hautbild ${typ.toLowerCase()} · ${lead}`, routine, items, note:notes.slice(0,2).concat("Pflege-Tipps, keine Behandlung von Hautkrankheiten. Bei starken oder anhaltenden Beschwerden: Hautarzt.").join(" ")};
 }
 
 // ---------- Haare ----------
@@ -511,8 +553,10 @@ function schlafAdvice(a){
   const enough=ms?ms.v>=7:(a.stunden==="7–8"||a.stunden==="Über 8"), short=ms?ms.v<7:(a.stunden==="Unter 6"||a.stunden==="6–7");
   if(a.morgen==="Gerädert"&&enough)
     g.push([tip(null,"Schnarchen? Ärztlich abklären","Wer trotz genug Schlaf müde ist, hat manchmal nächtliche Atemaussetzer.",{must:1})]);
+  // Zusammenhang aus der Hautanalyse (statistisch geprüft): nach kurzen Nächten schlechteres Hautbild
+  let skSl=""; try{ const si=(typeof skinInsights==="function"?skinInsights():null)||[]; const f=(Array.isArray(si)?si:[]).find(x=>/sleep/.test((x.f&&x.f.id)||"")); if(f) skSl=`Nach kurzen Nächten war dein Hautbild Ø ${de(Math.abs(f.diff),1)} Punkte niedriger. `; }catch(e){}
   if(short)
-    g.push([tip(`Bett ${hm(bed)}`,`Um ${hm(bed)} ins Bett`,(ms?`Dein Schnitt: ${de(ms.v,1)} h in ${ms.n} Nächten. `:"")+"Ziel sind 7–9 Stunden. Jede Woche 15 Minuten früher.",{s:"Früher ins Bett"})]);
+    g.push([tip(`Bett ${hm(bed)}`,`Um ${hm(bed)} ins Bett`,(ms?`Dein Schnitt: ${de(ms.v,1)} h in ${ms.n} Nächten. `:"")+skSl+"Ziel sind 7–9 Stunden. Jede Woche 15 Minuten früher.",{s:"Früher ins Bett"})]);
   if(a.ein==="Dauert") g.push([tip("Morgenlicht","10 Min Tageslicht nach dem Aufstehen","Stellt die innere Uhr auf Tag ein."),
     tip("20-Min-Regel","Nach 20 Min wach: kurz aufstehen","So verbindet dein Kopf das Bett mit Schlaf statt mit Grübeln.")]);
   if(a.ein==="Wach in der Nacht") g.push([tip("16–19 °C","Schlafzimmer auf 16–19 °C","In einem kühlen Raum schläft man besser durch."),
@@ -592,7 +636,7 @@ function muskelTips(a,lvl,g,fatGoal,prot,lifts){
     tip("Progressive Overload","Progressive Overload",gym==="Zuhause"?"Jede Woche mehr Wiederholungen oder eine schwerere Variante.":beginner?"Erst saubere Technik, dann jede Woche eine Wiederholung mehr.":"Jede Woche +1 Wiederholung oder +2,5 kg.",Object.assign({e:"📈",once:1},G)),
     tip("Protein",`${prot} g Protein am Tag`,surplus?`Dazu ${de(kcalFor("muscle"))} kcal (+${kcalFor("muscle")-targets().kcal}): Muskeln statt Fett.`:(cd.protein?`Dein Schnitt: ${cd.protein.v} g an ${cd.protein.n} eingetragenen Tagen. `:"")+((+state.profile.weight||70)>25*Math.pow(state.profile.height/100,2)&&!leanStated()?"1,6–2,2 g pro kg gelten als ideal – bei höherem Gewicht bezogen auf das Normalgewicht.":"1,6–2,2 g pro kg Körpergewicht gelten als ideal.")+` Am einfachsten über ${proteinFoodTxt(dietCtx())}.`,Object.assign({s:`${prot} g Protein`,e:"🍗"},G,surplus?{act:"coach-goal",v:"muscle",label:"Kalorienziel anpassen"}:{})),
     tip("Kohlenhydrate vorm Training","Schnelle Kohlenhydrate 30–60 Min. vorher",vegan?"Reiswaffeln mit Marmelade oder eine Banane.":"Reiswaffeln mit Honig oder eine Banane.",Object.assign({e:"🍌"},G)),
-    tip("Kreatin","3–5 g Kreatin täglich","Erhöht die Leistung bei kurzem, intensivem Krafttraining. Fehlt Protein im Essen, hilft "+(noWhey?"pflanzliches Proteinpulver.":"Whey."),Object.assign({e:"💊",sup:"crea"},G,{act:"coach-sups",v:"",label:"Zum Stack"}))
+    tip("Kreatin","3–5 g Kreatin täglich","Kreatin erhöht die körperliche Leistung bei Schnellkrafttraining im Rahmen kurzzeitiger intensiver Betätigung."+(cd.protein&&cd.protein.v>=prot*0.9?"":" Fehlt Protein im Essen, hilft "+(noWhey?"pflanzliches Proteinpulver.":"Whey.")),Object.assign({e:"💊",sup:"crea"},G,{act:"coach-sups",v:"",label:"Zum Stack"}))
   ];
 }
 function aussehenAdvice(a){
@@ -603,7 +647,7 @@ function aussehenAdvice(a){
   const hm2=Math.pow(p.height/100,2), prot=Math.max(t.protein, Math.round(Math.min(p.weight,25*hm2)*1.6));
   let cal=null;
   if(!under&&(lvl>=3||(lvl===2&&fatGoal&&g!=="muscle")))
-    cal = g==="lose" ? tip("Defizit halten",`Bei ${de(t.kcal)} kcal bleiben`,(cd.kcal?`Dein Schnitt: ${de(cd.kcal.v)} kcal an ${cd.kcal.n} eingetragenen Tagen. `:"")+"So verlierst du Fett und behältst deine Muskeln.")
+    cal = g==="lose" ? tip("Defizit halten",`Bei ${de(t.kcal)} kcal bleiben`,(cd.kcal?`Dein Schnitt: ${de(cd.kcal.v)} kcal an ${cd.kcal.n} eingetragenen Tagen. `:"")+loseTrend()+"So verlierst du Fett und behältst deine Muskeln.",loseTrend()?{data:1}:{})
       : tip("Leichtes Defizit",`Kalorien auf ${de(kcalFor("lose"))} senken`,"Bauch und Gesicht werden erst schlanker, wenn der Körperfettanteil sinkt.",{act:"coach-goal",v:"lose",label:"Kalorienziel senken",once:1});
   // Hoher BMI zählt nicht als „zu viel Fett“, wenn der KFA selbst als niedrig angegeben ist (muskulös)
   const lean = g==="lose"&&(under||(lvl===0&&(bmiNow<30||kfaStated()!==null))) ? tip("Muskeln aufbauen","Nicht weiter abnehmen","Du bist schon schlank. Mehr Muskeln geben dir jetzt mehr Form.",{act:"coach-goal",v:"muscle",label:"Auf Muskelaufbau stellen",once:1}) : null;
@@ -615,10 +659,10 @@ function aussehenAdvice(a){
     "Gesicht definierter":[lvl>=2?cal:null, tip("Mewing","Mewing: Zunge an den Gaumen, Lippen zu","Achte auf Nasenatmung und eine aufrechte Kopfhaltung. Dass sich die Kieferform dadurch ändert, ist nicht belegt.")],
     "Bessere Haltung":[tip("Rudern & Face Pulls","Mehr ziehen als drücken","Rudern und Face Pulls ziehen die Schultern nach hinten.",{once:1}),
       tip("Brust dehnen","Täglich 30 Sek. Brust dehnen (Türrahmen)","Eine verkürzte Brustmuskulatur zieht die Schultern nach vorn."), sit],
-    "Frischer wirken":[tip("7–9 h Schlaf","7–9 Stunden schlafen","Zu wenig Schlaf sieht man schnell im Gesicht."),
+    "Frischer wirken":[(cd.sleep&&cd.sleep.v>=7&&cd.sleep.short<=2)?null:tip("7–9 h Schlaf","7–9 Stunden schlafen",(cd.sleep?`Dein Schnitt: ${de(cd.sleep.v,1)} h. `:"")+"Zu wenig Schlaf sieht man schnell im Gesicht.",cd.sleep?{data:1}:{}),
       tip("LSF 50","Jeden Morgen LSF 50","Schützt vor Pigmentflecken und vorzeitiger Hautalterung.")]
   };
-  const groups=[lean?[lean]:[]].concat(ziel.map(z=>G[z]));
+  const groups=[lean?[lean]:[]].concat(ziel.map(z=>(G[z]||[]).filter(Boolean)));
   if(a.bloat==="Oft"||a.bloat==="Manchmal"){
     // Feste Sätze (gut übersetzbar): weniger Salz / Alkohol, früher essen
     const ab=["Salziges / Fast Food","Alkohol","Spät gegessen"].filter(x=>(a.abend||[]).includes(x));
@@ -661,16 +705,19 @@ function gesundheitAdvice(a){
       tip(null,"Testweise ohne Kohlensäure, Kaugummi, Süßstoff","Das sind häufige Auslöser für Blähungen.")]);
     if(a.bauch==="Oft") note="Mit Schmerzen, Gewichtsverlust oder Blut im Stuhl: Arzt.";
   }
-  if(a.gemuese==="Selten"||a.gemuese==="1× am Tag") g.push([tip("Gemüse 2× am Tag","Mittags und abends eine Handvoll Gemüse","Liefert Ballaststoffe und Vitamine und macht satt.")]);
+  // Tagebuch schlägt Fragebogen: Gemüse an ≥ 70 % der Tage → kein Tipp; zu selten → mit eigener Zahl
+  const dt=coachData().diet, vegLow=dt?dt.veg<dt.n*0.7:(a.gemuese==="Selten"||a.gemuese==="1× am Tag");
+  if(vegLow) g.push([tip("Gemüse 2× am Tag","Mittags und abends eine Handvoll Gemüse",(dt?`Gemüse an ${dt.veg} von ${dt.n} eingetragenen Tagen. `:"")+"Liefert Ballaststoffe und Vitamine und macht satt.",dt?{data:1}:{})]);
   // Eingetragenes Wasser (mind. 5 Tage) geht vor der Angabe aus dem Fragebogen
   const cd=coachData(), lowW=cd.water?cd.water.v<glasses*0.75:a.wasser==="Unter 1 Liter";
-  if(lowW) g.push([tip("Wasser zu jeder Mahlzeit","Ein Glas Wasser zu jeder Mahlzeit",(cd.water?`Dein Schnitt: ${de(cd.water.v,1)} von ${glasses} Gläsern. `:"")+"Schon leichter Flüssigkeitsmangel kann müde machen.")]);
+  if(lowW) g.push([tip("Wasser zu jeder Mahlzeit","Ein Glas Wasser zu jeder Mahlzeit",(cd.water?`Dein Schnitt: ${de(cd.water.v,1)} von ${glasses} Gläsern. `:"")+"Schon leichter Flüssigkeitsmangel kann müde machen.",cd.water?{data:1}:{})]);
   const tp=targets().protein;
   if(cd.protein&&cd.protein.v<tp*0.8&&!(dc.primal||(a.meiden||[]).includes("Fertigprodukte")))
     g.push([tip("Protein",`${tp} g Protein am Tag`,`Dein Schnitt: ${cd.protein.v} g an ${cd.protein.n} eingetragenen Tagen. Am einfachsten über ${proteinFoodTxt(dc)}.`,{e:"🍗"})]);
   // Bei Blähungen kein Sprudel empfehlen (dort steht „testweise ohne Kohlensäure“)
   const bloat=a.bauch==="Oft"||a.bauch==="Manchmal";
-  if(a.trink==="Täglich") g.push([bloat?tip("Wasser statt Softdrink","Softdrink gegen stilles Wasser tauschen","0,5 l Cola enthalten rund 53 g Zucker."):tip("Sprudel statt Softdrink","Softdrink gegen Sprudel tauschen","0,5 l Cola enthalten rund 53 g Zucker.")]);
+  const softT=dt?`Softdrinks an ${dt.soft} von ${dt.n} eingetragenen Tagen, Ø ${dt.softSu} g Zucker. `:"";
+  if(dt?dt.soft>=Math.max(2,dt.n*0.3):a.trink==="Täglich") g.push([bloat?tip("Wasser statt Softdrink","Softdrink gegen stilles Wasser tauschen",softT+"0,5 l Cola enthalten rund 53 g Zucker.",dt?{data:1}:{}):tip("Sprudel statt Softdrink","Softdrink gegen Sprudel tauschen",softT+"0,5 l Cola enthalten rund 53 g Zucker.",dt?{data:1}:{})]);
   if(a.alk==="Mehrmals pro Woche") g.push([tip("Mo–Do alkoholfrei","Montag bis Donnerstag alkoholfrei","Gut für Schlaf, Leber und Regeneration.")]);
   if(intol.includes("Gluten")) g.push([tip(null,"Vor glutenfrei: Zöliakie-Test","Ohne Gluten ist der Test sonst nicht aussagekräftig.",{must:1})]);
   if(a.stil==="Vegetarisch"){
@@ -724,7 +771,8 @@ function foodTips(id,a){
     }
     if(st.includes("Unreinheiten")&&a.art!=="Tiefe, schmerzhafte Knoten"&&!(own&&/sugar|dairy/.test(own.f.id))){
       // Nur testen, was man nicht schon meidet
-      const L=[d.noSugar?null:"Zucker", d.noMilk?null:"Milch"].filter(Boolean);
+      const dD=coachData().diet, noDairyLog=dD&&dD.dairy===0;   // laut Tagebuch keine Milchprodukte → nicht „weniger Milch“ raten
+      const L=[d.noSugar?null:"Zucker", d.noMilk||noDairyLog?null:"Milch"].filter(Boolean);
       if(L.length) out.push(tip("4-Wochen-Test","4 Wochen wenig "+L.join(" und "),`Bei manchen Menschen hängen Unreinheiten mit ${[d.noSugar?null:"stark zuckerhaltigem Essen", d.noMilk?null:"Milch"].filter(Boolean).join(" und ")} zusammen. Der Test zeigt, ob das bei dir so ist.`,{e:L[0]==="Milch"?"🥛":"🍬"}));
     }
     if(st.includes("Unreinheiten")||st.includes("Glänzt / große Poren"))
@@ -737,15 +785,16 @@ function foodTips(id,a){
   }
   if(id==="haare"){
     const thin=a.stoert==="Fallen viel aus"&&a.ausfall!=="Kahle runde Stellen";
-    out.push(tip("Eiweiß für die Haare",proteinFoodTxt(d)+" täglich","Haare bestehen fast nur aus Keratin, einem Eiweiß. Bei zu wenig Protein werden sie dünner.",{e:"🥚"}));
+    out.push(tip("Eiweiß für die Haare",proteinFoodTxt(d)+" täglich","Haare bestehen fast nur aus Keratin, einem Eiweiß.",{e:"🥚"}));
     if(thin||a.stoert==="Trocken / Spliss")
-      out.push(d.noRed&&d.veg?tip("Eisen","Linsen & Kürbiskerne mit Paprika oder Zitrone","Eisenmangel ist eine häufige Ursache für Haarausfall. Vitamin C verbessert die Aufnahme.",{e:"🫘"})
-        :tip("Eisen",d.noRed?"Eier, Fisch, Linsen mit Vitamin C":"1–2× pro Woche rotes Fleisch",d.noRed?"Eisenmangel ist eine häufige Ursache für Haarausfall.":"Eisen aus Fleisch nimmt der Körper deutlich besser auf als aus Pflanzen. Eisenmangel ist eine häufige Ursache für Haarausfall.",{e:"🥩"}));
+      out.push(d.noRed&&d.veg?tip("Eisen","Linsen & Kürbiskerne mit Paprika oder Zitrone","Eisen trägt zu einem normalen Sauerstofftransport bei. Vitamin C erhöht die Eisenaufnahme. Bei starkem Haarausfall Ferritin ärztlich prüfen lassen.",{e:"🫘"})
+        :tip("Eisen",d.noRed?"Eier, Fisch, Linsen mit Vitamin C":"1–2× pro Woche rotes Fleisch",d.noRed?"Eisen trägt zu einem normalen Sauerstofftransport bei. Bei starkem Haarausfall Ferritin ärztlich prüfen lassen.":"Eisen aus Fleisch nimmt der Körper deutlich besser auf als aus Pflanzen. Bei starkem Haarausfall Ferritin ärztlich prüfen lassen.",{e:"🥩"}));
   }
   if(id==="schlaf"){
     if(a.ein!=="Geht schnell"||a.morgen==="Gerädert")
       out.push(tip("Komplett dunkel","Schlafzimmer komplett dunkel","Schon wenig Licht in der Nacht bremst die Bildung des Schlafhormons Melatonin. Verdunkeln oder Schlafmaske.",{e:"🌑"}));
-    out.push(tip("Spät nicht schwer essen","Letzte große Mahlzeit 2–3 h vorm Bett","Ein voller Magen und Sodbrennen stören den Schlaf.",{e:"🍽️"}));
+    const dl=(coachData().diet)||null;
+    if(!dl||dl.late>=dl.n*0.6) out.push(tip("Spät nicht schwer essen","Letzte große Mahlzeit 2–3 h vorm Bett",(dl?`An ${dl.late} von ${dl.n} Tagen kam mindestens die Hälfte der Kalorien aus Abendessen und Snacks. `:"")+"Ein voller Magen und Sodbrennen stören den Schlaf.",{e:"🍽️"}));
     if(a.morgen==="Gerädert"&&a.ein!=="Dauert")
       out.push(tip("Morgenlicht","Morgens 10 Min Tageslicht, dann Kaffee","Licht am Morgen stellt die innere Uhr ein. Abends wirst du dann früher müde.",{e:"☀️"}));
   }
@@ -754,10 +803,12 @@ function foodTips(id,a){
     // Schon schlank (niedrigster KFA) oder Untergewicht: keine Abnehm-Tipps (passt sonst nicht zu „Nicht weiter abnehmen“)
     const p=state.profile, slim=(+p.weight||70)/Math.pow(p.height/100,2)<18.5||kfaLevel(a)===0;
     if(!slim&&(z.includes("Weniger Bauchfett")||z.includes("Gesicht definierter"))){
-      if(!z.includes("Mehr Muskeln")) out.push(tip("Protein zuerst","Zu jeder Mahlzeit: "+proteinFoodTxt(d),"Eiweiß sättigt am stärksten und schützt beim Abnehmen die Muskeln.",{e:"🍳"}));
-      out.push(tip("Echtes Essen",d.noProc?"Selbst kochen, aus wenigen Zutaten":"Hochverarbeitetes durch echte Lebensmittel ersetzen","In einer Studie aßen Teilnehmer mit stark verarbeitetem Essen rund 500 kcal mehr pro Tag, ohne es zu merken.",{e:"🥩"}));
+      if(!z.includes("Mehr Muskeln")) out.push(tip("Protein zuerst","Zu jeder Mahlzeit: "+proteinFoodTxt(d),"Eiweiß sättigt gut und trägt zur Erhaltung von Muskelmasse bei.",{e:"🍳"}));
+      const dsA=((coachData().diet)||{}).ds;
+      if(!(dsA>=75)) out.push(tip("Echtes Essen",d.noProc?"Selbst kochen, aus wenigen Zutaten":"Hochverarbeitetes durch echte Lebensmittel ersetzen","In einer Studie aßen Teilnehmer mit stark verarbeitetem Essen rund 500 kcal mehr pro Tag, ohne es zu merken.",{e:"🥩"}));
     }
-    if(z.includes("Frischer wirken")) out.push(tip("Wasser & Obst","Wasser statt Softdrinks, Obst statt Süßes","Zucker und zu wenig Flüssigkeit sieht man schnell an Haut und Augen.",{e:"💧"}));
+    const cdA=coachData(), dA=cdA.diet;
+    if(z.includes("Frischer wirken")&&!(cdA.water&&cdA.water.v>=(state.profile.waterTarget||8)&&dA&&dA.soft===0)) out.push(tip("Wasser & Obst","Wasser statt Softdrinks, Obst statt Süßes","Zucker und zu wenig Flüssigkeit sieht man schnell an Haut und Augen.",{e:"💧"}));
   }
   return out.slice(0,2);
 }
@@ -1035,6 +1086,7 @@ function areaSheet(id){
   return `<h2>${topic.title}</h2><p class="sub">${esc(advice.lead)}</p>
     ${coachFactsHtml(id)}
     <div class="tips">${rows.join("")}</div>
+    ${(()=>{ const h=doneHabits(id); return h.length?`<p class="sub mt-2">✓ Läuft schon: ${esc(h.join(", "))}</p>`:""; })()}
     <div class="gap"></div>
     ${inRt
       ?`<button class="pill ghost w-full" data-act="coach-remove" data-topic="${id}">Aus der Routine entfernen</button>`

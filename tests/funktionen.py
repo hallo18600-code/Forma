@@ -341,7 +341,11 @@ EINTRAEGE = r"""()=>{ F={}; let n=0; const T0=todayIso(), pool=BASE_FOODS.filter
   chk("protein",full,full.length?Math.round(avg(full.map(s=>sum(s,"protein")))):0); chk("kcal",full,full.length?Math.round(avg(full.map(s=>sum(s,"kcal")))):0);
   const used=Object.keys(state.days).filter(s=>{ const d=g(s); return d.meals.length||d.water>0||d.steps>0||d.sleep!=null||d.skin!=null; }).concat(state.workouts.map(w=>w.date)).sort()[0];
   const w0=addDays(T0,-27), tn=new Set(state.workouts.filter(w=>w.date>=w0&&w.date<=T0).map(w=>w.date)).size;
-  if(used&&used<=w0){ if(!c.train||c.train.n!==tn||c.train.v!==r1(tn/4)) fail("Trainingstage falsch",JSON.stringify(c.train)+" "+tn); } else if(c.train) fail("Training gezeigt, obwohl die App noch keine 4 Wochen genutzt wird","");
+  // ab 4 Wochen Nutzung über 4 Wochen, ab 2 Wochen über 2 Wochen, vorher gar nicht
+  const w14=addDays(T0,-13), tn2=new Set(state.workouts.filter(w=>w.date>=w14&&w.date<=T0).map(w=>w.date)).size;
+  if(used&&used<=w0){ if(!c.train||c.train.n!==tn||c.train.v!==r1(tn/4)) fail("Trainingstage falsch",JSON.stringify(c.train)+" "+tn); }
+  else if(used&&used<=w14){ if(!c.train||c.train.n!==tn2||c.train.v!==r1(tn2/2)) fail("Trainingstage (2 Wochen) falsch",JSON.stringify(c.train)+" "+tn2); }
+  else if(c.train) fail("Training gezeigt, obwohl die App noch keine 2 Wochen genutzt wird","");
   const sk=(a,b)=>{ const l=[]; for(let i=a;i<=b;i++){ const d=g(addDays(T0,-i)); if(d&&d.skin) l.push(d.skin); } return l; }, s1=sk(0,6), s2=sk(7,13);
   if(s1.length>=4&&s2.length>=4){ if(!c.skin||c.skin.v!==r1(avg(s1))||c.skin.prev!==r1(avg(s2))) fail("Hautbild-Durchschnitt falsch",""); } else if(c.skin) fail("Hautbild gezeigt trotz zu wenig Bewertungen","");
   // Anzeige und Tipps: keine kaputten Zahlen, Text passt zu den Daten

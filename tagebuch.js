@@ -185,6 +185,7 @@ function foodSheet(it,sc){
     ${(sc.notes||[]).length?`<div class="fcard fhint"><b class="fcard-t">Hinweis</b><ul class="fpc">${list(sc.notes,"n")}</ul><p class="sub">Ändert die Bewertung nicht. Die zeigt nur, wie gesund es ist und wie gut es zu deinem Ziel passt.</p></div>`:""}
     ${typeof altCard==="function"?altCard(it,sc):""}
     ${intol?`<p class="sub fnote">Unverträglichkeiten erkennt die App nur am Namen. Bitte Zutaten prüfen.</p>`:""}
+    ${sc.score!=null&&it.type!=="sup"?`<p class="sub fnote">Einschätzung der App nach eigenen Regeln aus den Nährwerten${it.src==="off"?" (Open Food Facts)":""}. Kein Test und keine Aussage über die Marke.</p>`:""}
     <div class="fcard"><b class="fcard-t">Makros <span class="sub">· <span id="fgram">${g}</span> g</span></b>
       <div class="fmacros" id="fmacros">${fMacros(it,g)}</div>
       <div class="ftable" id="ftable">${fTable(it,g)}</div>

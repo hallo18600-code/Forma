@@ -63,7 +63,7 @@ const R_CATS=[
   {id:"processedmeat",k:["snacki","kabanos","minisalami","geflugelwurst","putenwurst","hahnchenwurst","bratwurstchen","saftschinken","wurst","salami","schinken","=speck","speckwurfel","bacon","leberkase","fleischkase","=wiener","wurstchen","frankfurter","mortadella","lyoner","aufschnitt","chorizo","cabanossi","pastrami","corned","sulze","teewurst","mettwurst","landjager","kassler","kasseler","pfefferbeisser","=bierschinken","leberpastete","pastete","=mett","hot dog","peperoni salami","bresaola","prosciutto","serrano","=parma","coppa","nduja","=bratwurst","weisswurst","krakauer","bockwurst","=bifi","jerky","beef jerky","dorrfleisch","knacker","=pastrama","rillettes","=ham","saucisse","cipollata","sunca","schinkenbraten","terrine","leberkas"],n:["wurstsalat","nussknacker","nussbeisser","oro di parma","kaseaufschnitt","kase aufschnitt","kase-aufschnitt"],
    b:[40,32,22,28],g:["+Liefert Protein","","",""],x:["Verarbeitet: Salz, Nitrit & Zusätze","Viel Fett & Salz|Verarbeitet","Salz, Nitrit & Zusätze – ungünstig für die Haut","Schwer & salzig, macht träge"]},
   {id:"broth",k:["knochenbruhe","bone broth","rinderbruhe","huhnerbruhe","geflugelbruhe","rinderfond","kalbsfond","huhnerfond","fischfond","geflugelfond","wildfond","bratenfond","=fond"],n:["gemuse"],w:1,
-   b:[62,88,95,72],g:["Kollagen & Aminosäuren","Wärmt & sättigt fast ohne Kalorien","Kollagen aus Knochen, gut für die Haut","Mineralien & Elektrolyte"],x:["Wenig Protein pro Portion","","",""]},
+   b:[62,88,95,72],g:["Kollagen & Aminosäuren","Wärmt & sättigt fast ohne Kalorien","Enthält Kollagen aus Knochen","Mineralien & Elektrolyte"],x:["Wenig Protein pro Portion","","",""]},
   {id:"organ",k:["leber","=herz","rinderherz","huhnerherz","geflugelherz","=niere","nieren","innereien","=bries","kalbsbries","markknochen","=mark","rindermark"],n:["leberwurst","leberkase","leberkas","leberpastete","=pate","pastete","ohne innereien","ohne hals","lebertran"],w:1,
    b:[92,88,95,94],g:["Sehr nährstoffreich, mit viel Protein","Viele Nährstoffe, wenig Kalorien","Sehr viel Vitamin A","Sehr viel B12 & Eisen"],x:["","","",""]},
   {id:"fattyfish",k:["maquereau","maquereaux","hareng","harengs","mackerel","saumon","truite","trout","sgombro","caballa","rillettes de thon","lachs","salmon","makrele","hering","matjes","sardine","sardelle","anchovis","sprotte","forelle","saibling","=aal","bismarck","rollmops","heilbutt","wildlachs","kaviar","rogen","fischrogen","makrelenfilet","heringsfilet","lachsfilet","lachsportion","lachsstuck","lachsscheiben"],n:["frischkase","aufstrich","creme","seelachs","paniert","panade","coated","breaded","backfisch","knusper","crispy","schlemmer","fischstabchen","nugget"],w:1,
@@ -150,24 +150,24 @@ const R_MICRO=[
   {k:["paprika"],s:6,ts:"Sehr viel Vitamin C für Kollagen"},
   {k:["tomate","passata","tomatenmark"],s:4,ts:"Enthält Lycopin, ein Antioxidans"},
   {k:["brokkoli","broccoli","rosenkohl"],s:5,m:1,ts:"Vitamin C & Sulforaphan"},
-  {k:["rote bete","rote beete","rote rube"],s:3,e:4,m:2,ts:"Antioxidantien für die Haut",te:"Nitrat für bessere Durchblutung",tm:"Nitrat für mehr Ausdauer"},
+  {k:["rote bete","rote beete","rote rube"],s:3,e:4,m:2,ts:"Enthält Antioxidantien",te:"Enthält Nitrat",tm:"Nitrat für mehr Ausdauer"},
   {k:["rucola","feldsalat","brunnenkresse","=kresse","postelein"],s:3,e:1,ts:"Vitamin K & Folat"},
   {k:["gurke","eisberg","kopfsalat","staudensellerie"],s:-5,e:-2,bs:"Viel Wasser, wenig Vitamine"},
   {k:["lachs","=salmon","saumon","makrele","hering","matjes","sardine","sardelle","anchovis","forelle","saibling","sprotte"],s:4,e:3,ts:"Omega-3 & Vitamin D für die Haut",te:"Omega-3 & B12"},
-  {k:["auster"],s:10,e:4,ts:"Viel Zink für reine Haut",te:"Zink & B12"},
+  {k:["auster"],s:10,e:4,ts:"Zink trägt zur Erhaltung normaler Haut bei",te:"Zink & B12"},
   {k:["leber"],s:6,e:7,m:2,ts:"Sehr viel Vitamin A",te:"Sehr viel Eisen & B12"},
   {k:["eigelb"],s:4,ts:"Biotin & Vitamin A"},
   {k:["rind","steak","lamm","hirsch","wildschwein","bison","rehrucken","ochse"],s:3,e:4,m:3,ts:"Zink & Eisen für die Haut",te:"Eisen & B12 für Energie",tm:"Kreatin, Eisen & Zink"},
   {k:["kabeljau","seelachs","pangasius","tilapia","schellfisch"],s:-3,bs:"Kaum Omega-3"},
-  {k:["paranuss"],s:7,ts:"Selen für die Haut"},
+  {k:["paranuss"],s:7,ts:"Selen trägt zur Erhaltung normaler Haare und Nägel bei"},
   {k:["walnuss"],s:5,e:2,ts:"Omega-3 aus Pflanzen"},
-  {k:["mandel","haselnuss","sonnenblumenkern"],s:4,e:2,ts:"Vitamin E für die Haut",te:"Magnesium für Energie"},
-  {k:["kurbiskern"],s:6,e:3,ts:"Zink für reine Haut",te:"Magnesium & Eisen"},
+  {k:["mandel","haselnuss","sonnenblumenkern"],s:4,e:2,ts:"Vitamin E schützt Zellen vor oxidativem Stress",te:"Magnesium trägt zur Verringerung von Müdigkeit bei"},
+  {k:["kurbiskern"],s:6,e:3,ts:"Zink trägt zur Erhaltung normaler Haut bei",te:"Magnesium & Eisen"},
   {k:["chia","leinsamen","hanfsamen"],s:5,e:2,ts:"Omega-3 aus Pflanzen"},
   {k:["cashew","pistazie","macadamia","pekan"],s:1,e:2,te:"Magnesium für Energie"},
   {k:["kokos","coconut"],s:3,e:2,ts:"Kokos: gute Fette & Laurinsäure",te:"MCT-Fette für schnelle Energie"},
   {k:["heidelbeer","blaubeer","acai","aronia","holunder","schwarze johannisbeer"],s:6,e:1,ts:"Anthocyane: starke Antioxidantien"},
-  {k:["granatapfel"],s:4,ts:"Polyphenole für die Haut"},
+  {k:["granatapfel"],s:4,ts:"Enthält Polyphenole"},
   {k:["himbeer","brombeer","erdbeer","johannisbeer"],s:3,ts:"Vitamin C & Antioxidantien"},
   {k:["kiwi","guave","sanddorn","acerola"],s:5,ts:"Sehr viel Vitamin C"},
   {k:["orange","mandarine","clementine","grapefruit","zitrone"],s:2,ts:"Vitamin C"},
@@ -185,13 +185,13 @@ const R_MICRO=[
   {k:["knochenbruhe","bone broth","rinderfond","kalbsfond"],s:4,m:1,ts:"Kollagen für die Haut"},
   {k:["sauerkraut","kimchi","kefir","kombucha"],s:3,e:1,ts:"Fermentiert, oft mit lebenden Kulturen"},
   {k:["ziegen","schafs","=feta","hirtenkase","buffel"],s:8,ts:"Schaf/Ziege oft besser verträglich"},
-  {k:["kakao","cacao","zartbitter","edelbitter"],s:3,e:2,ts:"Flavanole für die Haut",te:"Magnesium"},
+  {k:["kakao","cacao","zartbitter","edelbitter"],s:3,e:2,ts:"Enthält Flavanole",te:"Magnesium"},
   {k:["=ei","=eier","ruhrei","spiegelei","freilandei"],s:2,e:1,ts:"Biotin, Vitamin A & Protein"},
   {k:["huhn","hahnchen","pute","truthahn","geflugel"],s:-1,e:-1},
   {k:["kokoswasser"],l:6,e:4,tl:"Kaum Kalorien, viele Elektrolyte",te:"Elektrolyte & leichte Carbs"},
   {k:["kaffee","espresso"],m:2,e:2,tm:"Koffein kann die Leistung steigern"},
   {k:["krautertee","fruchtetee","pfefferminz","kamille","rooibos","fencheltee","hagebutte"],e:-6,te:"Koffeinfrei – gut für den Abend"},
-  {k:["sauerteig"],m:2,l:2,s:3,e:2,ts:"Sauerteig: besser verträglich",te:"Sauerteig: Blutzucker steigt langsamer"}
+  {k:["sauerteig"],m:2,l:2,s:3,e:2,ts:"Sauerteig: besser verträglich",te:"Sauerteig: lange geführter Teig"}
 ];
 R_MICRO.forEach(x=>{ x.k=x.k.map(k=>{ const p=/^[=^]/.test(k)?k[0]:""; return p+NORM(p?k.slice(1):k); }); });
 // Diese Arten sind naturbelassen, aber sie haben ihren Zucker von Natur aus (Obst & Co.)
@@ -281,7 +281,7 @@ function brandCat(item){
 const R_BYID={}; R_CATS.forEach(c=>R_BYID[c.id]=c);
 // Rückfall „Gericht“, wenn die Kategorie nicht passt (z. B. Speck, trockener Reis): gleiche Rechnung, aber ohne Lob-Texte
 // wie „Warme Mahlzeit aus echten Zutaten“ bzw. ohne „Soße & Panade“, die dann oft nicht stimmen
-const R_DISHX=Object.assign({},R_BYID.mixedmeal,{g:["","","",""],b:R_BYID.mixedmeal.b.map(v=>v-12)});   // unklare Zuordnung → vorsichtiger Grundwert
+const R_DISHX=Object.assign({},R_BYID.mixedmeal,{g:["","","",""],b:R_BYID.mixedmeal.b.map(v=>v-15)});   // unklare Zuordnung → vorsichtiger Grundwert
 const R_READYX=Object.assign({},R_BYID.readymeal,{x:["Fertigprodukt mit Zusätzen","Fertigprodukt mit Zusätzen","Viel Salz & Zusätze","Fertigprodukt, macht schnell müde"]});
 // Ortsnamen auf „-burger“ (Limburger Käse, Regensburger Wurst) sind kein Burger
 const R_PLACEBURGER=/(limburger|salzburger|regensburger|altenburger|coburger|freiburger|langenburger|luneburger|mecklenburger|neuburger|toggenburger|harzburger|oldenburger|strassburger|flensburger|bitburger|hachenburger)/g;
@@ -808,7 +808,7 @@ function scoreFood0(item,goal){
       if(kc>=400) bad("Sehr kalorienreich ("+kc+" kcal)",13);
       else if(kc>=250) bad("Kalorienreich ("+kc+" kcal)",9);
     } else if(g==="skin"){
-      if(fi>=5&&cat&&cat.w) good("Ballaststoffe für einen gesunden Darm",6);
+      if(fi>=5&&cat&&cat.w) good("Ballaststoffquelle",6);
       if(cb>=20&&cs>0.55&&carbGood<0.45&&!fruity) bad("Schnelle Carbs lassen Blutzucker springen",10);
     } else {
       if(realFood&&cb>=15&&cs>=0.45&&carbGood>=0.6&&!highGI) good("Langsame Carbs – Energie über Stunden",12);
@@ -963,7 +963,7 @@ function rPersonal(c,AA){
   }
   if(hp.includes("Rötung")){
     if(id==="alcohol") H(-8,"Alkohol verstärkt Rötungen","Rötung");
-    if(/omega/i.test(micro)||id==="fattyfish") H(5,"Omega-3 wirkt entzündungshemmend","Rötung");
+    if(/omega/i.test(micro)||id==="fattyfish") H(5,"Enthält Omega-3-Fettsäuren","Rötung");
   }
   if((hp.includes("Trockenheit")||ha.bild==="Trocken")&&(R_GOODFAT.includes(id)||/omega|vitamin e/i.test(micro))&&!heavy) H(5,"Gute Fette für die Hautbarriere","trocken");
   if((hp.includes("Wirkt stumpf")||hp.includes("Pigmentflecken"))&&(["berries","skinveg","vitc","vegjuice"].includes(id)||/antioxid|vitamin c|carotin|polyphenol/i.test(micro))&&!heavy) H(5,"Antioxidantien für einen frischen Teint",hp.includes("Wirkt stumpf")?"wirkt stumpf":"Pigmentflecken");
@@ -1216,8 +1216,8 @@ function rateList(sc){
   return `<div class="rpc">${g.map(t=>`<div class="rp"><i>✓</i><span>${esc(t)}</span></div>`).join("")}${b.map(t=>`<div class="rc"><i>✕</i><span>${esc(t)}</span></div>`).join("")}</div>`;
 }
 
-// Qualität: Bio, Weide, Freiland, Wildfang leicht besser; Günstigmarken & einfache Haltung leicht schlechter.
-// Text bei Günstigmarken neutral halten (keine Marke nennen, nichts behaupten, was nicht am Produkt steht).
+// Qualität: Bio, Weide, Freiland, Wildfang leicht besser; einfache Haltung (nur wenn auf der Packung) leicht schlechter.
+// Kein Abzug wegen des Markennamens: nur bewerten, was am Produkt steht.
 // Nur kleine Unterschiede (max. ±4), weil Haltung am Namen nicht sicher erkennbar ist.
 const R_ANIMAL=["poultry","redmeat","processedmeat","organ","broth","fattyfish","leanfish","egg","protdairy","kefir","dairy","cheese","butter"];
 const R_BIO_BRANDS=["rewe bio","edeka bio","biobio","bio bio","alnatura","gut bio","gutbio","k-bio","k bio","dmbio","dm bio","naturgut","natur gut","dennree","andechser","sobbeke","zuruck zum ursprung","enerbio","demeter","bioland","naturland","nur nur natur","schrozberger","uplander","glaserne molkerei","bio wertkost","bio sonne","bio organic","biotrend","ja! bio","spar natur pur","naturkind","alnavit","berchtesgadener land bio"];
@@ -1241,9 +1241,8 @@ function rateQuality(item,id,h,add){
     else if(msc&&!bio){ v+=1; t.push("MSC: nachhaltiger Fang"); }
     if(v){ add(Math.min(4,v),t[0],40); return; }
     if(low){ add(-3,id==="egg"?"Einfache Haltung (Bodenhaltung)":fish?"Aus Zucht (Aquakultur)":"Einfache Haltung (Stufe 1–2)",40); return; }
-    if(budget&&id!=="broth") add(-2,"Etwas schlechtere Qualität",40);
-  } else if(budget&&!bio&&!["water","tea","coffee","spice","broth","sugar"].includes(id)){
-    add(-2,"Etwas schlechtere Qualität",40);   // Günstigmarke: kleiner, neutral formulierter Abzug (kein Urteil über die Marke)
+    // Kein Abzug nur wegen des Markennamens (Günstigmarke): rechtlich riskant (Herabsetzung, §§ 823/824 BGB, UWG) –
+    // bewertet wird nur, was auf dem Produkt steht (Bio, Haltung, MSC, Nährwerte, Verarbeitung)
   } else if(bio&&!["sweets","softdrink","alcohol","chips","fastfood","sugar","cereal","ersatz","plantmilk","margarine","seedoil","readymeal","sauce","proteinbar"].includes(id)){
     add(2,"Bio: weniger Pestizide",20);
   }
