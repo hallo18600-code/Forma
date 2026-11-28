@@ -15,6 +15,8 @@ Lokal starten (im Repo-Ordner):
   python3 tests/rangfolge.py
 """
 import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from rangfolge_paare import PAARE_EXT, PROFIL_PAARE   # recherchierte Paare mit Quellen
 from playwright.sync_api import sync_playwright
 
 URL = os.environ.get("APP_URL", "http://localhost:8765/index.html")
@@ -54,13 +56,13 @@ PAARE = [
 PROFILE = {
  "ohne Fragebogen": {"answers": {}, "sex": "m"},
  "Frau ohne Fragebogen": {"answers": {}, "sex": "w"},
- "Haut: Unreinheiten": {"answers": {"haut": {"stoert": ["Unreinheiten"], "bild": "Mischhaut"}}, "sex": "m"},
+ "Haut: Unreinheiten": {"answers": {"haut": {"stoert": ["Unreinheiten"], "bild": "Gemischt"}}, "sex": "m"},
  "Haut: Unreinheiten + Rötung (Frau)": {"answers": {"haut": {"stoert": ["Unreinheiten", "Rötung"], "bild": "Fettig"}}, "sex": "w"},
  "vegetarisch": {"answers": {"gesundheit": {"stil": "Vegetarisch"}}, "sex": "w"},
- "Primal": {"answers": {"gesundheit": {"stil": "Primal / Paleo"}}, "sex": "m"},
+ "Primal": {"answers": {"gesundheit": {"stil": "Primal"}}, "sex": "m"},
 }
 
-JS = r"""async ([PAARE,PROFILE])=>{
+JS = r"""async ([PAARE,PROFILE,PP])=>{
  const fails=[], G=["muscle","lose","skin","energy"]; let n=0;
  const byName=nm=>foods().find(f=>f.name===nm);
  for(const [pn,pr] of Object.entries(PROFILE)){
@@ -74,6 +76,11 @@ JS = r"""async ([PAARE,PROFILE])=>{
    }
   }
  }
+ // Profil-spezifische Paare (z. B. Laktose-Unverträglichkeit, Unreinheiten, vegan)
+ for(const [ans,g,a,b] of PP){ R_SC.clear(); state.coach.answers=JSON.parse(JSON.stringify(ans)); n++;
+  const A=byName(a), B=byName(b); if(!A||!B){ fails.push("Lebensmittel fehlt: "+(A?b:a)); continue; }
+  const sa=scoreFood(A,g,state.coach.answers).score, sb=scoreFood(B,g,state.coach.answers).score;
+  if(!(sa>sb)) fails.push(`[${JSON.stringify(ans)}] ${g}: ${a} (${sa}) sollte besser sein als ${b} (${sb})`); }
  return {n, fails:[...new Set(fails)]};
 }"""
 
@@ -84,7 +91,7 @@ def main():
         errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.goto(URL); pg.wait_for_timeout(500)
         pg.evaluate("()=>{ seedDemo(); }")
-        r = pg.evaluate(JS, [PAARE, PROFILE])
+        r = pg.evaluate(JS, [PAARE + PAARE_EXT, PROFILE, PROFIL_PAARE])
         print(f"=== Rangfolge: {r['n']} Vergleiche geprüft")
         for f in r["fails"]: print("    ❌", f); ok = False
         if not r["fails"]: print("    ✅ alles in Ordnung")
