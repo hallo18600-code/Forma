@@ -337,13 +337,15 @@ EINTRAEGE = r"""()=>{ F={}; let n=0; const T0=todayIso(), pool=BASE_FOODS.filter
   chk("sleep",sl,sl.length?r1(avg(sl)):0); chk("water",wa,wa.length?r1(avg(wa)):0); chk("steps",st,st.length?Math.round(avg(st)):0);
   if(c.sleep&&c.sleep.short!==sl.filter(v=>v<7).length) fail("Anzahl kurzer Nächte falsch","");
   const kG=targets().kcal, sum=(s,f)=>g(s).meals.reduce((a,m)=>{ const p=foods().find(x=>x.id===m.id); return p?a+(f==="kcal"?Math.round(p.kcal*m.portion/100):+((p.protein||0)*m.portion/100).toFixed(1)):a; },0);
-  const full=D.filter(s=>g(s)&&g(s).meals.filter(m=>m.portion>0).length>=2&&sum(s,"kcal")>=kG*0.6);
+  // voll = mind. 2 Einträge und (60 % des Richtwerts ODER Frühstück, Mittag und Abend eingetragen)
+  const full=D.filter(s=>{ const d=g(s); if(!d||d.meals.filter(m=>m.portion>0).length<2) return false; if(sum(s,"kcal")>=kG*0.6) return true; const sl=new Set(d.meals.filter(m=>m.portion>0).map(m=>m.slot)); return sl.has("breakfast")&&sl.has("lunch")&&sl.has("dinner"); });
   chk("protein",full,full.length?Math.round(avg(full.map(s=>sum(s,"protein")))):0); chk("kcal",full,full.length?Math.round(avg(full.map(s=>sum(s,"kcal")))):0);
   const used=Object.keys(state.days).filter(s=>{ const d=g(s); return d.meals.length||d.water>0||d.steps>0||d.sleep!=null||d.skin!=null; }).concat(state.workouts.map(w=>w.date)).sort()[0];
   const w0=addDays(T0,-27), tn=new Set(state.workouts.filter(w=>w.date>=w0&&w.date<=T0).map(w=>w.date)).size;
   // ab 4 Wochen Nutzung über 4 Wochen, ab 2 Wochen über 2 Wochen, vorher gar nicht
   const w14=addDays(T0,-13), tn2=new Set(state.workouts.filter(w=>w.date>=w14&&w.date<=T0).map(w=>w.date)).size;
-  if(used&&used<=w0){ if(!c.train||c.train.n!==tn||c.train.v!==r1(tn/4)) fail("Trainingstage falsch",JSON.stringify(c.train)+" "+tn); }
+  if(!state.workouts.length){ if(c.train) fail("Training gezeigt, obwohl nie trainiert wurde",""); }
+  else if(used&&used<=w0){ if(!c.train||c.train.n!==tn||c.train.v!==r1(tn/4)) fail("Trainingstage falsch",JSON.stringify(c.train)+" "+tn); }
   else if(used&&used<=w14){ if(!c.train||c.train.n!==tn2||c.train.v!==r1(tn2/2)) fail("Trainingstage (2 Wochen) falsch",JSON.stringify(c.train)+" "+tn2); }
   else if(c.train) fail("Training gezeigt, obwohl die App noch keine 2 Wochen genutzt wird","");
   const sk=(a,b)=>{ const l=[]; for(let i=a;i<=b;i++){ const d=g(addDays(T0,-i)); if(d&&d.skin) l.push(d.skin); } return l; }, s1=sk(0,6), s2=sk(7,13);
@@ -353,8 +355,9 @@ EINTRAEGE = r"""()=>{ F={}; let n=0; const T0=todayIso(), pool=BASE_FOODS.filter
   for(const ar of ["haut","schlaf","aussehen","gesundheit"]){ let adv, h; try{ adv=coachAdvice(ar); h=coachFactsHtml(ar)+areaSheet(ar); }catch(e){ fail("Absturz im Coach ("+ar+")",e.message); continue; }
    if(/undefined|NaN|null|Infinity/.test(h)) fail("Kaputte Zahl im Coach",ar);
    const txt=JSON.stringify(adv.items);
-   if(ar==="schlaf"){ const bed=/ins Bett/.test(txt), m=txt.match(/Dein Schnitt: ([\d.,]+) h in (\d+) Nächten/);
-    if(c.sleep){ if(bed!==(c.sleep.v<7)) fail("Schlaf-Tipp passt nicht zum eingetragenen Schlaf",c.sleep.v+" "+bed); if(bed&&(!m||m[1]!==de(c.sleep.v,1)||+m[2]!==c.sleep.n)) fail("Schlaf-Zahl im Tipp falsch",txt.slice(0,160)); }
+   // Bett-Tipp, wenn der Schnitt unter 7 h liegt ODER mindestens die Hälfte der Nächte kurz war
+   if(ar==="schlaf"){ const bed=/Um \d+:\d+ ins Bett/.test(txt), m=txt.match(/Dein Schnitt: ([\d.,]+) h, (\d+) von (\d+) Nächten unter 7 h/);
+    if(c.sleep){ const want=c.sleep.v<7||c.sleep.short>=c.sleep.n*0.5; if(bed!==want) fail("Schlaf-Tipp passt nicht zum eingetragenen Schlaf",c.sleep.v+" "+bed); if(bed&&(!m||m[1]!==de(c.sleep.v,1)||+m[2]!==c.sleep.short||+m[3]!==c.sleep.n)) fail("Schlaf-Zahl im Tipp falsch",txt.slice(0,160)); }
     else { if(m) fail("Schlaf-Schnitt ohne Daten",""); if(bed!==(A.schlaf.stunden==="Unter 6"||A.schlaf.stunden==="6–7")) fail("Schlaf-Tipp passt nicht zur Antwort",""); } }
    if(ar==="gesundheit"){ const m=txt.match(/Dein Schnitt: ([\d.,]+) von (\d+) Gläsern/); if(m&&(!c.water||m[1]!==de(c.water.v,1)||+m[2]!==state.profile.waterTarget||!(c.water.v<state.profile.waterTarget*0.75))) fail("Wasser-Zahl im Tipp falsch",txt.slice(0,200));
     const mp=txt.match(/Dein Schnitt: (\d+) g an (\d+) eingetragenen Tagen/); if(mp&&(!c.protein||+mp[1]!==c.protein.v||+mp[2]!==c.protein.n||!(c.protein.v<targets().protein*0.8))) fail("Protein-Zahl im Tipp falsch",""); }
