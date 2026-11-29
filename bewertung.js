@@ -15,7 +15,7 @@ const R_CATS=[
   {id:"softdrink",k:["orangina","pulco","ginger beer","capri","aloe vera drink","=soda","oasis","schorle zero","=cola","coca","pepsi","=coke","=afri","afri cola","afri-cola","africola","limo","fanta","sprite","=energy","energydrink","energy drink","red bull","monster","eistee","ice tea","icetea","=tonic","tonic water","bitter lemon","ginger ale","=spezi","mezzo","fassbrause","fuze","fuzetea","fuze tea","=7up","schweppes","mirinda","=mate","club mate","sportgetrank","isotonisch","brause","limonade","=h2o","eistee"],n:["mate tee","energy ball","energy bites"],
    b:[10,8,6,10],g:["","","",""],x:["Zucker ohne Nährstoffe","Flüssige Kalorien machen nicht satt","Zucker kann Unreinheiten fördern","Lässt den Blutzucker stark schwanken"]},
   {id:"vegjuice",k:["karottensaft","mohrensaft","gemusesaft","rote bete saft","rote beete saft","tomatensaft","selleriesaft","gemuse saft"],n:["in tomatensaft","im tomatensaft","in tomato juice","im eigenen saft"],w:1,
-   b:[45,58,88,58],g:["Mikronährstoffe für die Regeneration","Wenig Kalorien für einen Saft","Viel Beta-Carotin für die Haut","Vitamine ohne viel Zucker"],x:["Kaum Protein","Ganzes Gemüse sättigt mehr","",""]},
+   b:[45,58,88,58],g:["Mikronährstoffe für die Regeneration","Wenig Kalorien für einen Saft","Viel Beta-Carotin (Vorstufe von Vitamin A)","Vitamine ohne viel Zucker"],x:["Kaum Protein","Ganzes Gemüse sättigt mehr","",""]},
   {id:"nectar",k:["nektar","nectar","fruchtnektar","fruchtsaftgetrank","saftgetrank","juice drink","fruchtgetrank","multivitamingetrank"],n:["nektarine"],
    b:[24,12,24,26],g:["","","Etwas Vitamin C","Schnelle Energie"],x:["Zugesetzter Zucker, kaum Nährstoffe","Zugesetzter Zucker, flüssige Kalorien","Zugesetzter Zucker – schlechter als echter Saft","Lässt den Blutzucker stark schwanken"]},
   {id:"juice",k:["=jus","zumo","succo","saft","smoothie","schorle","=juice","direktsaft","shot","ingwershot"],n:["zitronensaft","limettensaft","saftig","nektarine","dicksaft","in tomatensaft","im tomatensaft","in tomato juice","in own juice","im eigenen saft","in eigenem saft","au jus"],w:1,
@@ -42,9 +42,9 @@ const R_CATS=[
    b:[12,8,10,12],g:["","","",""],x:["Leere Kalorien ohne Protein","Sehr kalorienreich und macht kaum satt","Frittiert, viel Salz & Pflanzenöl","Fett & Salz machen träge"]},
   {id:"fastfood",k:["pizza","doner","kebab","durum","burger","pommes","fritten","currywurst","nuggets","chicken wings","hot dog","hotdog","kroketten","rosti","kartoffelpuffer","reibekuchen","falafel","frittiert","backfisch","fischstabchen","=nuggets","fast food","=mcdonald","big mac","whopper","flammkuchen","calzone","=tacos","burrito","quesadilla","fried"],n:["hofburger","wilmersburger","limburger","salzburger","regensburger","altenburger","coburger","freiburger","langenburger","luneburger","mecklenburger","neuburger","toggenburger","harzburger","oldenburger","strassburger","flensburger","bitburger","hachenburger","pommes de terre","pomme de terre","pizzasauce","pizza sauce","pizzatomaten","durum wheat","durum weizen","semola di grano duro","grano duro","ble dur","hartweizen"],
    b:[28,16,12,20],g:["","","",""],x:["Weißmehl und Frittierfett, wenig Nährstoffe","Hohe Kaloriendichte, schnell wieder hungrig","Frittiertes & Fertiges – ungünstig für die Haut","Schwer im Magen, macht träge"]},
-  {id:"readymeal",k:["bouillon","=kub","=brodo","caldo","ramen","ramyun","nouilles instant","cassoulet","mousline","puree delice","velute","cream of","fertiggericht","fertig","zwiebelkuchen","=instant","instant","terrine","nudelsnack","5 minuten","mikrowelle","tiefkuhlgericht","lasagne","maultasche","cordon bleu","paniert","panade","=schnitzel","wiener schnitzel","kartoffelsalat","nudelsalat","fleischsalat","eiersalat","wurstsalat","thunfischsalat","geflugelsalat","krautsalat","coleslaw","bruhwurfel","suppenwurfel","gekornte","fix fur","=fix","tutensuppe","gemusebruhe","gemuse bruhe","=bruhe","klare bruhe","bruhpulver","noodle cup","cup noodle","minestrone","tortelli","cannelloni","asia nudeln","yum yum","cup noodles","ravioli","tortellini","tortelloni","cappelletti","agnolotti","girasoli","mezzelune","pelmeni","pierogi","dumpling","gyoza","wan tan","wantan","fruhlingsrolle","kasespatzle","schupfnudeln","schlemmerfilet","schlemmer filet","=schlemmer","frikadelle","bulette","fleischpflanzerl","cevapcici","=gyros"],n:["lasagneplatten","kaffee","coffee","espresso","cappuccino","kakao","haferflocken","oats","tee"],
+  {id:"readymeal",k:["sandwich","clubsandwich","bouillon","=kub","=brodo","caldo","ramen","ramyun","nouilles instant","cassoulet","mousline","puree delice","velute","cream of","fertiggericht","fertig","zwiebelkuchen","=instant","instant","terrine","nudelsnack","5 minuten","mikrowelle","tiefkuhlgericht","lasagne","maultasche","cordon bleu","paniert","panade","=schnitzel","wiener schnitzel","kartoffelsalat","nudelsalat","fleischsalat","eiersalat","wurstsalat","thunfischsalat","geflugelsalat","krautsalat","coleslaw","bruhwurfel","suppenwurfel","gekornte","fix fur","=fix","tutensuppe","gemusebruhe","gemuse bruhe","=bruhe","klare bruhe","bruhpulver","noodle cup","cup noodle","minestrone","tortelli","cannelloni","asia nudeln","yum yum","cup noodles","ravioli","tortellini","tortelloni","cappelletti","agnolotti","girasoli","mezzelune","pelmeni","pierogi","dumpling","gyoza","wan tan","wantan","fruhlingsrolle","kasespatzle","schupfnudeln","schlemmerfilet","schlemmer filet","=schlemmer","frikadelle","bulette","fleischpflanzerl","cevapcici","=gyros"],n:["lasagneplatten","kaffee","coffee","espresso","cappuccino","kakao","haferflocken","oats","tee"],
    b:[32,26,18,26],g:["","","",""],x:["Fertigprodukt mit Zusätzen","Versteckte Kalorien in Soße & Panade","Viel Salz & Zusätze","Fertigprodukt, macht schnell müde"]},
-  {id:"mixedmeal",k:["gulasch","chili con carne","eintopf","=suppe","suppe","curry","bolognese","auflauf","=bowl","risotto","ragout","geschnetzeltes","shakshuka","carbonara","omelett","ratatouille","pfanne","stew","=dal","=dhal"],n:["hummus","currypulver","currypaste","curry paste","currysauce","currywurst","aufstrich","streichcreme","pickle","gratinkase"],w:1,
+  {id:"mixedmeal",k:["sushi","maki","nigiri","gulasch","chili con carne","eintopf","=suppe","suppe","curry","bolognese","auflauf","=bowl","risotto","ragout","geschnetzeltes","shakshuka","carbonara","omelett","ratatouille","pfanne","stew","=dal","=dhal"],n:["hummus","currypulver","currypaste","curry paste","currysauce","currywurst","aufstrich","streichcreme","pickle","gratinkase"],w:1,
    b:[62,62,64,66],g:["Warme Mahlzeit aus echten Zutaten","Sättigende warme Mahlzeit","Aus echten Zutaten statt Fertigprodukt","Ausgewogene warme Mahlzeit"],x:["","","",""]},
   {id:"sauce",k:["vinaigrette","mayonesa","majo","majonez","sriracha","harissa","=salsa","sos de soia","soy sauce","chilli oil","chili oil","maggi wurze","ketchup","mayonnaise","=mayo","remoulade","dressing","grillsauce","bbq","barbecue","=sauce","sosse","sauce","pesto","aufstrich","dip","aioli","tzatziki","hollandaise","currysauce","sojasauce","teriyaki","sweet chili","=chutney","salatcreme","streichcreme"],n:["tomatensauce","tomatensosse","passata","senf"],
    b:[28,20,20,28],g:["","","",""],x:["Fertigsoße mit Zucker & Öl","Versteckte Kalorien aus Öl & Zucker","Zucker, Salz & Pflanzenöl","Kaum Nährstoffe"]},
@@ -55,7 +55,7 @@ const R_CATS=[
   {id:"coconut",k:["=coco","noix de coco","lait de coco","vita coco","kokos","coconut"],n:["kokosfett gehartet"],w:1,
    b:[50,46,64,60],g:["Natürliches Fett aus der Kokosnuss","MCT-Fette sättigen gut","Natürliches, unverarbeitetes Fett","MCT-Fette liefern schnell Energie"],x:["Kaum Protein","~Sehr kalorienreich – sparsam","Viel gesättigtes Fett – sparsam","Viel gesättigtes Fett – sparsam"]},
   {id:"goodfat",k:["lebertran","cod liver oil","linseed oil","flaxseed oil","pumpkin seed oil","hemp seed oil","walnut oil","avocado ol","oliven ol","lein ol","walnuss ol","kurbiskern ol","hanf ol","huile d'olive","huile d olive","aceite de oliva","extra vergine","vierge extra","huile de noix","olivenol","olive oil","olivenoel","=ghee","butterschmalz","avocadool","leinol","walnussol","hanfol","schmalz","=talg","rindertalg","mct ol","mct-ol","kurbiskernol","=olio","olive extra","kakaobutter","mct","=c8","extra virgin","virgen extra","virgem extra","extra vierge","huile olive","olijfolie","olijf olie","olijfo","azeite","aceite de oliva","oliveol","oliv olja","maslinovo","маслиново","оливков","huile d avocat","huile d'avocat","huile d’avocat","avocado oil","walnootolie","leinsaatol","leinsaat ol","lijnzaadolie","schwarzkummelol","cumin noir","klarowane"],n:["kokos","coconut","=coco"],w:1,
-   b:[48,50,84,74],g:["Natürliches Fett zum Kochen","Natürliches Fett – sparsam gut","Gute Fette für geschmeidige Haut","Fett liefert lange Energie"],x:["Kein Protein","~Sehr kalorienreich – sparsam","",""]},
+   b:[48,50,84,74],g:["Natürliches Fett zum Kochen","Natürliches Fett – sparsam gut","Ungesättigte Fettsäuren","Fett liefert lange Energie"],x:["Kein Protein","~Sehr kalorienreich – sparsam","",""]},
   {id:"peanut",k:["cacahuete","cacahuetes","mani ","erdnuss","peanut"],w:1,
    b:[60,44,50,64],g:["Viel Protein für eine Nuss","Sättigt gut – kleine Menge","","Fett und Protein liefern gleichmäßige Energie"],x:["Hülsenfrucht, nicht primal","~Sehr kalorienreich|Hülsenfrucht, nicht primal","Viel Omega-6|Hülsenfrucht, nicht primal","Hülsenfrucht, nicht primal"]},
   {id:"butter",k:["beurre","=burro","mantequilla","maslo 82","butter"],n:["buttermilch","butterkase","kakaobutter","sheabutter","nussbutter","mandelbutter","cashewbutter","peanut","erdnuss","cacahuete","arachide","almond","hazelnut","haselnuss","cashew","nut butter","pistachio","pistazie","macadamia","tahin","sesam","walnut","pecan","sunflower seed"],w:1,d:1,
@@ -67,17 +67,17 @@ const R_CATS=[
   {id:"organ",k:["leber","=herz","rinderherz","huhnerherz","geflugelherz","=niere","nieren","innereien","=bries","kalbsbries","markknochen","=mark","rindermark"],n:["leberwurst","leberkase","leberkas","leberpastete","=pate","pastete","ohne innereien","ohne hals","lebertran"],w:1,
    b:[92,88,95,94],g:["Sehr nährstoffreich, mit viel Protein","Viele Nährstoffe, wenig Kalorien","Sehr viel Vitamin A","Sehr viel B12 & Eisen"],x:["","","",""]},
   {id:"fattyfish",k:["maquereau","maquereaux","hareng","harengs","mackerel","saumon","truite","trout","sgombro","caballa","rillettes de thon","lachs","salmon","makrele","hering","matjes","sardine","sardelle","anchovis","sprotte","forelle","saibling","=aal","bismarck","rollmops","heilbutt","wildlachs","kaviar","rogen","fischrogen","makrelenfilet","heringsfilet","lachsfilet","lachsportion","lachsstuck","lachsscheiben"],n:["frischkase","aufstrich","creme","seelachs","paniert","panade","coated","breaded","backfisch","knusper","crispy","schlemmer","fischstabchen","nugget"],w:1,
-   b:[90,84,97,90],g:["Viel Protein + Omega-3","Protein & gute Fette machen satt","Omega-3 ist gut für die Haut","Omega-3 & Protein für stabile Energie"],x:["","Etwas mehr Kalorien als magerer Fisch","",""]},
+   b:[90,84,97,90],g:["Viel Protein + Omega-3","Protein & gute Fette machen satt","Enthält Omega-3-Fettsäuren","Omega-3 & Protein für stabile Energie"],x:["","Etwas mehr Kalorien als magerer Fisch","",""]},
   {id:"leanfish",k:["=thon","atun","tonno","=tuna","merluza","cabillaud","crevette","gambas","thunfisch","tuna","kabeljau","seelachs","alaska","dorsch","zander","barsch","tilapia","pangasius","dorade","wolfsbarsch","scholle","seezunge","rotbarsch","=fisch","fischfilet","garnele","shrimp","krabbe","scampi","gamba","muschel","miesmuschel","auster","jakobsmuschel","hummer","languste","tintenfisch","calamari","oktopus","pulpo","meeresfruchte","schellfisch","karpfen","hecht","=wels","seehecht"],n:["austernpilz","austernsauce","paniert","panade","coated","breaded","backfisch","knusper","crispy","schlemmer","fischstabchen","nugget"],w:1,
    b:[94,94,82,76],g:["Sehr viel Protein, kaum Fett","Viel Protein, sehr wenig Kalorien","Protein, Jod & Zink","Leichtes Protein, liegt nicht schwer"],x:["","","Wenig Omega-3 – fetter Fisch ist besser","Kaum Carbs für Energie"]},
   {id:"poultry",n:["nugget","chicken wings","crispy","paniert","cordon","breaded","coated","=pane","=panes","knusper","planted","like chicken","vegan","vegetar","veggie"],k:["poulet","volaille","pollo","dinde","tacchino","hahnchen","huhn","hendl","=pute","puten","truthahn","chicken","geflugel","=ente","entenbrust","=gans","gansebrust","wachtel","perlhuhn","maishahnchen","poulet"],w:1,
-   b:[95,94,74,76],g:["Hochwertiges Protein bei wenig Kalorien","Viel Protein, wenig Kalorien","Protein für Kollagen & Haut","Leichtes Protein"],x:["","","Weniger Hautnährstoffe als Fisch oder Ei","Allein kaum Energie aus Carbs"]},
+   b:[95,94,74,76],g:["Hochwertiges Protein bei wenig Kalorien","Viel Protein, wenig Kalorien","Viel Protein, wenig Fett","Leichtes Protein"],x:["","","Weniger Hautnährstoffe als Fisch oder Ei","Allein kaum Energie aus Carbs"]},
   {id:"redmeat",k:["boeuf","bœuf","manzo","ternera","=veau","agneau","porc","rind","steak","=beef","lamm","kalb","wildschwein","hirsch","=reh","rehrucken","bison","entrecote","hufte","roastbeef","tatar","=hack","hackfleisch","gehacktes","rinderhack","schwein","kotelett","braten","=filet","=lende","=schulter","ziegenfleisch","zicklein","kaninchen","pferd","ochse","=rib","ribeye","rumpsteak","t-bone","tafelspitz","beinscheibe","schaufel","nacken"],n:["bratensosse","bratensauce","bratenfond","gebraten","kassler","kasseler","vegan","veggie","vegetar","plant","beyond","sonnenblumen","wonder","schlemmer","porridge","aus erbsen","lachs"],w:1,
-   b:[92,80,82,86],g:["Protein, Eisen & Kreatin","Viel Protein, macht lange satt","Zink & Eisen für die Haut","Eisen & B12 für Energie"],x:["","%Fettere Stücke: mehr Kalorien","",""]},
+   b:[92,80,82,86],g:["Protein, Eisen & Kreatin","Viel Protein, macht lange satt","Zink trägt zur Erhaltung normaler Haut bei","Eisen & B12 für Energie"],x:["","%Fettere Stücke: mehr Kalorien","",""]},
   {id:"soy",k:["tofu","tempeh","=soja","soja","=soy","edamame","=miso","sojamilch","sojadrink","sojajoghurt","yuba","natto"],n:["sojasauce","sojasosse","sojasaus","soja saus","sauce soja","salsa di soia","salsa de soja","soy sauce","shoyu","tamari"],
    b:[50,50,42,48],g:["Pflanzliches Protein","Protein bei moderaten Kalorien","",""],x:["Soja, nicht naturbelassen","Soja, nicht naturbelassen","Verarbeitetes Soja – lieber Fisch, Ei, Fleisch","Soja, nicht naturbelassen"]},
   {id:"protdairy",k:["skyr","quark","huttenkase","korniger frischkase","cottage","high protein joghurt","protein joghurt","proteinjoghurt","griechischer joghurt","griechisch joghurt","=ymer","magerquark","speisequark","kwark","yopro"],w:1,d:1,
-   b:[94,95,68,76],g:["Sehr viel Protein, kaum Kalorien","Viel Protein, macht lange satt","Viel Protein für Kollagen","Protein hält Blutzucker stabil"],x:["","","Milchprodukt – kann bei manchen Unreinheiten fördern","Kaum Carbs für schnelle Energie"]},
+   b:[94,95,68,76],g:["Sehr viel Protein, kaum Kalorien","Viel Protein, macht lange satt","Viel Protein","Protein hält Blutzucker stabil"],x:["","","Milchprodukt – kann bei manchen Unreinheiten fördern","Kaum Carbs für schnelle Energie"]},
   {id:"kefir",k:["kefir","=ayran","dickmilch","sauermilch","buttermilch","butter milch","butter milk","=lassi","=laban"],w:1,d:1,
    b:[74,72,64,70],g:["Protein & fermentiert","Fermentiert & leicht","Fermentiert, mit lebenden Kulturen","Fermentiert, leicht verdaulich"],x:["Weniger Protein als Skyr","","Trotzdem ein Milchprodukt",""]},
   {id:"dairy",n:["kokosmilch","kokosnussmilch","coconut milk","lait de coco","kokosjoghurt","kokos joghurt","hafermilch","mandelmilch","reismilch","sojamilch","sojajoghurt","milchschokolade","milchreis","schokomilch"],k:["frischcreme","fromage blanc","fromage frais","=lait","leche entera","=leche","yaourt","yoghourt","=yogur","actimel","almighurt","=melk","creme entiere","creme legere","creme fleurette","smietana","philadelphia","=kiri","exquisa","=panna","nata montada","petit suisse","milch","joghurt","jogurt","yogurt","yoghurt","greek style yog","greek style natur","greek style plain","sahne","schmand","creme fraiche","frischkase","mascarpone","ricotta","=rahm","kaffeesahne","kondensmilch","schlagsahne","saure sahne","=milk"],w:1,d:1,
@@ -85,21 +85,21 @@ const R_CATS=[
   {id:"cheese",k:["fromage","formaggio","queso","parmigiano","emmental","vache qui rit","leerdamer","quesitos","saint agur","=comte","roquefort","reblochon","gruyere","pecorino","kase","cheese","gouda","emmentaler","parmesan","grana padano","pecorino","mozzarella","burrata","=feta","camembert","=brie","cheddar","halloumi","manchego","gorgonzola","raclette","tilsiter","edamer","butterkase","harzer","appenzeller","gruyere","comte","provolone","=schafskase","ziegenkase","hirtenkase","bergkase","edelpilz","leerdammer","maasdamer","babybel","limburger","romadur","=quarkkase"],w:1,d:1,
    b:[64,46,46,58],g:["Viel Protein & Calcium","+Viel Protein","Liefert Protein & Calcium","Fett + Protein sättigen lange"],x:["Viel Fett pro Gramm Protein","~Kalorien- & fettreich","Milchprodukt – bei unreiner Haut eher meiden",""]},
   {id:"egg",k:["œuf","œufs","oeuf","oeufs","=uova","huevo","huevos","=ei","=eier","eier","ruhrei","spiegelei","=eigelb","eiklar","eiweiss","freilandei","wachteleier","=egg","eggs","pochiert"],n:["eiweisspulver","eiweissbrot","eiweiss brot","eiweiss-brot","eiernudel","eierlikor","eierkuchen"],w:1,
-   b:[92,90,90,90],g:["Komplettes Protein, natürlich","Sättigt stark bei wenig Kalorien","Biotin & Protein für Haut & Haare","Protein + Fett: lange satt, kein Tief"],x:["","","",""]},
+   b:[92,90,90,90],g:["Komplettes Protein, natürlich","Sättigt stark bei wenig Kalorien","Biotin trägt zur Erhaltung normaler Haut und Haare bei","Protein + Fett: lange satt, kein Tief"],x:["","","",""]},
   {id:"avocado",k:["avocado","guacamole"],w:1,
-   b:[60,64,95,84],g:["Gute Fette & Kalium","Ballaststoffe & Fett machen satt","Vitamin E & gute Fette für die Haut","Gesunde Fette für lange Energie"],x:["Wenig Protein","Kalorienreich – eine halbe reicht","",""]},
+   b:[60,64,95,84],g:["Gute Fette & Kalium","Ballaststoffe & Fett machen satt","Vitamin E & ungesättigte Fette","Gesunde Fette für lange Energie"],x:["Wenig Protein","Kalorienreich – eine halbe reicht","",""]},
   {id:"nuts",k:["noix","noisette","amande","almond","walnut","hazelnut","nocciol","mandorl","pistach","cashew","=nuts","nut mix","nussmix","kerne-mix","seeds mix","=nueces","almendra","walnuss","haselnuss","=nusse","nusskern","nussmischung","studentenfutter","trail mix","=seeds","pumpkin seed","sunflower seed","flaxseed","linseed","graines de","pepitas","semi di zucca","mandel","cashew","pistazie","macadamia","pekan","paranuss","kurbiskern","sonnenblumenkern","=chia","chiasamen","leinsamen","=sesam","hanfsamen","pinienkern","mandelmus","cashewmus","nussmus","=tahini","tahin","=nuts","edelnuss","=nuss"],n:["muskatnuss","kokosnuss","nougat","maronen","marone","esskastanie"],w:1,
-   b:[66,58,88,80],g:["Gute Fette & etwas Protein","Sättigen – kleine Handvoll","Vitamin E & Zink für die Haut","Fett und Protein liefern gleichmäßige Energie"],x:["Viele Kalorien für das Protein","~Sehr kalorienreich – Handvoll reicht","",""]},
+   b:[66,58,88,80],g:["Gute Fette & etwas Protein","Sättigen – kleine Handvoll","Vitamin E & Zink","Fett und Protein liefern gleichmäßige Energie"],x:["Viele Kalorien für das Protein","~Sehr kalorienreich – Handvoll reicht","",""]},
   {id:"legume",k:["lentille","lentil","pois chiche","haricot","frijol","alubia","garbanzo","baked bean","=fagioli","ceci","lenticchie","linse","kichererbse","kidneybohne","kidney bean","=beans","=bohnen","schwarze bohnen","weisse bohnen","borlotti","cannellini","wachtelbohne","mungbohne","hummus","humus","lupine","=erbsenprotein","bohneneintopf","=dal"],n:["grune bohnen","brechbohnen","bohnen grun","prinzessbohnen","bohnenkraut","kaffeebohne"],w:1,
    b:[66,70,72,82],g:["Pflanzliches Protein & Carbs","Ballaststoffe & Protein sättigen","Ballaststoffe & Zink","Langsame Carbs für lange Energie"],x:["Hülsenfrucht, nicht primal","Hülsenfrucht, nicht primal","Hülsenfrucht, nicht primal","Kann blähen – gut kochen"]},
   {id:"fermentedveg",k:["chucrut","choucroute","sauerkraut","kimchi","=kombucha","milchsauer","fermentiert"],w:1,
    b:[60,92,94,70],g:["Mikronährstoffe für die Regeneration","Kaum Kalorien, viel Geschmack","Fermentiert, oft mit lebenden Kulturen","Vitamin C & Ballaststoffe"],x:["Kaum Protein","","","Wenig Kalorien – keine Energiequelle"]},
   {id:"sweetpotato",k:["susskartoffel","batate","=yams","sweet potato"],w:1,
-   b:[74,78,95,90],g:["Gute Carbs fürs Training","Sättigt bei moderaten Kalorien","Viel Beta-Carotin für die Haut","Langsame, gut verträgliche Carbs"],x:["Kaum Protein","","",""]},
+   b:[74,78,95,90],g:["Gute Carbs fürs Training","Sättigt bei moderaten Kalorien","Viel Beta-Carotin (Vorstufe von Vitamin A)","Langsame, gut verträgliche Carbs"],x:["Kaum Protein","","",""]},
   {id:"potato",k:["kartoffel","pommes de terre","pomme de terre","erdapfel","drillinge","pellkartoffel","salzkartoffel","bratkartoffel","maniok","cassava","pastinake","topinambur","=knolle","kartoffelpuree","kartoffelbrei","maronen","marone","esskastanie"],w:1,
    b:[62,78,76,78],g:["Gute Carbs fürs Training","Sättigt stark bei wenig Kalorien","Vitamin C & Kalium, glutenfrei","Stärke & Kalium als Energiequelle"],x:["Kaum Protein","","",""]},
   {id:"oats",k:["avoine","avena","=avoines","=oat","oatcake","oatmeal","porridge oats","flocons d'avoine","овесени","^hafer","porridge","haferbrei","haferflocken","=oats","overnight oats","haferkleie","=musli","bircher","fruchtmusli","fruchte musli","basis musli"],w:1,
-   b:[80,78,80,92],g:["Gute Carbs + etwas Protein","Ballaststoffe halten lange satt","Zink & langsame Carbs – gut für die Haut","Langsame Carbs – Energie über Stunden"],x:["","~Trocken viele Kalorien – Portion wiegen","",""]},
+   b:[80,78,80,92],g:["Gute Carbs + etwas Protein","Ballaststoffe halten lange satt","Zink & langsame Kohlenhydrate","Langsame Carbs – Energie über Stunden"],x:["","~Trocken viele Kalorien – Portion wiegen","",""]},
   {id:"rice",k:["^reis","basmati","jasminreis","naturreis","vollkornreis","wildreis","parboiled","risottoreis","sushireis","=rice"],w:1,
    b:[68,64,62,76],g:["Gute Carbs fürs Training","Glutenfrei & gut verträglich","Glutenfrei, sanft für den Körper","Gut verträgliche Stärke für Energie"],x:["Wenig Protein","~Trocken viele Kalorien – Portion wiegen","",""]},
   {id:"pseudograin",k:["sarrasin","ble noir","buckwheat","quinoa","hirse","buchweizen","amaranth","teff","sorghum"],w:1,
@@ -111,15 +111,15 @@ const R_CATS=[
   {id:"driedfruit",k:["getrocknet","trockenobst","trockenfrucht","dattel","rosine","sultanine","bananenchips","apfelchips","=cranberries","=dates","medjool","softfeige","trockenpflaume","aprikose getrocknet","mango getrocknet","gojibeere","goji"],w:1,
    b:[46,28,56,62],g:["Schnelle Carbs fürs Training","","Kalium, Eisen & Polyphenole","Schnelle, natürliche Energie"],x:["Kaum Protein","Sehr viel Zucker auf kleinem Raum","Konzentrierter Zucker","Nur kleine Mengen – viel Zucker"]},
   {id:"berries",k:["beere","erdbeer","himbeer","heidelbeer","blaubeer","brombeer","johannisbeer","stachelbeer","=acai","granatapfel","cranberry","holunder"],n:["kaffeebohne","essig"],w:1,
-   b:[60,86,96,76],g:["Antioxidantien für die Regeneration","Wenig Zucker für Obst","Viele Antioxidantien für die Haut","Natürlicher Zucker + Ballaststoffe"],x:["Kaum Protein","","",""]},
+   b:[60,86,96,76],g:["Antioxidantien für die Regeneration","Wenig Zucker für Obst","Viele Antioxidantien","Natürlicher Zucker + Ballaststoffe"],x:["Kaum Protein","","",""]},
   {id:"banana",k:["banane","banana"],w:1,
    b:[68,64,78,88],g:["Perfekte Carbs vor dem Training","Süß & sättigend","Vitamin B6 & Kalium","Schnelle, natürliche Energie + Kalium"],x:["Kaum Protein","Mehr Zucker als andere Früchte","Recht viel Fruchtzucker",""]},
   {id:"vitc",k:["orange","mandarine","clementine","kiwi","grapefruit","zitrone","limette","pomelo","guave","=sanddorn"],w:1,
-   b:[56,80,94,74],g:["Vitamin C für die Regeneration","Wenig Kalorien, viel Wasser","Viel Vitamin C für Kollagen","Natürlicher Zucker + Vitamin C"],x:["Kaum Protein","","",""]},
+   b:[56,80,94,74],g:["Vitamin C für die Regeneration","Wenig Kalorien, viel Wasser","Vitamin C trägt zur normalen Kollagenbildung bei","Natürlicher Zucker + Vitamin C"],x:["Kaum Protein","","",""]},
   {id:"fruit",k:["watermelon","wassermelone","=pomme","pommes ","compote","=apple","pineapple","=pina","=piña","=fruit","fruits","=frutta","myrtille","framboise","fraise","abricot","peche","cerise","=poire","apfel","apfelmus","birne","traube","kirsche","pfirsich","nektarine","aprikose","pflaume","zwetschge","zwetsche","melone","mango","ananas","papaya","feige","=obst","obstsalat","physalis","litschi","maracuja","passionsfrucht","rhabarber","quitte","kaki","sharon","drachenfrucht","=fruchte"],n:["apfelessig","essig","mangold","nektarinen saft","pommes de terre","pomme de terre"],w:1,
    b:[56,72,84,76],g:["Schnelle Carbs rund ums Training","Süß, aber mit Ballaststoffen","Vitamine & Antioxidantien","Natürlicher Zucker + Ballaststoffe"],x:["Kaum Protein","Fruchtzucker – in Maßen","",""]},
   {id:"skinveg",k:["epinard","spinach","potiron","courge","pumpkin","carrot","=carotte","carottes","pomodor","=tomato","tomatoes","=sugo","=polpa","arrabbiata","marinara","napoletana","pimiento","poivron","patate douce","karotte","mohre","=rube","rote bete","rote beete","rote rube","spinat","grunkohl","mangold","paprika","tomate","tomatenmark","passata","tomatensauce","tomatensosse","kurbis","hokkaido","butternut","brokkoli","broccoli","rotkohl","rucola","feldsalat","=kresse","wildkrauter","brunnenkresse","pak choi","=kale"],n:["kurbiskern"],w:1,
-   b:[56,95,97,74],g:["Mikronährstoffe für die Regeneration","Viel Volumen, kaum Kalorien","Vitamine & Antioxidantien für die Haut","Vitamine & Ballaststoffe"],x:["Kaum Protein","","","Wenig Kalorien – allein keine Energie"]},
+   b:[56,95,97,74],g:["Mikronährstoffe für die Regeneration","Viel Volumen, kaum Kalorien","Vitamine & Antioxidantien","Vitamine & Ballaststoffe"],x:["Kaum Protein","","","Wenig Kalorien – allein keine Energie"]},
   {id:"veg",k:["konjac","konjak","shirataki","asparagus","asperge","cornichon","pepinillo","olives","azeitona","aceituna","petits pois","=pois","haricots verts","gingembre","ginger shot","=ginger","brocoli","courgette","champignon","=funghi","legumes","verdure","gurke","zucchini","aubergine","blumenkohl","rosenkohl","kohlrabi","weisskohl","wirsing","spitzkohl","chinakohl","=kohl","=chou","=choux","sellerie","spargel","pilz","champignon","shiitake","austernpilz","zwiebel","schalotte","knoblauch","lauch","porree","fenchel","=salat","salatherz","eisberg","kopfsalat","romana","chicoree","radicchio","endivie","artischocke","okra","=gemuse","gemuse","grune bohnen","brechbohnen","prinzessbohnen","zuckerschoten","=erbsen","erbse","=mais","zuckermais","radieschen","rettich","rucola","ingwer","oliven","kapern","gewurzgurke","sprossen","keimlinge","bambus","pak choi","staudensellerie","fruhlingszwiebel"],n:["ingwertee","ingwer tee"],w:1,
    b:[52,94,90,70],g:["Mikronährstoffe für die Regeneration","Viel Volumen, kaum Kalorien","Vitamine & Antioxidantien","Vitamine & Ballaststoffe"],x:["Kaum Protein","","","Wenig Kalorien – allein keine Energie"]},
   {id:"honey",k:["=miel","=miele","erable","=maple","honig","honey","ahornsirup","maple"],w:1,
@@ -127,37 +127,37 @@ const R_CATS=[
   {id:"coffeemilk",k:["cappuccino","=latte","latte macchiato","milchkaffee","eiskaffee","frappuccino","frappe","flat white","chai latte","mocca","mokka","caffe latte","cafe au lait","=macchiato","kaffeegetrank","coffee drink"],d:1,
    b:[48,46,34,48],g:["","","","Macht wach"],x:["Milch & oft Zucker","Kalorien aus Milch & Sirup","Milch im Kaffee – bei Hautfokus lieber schwarz","Macht wach, ersetzt aber keinen Schlaf"]},
   {id:"coffee",n:["sandwich","kaffeeweisser","creamer","pocket coffee"],k:["=cafe","=caffe","nescafe","arabica","cafe moulu","caffe in grani","kaffee","espresso","cold brew","=americano","filterkaffee","=coffee","=lungo","=ristretto"],w:1,
-   b:[66,78,58,66],g:["Koffein kann die Leistung steigern","Schwarz fast ohne Kalorien","","Macht wach – am besten vor 14 Uhr"],x:["","","Zu viel stört den Schlaf – wichtig für die Haut","Macht wach, ersetzt aber keinen Schlaf"]},
+   b:[66,78,58,66],g:["Koffein kann die Leistung steigern","Schwarz fast ohne Kalorien","","Macht wach – am besten vor 14 Uhr"],x:["","","Zu viel oder zu spät stört den Schlaf","Macht wach, ersetzt aber keinen Schlaf"]},
   {id:"tea",n:["feuillet"],k:["=tee","tee","teebeutel","gruner tee","grunter tee","grüntee","gruntee","krautertee","fruchtetee","pfefferminz","kamille","matcha","rooibos","schwarztee","=chai","=tea","ingwertee","mate tee","fencheltee","hagebutte"],w:1,
    b:[76,86,88,76],g:["Kalorienfreies Getränk","Ohne Kalorien","Antioxidantien, ohne Zucker","Sanfter Muntermacher"],x:["","","",""]},
   {id:"spice",k:["moutarde","mustard","senape","mostaza","levure","=hefe","backpulver","yeast","vinaigre","aceto","=basilic","herbes","fines herbes","pfeffer","gewurz","=zimt","kurkuma","curcuma","oregano","basilikum","petersilie","schnittlauch","dill","thymian","rosmarin","krauter","senf","essig","apfelessig","balsamico","vanille","muskat","kreuzkummel","kummel","koriander","chiliflocken","cayenne","=paprikapulver","knoblauchpulver","zitronensaft","limettensaft","hefeflocken","=aneth","ciboulette","=persil","=thym","=romarin","=origan","=cumin","=curcuma","=cannelle"],w:1,
    b:[50,80,76,62],g:["Würzt fast ohne Kalorien","Würzt fast ohne Kalorien","Würzt fast ohne Kalorien","Würzt fast ohne Kalorien"],x:["","","",""]},
   {id:"water",n:["kokoswasser","wassermelone","watermelon","tonic","mit geschmack","geschmack","flavour","flavor","touch","aroma"],k:["=eau","=acqua","=agua","perrier","evian","volvic","vittel","cristaline","san pellegrino","wasser","mineral","sprudel","heilwasser","quellwasser","=water","tafelwasser"],w:1,
-   b:[90,96,96,90],g:["Wichtig für Kraft & Regeneration","Null Kalorien, füllt den Magen","Gut hydriert wirkt Haut frischer","Schon wenig Durst macht müde"],x:["","","",""]}
+   b:[90,96,96,90],g:["Wichtig für Kraft & Regeneration","Null Kalorien, füllt den Magen","Deckt den Flüssigkeitsbedarf","Schon wenig Durst macht müde"],x:["","","",""]}
 ];
 // Mikronährstoffe je Lebensmittel. Die Datenbank kennt keine Vitamine, deshalb steckt dieses Wissen hier.
 // m/l/s/e = Plus/Minus für Muskeln/Abnehmen/Haut/Energie, tm/tl/ts/te = Gut-Text, bs/be = Schlecht-Text
 const R_MICRO=[
-  {k:["orangensaft","o-saft","blutorangensaft","grapefruitsaft","mandarinensaft","acerolasaft","sanddornsaft","acerola","orange juice","jus d'orange","zumo de naranja"],s:9,e:3,l:1,ts:"Viel Vitamin C & Folat für die Haut",te:"Vitamin C & Kalium"},
+  {k:["orangensaft","o-saft","blutorangensaft","grapefruitsaft","mandarinensaft","acerolasaft","sanddornsaft","acerola","orange juice","jus d'orange","zumo de naranja"],s:9,e:3,l:1,ts:"Viel Vitamin C & Folat",te:"Vitamin C & Kalium"},
   {k:["granatapfelsaft","aroniasaft","heidelbeersaft","blaubeersaft","johannisbeersaft","kirschsaft","holundersaft","cranberrysaft"],s:9,e:2,ts:"Polyphenole – starke Antioxidantien"},
   {k:["multivitaminsaft","multisaft","acerolakirsch"],s:5,ts:"Viele Vitamine auf einmal"},
   {k:["apfelsaft","traubensaft","birnensaft","ananassaft"],s:0,e:1,ts:"Etwas Vitamin C & Polyphenole"},
-  {k:["karotte","mohre","karottensaft","mohrensaft"],s:7,ts:"Beta-Carotin (Vitamin A) für frischen Teint"},
-  {k:["susskartoffel","batate"],s:6,e:2,ts:"Beta-Carotin für die Haut",te:"Kalium & langsame Stärke"},
-  {k:["kurbis","hokkaido","butternut"],s:6,ts:"Beta-Carotin für die Haut"},
-  {k:["spinat","mangold"],s:6,e:4,ts:"Vitamin A, C & E für die Haut",te:"Eisen & Magnesium"},
-  {k:["grunkohl","=kale","palmkohl"],s:8,e:4,ts:"Viel Vitamin A, C & K für die Haut",te:"Eisen & Magnesium"},
-  {k:["paprika"],s:6,ts:"Sehr viel Vitamin C für Kollagen"},
+  {k:["karotte","mohre","karottensaft","mohrensaft"],s:7,ts:"Viel Beta-Carotin (Vorstufe von Vitamin A)"},
+  {k:["susskartoffel","batate"],s:6,e:2,ts:"Beta-Carotin (Vorstufe von Vitamin A)",te:"Kalium & langsame Stärke"},
+  {k:["kurbis","hokkaido","butternut"],s:6,ts:"Beta-Carotin (Vorstufe von Vitamin A)"},
+  {k:["spinat","mangold"],s:6,e:4,ts:"Viel Vitamin A (als Beta-Carotin), C & E",te:"Eisen & Magnesium"},
+  {k:["grunkohl","=kale","palmkohl"],s:8,e:4,ts:"Viel Vitamin A, C & K",te:"Eisen & Magnesium"},
+  {k:["paprika"],s:6,ts:"Sehr viel Vitamin C – trägt zur normalen Kollagenbildung bei"},
   {k:["tomate","passata","tomatenmark"],s:4,ts:"Enthält Lycopin, ein Antioxidans"},
   {k:["brokkoli","broccoli","rosenkohl"],s:5,m:1,ts:"Vitamin C & Sulforaphan"},
   {k:["rote bete","rote beete","rote rube"],s:3,e:4,m:2,ts:"Enthält Antioxidantien",te:"Enthält Nitrat",tm:"Nitrat für mehr Ausdauer"},
   {k:["rucola","feldsalat","brunnenkresse","=kresse","postelein"],s:3,e:1,ts:"Vitamin K & Folat"},
   {k:["gurke","eisberg","kopfsalat","staudensellerie"],s:-5,e:-2,bs:"Viel Wasser, wenig Vitamine"},
-  {k:["lachs","=salmon","saumon","makrele","hering","matjes","sardine","sardelle","anchovis","forelle","saibling","sprotte"],s:4,e:3,ts:"Omega-3 & Vitamin D für die Haut",te:"Omega-3 & B12"},
+  {k:["lachs","=salmon","saumon","makrele","hering","matjes","sardine","sardelle","anchovis","forelle","saibling","sprotte"],s:4,e:3,ts:"Omega-3 & Vitamin D",te:"Omega-3 & B12"},
   {k:["auster"],s:10,e:4,ts:"Zink trägt zur Erhaltung normaler Haut bei",te:"Zink & B12"},
   {k:["leber"],s:6,e:7,m:2,ts:"Sehr viel Vitamin A",te:"Sehr viel Eisen & B12"},
   {k:["eigelb"],s:4,ts:"Biotin & Vitamin A"},
-  {k:["rind","steak","lamm","hirsch","wildschwein","bison","rehrucken","ochse"],s:3,e:4,m:3,ts:"Zink & Eisen für die Haut",te:"Eisen & B12 für Energie",tm:"Kreatin, Eisen & Zink"},
+  {k:["rind","steak","lamm","hirsch","wildschwein","bison","rehrucken","ochse"],s:3,e:4,m:3,ts:"Zink trägt zur Erhaltung normaler Haut bei",te:"Eisen & B12 für Energie",tm:"Kreatin, Eisen & Zink"},
   {k:["kabeljau","seelachs","pangasius","tilapia","schellfisch"],s:-3,bs:"Kaum Omega-3"},
   {k:["paranuss"],s:7,ts:"Selen trägt zur Erhaltung normaler Haare und Nägel bei"},
   {k:["walnuss"],s:5,e:2,ts:"Omega-3 aus Pflanzen"},
@@ -165,7 +165,7 @@ const R_MICRO=[
   {k:["kurbiskern"],s:6,e:3,ts:"Zink trägt zur Erhaltung normaler Haut bei",te:"Magnesium & Eisen"},
   {k:["chia","leinsamen","hanfsamen"],s:5,e:2,ts:"Omega-3 aus Pflanzen"},
   {k:["cashew","pistazie","macadamia","pekan"],s:1,e:2,te:"Magnesium für Energie"},
-  {k:["kokos","coconut"],s:3,e:2,ts:"Kokos: gute Fette & Laurinsäure",te:"MCT-Fette für schnelle Energie"},
+  {k:["kokos","coconut"],s:3,e:2,ts:"Natürliches Fett aus der Kokosnuss",te:"MCT-Fette für schnelle Energie"},
   {k:["heidelbeer","blaubeer","acai","aronia","holunder","schwarze johannisbeer"],s:6,e:1,ts:"Anthocyane: starke Antioxidantien"},
   {k:["granatapfel"],s:4,ts:"Enthält Polyphenole"},
   {k:["himbeer","brombeer","erdbeer","johannisbeer"],s:3,ts:"Vitamin C & Antioxidantien"},
@@ -175,14 +175,14 @@ const R_MICRO=[
   {k:["banane"],e:3,m:2,te:"Kalium & schnelle Carbs",tm:"Kalium & Carbs fürs Training"},
   {k:["apfel","birne","traube","melone","ananas"],s:-1},
   {k:["datteln","dattel"],e:3,te:"Schnelle Energie & Kalium"},
-  {k:["haferflocken","^hafer","haferkleie"],s:3,e:4,m:2,ts:"Zink & Biotin für die Haut",te:"Magnesium & B-Vitamine",tm:"Protein, Eisen & Zink"},
+  {k:["haferflocken","^hafer","haferkleie"],s:3,e:4,m:2,ts:"Zink und Biotin tragen zur Erhaltung normaler Haut bei",te:"Magnesium & B-Vitamine",tm:"Protein, Eisen & Zink"},
   {k:["quinoa","buchweizen","amaranth","hirse"],s:3,e:4,m:2,ts:"Zink & Magnesium",te:"Eisen & Magnesium",tm:"Mehr Protein als Reis"},
   {k:["naturreis","vollkornreis","wildreis"],s:2,e:2,ts:"Mehr Mineralstoffe als weißer Reis",te:"Mehr Ballaststoffe als weißer Reis"},
   {k:["linse","kichererbse","bohne"],s:1,e:4,te:"Eisen & Magnesium"},
   {k:["olivenol","olive oil","huile d'olive","olio"],s:5,ts:"Polyphenole & Vitamin E"},
   {k:["gruner tee","gruntee","matcha","grunter tee"],s:4,e:1,ts:"Antioxidantien (EGCG)",te:"Sanftes Koffein ohne Crash"},
   {k:["kurkuma","ingwer"],s:2,ts:"Reich an Pflanzenstoffen"},
-  {k:["knochenbruhe","bone broth","rinderfond","kalbsfond"],s:4,m:1,ts:"Kollagen für die Haut"},
+  {k:["knochenbruhe","bone broth","rinderfond","kalbsfond"],s:4,m:1,ts:"Enthält Kollagen"},
   {k:["sauerkraut","kimchi","kefir","kombucha"],s:3,e:1,ts:"Fermentiert, oft mit lebenden Kulturen"},
   {k:["ziegen","schafs","=feta","hirtenkase","buffel"],s:8,ts:"Schaf/Ziege oft besser verträglich"},
   {k:["kakao","cacao","zartbitter","edelbitter"],s:3,e:2,ts:"Enthält Flavanole",te:"Magnesium"},
@@ -316,11 +316,18 @@ function rFruitDrink(item,h){
 const R_DRIED=/(getrocknet|trocken|dried|\bdry\b|\bsoft|secch|seche|deshidrat|chips|scheiben|ringe|wurfel)/;
 const R_DRINKW=/(limo|getrank|drink|h2o|schorle|wasser(?!melone)|\bwater\b|spritz|soda|radler|eistee|ice tea|\btea\b|\btee\b|sirup|nektar|nectar|saft|juice|smoothie|\bshot\b|geschmack|\btouch\b)/;
 function rPlausible(cat,n,heavy,h){
-  if(!cat) return cat; h=h||"";
+  h=h||"";
+  // Kakaogetränk (Milch + Zucker + Kakao) wie gesüßte Milch, nicht als unbekannt
+  if(!cat&&/(kakao mit milch|trinkschokolade|heisse schokolade|kakaogetrank|^ ?kakao ?$)/.test(h)&&n.kc<120) return R_BYID.dairy;
+  if(!cat) return cat;
   const id=cat.id, dish=heavy?R_READYX:R_DISHX;
   if(id==="coconut"&&/(kokoswasser|coconut water|eau de coco|agua de coco)/.test(h)&&n.kc<40) return n.su<=3?R_BYID.water:R_BYID.juice;
   if(id==="refined"&&/(bulgur|freekeh|grunkern)/.test(h)) return R_BYID.wholewheat;   // Bulgur/Grünkern sind Vollkorn
   if(["mixedmeal","readymeal"].includes(id)&&/(omelett|omelette|ruhrei|spiegelei)/.test(h)&&n.pr>=8) return R_BYID.egg;
+  // Knoblauch: wird grammweise wie ein Gewürz gegessen – nicht pro 100 g wie Gemüse bewerten
+  if(id==="veg"&&/(^| )knoblauch|garlic|\bail\b/.test(h)) return R_BYID.spice;
+  // Kartoffelknödel/-klöße sind Kartoffeln, kein Weißmehl
+  if(id==="refined"&&/(kartoffelknodel|kartoffelklos|kartoffelkloss|serviettenknodel aus kartoffel)/.test(h)) return R_BYID.potato;
   // Würzmischungen sind Gewürze (nicht „Gyros“-Gericht oder Fertiggericht)
   if(id!=="spice"&&/(wurzmischung|gewurzmischung|streuwurze|seasoning|currypulver|curry powder|currypowder)/.test(h)&&n.pr<20) return R_BYID.spice;
   // Ganze Kaffeebohnen sind Kaffee, keine Hülsenfrucht
@@ -880,11 +887,13 @@ function scoreFood0(item,goal){
   // Studienlage Haut: Trinkmilch (v. a. fettarme) hängt am deutlichsten mit Unreinheiten zusammen;
   // fermentierte Produkte (Joghurt, Kefir, Skyr, Quark) deutlich weniger. Vollfett ist naturbelassener.
   const ferm=id==="kefir"||id==="protdairy"||/(joghurt|jogurt|yog|yaourt|skyr|quark|kefir|dickmilch|ayran)/.test(h);
-  if((id==="dairy"||id==="kefir")&&!ferm){
+  // Fett-Regel nur für Trinkmilch (Studien betreffen Milch) – nicht für Sahne, Frischkäse, Schmand
+  const milkDrink=!/(sahne|cream|frischkase|schmand|creme|mascarpone|ricotta|butter)/.test(h)&&(/(milch|milk|lait|latte)/.test(h)||kc<90);
+  if((id==="dairy"||id==="kefir")&&!ferm&&milkDrink){
     const low=fa<2||/(fettarm|mager|entrahmt|0,1|0,3|1,5|light|leicht)/.test(h), full=!low&&(fa>=3||/(vollmilch|vollfett|3,5|3,8|4,0)/.test(h));
     if(full){ score+=[2,0,4,3][gi]; if(g!=="lose"&&!heavy) good(g==="skin"?"Vollfett: besser für die Haut als fettarm":"Vollfett: naturbelassener",g==="skin"?13:10); }
     else if(low){ score+=[-1,2,-6,-2][gi]; if(g==="skin") bad("Fettarme Milch: für die Haut am ungünstigsten",11); else if(g==="lose") good("Fettarm: weniger Kalorien",9); }
-    if(g==="skin"&&!heavy&&kc<90) bad("Trinkmilch kann Unreinheiten fördern",10);
+    if(g==="skin"&&!heavy) bad("Trinkmilch kann Unreinheiten fördern",10);
   }
   if((id==="dairy"||id==="kefir")&&ferm&&!heavy&&su<=6){ score+=[2,0,8,3][gi]; if(g==="skin") good("Fermentiert: für die Haut verträglicher als Milch",11); }
   // Naturbelassenes Lebensmittel, aber stark verarbeitet (z. B. Fruchtjoghurt mit Zusätzen)
@@ -969,15 +978,15 @@ function rPersonal(c,AA){
     if(dairyAni&&!["cheese"].includes(id)) H(fermD?-3:-8,fermD?"Milchprodukt: bei Unreinheiten in Maßen":"Milch kann Unreinheiten verstärken","Unreinheiten");
     else if(su>=12&&!R_FRUITY.includes(id)) H(-6,"Zucker kann Unreinheiten verstärken","Unreinheiten");
     else if(["refined","cereal","ricecake"].includes(id)&&c.cb>=20) H(-4,"Schnelle Kohlenhydrate können Unreinheiten fördern","Unreinheiten");
-    if(/zink|omega/i.test(micro)||["fattyfish","organ"].includes(id)) H(5,"Liefert Zink/Omega-3 für die Haut","Unreinheiten");
+    if(/zink|omega/i.test(micro)||["fattyfish","organ"].includes(id)) H(5,"Liefert Zink & Omega-3","Unreinheiten");
   }
   if(hp.includes("Rötung")){
     if(id==="alcohol") H(-8,"Alkohol verstärkt Rötungen","Rötung");
     if(/omega/i.test(micro)||id==="fattyfish") H(5,"Enthält Omega-3-Fettsäuren","Rötung");
   }
-  if((hp.includes("Trockenheit")||ha.bild==="Trocken")&&((R_GOODFAT.includes(id)&&!["butter","coconut","redmeat"].includes(id))||/omega|vitamin e/i.test(micro))&&!heavy) H(5,"Gute Fette für die Hautbarriere","trocken");
-  if((hp.includes("Wirkt stumpf")||hp.includes("Pigmentflecken"))&&(["berries","skinveg","vitc","vegjuice"].includes(id)||/antioxid|vitamin c|carotin|polyphenol/i.test(micro))&&!heavy) H(5,"Antioxidantien für einen frischen Teint",hp.includes("Wirkt stumpf")?"wirkt stumpf":"Pigmentflecken");
-  if(hp.includes("Erste Fältchen")&&(["broth","fattyfish","vitc"].includes(id)||/kollagen|vitamin c/i.test(micro))&&!heavy) H(5,"Kollagen & Vitamin C für die Haut","Fältchen");
+  if((hp.includes("Trockenheit")||ha.bild==="Trocken")&&((R_GOODFAT.includes(id)&&!["butter","coconut","redmeat"].includes(id))||/omega|vitamin e/i.test(micro))&&!heavy) H(5,"Ungesättigte Fettsäuren","trocken");
+  if((hp.includes("Wirkt stumpf")||hp.includes("Pigmentflecken"))&&(["berries","skinveg","vitc","vegjuice"].includes(id)||/antioxid|vitamin c|carotin|polyphenol/i.test(micro))&&!heavy) H(5,"Enthält Antioxidantien",hp.includes("Wirkt stumpf")?"wirkt stumpf":"Pigmentflecken");
+  if(hp.includes("Erste Fältchen")&&(["broth","fattyfish","vitc"].includes(id)||/kollagen|vitamin c/i.test(micro))&&!heavy) H(5,"Kollagen & Vitamin C","Fältchen");
   if((hp.includes("Glänzt / große Poren")||ha.bild==="Fettig")&&["refined","sweets","fastfood","chips","cereal"].includes(id)) H(-5,"Schnelle Carbs können fettige Haut fördern","fettig");
   // Haare: Haarwurzeln brauchen Protein, Eisen und Zink (Mangel fördert Ausfall)
   // Ernährung hilft nur bei diffusem Ausfall oder trockenem Haar, nicht bei Geheimratsecken/kreisrunden Stellen
@@ -1165,6 +1174,8 @@ function rTextCheck(pros,cons,n){
     if(/glutenfrei/.test(t)&&glut) return true;
     return false; };
   for(let i=pros.length-1;i>=0;i--) if(badPro(pros[i].t)||n.heavy&&/naturbelassen/i.test(pros[i].t)) pros.splice(i,1);
+  // Widerspruch vermeiden: „wenig Vitamine“ als Schwäche → kein „Vitamine“-Lob
+  if(cons.some(c=>/wenig vitamine/i.test(c.t))) for(let i=pros.length-1;i>=0;i--) if(/^vitamine/i.test(pros[i].t)) pros.splice(i,1);
   // Ballaststoffe nur loben, wenn sie auf der Packung stehen (keine Schätzung)
   if(!fib) for(let i=pros.length-1;i>=0;i--){ const t0=pros[i].t; if(!/ballaststoff/i.test(t0)) continue;
     const t=t0.replace(/ (&|\+|und) Ballaststoffe\b/,"").replace(/^Ballaststoffe (&|\+|und) /,"");
