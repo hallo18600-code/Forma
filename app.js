@@ -624,7 +624,8 @@ function render(){ try{ ensureRoutine(); }catch(e){} try{ adaptCheck(); }catch(e
   root.querySelectorAll("[data-once]").forEach(n=>{ if(seen.has(n.dataset.once)) n.style.animation="none"; });
   SCR.forEach((q,k)=>{
     if(q===".exi-scroll"?!exSame:q===".sheet-card"?!(same&&mSame):!same) return;
-    [...root.querySelectorAll(q)].forEach((n,i)=>{ const v=keep[k][i]; if(v){ n.scrollTop=v[0]; n.scrollLeft=v[1]; } });
+    // nur setzen, wenn wirklich gescrollt war (jedes Setzen erzwingt ein Neu-Layout)
+    [...root.querySelectorAll(q)].forEach((n,i)=>{ const v=keep[k][i]; if(v&&(v[0]||v[1])){ if(v[0]) n.scrollTop=v[0]; if(v[1]) n.scrollLeft=v[1]; } });
   });
   if(ui.exInfo) figKick();
   exAfterRender();

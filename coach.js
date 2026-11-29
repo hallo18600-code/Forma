@@ -486,7 +486,7 @@ function hautAdvice(a){
   const doc=notes.filter(x=>/: Hautarzt\.$/.test(x)).map(x=>x.replace(/: Hautarzt\.$/,""));
   if(doc.length>1) notes=notes.filter(x=>!/: Hautarzt\.$/.test(x)).concat(`Hautarzt, wenn: ${doc.join(" · ")}`);
   // Kosmetische Pflege, keine Behandlung: immer dazuschreiben (MDR / keine Heilversprechen)
-  return {lead:`Hautbild ${typ.toLowerCase()} · ${lead}`, routine, items, note:notes.slice(0,2).concat("Pflege-Tipps, keine Behandlung von Hautkrankheiten. Bei starken oder anhaltenden Beschwerden: Hautarzt.").join(" ")};
+  return {lead:`Hautbild ${typ.toLowerCase()} · ${lead}`, routine, items, note:(()=>{ const n0=notes.slice(0,2); return n0.concat(/hautarzt/i.test(n0.join(" "))?"Pflege-Tipps, keine Behandlung von Hautkrankheiten.":"Pflege-Tipps, keine Behandlung von Hautkrankheiten. Bei starken oder anhaltenden Beschwerden: Hautarzt.").join(" "); })()};
 }
 
 // ---------- Haare ----------
@@ -772,7 +772,7 @@ function gesundheitAdvice(a){
   const tp=targets().protein;
   const pt=cd.protTrain, ptLow=pt&&pt.train<tp*0.85&&pt.train<pt.rest-8;
   if(cd.protein&&(cd.protein.v<tp*0.8||ptLow))
-    g.push([tip("Protein",`${tp} g Protein am Tag`,(ptLow?`An Trainingstagen Ø ${pt.train} g, sonst Ø ${pt.rest} g. `:`Dein Schnitt: ${cd.protein.v} g an ${cd.protein.n} eingetragenen Tagen. `)+`Am einfachsten über ${proteinFoodTxt(dc)}.`,{e:"🍗",data:1})]);
+    g.push([tip("Protein",`${tp} g Protein am Tag`,(ptLow?`An Trainingstagen Ø ${pt.train} g, sonst Ø ${pt.rest} g. `:`Dein Schnitt: ${cd.protein.v} g an ${cd.protein.n} eingetragenen Tagen. `)+((+state.profile.age||0)>=50?"Ab 50 braucht der Körper mehr Protein pro Mahlzeit, ideal 25–30 g. ":"")+`Am einfachsten über ${proteinFoodTxt(dc)}.`,{e:"🍗",data:1})]);
   // Wasser an Trainingstagen
   const wt=cd.waterTrain; if(wt&&wt.train<=wt.rest-2) g.push([tip("Wasser beim Training",`An Trainingstagen Ø ${de(wt.train,1)} Gläser`,`An Ruhetagen ${de(wt.rest,1)}. Eine 0,5-l-Flasche zum Training mitnehmen.`,{e:"💧",data:1})]);
   // Alkohol und Süßes aus dem Tagebuch
@@ -832,13 +832,18 @@ function foodTips(id,a){
         dairy:["Weniger Milchprodukte","2 Wochen weniger Milchprodukte testen","Tagen mit Milchprodukten"],sleep:["Mehr Schlaf","2 Wochen mindestens 7 h schlafen","Nächten mit wenig Schlaf"],
         water:["Mehr Wasser","2 Wochen das Wasserziel einhalten","Tagen mit wenig Wasser"],"sugar+sleep":["Weniger Zucker, mehr Schlaf","2 Wochen weniger Zucker und mindestens 7 h Schlaf","Tagen mit viel Zucker und wenig Schlaf"],
         "fast+sleep":["Ohne Fast Food, mehr Schlaf","2 Wochen ohne Fast Food und mindestens 7 h Schlaf","Tagen mit Fast Food und wenig Schlaf"]}[own.f.id];
-      if(W) out.push(tip(W[0],W[1],`In deinen Einträgen war dein Hautbild nach ${W[2]} um ${de(Math.abs(skinDiff(own)),1)} Punkte niedriger. Ob es daran liegt, zeigt der Test.`,{e:own.f.emo.slice(0,2)}));
+      if(W) out.push(tip(W[0],W[1],`In deinen Einträgen war dein Hautbild nach ${W[2]} um ${de(Math.abs(skinDiff(own)),1)} Punkte niedriger. Ob es daran liegt, zeigt der Test.`,{e:own.f.emo.slice(0,2),data:1}));
     }
+    // Unreinheiten + täglich Milchprodukte laut Tagebuch: als zweiten Test nennen (Studienlage: v. a. Trinkmilch)
+    const dD0=coachData().diet;
+    if(st.includes("Unreinheiten")&&own&&own.f.id!=="dairy"&&dD0&&dD0.dairy>=dD0.n*0.7&&!d.noMilk)
+      out.push(tip("Milch testen",`Danach 2 Wochen weniger Milch`,`Milchprodukte an ${dD0.dairy} von ${dD0.n} eingetragenen Tagen. Am ehesten hängt Trinkmilch mit Unreinheiten zusammen, Joghurt und Käse weniger.`,{e:"🥛",data:1}));
     if(st.includes("Unreinheiten")&&a.art!=="Tiefe, schmerzhafte Knoten"&&!(own&&/sugar|dairy/.test(own.f.id))){
       // Nur testen, was man nicht schon meidet
       const dD=coachData().diet, noDairyLog=dD&&dD.dairy===0;   // laut Tagebuch keine Milchprodukte → nicht „weniger Milch“ raten
       const L=[d.noSugar?null:"Zucker", d.noMilk||noDairyLog?null:"Milch"].filter(Boolean);
-      if(L.length) out.push(tip("4-Wochen-Test","4 Wochen wenig "+L.join(" und "),`Bei manchen Menschen hängen Unreinheiten mit ${[d.noSugar?null:"stark zuckerhaltigem Essen", d.noMilk?null:"Milch"].filter(Boolean).join(" und ")} zusammen. Der Test zeigt, ob das bei dir so ist.`,{e:L[0]==="Milch"?"🥛":"🍬"}));
+      const dTxt=dD&&dD.dairy>=dD.n*0.7&&L.includes("Milch")?`Milchprodukte an ${dD.dairy} von ${dD.n} eingetragenen Tagen. `:"";
+      if(L.length) out.push(tip("4-Wochen-Test","4 Wochen wenig "+L.join(" und "),dTxt+`Bei manchen Menschen hängen Unreinheiten mit ${[d.noSugar?null:"stark zuckerhaltigem Essen", d.noMilk?null:"Milch"].filter(Boolean).join(" und ")} zusammen. Der Test zeigt, ob das bei dir so ist.`,{e:L[0]==="Milch"?"🥛":"🍬"}));
     }
     if(st.includes("Unreinheiten")||st.includes("Glänzt / große Poren"))
       out.push(tip("Zink aus dem Essen","Zinkreich essen: "+foodList([["Rindfleisch",!d.noRed],["Austern",!d.veg],["Eier",!d.vegan],["Kürbiskerne",true],["Linsen",d.veg]],3),"Zink trägt zur Erhaltung normaler Haut bei.",{e:"🥩"}));
@@ -846,7 +851,11 @@ function foodTips(id,a){
       out.push(omegaTip(d,"Omega-3-Fette sind ein Baustein der Hautbarriere."));
     if(st.some(x=>["Erste Fältchen","Pigmentflecken","Wirkt stumpf"].includes(x)))
       out.push(tip("Vitamin C & Protein","Beeren, Paprika, Kiwi + Protein zu jeder Mahlzeit","Für die Bildung von Kollagen braucht der Körper Vitamin C und Eiweiß.",{e:"🫐"}));
-    if(!out.length) out.push(tip("Echte Lebensmittel",d.noSugar?"Viel Obst, Gemüse und Protein":"Wenig Zucker, viel Obst, Gemüse und Protein","Die Haut erneuert sich ständig und braucht dafür Eiweiß, Vitamine und Mineralstoffe.",{e:"🥗"}));
+    if(!out.length){ // mit eigenen Zahlen, wenn das Tagebuch etwas Klares zeigt
+      const dS=coachData().diet, parts=[];
+      if(dS&&dS.sweet>=dS.n*0.5&&!d.noSugar) parts.push(`Süßes an ${dS.sweet} von ${dS.n} Tagen`);
+      if(dS&&dS.veg<dS.n*0.5) parts.push(`Gemüse an ${dS.veg} von ${dS.n} Tagen`);
+      out.push(tip("Echte Lebensmittel",d.noSugar?"Viel Obst, Gemüse und Protein":"Wenig Zucker, viel Obst, Gemüse und Protein",(parts.length?parts.join(", ")+". ":"")+"Die Haut erneuert sich ständig und braucht dafür Eiweiß, Vitamine und Mineralstoffe.",parts.length?{e:"🥗",data:1}:{e:"🥗"})); };
   }
   if(id==="haare"){
     const thin=a.stoert==="Fallen viel aus"&&a.ausfall!=="Kahle runde Stellen";
@@ -875,7 +884,7 @@ function foodTips(id,a){
       if(!(dsA>=75)) out.push(tip("Echtes Essen",d.noProc?"Selbst kochen, aus wenigen Zutaten":"Hochverarbeitetes durch echte Lebensmittel ersetzen","In einer Studie aßen Teilnehmer mit stark verarbeitetem Essen rund 500 kcal mehr pro Tag, ohne es zu merken.",{e:"🥩"}));
     }
     const cdA=coachData(), dA=cdA.diet;
-    if(z.includes("Frischer wirken")&&!(dA&&dA.soft===0&&dA.sweet<dA.n*0.3)&&!(cdA.water&&cdA.water.v>=(state.profile.waterTarget||8)&&!dA)) out.push(tip("Wasser & Obst","Wasser statt Softdrinks, Obst statt Süßes","Zucker und zu wenig Flüssigkeit sieht man schnell an Haut und Augen.",{e:"💧"}));
+    if(z.includes("Frischer wirken")&&!(dA&&dA.soft===0&&dA.sweet<dA.n*0.3)&&!(cdA.water&&cdA.water.v>=(state.profile.waterTarget||8)&&!dA)) out.push(dA&&dA.soft===0?tip("Obst statt Süßes","Obst statt Süßes",`Süßes an ${dA.sweet} von ${dA.n} eingetragenen Tagen. Zucker sieht man schnell an der Haut.`,{data:1}):tip("Wasser & Obst","Wasser statt Softdrinks, Obst statt Süßes","Zucker und zu wenig Flüssigkeit sieht man schnell an Haut und Augen.",{e:"💧"}));
   }
   return out.slice(0,2);
 }
@@ -906,7 +915,6 @@ function coachToday(){
   const gap=Math.round(t.protein-tot.protein);
   // Kurz: Titel = was los ist, d = was tun (ein paar Worte), bar = Fortschritt 0–1 (optional)
   const pBar=Math.min(1,tot.protein/t.protein);
-  try{ const cd=coachData(); if(cd.logged&&cd.logged.any>=5&&cd.logged.full<5) hints.push({e:"📝",t:`Nur ${cd.logged.full} von 14 Tagen vollständig`,d:"Eine Woche alles eintragen, dann passen die Tipps zu dir",go:"heute"}); }catch(e){}
   if(!d.meals.length) hints.push({e:"🍽️",t:"Erste Mahlzeit eintragen",d:"Dann passen die Tipps zu deinem Tag",go:"heute"});
   else if(wo.length&&gap>15) hints.push({e:"💪",t:`Noch ${gap} g Protein`,d:food,bar:pBar,go:"heute"});
   else{ // Erwarteter Anteil bis jetzt (morgens nicht schon „zu wenig“ melden)
@@ -923,6 +931,8 @@ function coachToday(){
   if(d.sleep!=null&&d.sleep<6.5) hints.push({e:"🌙",t:`Nur ${de(d.sleep,1)} h Schlaf`,d:"Heute früher Licht aus",go:"heute"});
   else if(d.sleep==null&&isToday) hints.push({e:"🌙",t:"Schlaf eintragen",d:"Wie lange hast du geschlafen?",go:"heute"});
   if(isToday&&new Date().getHours()>=14&&d.water<state.profile.waterTarget/2) hints.push({e:"💧",t:`Erst ${d.water} von ${state.profile.waterTarget} Gläsern`,d:"Jetzt ein Glas trinken",bar:d.water/state.profile.waterTarget,go:"heute"});
+  // Lückenhaftes Tagebuch: freundlich und als letzter Hinweis (nicht als „Tipp für heute“ ganz oben)
+  try{ const cd=coachData(); if(hints.length<3&&cd.logged&&cd.logged.any>=7&&cd.logged.full<5) hints.push({e:"📝",t:"Tage vollständig eintragen",d:`Bisher ${cd.logged.full} von 14 Tagen vollständig. Dann passen die Tipps genau zu dir`,go:"heute"}); }catch(e){}
   return hints.slice(0,3);
 }
 // Themen, die im Fragebogen als wichtig gewählt wurden, zuerst
