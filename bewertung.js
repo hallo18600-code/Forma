@@ -747,7 +747,9 @@ function scoreFood1(item,goal){
   return out;
 }
 function scoreFood0(item,goal){
-  const g=goal||state.profile.goal, gi=Math.max(0,R_GOALS.indexOf(g));
+  // Untergewicht (BMI < 18,5) mit Ziel Abnehmen: nicht nach „wenig Kalorien“ bewerten, sondern wie Energie (WHO-BMI-Klassen)
+  const P0=state.profile||{}, g0=goal||P0.goal, bmi0=(+P0.weight||0)/Math.pow((+P0.height||170)/100,2);
+  const g=g0==="lose"&&bmi0>0&&bmi0<18.5?"energy":g0, gi=Math.max(0,R_GOALS.indexOf(g));
   R_MICRO_HIT=null;
   const C=rClassify(item), cat=C.cat, nut=C.nut, heavy=C.heavy, nova=C.nova, h=C.h, words=C.words;
   // Verarbeitungsgrad unbekannt (Datenbank-Produkt ohne NOVA): nichts über Verarbeitung behaupten
@@ -933,7 +935,7 @@ function rPersonal(c,AA){
   const nat=!heavy&&(!c.cat||c.cat.w);
   // Ernährungsform & meiden: nur Hinweis
   if(ea.stil==="Vegan"&&animal) NOTE("Tierisch – passt nicht zu deiner veganen Ernährung");
-  else if(ea.stil==="Vegetarisch"&&meat) NOTE("Enthält Fleisch oder Fisch – passt nicht zu deiner vegetarischen Ernährung");
+  else if(ea.stil==="Vegetarisch"&&meat) NOTE(!MEATC.includes(id)&&/gelatine|gummi|fruchtgumm|marshmallow/.test(h)?"Enthält Gelatine – nicht vegetarisch":"Enthält Fleisch oder Fisch – passt nicht zu deiner vegetarischen Ernährung");
   if((ea.stil==="Whole Foods"||ea.stil==="Primal")&&heavy) NOTE("Stark verarbeitet – passt nicht zu "+ea.stil);
   if(ea.stil==="Primal"&&(plant||/(soja|\bsoy\b|tofu)/.test(h))) NOTE("Ersatzprodukt – passt nicht zu Primal");
   const meiden=(ea.meiden||[]).filter(x=>x!=="Nichts");
@@ -952,8 +954,11 @@ function rPersonal(c,AA){
   const glu=["wholewheat","refined"].includes(id)&&!/(\bmais|maisst|corn|\breis|rice|kartoffel|potato|buchweizen|hirse|quinoa|tapioka|amaranth)/.test(h)||foodHas(item,"glu");   // Maisstärke, Reisnudeln: glutenfrei
   const nutA=["nuts","peanut"].includes(id)||foodHas(item,"nut");
   const lakArm=id==="cheese"&&/(gouda|emmental|parmesan|parmigiano|grana|bergkase|cheddar|gruyere|comte|pecorino|tilsiter|edamer|leerdam|appenzeller|manchego|gereift|alter |alt )/.test(h)||id==="butter"||/(ghee|butterschmalz)/.test(h);
-  if(intol.includes("Laktose")&&lak&&!/(laktosefrei|lactosefrei)/.test(h)){ if(lakArm) NOTE("Gereift bzw. reines Milchfett: meist fast laktosefrei"); else add(hard,-25,"Kann Laktose enthalten","Unverträglichkeit: Laktose"); }
+  // Joghurt/Kefir/Skyr: lebende Kulturen verbessern die Laktoseverdauung (zugelassene EFSA-Aussage) → milder
+  const lakFerm=/(joghurt|jogurt|yog|yaourt|skyr|kefir|dickmilch|ayran)/.test(h)||id==="kefir";
+  if(intol.includes("Laktose")&&lak&&!/(laktosefrei|lactosefrei)/.test(h)){ if(lakArm) NOTE("Gereift bzw. reines Milchfett: meist fast laktosefrei"); else if(lakFerm) add(hard,-12,"Joghurtkulturen verbessern die Laktoseverdauung – kleine Mengen meist verträglich","Unverträglichkeit: Laktose"); else add(hard,-25,"Kann Laktose enthalten","Unverträglichkeit: Laktose"); }
   if(intol.includes("Gluten")&&glu&&!/glutenfrei/.test(h)) add(hard,-25,"Kann Gluten enthalten","Unverträglichkeit: Gluten");
+  else if(intol.includes("Gluten")&&id==="oats"&&!/glutenfrei/.test(h)) add(hard,-12,"Nur als glutenfrei gekennzeichneten Hafer wählen","Unverträglichkeit: Gluten");
   if(intol.includes("Nüsse")&&nutA) add(hard,-30,"Kann Nüsse enthalten","Unverträglichkeit: Nüsse");
   // Haut (beim Ziel Haut voll, sonst halb)
   const hp=[].concat(ha.stoert||[]), hk=g==="skin"?1:0.5, H=(v,t,src)=>add(soft,v*hk,t,"Haut: "+src);
@@ -963,18 +968,21 @@ function rPersonal(c,AA){
     const fermD=["protdairy","kefir"].includes(id)||/(joghurt|jogurt|yog|yaourt|skyr|quark|kefir|dickmilch|ayran)/.test(" "+NORM(item.name||"")+" ");
     if(dairyAni&&!["cheese"].includes(id)) H(fermD?-3:-8,fermD?"Milchprodukt: bei Unreinheiten in Maßen":"Milch kann Unreinheiten verstärken","Unreinheiten");
     else if(su>=12&&!R_FRUITY.includes(id)) H(-6,"Zucker kann Unreinheiten verstärken","Unreinheiten");
+    else if(["refined","cereal","ricecake"].includes(id)&&c.cb>=20) H(-4,"Schnelle Kohlenhydrate können Unreinheiten fördern","Unreinheiten");
     if(/zink|omega/i.test(micro)||["fattyfish","organ"].includes(id)) H(5,"Liefert Zink/Omega-3 für die Haut","Unreinheiten");
   }
   if(hp.includes("Rötung")){
     if(id==="alcohol") H(-8,"Alkohol verstärkt Rötungen","Rötung");
     if(/omega/i.test(micro)||id==="fattyfish") H(5,"Enthält Omega-3-Fettsäuren","Rötung");
   }
-  if((hp.includes("Trockenheit")||ha.bild==="Trocken")&&(R_GOODFAT.includes(id)||/omega|vitamin e/i.test(micro))&&!heavy) H(5,"Gute Fette für die Hautbarriere","trocken");
+  if((hp.includes("Trockenheit")||ha.bild==="Trocken")&&((R_GOODFAT.includes(id)&&!["butter","coconut","redmeat"].includes(id))||/omega|vitamin e/i.test(micro))&&!heavy) H(5,"Gute Fette für die Hautbarriere","trocken");
   if((hp.includes("Wirkt stumpf")||hp.includes("Pigmentflecken"))&&(["berries","skinveg","vitc","vegjuice"].includes(id)||/antioxid|vitamin c|carotin|polyphenol/i.test(micro))&&!heavy) H(5,"Antioxidantien für einen frischen Teint",hp.includes("Wirkt stumpf")?"wirkt stumpf":"Pigmentflecken");
   if(hp.includes("Erste Fältchen")&&(["broth","fattyfish","vitc"].includes(id)||/kollagen|vitamin c/i.test(micro))&&!heavy) H(5,"Kollagen & Vitamin C für die Haut","Fältchen");
   if((hp.includes("Glänzt / große Poren")||ha.bild==="Fettig")&&["refined","sweets","fastfood","chips","cereal"].includes(id)) H(-5,"Schnelle Carbs können fettige Haut fördern","fettig");
   // Haare: Haarwurzeln brauchen Protein, Eisen und Zink (Mangel fördert Ausfall)
-  const hairNeed=hr.stoert==="Fallen viel aus"||hr.stoert==="Trocken / Spliss";
+  // Ernährung hilft nur bei diffusem Ausfall oder trockenem Haar, nicht bei Geheimratsecken/kreisrunden Stellen
+  const hairPattern=["Geheimratsecken / Scheitel","Kahle runde Stellen"].includes(hr.ausfall);
+  const hairNeed=(hr.stoert==="Fallen viel aus"&&!hairPattern)||hr.stoert==="Trocken / Spliss";
   if(hairNeed&&nat&&(["redmeat","organ","egg","fattyfish","legume","nuts","poultry","leanfish"].includes(id)||/eisen|zink|biotin/i.test(micro))&&(pr>=6||/eisen|zink|biotin/i.test(micro)))
     add(soft,4,"Protein, Eisen & Zink für die Haare","Haare: "+(hr.stoert==="Fallen viel aus"?"fallen aus":"trocken"));
   // Schlaf: Alkohol stört den Tiefschlaf, Koffein wirkt 5–6 Stunden
@@ -994,18 +1002,30 @@ function rPersonal(c,AA){
   if(ea.bauch==="Oft"){
     if(/(sorbit|xylit|maltit|isomalt|zuckeralkohol)/.test(h)) add(soft,-4,"Zuckeralkohole können blähen","Bauch: oft aufgebläht");
     if(["kefir","fermentedveg"].includes(id)&&!heavy) add(soft,3,"Fermentiertes unterstützt die Darmflora","Bauch: oft aufgebläht");
-    if(id==="legume") NOTE("Hülsenfrüchte können blähen: langsam steigern, gut einweichen");
+    if(id==="legume"){ NOTE("Hülsenfrüchte können blähen: langsam steigern, gut einweichen"); add(soft,-3,"Kann bei empfindlichem Bauch blähen","Bauch: oft aufgebläht"); }
+    else if(/(zwiebel|knoblauch|lauch|porree|apfel|birne|mango|wassermelone|honig|blumenkohl|champignon|pilze|weizen)/.test(h)&&!/(apfelessig|ohne zwiebel)/.test(h)) add(soft,-4,"Kann bei empfindlichem Bauch blähen","Bauch: oft aufgebläht");
   }
-  const ironFood=nat&&(["redmeat","organ","legume"].includes(id)||/eisen/i.test(micro));
-  if(ea.energie==="Ständig müde"&&ironFood) add(soft,3,"Eisen gegen Müdigkeit","Energie: ständig müde");
-  else if(P.sex==="w"&&(P.age||30)<51&&ironFood&&g!=="lose") add(soft,2,"Eisenreich – Frauen brauchen mehr Eisen","Profil: Frau");
+  // Eisen: vegetarisch/vegan nur pflanzliche Quellen (und stärker, Bedarf ~1,8× höher); Frauen vor den Wechseljahren mehr
+  const vegi=ea.stil==="Vegetarisch"||ea.stil==="Vegan";
+  const plantIron=nat&&(["legume","soy","oats","pseudograin","seeds"].includes(id)||/spinat|linse|kichererb/.test(h));
+  const ironFood=nat&&(["redmeat","organ","legume"].includes(id)||/eisen/i.test(micro))||vegi&&plantIron;
+  if(ea.energie==="Ständig müde"&&ironFood) add(soft,3,"Eisen trägt zur Verringerung von Müdigkeit bei","Energie: ständig müde");
+  else if(vegi&&P.sex==="w"&&(P.age||30)<51&&plantIron) add(soft,4,"Pflanzliches Eisen – mit Vitamin C (z. B. Paprika) besser aufgenommen","Profil: Frau, "+ea.stil.toLowerCase());
+  else if(P.sex==="w"&&(P.age||30)<51&&ironFood) add(soft,2,"Eisenreich – Frauen brauchen mehr Eisen","Profil: Frau");
   if(ea.energie==="Tief nach dem Essen"&&g!=="energy"&&c.cb>=20&&!fruity&&!drink&&["refined","cereal","sweets","ricecake"].includes(id)) add(soft,-4,"Schnelle Carbs – danach oft ein Tief","Energie: Tief nach dem Essen");
   // Profil: Fisch, Alter, Training
+  // Omega-3: wer kaum Fisch isst – vegetarisch/vegan pflanzlich (ALA aus Lein, Walnuss, Chia)
+  // (Ernährungsform ändert die Zahl von Fleisch/Fisch nicht – nur Hinweis, siehe oben)
   if(P.fish==="wenig"&&id==="fattyfish"&&!heavy) add(soft,5,"Omega-3, das dir sonst fehlt","Profil: wenig Fisch");
-  if((P.age||0)>=65&&okFood&&!drink&&pr>=12&&g!=="muscle") add(soft,3,"Ab 65 braucht der Körper mehr Protein","Profil: Alter");
+  if(vegi&&!heavy&&/(leinol|leinsamen|walnuss|walnut|chia|hanfsamen|hanfol|rapsol|flax|linseed)/.test(h)) add(soft,3,"Pflanzliches Omega-3 (ALA)","Profil: "+ea.stil.toLowerCase());
+  // Ab 50 lässt die Muskelproteinsynthese nach (PROT-AGE): proteinreiche Lebensmittel (≥ 8 g je 100 kcal) wichtiger
+  const age=+P.age||0, protDense=pr>=10&&kc>0&&pr/kc>=0.08;
+  if(age>=50&&okFood&&!drink&&protDense) add(soft,(age>=65?4:3)+(g==="muscle"?2:0),"Ab 50 wichtig: proteinreich essen hilft, die Muskeln zu erhalten","Profil: Alter");
   const often=["3–4× pro Woche","5× oder öfter"].includes(P.trainFreq);
   if(often&&["Ausdauer","Beides"].includes(P.trainType)&&["oats","rice","potato","sweetpotato","pseudograin","wholewheat","banana"].includes(id)&&!heavy&&g!=="lose")
     add(soft,4,"Füllt die Speicher fürs Ausdauertraining","Training: "+P.trainType);
+  if(often&&["Ausdauer","Beides"].includes(P.trainType)&&["oats","rice","potato","sweetpotato","pseudograin","wholewheat","banana"].includes(id)&&!heavy&&g==="lose")
+    add(soft,2,"Kohlenhydrate rund ums Training","Training: "+P.trainType);
   if(often&&P.trainType==="Krafttraining"&&g!=="muscle"&&!fokus.includes("Mehr Protein")&&!az.includes("Mehr Muskeln")&&okFood&&!drink&&pr>=15) add(soft,3,"Viel Protein für die Regeneration","Training: Kraft");
   // Fokus (aus mehreren Antworten abgeleitet, siehe foodFocus)
   const addedSu=su>5&&!R_FRUITY.includes(id)&&!(["dairy","kefir","protdairy"].includes(id)&&su<=6);
@@ -1016,8 +1036,11 @@ function rPersonal(c,AA){
   if(fokus.includes("Weniger Fertiges")&&heavy) add(soft,-8,"Fertigprodukt",FS["Weniger Fertiges"]);
   if(fokus.includes("Weniger Salz")&&sa>0.8) add(soft,-Math.min(10,(sa-0.5)*6),"Salzig ("+rG(sa)+" g)",FS["Weniger Salz"]);
   if(fokus.includes("Mehr Ballaststoffe")&&fi>=4) add(soft,Math.min(6,fi*0.6),"Ballaststoffe ("+rG(fi)+" g)",FS["Mehr Ballaststoffe"]);
-  if(fokus.includes("Sättigung")&&((pr>=10&&kc<=250&&okFood)||fi>=6)) add(soft,5,"Macht lange satt",FS["Sättigung"]);
-  if(fokus.includes("Koffein am Abend")&&(foodHas(item,"caf")||id==="coffee")&&!/(entkoffeiniert|koffeinfrei)/.test(h)) add(soft,-4,"Koffein: nach 15 Uhr meiden",FS["Koffein am Abend"]);
+  if(fokus.includes("Sättigung")&&kc<=250&&((pr>=10&&okFood)||fi>=6)) add(soft,5,"Macht lange satt",FS["Sättigung"]);
+  // Abnehmen bei Übergewicht (BMI ≥ 27): Energiedichte zählt (Rolls) – nur feste Lebensmittel
+  const bmi=(+P.weight||0)/Math.pow((+P.height||170)/100,2);
+  if(g==="lose"&&bmi>=27&&okFood&&!drink){ if(kc>=400&&fi<6&&pr<20) add(soft,-3,"Hohe Energiedichte – auf die Portion achten","Profil: Abnehmen"); else if(kc<=100&&(pr>=8||fi>=2)) add(soft,2,"Wenig Kalorien, macht trotzdem satt","Profil: Abnehmen"); }
+  if(fokus.includes("Koffein am Abend")&&(foodHas(item,"caf")||id==="coffee")&&!/(entkoffeiniert|koffeinfrei)/.test(h)) add(soft,sleepBad?-6:-4,"Koffein: nach 15 Uhr meiden",FS["Koffein am Abend"]);
   // Gleiches Thema nur einmal (stärkster Wert gewinnt)
   const byTopic=new Map(); soft.forEach(x=>{ const k=rTopic(x.t)+(x.v>0?"+":"-"), o=byTopic.get(k); if(!o||Math.abs(x.v)>Math.abs(o.v)) byTopic.set(k,x); });
   const softL=[...byTopic.values()];

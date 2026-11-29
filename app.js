@@ -219,7 +219,7 @@ function foodFocus(){
   const A=state.coach.answers, e=A.gesundheit||{}, au=A.aussehen||{}, h=A.haut||{}, s=A.schlaf||{}, f=new Set(e.fokus||[]);
   if(e.trink==="Täglich"||e.energie==="Tief nach dem Essen") f.add("Weniger Zucker");
   if((au.abend||[]).includes("Salziges / Fast Food")||au.bloat==="Oft") f.add("Weniger Salz");
-  if((e.huerde||[]).includes("Heißhunger")||e.energie==="Ständig müde") f.add("Sättigung");
+  if((e.huerde||[]).includes("Heißhunger")) f.add("Sättigung");
   if(s.kaffee==="Oft"||(s.ein&&s.ein!=="Geht schnell")) f.add("Koffein am Abend");
   if([].concat(h.stoert||[]).includes("Unreinheiten")&&state.profile.goal!=="skin"&&!(e.meiden||[]).includes("Zucker")) f.add("Zucker & Haut");
   return [...f];
@@ -318,15 +318,16 @@ function supScore(id,goal){
   if(id==="col"&&(vegan||ea.stil==="Vegetarisch")) notes.push("Kollagen ist tierisch – passt nicht zu deiner Ernährung");
   if(id==="whey"){
     const pimples=[].concat(((state.coach.answers||{}).haut||{}).stoert||[]).includes("Unreinheiten");
-    if(g==="skin"||pimples){ sc=Math.min(sc,75); bad.unshift("Milcheiweiß kann bei manchen Unreinheiten fördern"); }   // für die Haut nur 70–75
-    else if(lowProt){ sc+=3; why=`Dein Protein liegt im Schnitt bei ${cdP} g, Richtwert ${t.protein} g.`; } else if(protOk){ sc-=6; bad.unshift("Dein Protein passt im Schnitt schon"); }
+    if(g==="skin"){ sc=Math.min(sc,75); bad.unshift("Milcheiweiß kann bei manchen Unreinheiten fördern"); }   // für die Haut nur 70–75
+    else { if(pimples){ sc-=6; bad.unshift("Milcheiweiß kann bei manchen Unreinheiten fördern"); }
+      if(lowProt){ sc+=3; why=`Dein Protein liegt im Schnitt bei ${cdP} g, Richtwert ${t.protein} g.`; } else if(protOk){ sc-=15; bad.unshift("Dein Protein passt im Schnitt schon"); } }
   }
   if(id==="d3"&&winter){ sc+=3; why="Gerade jetzt (Oktober bis März) gibt es wenig Sonne."; }
   if(id==="o3"){ if(hasFish){ sc-=8; bad.unshift(cdD&&cdD.diet?"Laut Tagebuch isst du schon 2× pro Woche oder öfter Fisch":"Du isst schon oft Fisch"); } else { sc+=2; why="Du isst wenig Fisch."; } }
   if(id==="o3"&&(vegan||ea.stil==="Vegetarisch")){ why="Als Algenöl: rein pflanzlich, mit EPA und DHA."; }
   if(id==="mg"&&((cdD&&cdD.sleep&&cdD.sleep.short>=4)||(sa.ein&&sa.ein!=="Geht schnell"))){ sc+=3; why="Viele nehmen es abends."; }
   if(id==="b12"){ if(vegan){ sc=97; why="Vegan: B12 steckt fast nur in tierischen Lebensmitteln."; } else bad.push(ea.stil==="Vegetarisch"?"Mit Ei und Milch oft genug – Blutwert prüfen lassen":"Mit Fleisch, Ei und Milch meist genug"); }
-  if(id==="col"&&g==="skin") why="Viele nutzen es für die Haut. Ein Nutzen ist nicht sicher belegt.";
+  if(id==="col"){ sc=Math.min(sc,78); } if(id==="col"&&g==="skin") why="Viele nutzen es für die Haut. Ein Nutzen ist nicht sicher belegt.";
   return {score:Math.max(40,Math.min(99,Math.round(sc))), good, bad, notes, why:why||R.good[0]+"."};
 }
 function supAllGoals(id){ const o={}; ["muscle","lose","skin","energy"].forEach(g=>o[g]=supScore(id,g).score); return o; }

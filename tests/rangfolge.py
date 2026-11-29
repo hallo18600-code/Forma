@@ -17,6 +17,7 @@ Lokal starten (im Repo-Ordner):
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rangfolge_paare import PAARE_EXT, PROFIL_PAARE   # recherchierte Paare mit Quellen
+import rangfolge_profile as RP                          # Paare je Profil (Alter, Geschlecht, Gewicht, Training …)
 from playwright.sync_api import sync_playwright
 
 URL = os.environ.get("APP_URL", "http://localhost:8765/index.html")
@@ -62,7 +63,7 @@ PROFILE = {
  "Primal": {"answers": {"gesundheit": {"stil": "Primal"}}, "sex": "m"},
 }
 
-JS = r"""async ([PAARE,PROFILE,PP])=>{
+JS = r"""async ([PAARE,PROFILE,PP,PERS,BASIS])=>{
  const fails=[], G=["muscle","lose","skin","energy"]; let n=0;
  const byName=nm=>foods().find(f=>f.name===nm);
  for(const [pn,pr] of Object.entries(PROFILE)){
@@ -81,6 +82,14 @@ JS = r"""async ([PAARE,PROFILE,PP])=>{
   const A=byName(a), B=byName(b); if(!A||!B){ fails.push("Lebensmittel fehlt: "+(A?b:a)); continue; }
   const sa=scoreFood(A,g,state.coach.answers).score, sb=scoreFood(B,g,state.coach.answers).score;
   if(!(sa>sb)) fails.push(`[${JSON.stringify(ans)}] ${g}: ${a} (${sa}) sollte besser sein als ${b} (${sb})`); }
+ // Profil-Paare: Basisprofil + _profile, Rest = Antworten
+ const keep=JSON.parse(JSON.stringify(state.profile));
+ for(const [spec,g,a,b] of PERS){ const sp=JSON.parse(JSON.stringify(spec)), pf=sp._profile||{}; delete sp._profile;
+  state.profile=Object.assign(JSON.parse(JSON.stringify(keep)),BASIS,pf); state.coach.answers=sp; R_SC.clear(); n++;
+  const A=byName(a), B=byName(b); if(!A||!B){ fails.push("Lebensmittel fehlt: "+(A?b:a)); continue; }
+  const sa=scoreFood(A,g).score, sb=scoreFood(B,g).score;
+  if(!(sa>sb)) fails.push(`[${JSON.stringify(spec)}] ${g}: ${a} (${sa}) sollte besser sein als ${b} (${sb})`); }
+ state.profile=keep; R_SC.clear();
  return {n, fails:[...new Set(fails)]};
 }"""
 
@@ -91,7 +100,7 @@ def main():
         errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.goto(URL); pg.wait_for_timeout(500)
         pg.evaluate("()=>{ seedDemo(); }")
-        r = pg.evaluate(JS, [PAARE + PAARE_EXT, PROFILE, PROFIL_PAARE])
+        r = pg.evaluate(JS, [PAARE + PAARE_EXT, PROFILE, PROFIL_PAARE, RP.PROFIL_PAARE_NEU, RP.BASIS_PROFIL])
         print(f"=== Rangfolge: {r['n']} Vergleiche geprüft")
         for f in r["fails"]: print("    ❌", f); ok = False
         if not r["fails"]: print("    ✅ alles in Ordnung")
