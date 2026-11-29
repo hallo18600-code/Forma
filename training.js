@@ -64,7 +64,7 @@ const PLAN_SHORT={gk:"Ganzkörper", tl:"Torso / Limbs", ppl:"Push / Pull / Legs"
 function planSuggest(){
   if(state.planPicked) return "";
   const rec=suggestPlanId(), pid=ui.planPrev||rec;
-  const dots=w=>`<div class="pdots">${["M","D","M","D","F","S","S"].map((d,i)=>`<span class="${w[i]?"on":""}"><i></i>${d}</span>`).join("")}</div>`;
+  const dots=w=>`<div class="pdots">${[0,1,2,3,4,5,6].map(i=>new Date(2024,0,1+i).toLocaleDateString(LOC,{weekday:"narrow"})).map((d,i)=>`<span class="${w[i]?"on":""}"><i></i>${d}</span>`).join("")}</div>`;
   return `<div class="card psug">
     <div class="row space"><b>Dein Trainingsplan</b><button class="x" data-act="plan-skip" aria-label="Vorschlag ausblenden">✕</button></div>
     <div class="pcards">${Object.keys(PLAN_INFO).map(id=>{ const P=PLAN_INFO[id];

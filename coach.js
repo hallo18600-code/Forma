@@ -200,7 +200,9 @@ function rShort(r){ if(["haut","haare","schlaf","aussehen","gesundheit"].include
 // Ein Wert erscheint nur mit mindestens 5 Einträgen. Heute zählt nur beim Schlaf mit (die Nacht ist vorbei, der Tag noch nicht).
 // Essen zählt nur an Tagen, die ausreichend eingetragen sind.
 const CF_DAYS=14, CF_MIN=5, CF_MEMO={fp:null,val:null};
-function coachData(){
+// Schutz gegen Rekursion: Tages-Score → Supplement-Bewertung → coachData() während coachData() selbst noch rechnet
+function coachData(){ if(CF_MEMO.busy) return {}; CF_MEMO.busy=true; try{ return coachData0(); } finally{ CF_MEMO.busy=false; } }
+function coachData0(){
   const t0=todayIso(), D=[]; for(let i=1;i<=CF_DAYS;i++) D.push(addDays(t0,-i));
   const SD=[t0].concat(D.slice(0,CF_DAYS-1)), g=s=>state.days[s]||null;
   const kGoal=targets().kcal||1800;

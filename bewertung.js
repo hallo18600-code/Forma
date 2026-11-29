@@ -83,7 +83,7 @@ const R_CATS=[
   {id:"dairy",n:["kokosmilch","kokosnussmilch","coconut milk","lait de coco","kokosjoghurt","kokos joghurt","hafermilch","mandelmilch","reismilch","sojamilch","sojajoghurt","milchschokolade","milchreis","schokomilch"],k:["frischcreme","fromage blanc","fromage frais","=lait","leche entera","=leche","yaourt","yoghourt","=yogur","actimel","almighurt","=melk","creme entiere","creme legere","creme fleurette","smietana","philadelphia","=kiri","exquisa","=panna","nata montada","petit suisse","milch","joghurt","jogurt","yogurt","yoghurt","greek style yog","greek style natur","greek style plain","sahne","schmand","creme fraiche","frischkase","mascarpone","ricotta","=rahm","kaffeesahne","kondensmilch","schlagsahne","saure sahne","=milk"],w:1,d:1,
    b:[66,60,50,62],g:["Calcium & etwas Protein","Calcium & etwas Protein","Liefert Protein & Calcium","Protein & Carbs"],x:["","%Fettreich – auf Fettstufe achten","Milch kann bei manchen Unreinheiten fördern",""]},
   {id:"cheese",k:["fromage","formaggio","queso","parmigiano","emmental","vache qui rit","leerdamer","quesitos","saint agur","=comte","roquefort","reblochon","gruyere","pecorino","kase","cheese","gouda","emmentaler","parmesan","grana padano","pecorino","mozzarella","burrata","=feta","camembert","=brie","cheddar","halloumi","manchego","gorgonzola","raclette","tilsiter","edamer","butterkase","harzer","appenzeller","gruyere","comte","provolone","=schafskase","ziegenkase","hirtenkase","bergkase","edelpilz","leerdammer","maasdamer","babybel","limburger","romadur","=quarkkase"],w:1,d:1,
-   b:[64,46,46,58],g:["Viel Protein & Calcium","+Viel Protein","Liefert Protein & Calcium","Fett + Protein sättigen lange"],x:["Viel Fett pro Gramm Protein","~Kalorien- & fettreich","Milchprodukt – bei unreiner Haut eher meiden",""]},
+   b:[64,46,46,58],g:["Viel Protein & Calcium","+Viel Protein","Liefert Protein & Calcium","Fett + Protein sättigen lange"],x:["Viel Fett pro Gramm Protein","~Kalorien- & fettreich","Viel gesättigtes Fett & Salz",""]},
   {id:"egg",k:["œuf","œufs","oeuf","oeufs","=uova","huevo","huevos","=ei","=eier","eier","ruhrei","spiegelei","=eigelb","eiklar","eiweiss","freilandei","wachteleier","=egg","eggs","pochiert"],n:["eiweisspulver","eiweissbrot","eiweiss brot","eiweiss-brot","eiernudel","eierlikor","eierkuchen"],w:1,
    b:[92,90,90,90],g:["Komplettes Protein, natürlich","Sättigt stark bei wenig Kalorien","Biotin trägt zur Erhaltung normaler Haut und Haare bei","Protein + Fett: lange satt, kein Tief"],x:["","","",""]},
   {id:"avocado",k:["avocado","guacamole"],w:1,
@@ -328,6 +328,8 @@ function rPlausible(cat,n,heavy,h){
   if(id==="veg"&&/(^| )knoblauch|garlic|\bail\b/.test(h)) return R_BYID.spice;
   // Kartoffelknödel/-klöße sind Kartoffeln, kein Weißmehl
   if(id==="refined"&&/(kartoffelknodel|kartoffelklos|kartoffelkloss|serviettenknodel aus kartoffel)/.test(h)) return R_BYID.potato;
+  // Proteinquark/-pudding/-milchreis: Milchprodukt mit viel Protein, wenig Zucker – nicht Süßigkeit/Riegel
+  if(["sweets","proteinbar","dessert","whey"].includes(id)&&/(quark|skyr|joghurt|jogurt|pudding|milchreis|grießbrei|griessbrei)/.test(h)&&n.pr>=7&&n.su<=6&&n.kc<150) return R_BYID.protdairy;
   // Würzmischungen sind Gewürze (nicht „Gyros“-Gericht oder Fertiggericht)
   if(id!=="spice"&&/(wurzmischung|gewurzmischung|streuwurze|seasoning|currypulver|curry powder|currypowder)/.test(h)&&n.pr<20) return R_BYID.spice;
   // Ganze Kaffeebohnen sind Kaffee, keine Hülsenfrucht
@@ -938,7 +940,7 @@ function rPersonal(c,AA){
   const hard=[], soft=[];
   const add=(L,v,t,src)=>{ v=Math.round(v); if(!v||L.some(x=>x.t===t)) return; L.push({t,v,src}); };
   const MEATC=["fattyfish","leanfish","poultry","redmeat","organ","broth","processedmeat"], ANIC=MEATC.concat(["egg","protdairy","kefir","dairy","cheese","butter","whey"]);
-  const plant=["ersatz","plantmilk","soy"].includes(id);
+  const plant=["ersatz","plantmilk","soy"].includes(id)||(id==="whey"&&/(vegan|erbse|pea |reisprotein|rice protein|soja|soy|hanf|hemp|pflanzlich|plant)/.test(h));   // pflanzliches Proteinpulver ist kein Milcheiweiß
   const meat=!plant&&(MEATC.includes(id)||foodHas(item,"meat")), animal=meat||!plant&&(ANIC.includes(id)||foodHas(item,"lak")||foodHas(item,"egg"));
   const micro=R_MICRO_HIT?[R_MICRO_HIT.ts,R_MICRO_HIT.te,R_MICRO_HIT.tm,R_MICRO_HIT.tl].filter(Boolean).join(" "):"";
   const nat=!heavy&&(!c.cat||c.cat.w);
@@ -1089,7 +1091,7 @@ function rFill(pros,cons,score,c){
     if(junk) n(["sweets","chips"].includes(id)?"Snack mit wenig Nährstoffen":"Kaum Nährstoffe");
     // Ziel-Bezug: was fürs Ziel fehlt
     if(g==="muscle"&&pr<3&&kc>=40) n("Kaum Protein ("+rG(pr)+" g)");
-    else if(g==="muscle"&&pr<10) n("Wenig Protein ("+rG(pr)+" g)");
+    else if(g==="muscle"&&pr<10&&!(kc>0&&pr*4/kc>=0.3)) n("Wenig Protein ("+rG(pr)+" g)");
     if(g==="lose"&&pr<8&&(!fib||fi<3)&&kc>=60) n("Macht nicht lange satt");
     if(g==="lose"&&kc>=150&&kc<300) n("Portion im Blick behalten ("+kc+" kcal)");
     if(g==="skin"&&cb>=40&&(!fib||fi<3)) n("Viel Stärke, wenig Ballaststoffe");
@@ -1196,6 +1198,8 @@ function rTextCheck(pros,cons,n){
       const lst=L.length>1?L.slice(0,-1).join(", ")+" & "+L[L.length-1]:L[0]||"";
       t=/^Fertigsoße/.test(t)?(lst?"Fertigsoße mit "+lst:"Fertigsoße"):lst; }
     if(/^Etwas Zucker – in Maßen$/.test(t)&&n.su<2) t="";
+    // „Zucker & …“ nur, wenn auch Zucker drin ist (ungesüßte Cornflakes)
+    if(/^Zucker & (verarbeitetes Getreide|Weißmehl)/.test(t)&&n.su<5){ t=t.replace(/^Zucker & /,""); t=t.charAt(0).toUpperCase()+t.slice(1); }
     if(/^Wenig Protein für die Kalorien$/.test(t)&&n.pr>=15) t="";
     if(n.fa<8&&/^Viel Fett/.test(t)) t=/^Viel Fett & Salz$/.test(t)?(lowSalt?"":"Viel Salz"):"";
     if(/^Viel Fett, wenig Protein$/.test(t)&&n.pr>=10) t="Viel Fett im Verhältnis zum Protein";
