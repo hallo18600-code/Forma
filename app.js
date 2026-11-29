@@ -27,7 +27,7 @@ function fresh(){
   return {
     onboarded:false, step:null, tab:"heute", date:todayIso(),
     profile:{ name:"", goal:"muscle", sex:"m", age:24, height:178, weight:76, activity:1.55, adult:false, target:74, reminders:true, health:false, calories:true, affiliates:true, fish:"wenig", waterTarget:8, theme:"system", restSec:90 },
-    days:{}, weights:[], workouts:[], routines:defaultRoutines(), measures:[], stack:["crea","d3"], customs:[], customEx:[], skin:{}, hautPlan:false, coach:{answers:{}, routine:[], skipped:[]}, ob:{}
+    days:{}, weights:[], workouts:[], routines:defaultRoutines(), measures:[], stack:["crea","d3"], customs:[], customEx:[], exNotes:{}, skin:{}, hautPlan:false, coach:{answers:{}, routine:[], skipped:[]}, ob:{}
   };
 }
 let state = load();
@@ -72,7 +72,7 @@ function normalize(s){
     s.days = s.days||{}; s.weights = s.weights||[]; s.workouts = s.workouts||[];
     // Ältere Pläne: Plank mit „30 Wdh.“ gespeichert → 30 Sekunden
     (Array.isArray(s.routines)?s.routines:[]).forEach(r=>(r&&r.days||[]).forEach(d=>(d&&d.exercises||[]).forEach(e=>{ if(e&&e.id==="plank") (e.sets||[]).forEach(st=>{ if(st&&st.reps>0&&!(st.sec>0)){ st.sec=st.reps; st.reps=0; } }); })));
-    s.stack = s.stack||[]; s.customs = s.customs||[]; s.customEx = s.customEx||[]; s.skin = s.skin||{}; s.coach = s.coach||{answers:{}, routine:[]}; s.coach.answers=s.coach.answers||{}; s.coach.routine=s.coach.routine||[]; s.coach.skipped=s.coach.skipped||[]; s.routines = normalizeRoutines(s.routines,(s.profile||{}).sex); s.measures = s.measures||[];
+    s.stack = s.stack||[]; s.customs = s.customs||[]; s.customEx = s.customEx||[]; s.exNotes = (s.exNotes&&typeof s.exNotes==="object"&&!Array.isArray(s.exNotes))?s.exNotes:{}; s.skin = s.skin||{}; s.coach = s.coach||{answers:{}, routine:[]}; s.coach.answers=s.coach.answers||{}; s.coach.routine=s.coach.routine||[]; s.coach.skipped=s.coach.skipped||[]; s.routines = normalizeRoutines(s.routines,(s.profile||{}).sex); s.measures = s.measures||[];
     s.date = s.date || todayIso(); s.ob = s.ob||{}; migrateCoach(s);
     s.favs=Array.isArray(s.favs)?[...new Set(s.favs.filter(x=>typeof x==="string"&&x))]:[];
     if(s.adapt!=null&&(typeof s.adapt!=="object"||s.adapt.ratio==null||s.adapt.ratio===""||!Number.isFinite(+s.adapt.ratio))) delete s.adapt;
@@ -622,6 +622,7 @@ function render(){ try{ ensureRoutine(); }catch(e){} try{ adaptCheck(); }catch(e
   const seen=new Set([...root.querySelectorAll("[data-once]")].map(n=>n.dataset.once));
   root.innerHTML = html;
   root.querySelectorAll("[data-once]").forEach(n=>{ if(seen.has(n.dataset.once)) n.style.animation="none"; });
+  root.querySelectorAll('textarea[data-act="ex-note"]').forEach(noteGrow);   // Übungs-Notizen in voller Länge zeigen
   SCR.forEach((q,k)=>{
     if(q===".exi-scroll"?!exSame:q===".sheet-card"?!(same&&mSame):!same) return;
     // nur setzen, wenn wirklich gescrollt war (jedes Setzen erzwingt ein Neu-Layout)
@@ -1084,6 +1085,12 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="add-set"){ const sets=ui.workout.exercises[+el.dataset.e].sets; const last=sets[sets.length-1]||{kg:20,reps:6}; sets.push(Object.assign({kg:last.kg,reps:last.reps,done:false},last.sec>0?{sec:last.sec}:{})); }
   else if(act==="del-ex"){ ui.workout.exercises.splice(+el.dataset.e,1); }
   else if(act==="add-ex"){ if(!ui.workout){ ui.modal=null; render(); return; } ui.workout.exercises.push({id:el.dataset.id, sets:startSets(el.dataset.id, 1).map(s=>({...s, done:false}))}); ui.modal=null; }
+  else if(act==="note-open"){
+    ui.noteOpen=el.dataset.id; render();
+    const t=[...document.querySelectorAll('textarea[data-act="ex-note"]')].find(x=>x.dataset.id===ui.noteOpen); if(t) t.focus();
+    return;
+  }
+  else if(act==="note-del"){ const id=el.dataset.id; const had=!!(state.exNotes||{})[id]; if(state.exNotes) delete state.exNotes[id]; ui.noteOpen=null; save(); if(had) toast("Notiz gelöscht"); }
   else if(act==="rest-skip") ui.rest=0;
   else if(act==="dash-close"){ ui.dash=null; ui.rEdit=false; }
   else if(act==="cal-mode") ui.cal=el.dataset.v;
@@ -1215,6 +1222,14 @@ document.getElementById("app").addEventListener("input", e=>{
     else if(isTimed(ui.workout.exercises[+el.dataset.e])) st.sec=isFinite(v)?Math.max(0,Math.min(86400,Math.round(v))):0;
     else st.reps=isFinite(v)?Math.max(0,Math.min(1000,Math.round(v))):0;
     liveSave();
+  }
+  if(el.dataset.act==="ex-note"){
+    const id=el.dataset.id, v=String(el.value).slice(0,300);
+    state.exNotes=state.exNotes||{};
+    if(v.trim()) state.exNotes[id]=v; else delete state.exNotes[id];
+    noteGrow(el); save();
+    // gleiche Übung zweimal im Training: anderes Feld mitziehen
+    document.querySelectorAll('textarea[data-act="ex-note"]').forEach(t=>{ if(t!==el&&t.dataset.id===id) t.value=v; });
   }
   if(el.dataset.act==="plan-name") ui.plan.name=el.value;
   if(el.dataset.act==="day-name") ui.plan.days[+el.dataset.d].name=el.value;

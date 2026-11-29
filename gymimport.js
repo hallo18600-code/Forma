@@ -131,6 +131,7 @@ function gymMerge(from, to){
   state.workouts.forEach(w=>fix(w.exercises));
   (state.routines||[]).forEach(r=>(r.days||[]).forEach(d=>fix(d.exercises)));
   if(typeof ui!=="undefined"&&ui.workout) fix(ui.workout.exercises);
+  if(state.exNotes&&state.exNotes[from]){ if(!state.exNotes[to]) state.exNotes[to]=state.exNotes[from]; delete state.exNotes[from]; }   // Notiz mitnehmen
   state.customEx=(state.customEx||[]).filter(c=>c.id!==from);
 }
 // Beim Start: eigene Übungen aus einem früheren Import nachträglich erkennen

@@ -721,6 +721,14 @@ p { margin:var(--s-2) 0; }
 .rest { margin:var(--s-2) 0; background:var(--strong); color:var(--on-strong); border-radius:var(--r-m); padding:var(--s-1) var(--s-1) var(--s-1) var(--s-4); display:flex; justify-content:space-between; align-items:center; }
 .rest button { min-height:var(--tap); padding:0 var(--s-3); font-weight:700; }
 .wo-ex { margin:var(--s-4) 0 var(--s-5); }
+.ex-tools { display:flex; gap:var(--s-2); margin-top:var(--s-2); }
+.ex-chip { display:inline-flex; align-items:center; gap:var(--s-2); min-height:var(--tap); padding:0 var(--s-4); border-radius:var(--r-m); background:var(--fill); color:var(--ink); font-size:var(--fs-s); font-weight:600; }
+.ex-note { display:flex; align-items:flex-start; gap:var(--s-2); margin-top:var(--s-2); padding:var(--s-2) 0 var(--s-2) var(--s-1); color:var(--ink); }
+.ex-note > svg { flex:none; margin-top:10px; }
+.ex-note textarea { flex:1; min-height:var(--tap); border:0; background:transparent; color:var(--ink); font:inherit; font-size:var(--fs-s); line-height:1.4; padding:10px 0; resize:none; overflow:hidden; }
+.ex-note textarea::placeholder { color:var(--ink-2); }
+.ex-note textarea:focus { outline:none; }
+.ex-note .x { flex:none; min-width:var(--tap); min-height:var(--tap); }
 .ex-name { color:var(--accent-text); font-weight:800; font-size:var(--fs-m); }
 table.sets { width:100%; border-collapse:collapse; font-size:var(--fs-s); margin-top:var(--s-2); }
 table.sets th { color:var(--ink-2); font-weight:600; font-size:var(--fs-s); text-align:left; padding:var(--s-1); }

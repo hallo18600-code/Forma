@@ -169,6 +169,7 @@ function renderLive(){
         let n=0;
         return `<div class="wo-ex">
           <div class="row space"><button class="ex-open" data-act="exi-open" data-id="${e.id}">${exThumb(e.id)}<span><span class="ex-name">${exName(e.id)}</span><span class="sub">Zuletzt ${lastSet(e.id)}</span></span></button><button class="x" data-act="del-ex" data-e="${ei}" aria-label="Übung entfernen">✕</button></div>
+          ${exNoteBlock(e.id)}
           <table class="sets"><tr><th>SATZ</th><th>ZUVOR</th><th>KG</th><th>${isTimed(e)?"SEK":"WDH"}</th><th></th></tr>
             ${e.sets.map((s,si)=>isTimed(e)?`<tr class="${s.done?"done":""}">
               <td>${++n}</td>
@@ -191,6 +192,16 @@ function renderLive(){
     </div>
   </div>`;
 }
+// Notiz pro Übung: bleibt gespeichert (state.exNotes) und erscheint bei jedem Training wieder.
+// Ohne Notiz nur ein kleiner „Notiz“-Knopf, nach Antippen ein Textfeld. ✕ löscht die Notiz.
+const NOTE_ICO=`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5"/><path d="M14 3v5h5"/><path d="M14 3l5 5v5"/><path d="M18 16v6M15 19h6"/></svg>`;
+function exNoteBlock(id){
+  const t=(state.exNotes||{})[id]||"";
+  if(!t&&ui.noteOpen!==id) return `<div class="ex-tools"><button class="ex-chip" data-act="note-open" data-id="${esc(id)}">${NOTE_ICO}<span>Notiz</span></button></div>`;
+  return `<div class="ex-note">${NOTE_ICO}<textarea rows="1" maxlength="300" data-act="ex-note" data-id="${esc(id)}" placeholder="Notiz zur Übung hinzufügen" aria-label="Notiz zur Übung">${esc(t)}</textarea><button class="x" data-act="note-del" data-id="${esc(id)}" aria-label="Notiz löschen">✕</button></div>`;
+}
+// Textfeld wächst mit dem Text mit
+function noteGrow(t){ t.style.height="auto"; t.style.height=t.scrollHeight+"px"; }
 function exPicker(mode){
   return `<h2>Übung hinzufügen</h2>
     ${exFilterBar(mode)}
