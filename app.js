@@ -318,7 +318,7 @@ function supScore(id,goal){
   if(id==="col"&&(vegan||ea.stil==="Vegetarisch")) notes.push("Kollagen ist tierisch – passt nicht zu deiner Ernährung");
   if(id==="whey"){
     const pimples=[].concat(((state.coach.answers||{}).haut||{}).stoert||[]).includes("Unreinheiten");
-    if(g==="skin"){ sc=Math.min(sc,75); bad.unshift("Milcheiweiß kann bei manchen Unreinheiten fördern"); }   // für die Haut nur 70–75
+    if(g==="skin"){ sc=Math.min(sc,pimples?68:75); bad.unshift("Milcheiweiß kann bei manchen Unreinheiten fördern"); }   // für die Haut nur 70–75, bei Unreinheiten höchstens 68
     else { if(pimples){ sc-=6; bad.unshift("Milcheiweiß kann bei manchen Unreinheiten fördern"); }
       if(lowProt){ sc+=3; why=`Dein Protein liegt im Schnitt bei ${cdP} g, Richtwert ${t.protein} g.`; } else if(protOk){ sc-=15; bad.unshift("Dein Protein passt im Schnitt schon"); } }
   }
