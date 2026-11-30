@@ -363,7 +363,10 @@ EINTRAEGE = r"""()=>{ F={}; let n=0; const T0=todayIso(), pool=BASE_FOODS.filter
     const mp=txt.match(/Dein Schnitt: (\d+) g an (\d+) eingetragenen Tagen/); if(mp&&(!c.protein||+mp[1]!==c.protein.v||+mp[2]!==c.protein.n||!(c.protein.v<targets().protein*0.8))) fail("Protein-Zahl im Tipp falsch",""); }
    if(ar==="aussehen"){ if(/Dein Schnitt: [\d.]+ Schritte/.test(txt)&&!c.steps) fail("Schritte ohne Daten",""); if(/Bei dir zuletzt/.test(txt)&&!c.train) fail("Training ohne Daten",""); if(/Dein Schnitt: [\d.]+ kcal/.test(txt)&&!c.kcal) fail("Kalorien ohne Daten",""); }
   }
-  if(/Dein Schnitt|Bei dir zuletzt|In deinen Einträgen/.test(JSON.stringify(coachAdvice("haare").items))) fail("Haare: Zahl ohne Datengrundlage","");
+  { const th=JSON.stringify(coachAdvice("haare").items), mh=th.match(/Dein Schnitt: (\d+) g, Ziel (\d+) g/);
+    // Haare: einzige erlaubte Zahl ist der eigene Protein-Schnitt – nur mit Daten, richtig und nur wenn das Ziel nicht erreicht ist
+    if(mh&&(!c.protein||+mh[1]!==c.protein.v||+mh[2]!==targets().protein||!(c.protein.v<targets().protein*0.9))) fail("Haare: Protein-Zahl falsch",th.slice(0,120));
+    if(/Bei dir zuletzt|In deinen Einträgen/.test(th)||/Dein Schnitt/.test(th.replace(/Dein Schnitt: \d+ g, Ziel \d+ g/g,""))) fail("Haare: Zahl ohne Datengrundlage",""); }
  }
  // Ohne Einträge: keine Kacheln, keine „Dein Schnitt“-Sätze (alles wie vorher)
  newState(); state.coach.answers=fill(); n++;

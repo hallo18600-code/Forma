@@ -34,6 +34,13 @@ function dbItem(x){ const it={id:"db-"+x[0],type:"custom",src:"off",name:x[1],br
   return it; }
 // Spalte 12 (Bits, siehe build_foods.py): 1 = Kalorien passen nicht zu den Makros, 2 = Packung in ml, 4 = Packung in g
 function qTokens(q){ return NORM(q).split(/\s+/).filter(Boolean).map(w=>w.length>=7?w.replace(/(en|n|e|s)$/,""):w); }
+// Tippfehler-Toleranz für die Grundlebensmittel: „bannane“, „jogurt“, „kartofeln“, „hänchen“, „skir“ finden trotzdem.
+// Vergleicht das Suchwort mit dem Wortanfang (±1 Buchstabe); erlaubt 1 Fehler (ab 8 Buchstaben 2), inkl. vertauschter Buchstaben.
+function dlDist(a,b,max){ const m=a.length,n=b.length; if(Math.abs(m-n)>max) return max+1; let p2=null,p=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){ const c=[i]; let lo=i; for(let j=1;j<=n;j++){ let v=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));
+    if(p2&&i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1]) v=Math.min(v,p2[j-2]+1); c[j]=v; if(v<lo) lo=v; } if(lo>max) return max+1; p2=p; p=c; } return p[n]; }
+function qFuzzy(t,x){ if(t.length<4) return false; const tol=t.length>=8?2:1;
+  for(const w of x.split(/[^a-z0-9]+/)){ if(w.length<3||w[0]!==t[0]) continue; for(let L=t.length>=6?t.length-1:t.length;L<=t.length+1&&L<=w.length;L++) if(dlDist(t,w.slice(0,L),tol)<=tol) return true; } return false; }
 function hay(p){ return NORM(p.name+" "+(p.brand||"")+" "+((p.al||[]).join(" "))); }
 function foodRank(p,q){
   const qn=NORM(q).trim(); if(!qn) return 5;

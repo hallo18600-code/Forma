@@ -634,8 +634,9 @@ function render(){ try{ ensureRoutine(); }catch(e){} try{ adaptCheck(); }catch(e
 }
 // Zurück-Taste (Android/Browser): schließt zuerst das offene Fenster bzw. die Detailseite statt die App zu verlassen
 let histOpen=false, histIgnore=false;
-// Nach einem Neuladen (z. B. Sprache gewechselt) kann noch ein alter Eintrag oben liegen: einmal still zurück
-try{ if(history.state&&history.state.lm){ histIgnore=true; history.back(); } }catch(e){}
+// Nach einem Neuladen (z. B. mitten im Training) liegt noch unser Eintrag oben: übernehmen statt sofort zurückzuspringen.
+// (Ein sofortiges history.back() lief asynchron gegen das neue pushState – „Fertig“ verließ danach die App.)
+try{ if(history.state&&history.state.lm) histOpen=true; }catch(e){}
 function histSync(){
   try{
     const want=!!(ui.modal||ui.exInfo||state.onboarded&&(ui.dash||ui.workout||ui.plan));

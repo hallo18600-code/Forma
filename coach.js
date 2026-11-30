@@ -861,9 +861,11 @@ function foodTips(id,a){
       out.push(tip("Echte Lebensmittel",d.noSugar?"Viel Obst, Gemüse und Protein":"Wenig Zucker, viel Obst, Gemüse und Protein",(parts.length?parts.join(", ")+". ":"")+"Die Haut erneuert sich ständig und braucht dafür Eiweiß, Vitamine und Mineralstoffe.",parts.length?{e:"🥗",data:1}:{e:"🥗"})); };
   }
   if(id==="haare"){
-    const thin=a.stoert==="Fallen viel aus"&&a.ausfall!=="Kahle runde Stellen";
-    out.push(tip("Eiweiß für die Haare",proteinFoodTxt(d)+" täglich","Haare bestehen fast nur aus Keratin, einem Eiweiß.",{e:"🥚"}));
-    if(thin||a.stoert==="Trocken / Spliss")
+    // Protein: mit eigenen Zahlen; ist es schon erreicht, steht es unter „✓ Läuft schon“ statt als Tipp
+    const cdH=coachData(), tpH=targets().protein, pH=cdH.protein;
+    if(!(pH&&pH.v>=tpH*0.9)) out.push(tip("Protein",proteinFoodTxt(d)+" täglich",(pH?`Dein Schnitt: ${pH.v} g, Ziel ${tpH} g. `:"")+"Haare bestehen fast nur aus Keratin, einem Eiweiß.",pH?{e:"🥚",data:1}:{e:"🥚"}));
+    // Eisen nur bei gleichmäßig dünner werdendem Haar (dort kann Eisenmangel mitspielen) – nicht bei Spliss oder Geheimratsecken
+    if(a.stoert==="Fallen viel aus"&&a.ausfall==="Überall dünner")
       out.push(d.noRed&&d.veg?tip("Eisen","Linsen & Kürbiskerne mit Paprika oder Zitrone","Eisen trägt zu einem normalen Sauerstofftransport bei. Vitamin C erhöht die Eisenaufnahme. Bei starkem Haarausfall Ferritin ärztlich prüfen lassen.",{e:"🫘"})
         :tip("Eisen",d.noRed?"Eier, Fisch, Linsen mit Vitamin C":"1–2× pro Woche rotes Fleisch",d.noRed?"Eisen trägt zu einem normalen Sauerstofftransport bei. Bei starkem Haarausfall Ferritin ärztlich prüfen lassen.":"Eisen aus Fleisch nimmt der Körper deutlich besser auf als aus Pflanzen. Bei starkem Haarausfall Ferritin ärztlich prüfen lassen.",{e:"🥩"}));
   }

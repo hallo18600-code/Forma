@@ -38,10 +38,13 @@ function weightView(){
   // Ausgewählter Eintrag: senkrechte Linie + hohler Punkt (wie ein "Fadenkreuz")
   const selMark = (selW && pts[sel]) ? `<line x1="${pts[sel][0]}" y1="0" x2="${pts[sel][0]}" y2="${H}" stroke="${tc("accent")}" stroke-width="1.5"/><circle cx="${pts[sel][0]}" cy="${pts[sel][1]}" r="6" fill="${tc("surface")}" stroke="${tc("accent")}" stroke-width="3"/>` : "";
   const dirTxt = (d,label)=>{ if(d===null) return `<div class="wdelta"><b>–</b><span class="sub">${label.replace(" X","")}</span></div>`; const s=d>0?"+":""; const w=d>0.05?"zugenommen":d<-0.05?"abgenommen":"unverändert"; return `<div class="wdelta"><b>${s}${de(d,1)} kg</b><span class="sub">${label.replace("X",w)}</span></div>`; };
-  const weightAt = dd => { const c=all.filter(w=>w.date<=dd); return c.length? c[c.length-1].kg : null; };
-  const b30 = weightAt(addDays(todayIso(),-30)), b90 = weightAt(addDays(todayIso(),-90));
-  const d30 = (all.length && b30!==null) ? +(last-b30).toFixed(1) : null;
-  const d90 = (all.length && b90!==null) ? +(last-b90).toFixed(1) : null;
+  // Vergleichswert von vor n Tagen: nur ein Eintrag, der auch ungefähr so alt ist (nicht ein halbes Jahr alter Wert als „vor 30 Tagen“).
+  // Gibt es keinen, aber der erste Eintrag ist schon ≥ 60 % so alt, zählt der – mit der echten Tageszahl.
+  const back = (n,tol) => { const T=todayIso(), dd=addDays(T,-n); const c=all.filter(w=>w.date<=dd&&w.date>=addDays(dd,-tol));
+    if(c.length) return {kg:c[c.length-1].kg,n}; const f=all[0]; if(f){ const k=daysBetween(f.date,T); if(k>=n*0.6&&k<n) return {kg:f.kg,n:k}; } return null; };
+  const b30 = back(30,14), b90 = back(90,30);
+  const d30 = b30 ? +(last-b30.kg).toFixed(1) : null, n30 = b30 ? b30.n : 30;
+  const d90 = b90 ? +(last-b90.kg).toFixed(1) : null, n90 = b90 ? b90.n : 90;
   const picked = ws.length ? "" : `<div class="sub">Noch keine Einträge</div>`;
   const hm = state.profile.height/100;
   const head = selW
@@ -83,7 +86,7 @@ function weightView(){
       ${dots}${selMark}${hits}
     </svg>
     ${picked}
-    <div class="wdeltas">${dirTxt(d30,"In 30 Tagen X")}${dirTxt(d90,"In 90 Tagen X")}</div>
+    <div class="wdeltas">${dirTxt(d30,`In ${n30} Tagen X`)}${dirTxt(d90,`In ${n90} Tagen X`)}</div>
     <p class="sub">Richtwert ${weightSpan().low}–${weightSpan().high} kg. Die Linie ist der Verlauf, kein Versprechen.</p>
   </div>`;
 }
