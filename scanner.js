@@ -69,9 +69,10 @@ async function bcLookup(code){
   if(code.length<8){ toast("Code zu kurz"); return; }
   let f=foods().find(x=>x.bc===code);
   if(!f){ const d=dbGet(code); if(d){ ensureDb(d.id); f=foods().find(x=>x.id===d.id); } }
-  if(!f&&webOk()){ toast("Suche Produkt…"); try{ const it=await offLookup(code); if(it){ state.customs.push(it); save(); f=it; } }catch(e){} }
+  let netErr=false;
+  if(!f&&webOk()){ if(navigator.onLine===false) netErr=true; else { toast("Suche Produkt…"); try{ const it=await offLookup(code); if(it){ state.customs.push(it); save(); f=it; } }catch(e){ netErr=true; } } }
   if(f){ ui.modal={type:"product",payload:f.id}; ui.amtFor=null; ui.altBack=null; ui.fillFor=null; render(); return; }
-  ui.newBc=code; ui.newBack="barcode"; ui.fDraft=null; ui.scanView="newfood"; toast("Nicht gefunden, leg es kurz an"); render();
+  ui.newBc=code; ui.newBack="barcode"; ui.fDraft=null; ui.scanView="newfood"; toast(netErr?"Offline – Produkt nicht gefunden. Leg es kurz an.":"Nicht gefunden, leg es kurz an"); render();
 }
 // Spracheingabe: Text wird angehängt und sofort erkannt. Zweites Tippen beendet das Zuhören.
 function aiMic(){
