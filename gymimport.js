@@ -213,13 +213,14 @@ function gymParse(text){
     const col=(re,not)=>k.find(h=>re.test(h)&&!(not&&not.test(h)));
     const cD=col(/date|datum|^day$|^tag$|start/,/end|update/), cE=col(/exercise|übung|uebung|movement|lift/,/note|categ|id$|type|group|muscle/),
       cW=col(/weight|gewicht|^kg$|^lbs?$|load/,/unit|body|körper/), cR=col(/^reps?$|reps|wdh|wiederhol/), cS=col(/^sets?$|^sätze$|^saetze$/),
-      cN=col(/workout|routine|training|session|einheit/,/date|datum|time|zeit|dur|note|id$/), cT=col(/second|sekunde|duration|dauer/), cU=col(/unit|einheit/,/workout|training/), cY=col(/warm|set.?type|satzart/);
+      cN=col(/workout|routine|training|session|einheit/,/date|datum|time|zeit|dur|note|id$/), cT=col(/second|sekunde/)||col(/duration|dauer/,/workout|training/), cM=col(/^(duration|dauer|workout.?dauer|trainingsdauer)$/), cU=col(/unit|einheit/,/workout|training/), cY=col(/warm|set.?type|satzart/);
     if(!cD||!cE||!(cR||cW)) return null;
     app="other";
     const lbsCol=/lb/.test(cW||"");
     get=r=>{ const lbs=lbsCol||/lb/i.test(r[cU]||"");
-      return { key:String(r[cD]).slice(0,10)+"|"+(cN?r[cN]:""), name:cN?r[cN]:"Training", start:r[cD], ex:r[cE],
-        kg:gymNum(r[cW])*(lbs?GYM_LB:1), reps:gymNum(r[cR]), sec:cT?gymNum(r[cT]):0, warm:cY?/warm|aufwärm|^w$|true/i.test(r[cY]||""):false, n:cS?Math.min(20,Math.max(1,Math.round(gymNum(r[cS])))):1 }; };
+      const durS=cM?String(r[cM]||""):"", durMin=/[hm]/i.test(durS)?(+(durS.match(/(\d+)\s*h/i)||[0,0])[1])*60+(+(durS.match(/(\d+)\s*m/i)||[0,0])[1]):0;
+      return { key:String(r[cD]).slice(0,10)+"|"+(cN?r[cN]:""), name:cN?r[cN]:"Training", start:r[cD], min:durMin||undefined, ex:r[cE],
+        kg:gymNum(r[cW])*(lbs?GYM_LB:1), reps:gymNum(r[cR]), sec:cT&&!(cT===cM&&/[hm]/i.test(String(r[cT]||"")))?gymNum(r[cT]):0, warm:cY?/warm|aufwärm|^w$|true/i.test(r[cY]||""):false, n:cS?Math.min(20,Math.max(1,Math.round(gymNum(r[cS])))):1 }; };
   }
 
   // Schrägstrich-Daten einheitlich für die ganze Datei lesen (sonst 12/03 = 3. Dez., aber 13/03 = 13. März)

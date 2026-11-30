@@ -116,8 +116,9 @@ async function phDelete(id){
 
 // ---------- Anzeige ----------
 // Gewicht am Tag des Fotos (letzter Eintrag bis dahin)
+// Nur ein Gewicht aus den 30 Tagen davor zählt – ein Wert von vor Monaten wäre für das Foto irreführend
 function phKg(date){
-  let kg=null; (state.weights||[]).forEach(w=>{ if(w&&w.date<=date&&Number.isFinite(+w.kg)&&w.kg>0&&(kg===null||w.date>=kg.date)) kg={date:w.date,kg:+w.kg}; });
+  const from=addDays(date,-30); let kg=null; (state.weights||[]).forEach(w=>{ if(w&&w.date<=date&&w.date>=from&&Number.isFinite(+w.kg)&&w.kg>0&&(kg===null||w.date>=kg.date)) kg={date:w.date,kg:+w.kg}; });
   return kg?kg.kg:null;
 }
 function phDate(s){ return fmtD(parseIso(s),{day:"numeric",month:"short",year:s.slice(0,4)===todayIso().slice(0,4)?undefined:"numeric"}); }

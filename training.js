@@ -176,13 +176,13 @@ function renderLive(){
               <td class="muted">${prevSet(e.id, si)}</td>
               <td><input inputmode="decimal" data-act="set-kg" data-e="${ei}" data-s="${si}" value="${numIn(s.kg)}" aria-label="kg"></td>
               <td><input inputmode="numeric" data-act="set-reps" data-e="${ei}" data-s="${si}" value="${s.sec||0}" aria-label="Sekunden"></td>
-              <td><button class="chk ${s.done?"on":""}" data-act="toggle-set" data-e="${ei}" data-s="${si}">${s.done?"✓":""}</button></td>
+              <td><button class="chk ${s.done?"on":""}" data-act="toggle-set" data-e="${ei}" data-s="${si}" aria-pressed="${s.done?"true":"false"}" aria-label="${esc(T("Satz "+(si+1)+" erledigt"))}">${s.done?"✓":""}</button></td>
             </tr>`:`<tr class="${s.done?"done":""}">
               <td>${++n}</td>
               <td class="muted">${prevSet(e.id, si)}</td>
               <td><input inputmode="decimal" data-act="set-kg" data-e="${ei}" data-s="${si}" value="${numIn(s.kg)}" aria-label="kg"></td>
               <td><input inputmode="numeric" data-act="set-reps" data-e="${ei}" data-s="${si}" value="${s.reps}" aria-label="Wiederholungen"></td>
-              <td><button class="chk ${s.done?"on":""}" data-act="toggle-set" data-e="${ei}" data-s="${si}">${s.done?"✓":""}</button></td>
+              <td><button class="chk ${s.done?"on":""}" data-act="toggle-set" data-e="${ei}" data-s="${si}" aria-pressed="${s.done?"true":"false"}" aria-label="${esc(T("Satz "+(si+1)+" erledigt"))}">${s.done?"✓":""}</button></td>
             </tr>`).join("")}
           </table>
           <button class="pill ghost w-full mt-2" data-act="add-set" data-e="${ei}">+ Satz</button>
