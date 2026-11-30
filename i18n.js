@@ -22,6 +22,8 @@ const TR_SEPS = [" · "," + "," → ",". ",": ",", "," / "," – "];
 // Muster mit {*} (z. B. „Details zu {*}“) einmal vorbereiten
 let TR_W=null;
 function trWild(D){ if(!TR_W) TR_W=Object.keys(D).filter(k=>k.includes("{*}")).map(k=>[new RegExp("^"+k.replace(/[.*+?^$()|[\]\\]/g,"\\$&").replace("\\{\\*\\}","(.+)").replace("{\\*}","(.+)")+"$"),D[k]]); return TR_W; }
+// Nur nachschlagen (ohne weiteres Zerlegen): ganzer Text oder mit Zahlen-Platzhaltern
+function trLook(D,x){ if(D[x]!=null) return D[x]; const [k,nums]=trNorm(x); return D[k]!=null?trFill(D[k],nums):null; }
 function tr(s){
   if(LANG==="de"||!s) return s;
   const D=I18N[LANG]; if(!D) return s;
@@ -48,7 +50,15 @@ function tr(s){
         else {
           // Zusammengesetzt: am stärksten Trenner zuerst teilen, Teile einzeln übersetzen
           const sep=TR_SEPS.find(x=>core.includes(x));
-          if(sep) out=core.split(sep).map(p=>tr(p)).join(sep);
+          if(sep===". "){
+            // Sätze: die längste übersetzbare Folge von Sätzen nehmen (z. B. „Dein Schnitt: … g. “ + ein bekannter Zwei-Satz-Text)
+            const ps=core.split(sep), o=[];
+            for(let i=0;i<ps.length;){ let j=ps.length, hit=null;
+              for(;j>i+1;j--){ const seg=ps.slice(i,j).join(sep), end=j<ps.length?".":"", t=trLook(D,seg+end); if(t!=null){ hit=end&&t.endsWith(".")?t.slice(0,-1):t; break; } }
+              if(hit!=null){ o.push(hit); i=j; } else { o.push(tr(ps[i]+(i<ps.length-1?".":"")).replace(/\.$/,i<ps.length-1?"":".")); i++; } }
+            out=o.join(sep).replace(/\.\.$/,".");
+          }
+          else if(sep) out=core.split(sep).map(p=>tr(p)).join(sep);
         }
       }
     }

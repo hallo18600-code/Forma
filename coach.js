@@ -816,7 +816,10 @@ function dietCtx(){
     fishRare:state.profile.fish!=="oft", noProc:m.includes("Fertigprodukte"), noSoy:m.includes("Soja"), noGluten:i.includes("Gluten")||m.includes("Gluten") };
 }
 // Liste aus [Text, Bedingung] → "A, B und C" (nur erlaubte, höchstens n)
-function foodList(pairs,n){ const l=pairs.filter(([,ok])=>ok!==false).map(([t])=>t).slice(0,n||3); return l.length>1?l.slice(0,-1).join(", ")+" und "+l[l.length-1]:l[0]||""; }
+function foodList(pairs,n){ let l=pairs.filter(([,ok])=>ok!==false).map(([t])=>t).slice(0,n||3);
+  // Andere Sprachen: Wörter einzeln übersetzen (klein, wie im Satz), damit der Satz-Rahmen „… {*} …“ greift
+  const loc=typeof LANG!=="undefined"&&LANG!=="de"; if(loc) l=l.map(t=>tr(t).toLowerCase());
+  const und=loc?tr("und"):"und"; return l.length>1?l.slice(0,-1).join(", ")+" "+und+" "+l[l.length-1]:l[0]||""; }
 function omegaTip(d,why){
   if(d.veg) return tip("Omega-3",d.vegan?(d.noNuts?"Algenöl oder täglich Leinöl":"Algenöl oder täglich Leinöl & Walnüsse"):(d.noNuts?"Leinöl und Omega-3-Eier":"Leinöl, Walnüsse, Omega-3-Eier"),`${why} Pflanzen liefern nur die Vorstufe, Algenöl enthält EPA und DHA direkt.`,{e:"🐟",sup:"o3"});
   return tip("Fetter Fisch","2× pro Woche fetter Fisch","Lachs, Makrele, Hering oder Sardinen. "+why,{e:"🐟"});
