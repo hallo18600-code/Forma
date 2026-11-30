@@ -78,7 +78,7 @@ function dayBlock(){
       </div>
       <button class="meal-row" data-act="tab" data-v="sport">
         <div class="bubble">🏋️</div>
-        <div class="grow"><div class="meal-name">Training</div><div class="sub">${wo.length?wo.map(w=>esc(w.name)+" · "+w.min+" min").join(", "):"Heute noch keins – Ruhetag ist auch okay"}</div></div>
+        <div class="grow"><div class="meal-name">Training</div><div class="sub">${wo.length?wo.map(w=>esc(w.name)+(w.min>0?" · "+w.min+" min":"")).join(", "):"Heute noch keins – Ruhetag ist auch okay"}</div></div>
         ${wo.length?`<span class="tagp on">Erledigt</span>`:""}<span class="chev">›</span>
       </button>
       <button class="meal-row" data-act="dash" data-id="routine">

@@ -115,7 +115,7 @@ function renderSport(){
     <div class="section"><h2>Workouts</h2></div>
     <div class="card meals">${list.length?list.map(w=>`<button class="meal-row" data-act="open" data-type="wo-detail" data-id="${w.id}">
       <div class="bubble">✅</div>
-      <div class="grow"><div class="meal-name">${esc(w.name)}</div><div class="sub">${labelDate(w.date)} · ${w.min} min · ${w.sets} ${w.sets===1?"Satz":"Sätze"}</div></div>
+      <div class="grow"><div class="meal-name">${esc(w.name)}</div><div class="sub">${labelDate(w.date)}${w.min>0?` · ${w.min} min`:""} · ${w.sets} ${w.sets===1?"Satz":"Sätze"}</div></div>
     </button>`).join(""):`<div class="sub li">Noch kein gespeichertes Training.</div>`}</div>
   </div>`;
 }
@@ -211,7 +211,7 @@ function exPicker(mode){
 function woDetail(id){
   const w=state.workouts.find(x=>x.id===id);
   if(!w) return "<p>Nicht gefunden.</p>";
-  return `<h2>${esc(w.name)}</h2><p class="sub">${labelDate(w.date)} · ${w.min} min · ${de(w.volume)} kg</p>
+  return `<h2>${esc(w.name)}</h2><p class="sub">${labelDate(w.date)}${w.min>0?` · ${w.min} min`:""} · ${de(w.volume||0)} kg</p>
     ${(w.exercises||[]).map(e=>`<div class="li"><b>${exName(e.id)}</b><div class="sub">${(e.sets||[]).filter(s=>s.done).map(s=>setTxt(s)).join(" · ")||"keine Sätze"}</div></div>`).join("")}
     <div class="gap"></div><button class="pill primary" data-act="close">OK</button>
     <div class="gap"></div><div class="row"><button class="pill ghost grow" data-act="wo-edit" data-id="${w.id}">Bearbeiten</button><button class="pill ghost grow t-bad" data-act="wo-del-ask" data-id="${w.id}">Löschen</button></div>`;

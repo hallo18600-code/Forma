@@ -98,13 +98,14 @@ function skinInfo(){ skinInsights(); return SK_MEMO.info||{}; }
 // Angezeigte Differenz: bei einer einzelnen Auffälligkeit genau der Abstand der beiden gezeigten Durchschnitte (überall dieselbe Zahl)
 function skinDiff(x){ return x.m1!=null?Math.round((x.m1-x.m0)*10)/10:x.diff; }
 function skinInsights(){
-  const all=skinDays(); if(all.length<SK_MIN) return [];
+  const all=skinDays().slice(-120); if(all.length<SK_MIN) return [];   // nur die letzten ~4 Monate: aktueller und schneller
   // Schneller Fingerabdruck der Daten: nur neu rechnen, wenn sich etwas geändert hat (sonst ruckelt jeder Tipp)
   const fp=state.profile.goal+"|"+state.profile.waterTarget+"|"+state.customs.length+"|"+all.map(s=>{ const d=state.days[s], y=state.days[addDays(s,-1)]||{};
     return s+":"+d.skin+":"+(d.sleep??"")+":"+(y.water||0)+":"+(y.meals||[]).map(m=>m&&m.id+"*"+m.portion).join(","); }).join(";");
   if(SK_MEMO.fp===fp) return SK_MEMO.val;
   SK_FM=skFoodMap();   // für skinDayInfo: Lebensmittel einmal nachschlagbar machen
-  let rows; try{ rows=all.map(s=>({s, y:skinVal(s), prev:skinDayInfo(addDays(s,-1)), sleep:(()=>{ const v=(state.days[s]||{}).sleep; return v==null?null:+v; })()})); } finally { SK_FM=null; }
+  try{ if(typeof coachData==="function"){ coachData(); CF_MEMO.lock=true; } }catch(e){}   // Coach-Daten einmal rechnen, in der Schleife nur wiederverwenden
+  let rows; try{ rows=all.map(s=>({s, y:skinVal(s), prev:skinDayInfo(addDays(s,-1)), sleep:(()=>{ const v=(state.days[s]||{}).sleep; return v==null?null:+v; })()})); } finally { SK_FM=null; if(typeof CF_MEMO!=="undefined") CF_MEMO.lock=false; }
   const ys=rows.map(r=>r.y); if(Math.max(...ys)-Math.min(...ys)<2){ SK_MEMO.fp=fp; SK_MEMO.key=null; SK_MEMO.val=[]; SK_MEMO.info={flat:true}; return []; }   // Haut immer (fast) gleich bewertet → nichts zu erkennen
   const F=skinFeatures(rows), X=F.map(f=>rows.map(r=>f.x(r)));
   const key=JSON.stringify([ys,X,F.map(f=>f.sub)]); if(SK_MEMO.key===key){ SK_MEMO.fp=fp; return SK_MEMO.val; }

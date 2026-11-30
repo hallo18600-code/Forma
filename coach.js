@@ -201,7 +201,7 @@ function rShort(r){ if(["haut","haare","schlaf","aussehen","gesundheit"].include
 // Essen zählt nur an Tagen, die ausreichend eingetragen sind.
 const CF_DAYS=14, CF_MIN=5, CF_MEMO={fp:null,val:null};
 // Schutz gegen Rekursion: Tages-Score → Supplement-Bewertung → coachData() während coachData() selbst noch rechnet
-function coachData(){ if(CF_MEMO.busy) return {}; CF_MEMO.busy=true; try{ return coachData0(); } finally{ CF_MEMO.busy=false; } }
+function coachData(){ if(CF_MEMO.busy) return {}; if(CF_MEMO.lock&&CF_MEMO.val) return CF_MEMO.val; CF_MEMO.busy=true; try{ return coachData0(); } finally{ CF_MEMO.busy=false; } }
 function coachData0(){
   const t0=todayIso(), D=[]; for(let i=1;i<=CF_DAYS;i++) D.push(addDays(t0,-i));
   const SD=[t0].concat(D.slice(0,CF_DAYS-1)), g=s=>state.days[s]||null;
@@ -783,8 +783,9 @@ function gesundheitAdvice(a){
   if(dg&&dg.sweet>=dg.n*0.5) g.push([tip("Süßes ersetzen",`Süßes an ${dg.sweet} von ${dg.n} Tagen${dg.sweetLate>=dg.sweet*0.6?", meist abends":""}`,dc.noMilk||dc.vegan?"Statt Schokolade: Beeren mit Nüssen oder Datteln.":"Statt Schokolade: Beeren mit Skyr.",{e:"🍫",data:1})]);
   // Bei Blähungen kein Sprudel empfehlen (dort steht „testweise ohne Kohlensäure“)
   const bloat=a.bauch==="Oft"||a.bauch==="Manchmal";
+  const colaT=dt&&dt.softSu>=6?`Das entspricht etwa ${Math.round(dt.softSu/3)} Stück Würfelzucker.`:"0,5 l Cola enthalten rund 53 g Zucker.";
   const softT=dt?`Softdrinks an ${dt.soft} von ${dt.n} eingetragenen Tagen, Ø ${dt.softSu} g Zucker. `:"";
-  if(dt?dt.soft>=Math.max(2,dt.n*0.3):a.trink==="Täglich") g.push([bloat?tip("Wasser statt Softdrink","Softdrink gegen stilles Wasser tauschen",softT+"0,5 l Cola enthalten rund 53 g Zucker.",dt?{data:1}:{}):tip("Sprudel statt Softdrink","Softdrink gegen Sprudel tauschen",softT+"0,5 l Cola enthalten rund 53 g Zucker.",dt?{data:1}:{})]);
+  if(dt?dt.soft>=Math.max(2,dt.n*0.3):a.trink==="Täglich") g.push([bloat?tip("Wasser statt Softdrink","Softdrink gegen stilles Wasser tauschen",softT+colaT,dt?{data:1}:{}):tip("Sprudel statt Softdrink","Softdrink gegen Sprudel tauschen",softT+colaT,dt?{data:1}:{})]);
   if(a.alk==="Mehrmals pro Woche") g.push([tip("Mo–Do alkoholfrei","Montag bis Donnerstag alkoholfrei","Gut für Schlaf, Leber und Regeneration.")]);
   if(intol.includes("Gluten")) g.push([tip(null,"Vor glutenfrei: Zöliakie-Test","Ohne Gluten ist der Test sonst nicht aussagekräftig.",{must:1})]);
   if(a.stil==="Vegetarisch"){

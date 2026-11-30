@@ -1125,7 +1125,7 @@ function rFill(pros,cons,score,c){
     if(hasSalt&&sa<=0.1) p("Kaum Salz ("+rG(sa)+" g)");
   }
   if(drink&&kc<8) p("Kaum Kalorien");
-  if(["mixedmeal","readymeal"].includes(id)) n("Gericht: Nährwerte hängen stark vom Rezept ab");
+  if(["mixedmeal","readymeal"].includes(id)) n(it.src!=="off"&&!it.bc?"Gericht: Nährwerte hängen stark vom Rezept ab":id==="readymeal"?"Fertiggericht – selbst gekocht meist nährstoffreicher":"Produktart unklar – Score nur aus den Nährwerten");
   if(/(frittiert|fritiert|falafel|pommes frites|fritten|fried|backfisch|nugget|paniert|wiener schnitzel)/.test(c.h)&&!drink&&fa>=8) n("Meist frittiert: viel Fett aus Bratöl");   // nur mit echtem Bratfett, rohe Putenschnitzel/Apfelsaft nicht
   if(heavy||nova>=4) n("Stark verarbeitet mit Zusätzen");
   if(fruity&&!heavy&&!drink) p("Vitamine & Mineralstoffe");
