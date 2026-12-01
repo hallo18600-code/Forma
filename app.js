@@ -32,6 +32,8 @@ function fresh(){
 }
 let state = load();
 slimRoutine();
+// Deutsche Tausenderpunkte („1.000“, „2.500,5“) in Zahlenfeldern: Punkte weg, sonst wäre „1.000“ = 1
+const DE_THOUS=/^\s*\d{1,3}(?:\.\d{3})+(?=,\d*\s*$|\s*$)/;
 let ui = { modal:null, toast:null, scanMode:"text", query:"", addSlot:"breakfast", draftKg:76, portion:100, workout:null, rest:0, tick:null, wrange:"30", plan:null, planDay:0, exQuery:"", dash:null, cal:"month" };
 try{ if(gymRemap()) save(); }catch(e){}   // früher importierte Übungen nachträglich erkennen
 
@@ -781,7 +783,7 @@ document.getElementById("app").addEventListener("click", e=>{
   }
   else if(act==="save-quick"){
     formDraft();
-    const g=id=>Math.max(0,+(document.getElementById(id).value||"").replace(",",".")||0), kcal=g("q-kcal");
+    const g=id=>Math.max(0,+(document.getElementById(id).value||"").replace(DE_THOUS,x=>x.replace(/\./g,"")).replace(",",".")||0), kcal=g("q-kcal");
     if(!kcal){ toast("Kalorien fehlen"); return; }
     { const p=g("q-p"), c=g("q-c"), f=g("q-f"), calc=4*p+4*c+9*f, sig=[kcal,p,c,f].join("|");
       if(calc>0&&Math.abs(kcal-calc)>Math.max(40,0.25*Math.max(kcal,calc))&&ui.quickWarn!==sig){ ui.quickWarn=sig; toast(T("Bitte nochmal prüfen")+": "+T("Kalorien passen nicht zu Eiweiß, Kohlenhydraten und Fett")); return; }
@@ -848,7 +850,7 @@ document.getElementById("app").addEventListener("click", e=>{
     const name=(document.getElementById("c-name").value||"").trim().slice(0,70);
     if(!name){ toast("Name fehlt"); return; }
     // Leeres Feld = keine Angabe (nicht 0). Keine negativen Werte.
-    const num=id=>{ const el=document.getElementById(id), t=el?String(el.value).trim().replace(",","."):""; if(t==="") return undefined; const n=+t; return Number.isFinite(n)&&n>=0?n:NaN; };
+    const num=id=>{ const el=document.getElementById(id), t=el?String(el.value).trim().replace(DE_THOUS,x=>x.replace(/\./g,"")).replace(",","."):""; if(t==="") return undefined; const n=+t; return Number.isFinite(n)&&n>=0?n:NaN; };
     const kcal=num("c-kcal"), pr=num("c-p"), cb=num("c-c"), fa=num("c-f"), su=num("c-s"), sa=num("c-sa");
     if([kcal,pr,cb,fa].some(v=>v===undefined)){ toast("Bitte Kalorien, Protein, Kohlenhydrate und Fett eintragen"); return; }
     // Grobe Prüfung gegen Tippfehler: Werte gelten pro 100 g
@@ -873,7 +875,7 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="fix-save"){
     const id=el.dataset.id; ensureDb(id); const c=(state.customs||[]).find(x=>x&&x.id===id); if(!c) return;
     const raw=k=>{ const e=document.getElementById(k); return e?String(e.value).trim().slice(0,12):""; };
-    const num=k=>{ const t=raw(k).replace(",","."); if(t==="") return undefined; const n=+t; return Number.isFinite(n)&&n>=0?n:NaN; };
+    const num=k=>{ const t=raw(k).replace(DE_THOUS,x=>x.replace(/\./g,"")).replace(",","."); if(t==="") return undefined; const n=+t; return Number.isFinite(n)&&n>=0?n:NaN; };
     ui.fixDraft={k:raw("fx-k"),p:raw("fx-p"),c:raw("fx-c"),s:raw("fx-s"),f:raw("fx-f"),sa:raw("fx-sa")};
     const v={kcal:num("fx-k"),protein:num("fx-p"),carbs:num("fx-c"),sugar:num("fx-s"),fat:num("fx-f"),salt:num("fx-sa")};
     if(Object.values(v).some(x=>x===undefined)){ toast("Bitte alle Felder ausfüllen"); return; }
@@ -891,7 +893,7 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="fill-save"){
     const id=el.dataset.id; ensureDb(id);
     const c=(state.customs||[]).find(x=>x&&x.id===id&&(x.src==="off"||x.type==="custom"&&!x.hidden)); if(!c) return;
-    const num=k=>{ const e=document.getElementById(k); if(!e) return null; const t=String(e.value).trim().replace(",","."); if(t==="") return undefined; const n=+t; return Number.isFinite(n)&&n>=0?n:NaN; };
+    const num=k=>{ const e=document.getElementById(k); if(!e) return null; const t=String(e.value).trim().replace(DE_THOUS,x=>x.replace(/\./g,"")).replace(",","."); if(t==="") return undefined; const n=+t; return Number.isFinite(n)&&n>=0?n:NaN; };
     const dv=k=>{ const e=document.getElementById(k); return e?String(e.value).slice(0,12):""; }; ui.fillDraft={s:dv("fill-s"),sa:dv("fill-sa")};
     const su=num("fill-s"), sa=num("fill-sa"), cb=+c.carbs||0;
     if(su===undefined||sa===undefined){ toast("Bitte alle Felder ausfüllen"); return; }
@@ -984,9 +986,9 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="skin"){ state.skin[el.dataset.k]=el.dataset.v; save(); }
   else if(act==="skin-done"){ state.hautPlan=true; save(); toast("Plan gespeichert"); }
   else if(act==="mark-pflege"){ day().checks.pflege=1; ui.modal=null; save(); toast("Pflege notiert"); }
-  else if(act==="draft"){ const i=document.getElementById("w-new-kg"), v=i?+String(i.value).replace(",","."):NaN; ui.draftKg=Math.max(35, Math.min(220, +((Number.isFinite(v)&&v>0?v:ui.draftKg)+ +el.dataset.d).toFixed(1))); if(i){ i.value=numIn(ui.draftKg.toFixed(1)); return; } }
+  else if(act==="draft"){ const i=document.getElementById("w-new-kg"), v=i?+String(i.value).replace(DE_THOUS,x=>x.replace(/\./g,"")).replace(",","."):NaN; ui.draftKg=Math.max(35, Math.min(220, +((Number.isFinite(v)&&v>0?v:ui.draftKg)+ +el.dataset.d).toFixed(1))); if(i){ i.value=numIn(ui.draftKg.toFixed(1)); return; } }
   else if(act==="save-weight"){
-    const i=document.getElementById("w-new-kg"), v=i?+String(i.value).replace(",","."):+ui.draftKg;
+    const i=document.getElementById("w-new-kg"), v=i?+String(i.value).replace(DE_THOUS,x=>x.replace(/\./g,"")).replace(",","."):+ui.draftKg;
     if(!(v>=35&&v<=220)){ toast("Bitte 35–220 kg eingeben"); return; }
     ui.draftKg=+v.toFixed(1);
     state.weights=state.weights.filter(w=>w.date!==state.date).concat({date:state.date, kg:+ui.draftKg}).sort((a,b)=>a.date<b.date?-1:1);
@@ -1108,7 +1110,7 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="save-measure"){
     state.measures=state.measures||[];
     const row={date:todayIso()};
-    ["chest","waist","arm","hip","thigh"].forEach(k=>{ const n=document.getElementById("m-"+k), v=n?parseFloat(String(n.value).replace(",",".")):0; row[k]=isFinite(v)&&v>0?Math.min(300,Math.round(v*10)/10):0; });
+    ["chest","waist","arm","hip","thigh"].forEach(k=>{ const n=document.getElementById("m-"+k), v=n?parseFloat(String(n.value).replace(DE_THOUS,x=>x.replace(/\./g,"")).replace(",",".")):0; row[k]=isFinite(v)&&v>0?Math.min(300,Math.round(v*10)/10):0; });
     if(!["chest","waist","arm","hip","thigh"].some(k=>row[k])){ toast("Bitte mindestens einen Wert eintragen"); return; }
     state.measures=state.measures.filter(m=>m.date!==todayIso()).concat(row);
     save(); toast("Messung gespeichert");
@@ -1129,9 +1131,9 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="goal-weeks"){ const gw=goalWeeks()||8; state.profile.goalDate=addDays(todayIso(), 7*gw); save(); toast(`Ziel in ${gw} Wochen`); }
   else if(act==="affiliate") toast("Anzeige · Score bleibt gleich");
   else if(act==="w-edit"){ const w=state.weights.find(x=>x.date===el.dataset.v); if(!w) return; ui.draftKg=w.kg; openModal("w-edit", w.date); ui.confirmDel=false; render(); return; }
-  else if(act==="w-edit-step"){ const i=document.getElementById("w-edit-kg"); const v=+((i&&i.value)||ui.draftKg).toString().replace(",","."); ui.draftKg=Math.max(35,Math.min(220,+((v||ui.draftKg)+ +el.dataset.d).toFixed(1))); if(i){ i.value=numIn(ui.draftKg.toFixed(1)); return; } }
+  else if(act==="w-edit-step"){ const i=document.getElementById("w-edit-kg"); const v=+((i&&i.value)||ui.draftKg).toString().replace(DE_THOUS,x=>x.replace(/\./g,"")).replace(",","."); ui.draftKg=Math.max(35,Math.min(220,+((v||ui.draftKg)+ +el.dataset.d).toFixed(1))); if(i){ i.value=numIn(ui.draftKg.toFixed(1)); return; } }
   else if(act==="w-save"){
-    const i=document.getElementById("w-edit-kg"), kg=+(String(i&&i.value||"").replace(",","."));
+    const i=document.getElementById("w-edit-kg"), kg=+(String(i&&i.value||"").replace(DE_THOUS,x=>x.replace(/\./g,"")).replace(",","."));
     if(!(kg>=35&&kg<=220)){ toast("Bitte 35–220 kg eingeben"); return; }
     const w=state.weights.find(x=>x.date===el.dataset.v); if(!w) return;
     w.kg=+kg.toFixed(1); p.weight=lastWeight(); autoGoals(); ui.modal={type:"entries"}; save(); toast("Gespeichert");
@@ -1193,7 +1195,7 @@ document.getElementById("app").addEventListener("input", e=>{
   const el=e.target.closest("[data-act]"); if(!el) return;
   if(el.dataset.act==="input"){ state.profile[el.dataset.k]=el.value; save(); }
   if(el.dataset.act==="ob-num"){
-    const k=el.dataset.k, v=parseFloat(String(el.value).replace(",","."));
+    const k=el.dataset.k, v=parseFloat(String(el.value).replace(DE_THOUS,x=>x.replace(/\./g,"")).replace(",","."));
     if(isFinite(v)){ state.profile[k]=v; obMark(k); if(k==="weight"&&!state.ob.target&&!obNumBad("weight")) state.profile.target=obDefaultTarget(); save(); }
     else if(String(el.value).trim()===""&&OB_RANGE_KEYS.includes(k)){ state.profile[k]=""; save(); }
     const h=document.getElementById("ob-hint"); if(h) h.innerHTML=obNumHint(k);
@@ -1209,20 +1211,20 @@ document.getElementById("app").addEventListener("input", e=>{
   if(el.dataset.act==="ai-type") aiTyped(el.value);
   if(el.dataset.act==="ai-g"){
     const k=+el.dataset.i, it=(ui.aiRes||[])[k]; if(!it) return;
-    const v=parseFloat(String(el.value).replace(",","."));
+    const v=parseFloat(String(el.value).replace(DE_THOUS,x=>x.replace(/\./g,"")).replace(",","."));
     it.grams=isFinite(v)?Math.max(0,Math.min(10000,Math.round(v))):0; it.u=null; it.q=null; it.txt="";
     if(it.water) it.glasses=Math.max(1,Math.round(it.grams/250));
     ui.aiOv=ui.aiOv||{}; ui.aiOv[it.key]=Object.assign(ui.aiOv[it.key]||{},{grams:it.grams});
     const fo=ui.aiRes.filter(x=>!x.water), kc=document.getElementById("ai-k"+k), tt=document.getElementById("ai-tot"), tp=document.getElementById("ai-pro");
     if(kc) kc.textContent=aiK(it); if(tt) tt.textContent=fo.reduce((t,x)=>t+aiK(x),0); if(tp) tp.textContent=Math.round(fo.reduce((t,x)=>t+x.protein*x.grams/100,0));
   }
-  if(el.dataset.act==="portion-in"){ ui.unit="g"; ui.qty=null; ui.portion=Math.max(0,+String(el.value).replace(",",".")||0); const it=allItems().find(p=>p.id===el.dataset.id); if(it) amtSync(it); }
-  if(el.dataset.act==="w-kg"){ const v=+String(el.value).replace(",","."); if(v) ui.draftKg=v; }
+  if(el.dataset.act==="portion-in"){ ui.unit="g"; ui.qty=null; ui.portion=Math.max(0,+String(el.value).replace(DE_THOUS,x=>x.replace(/\./g,"")).replace(",",".")||0); const it=allItems().find(p=>p.id===el.dataset.id); if(it) amtSync(it); }
+  if(el.dataset.act==="w-kg"){ const v=+String(el.value).replace(DE_THOUS,x=>x.replace(/\./g,"")).replace(",","."); if(v) ui.draftKg=v; }
   if(el.dataset.act==="wo-f"&&ui.woEdit){ ui.woEdit[el.dataset.k]=el.value; }
-  if(el.dataset.act==="wo-set"&&ui.woEdit){ const st=ui.woEdit.exercises[+el.dataset.e].sets[+el.dataset.s]; st[el.dataset.f]=Math.max(0,+String(el.value).replace(",",".")||0); }
+  if(el.dataset.act==="wo-set"&&ui.woEdit){ const st=ui.woEdit.exercises[+el.dataset.e].sets[+el.dataset.s]; st[el.dataset.f]=Math.max(0,+String(el.value).replace(DE_THOUS,x=>x.replace(/\./g,"")).replace(",",".")||0); }
   if((el.dataset.act==="set-kg"||el.dataset.act==="set-reps")&&ui.workout){
     const st=((ui.workout.exercises[+el.dataset.e]||{}).sets||[])[+el.dataset.s]; if(!st) return;
-    const v=parseFloat(String(el.value).replace(",","."));
+    const v=parseFloat(String(el.value).replace(DE_THOUS,x=>x.replace(/\./g,"")).replace(",","."));
     if(el.dataset.act==="set-kg") st.kg=isFinite(v)?Math.max(0,Math.min(1000,Math.round(v*100)/100)):0;
     else if(isTimed(ui.workout.exercises[+el.dataset.e])) st.sec=isFinite(v)?Math.max(0,Math.min(86400,Math.round(v))):0;
     else st.reps=isFinite(v)?Math.max(0,Math.min(1000,Math.round(v))):0;
