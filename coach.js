@@ -304,7 +304,10 @@ function gainTrend(){
   let an=null; try{ an=typeof adaptAnalyze==="function"?adaptAnalyze():null; }catch(e){}
   if(!an||!an.ok) return null;
   const p=state.profile, w=+lastWeight()||70, kw=an.kgWeek, min=p.sex==="w"?0.05:0.1;
-  if(kw<min) return {t:"Etwa 300 kcal mehr am Tag", d:`Dein Gewicht steigt kaum (${de(kw,2)} kg pro Woche) bei Ø ${de(an.intake)} kcal. Ohne leichtes Plus wächst kaum Muskel.`};
+  if(kw<min){ const tk=targets().kcal, gap=tk-an.intake;
+    // Liegt der Schnitt schon deutlich unter dem Richtwert, ist das Ziel der Richtwert – nicht pauschal „+300“
+    if(gap>350) return {t:`Auf ${de(tk)} kcal kommen`, d:`Ø ${de(an.intake)} kcal, ${de(gap)} unter deinem Richtwert. Dein Gewicht steigt kaum (${de(kw,2)} kg pro Woche). Ohne leichtes Plus wächst kaum Muskel.`};
+    return {t:"Etwa 300 kcal mehr am Tag", d:`Dein Gewicht steigt kaum (${de(kw,2)} kg pro Woche) bei Ø ${de(an.intake)} kcal. Ohne leichtes Plus wächst kaum Muskel.`}; }
   if(kw>w*0.005) return {t:"Etwa 200 kcal weniger am Tag", d:`Du nimmst ${de(kw,1)} kg pro Woche zu. Langsamer bedeutet mehr Muskel und weniger Fett.`};
   return null;
 }
@@ -703,7 +706,9 @@ function muskelTips(a,lvl,g,fatGoal,prot,lifts){
     gT?tip("Kalorien fürs Wachstum",gT.t,gT.d,Object.assign({e:"🍽️",data:1},G)):null,
     tip("Kohlenhydrate vorm Training","Schnelle Kohlenhydrate 30–60 Min. vorher",vegan?"Reiswaffeln mit Marmelade oder eine Banane.":"Reiswaffeln mit Honig oder eine Banane.",Object.assign({e:"🍌"},G)),
     tip("Kreatin","3–5 g Kreatin täglich","Kreatin erhöht die körperliche Leistung bei Schnellkrafttraining im Rahmen kurzzeitiger intensiver Betätigung."+(cd.protein&&cd.protein.v>=prot*0.9?"":" Fehlt Protein im Essen, hilft "+(noWhey?"pflanzliches Proteinpulver.":"Whey.")),Object.assign({e:"💊",sup:"crea"},G,{act:"coach-sups",v:"",label:"Zum Stack"}))
-  ].filter(Boolean);
+  ].filter(Boolean)
+   // Protein-Ziel im Schnitt schon erreicht (steht unter „✓ Läuft schon“) und kein Loch an Trainingstagen: keinen Protein-Tipp mehr
+   .filter(x=>!(x.k==="Protein"&&!surplus&&cd.protein&&cd.protein.v>=prot*0.9&&!(cd.protTrain&&cd.protTrain.train<prot*0.85&&cd.protTrain.train<cd.protTrain.rest-8)));
 }
 function aussehenAdvice(a){
   const ziel=a.ziel||[], lvl=kfaLevel(a), g=state.profile.goal, t=targets(), p=state.profile, cd=coachData();
