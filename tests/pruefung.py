@@ -25,7 +25,7 @@ RICHTWERTE = r"""()=>{
   const m=h/100, bmi=w/(m*m); if(bmi<14||bmi>60) continue;
   const base={sex,age,height:h,weight:w,activity:act,trainFreq:fr,trainType:ty,target:w}, T={};
   const d=`${sex} ${age}J ${h}cm ${w}kg BMI ${bmi.toFixed(1)} ${act} ${fr} ${ty||""}`;
-  for(const g of goals){ state.profile=Object.assign({},P0,base,{goal:g}); T[g]=targets(); n++; const t=T[g];
+  for(const g of goals){ state.profile=Object.assign({},P0,base,{goal:g,target:g==="lose"?w-8:g==="muscle"?w+4:w}); T[g]=targets(); n++; const t=T[g];
    if(![t.kcal,t.protein,t.carbs,t.fat].every(x=>Number.isFinite(x)&&x>=0)) fail("Ungültige Zahl",d+" "+g);
    if(Math.abs(t.protein*4+t.carbs*4+t.fat*9-t.kcal)/t.kcal>0.03) fail("Makros ergeben nicht die Kalorien",d+" "+g);
    // Mindestgrenze gilt fürs Defizit; liegt der eigene Bedarf darunter, ist Halten (= Bedarf) richtig – nie ein Plus erzwingen
@@ -186,7 +186,7 @@ PASST = r"""()=>{
   if(goal==="muscle"&&/Kalorien auf .* senken/.test(txt)&&kfaLevel(state.coach.answers.aussehen)<3) fail("Muskelziel: Defizit trotz mittlerem KFA",d);
   const bmi=w/(h/100)**2; if(bmi<18.5&&/senken|Defizit halten/.test(txt)) fail("Untergewicht: Defizit empfohlen",d);
   const t=targets(), keep=kcalFor("energy");
-  if(goal==="lose"&&bmi>=18.5&&t.kcal>=keep&&keep>(sex==="m"?1500:1200)+20) fail("Abnehmen ohne Defizit",d);
+  if(goal==="lose"&&bmi>=18.5&&!(+state.profile.target>0&&w<=+state.profile.target)&&t.kcal>=keep&&keep>(sex==="m"?1500:1200)+20) fail("Abnehmen ohne Defizit",d);
   if(goal==="muscle"&&(bmi<30)&&t.kcal<=keep&&keep>(sex==="m"?1500:1200)) fail("Muskeln ohne Plus",d);
   const gw=goalWeeks();
   if(gw!=null&&goal==="lose"&&(w-state.profile.target)/gw>0.01*w+0.05) fail("Zieldatum zu schnell (über 1 %/Woche)",d+" "+gw);

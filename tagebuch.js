@@ -146,6 +146,15 @@ function implCard(it,sc){
       <button class="pill ghost w-full ffill-btn" data-act="impl-ok" data-id="${esc(it.id)}">Stimmt genau so mit der Packung überein</button>`}
   </div>`;
 }
+// Eigene Lebensmittel: Werte nachträglich ändern (Tippfehler beim Anlegen)
+function editCard(it){
+  const per=it.liquid?"100 ml":"100 g", d=ui.fixDraft||{}, v=x=>x==null||x===""?"":String(x).replace(".",",");
+  const f=(id,l,val)=>`<div class="field"><label for="${id}">${l} / ${per}</label><input id="${id}" inputmode="decimal" autocomplete="off" value="${esc(val)}"></div>`;
+  if(ui.fixFor!==it.id) return `<button class="pill ghost w-full ffill-btn" data-act="fix-open" data-id="${esc(it.id)}">Werte ändern</button>`;
+  return `<div class="fcard"><b class="fcard-t">Werte ändern</b><div class="ffill">${f("fx-k","Kalorien (kcal)",d.k!=null?d.k:v(it.kcal))}${f("fx-p","Eiweiß (g)",d.p!=null?d.p:v(it.protein))}${f("fx-c","Kohlenhydrate (g)",d.c!=null?d.c:v(it.carbs))}${f("fx-s","davon Zucker (g)",d.s!=null?d.s:v(it.sugar))}${f("fx-f","Fett (g)",d.f!=null?d.f:v(it.fat))}${f("fx-sa","Salz (g)",d.sa!=null?d.sa:v(it.salt))}
+    <p class="sub">Gilt auch für alle Einträge mit diesem Lebensmittel.</p>
+    <button class="pill primary w-full" data-act="fix-save" data-id="${esc(it.id)}">Speichern</button></div></div>`;
+}
 function fv(x,g){ if(x==null) return "–"; return String(Math.round(x*(g/100)*10)/10).replace(".",",")+" g"; }
 function fMacros(it,g){
   return [[Math.round((it.kcal||0)*g/100)+" kcal","Kalorien"],[fv(it.carbs||0,g),"Kohlenhydrate"],[fv(it.protein||0,g),"Eiweiß"],[fv(it.fat||0,g),"Fett"]].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join("");
@@ -183,6 +192,7 @@ function foodSheet(it,sc){
     ${(sc.bad||[]).length?`<div class="fcard"><b class="fcard-t">Schwächen</b><ul class="fpc">${list(sc.bad,"c")}</ul></div>`:""}
     ${(sc.perso||[]).length?`<div class="fcard"><div class="fcard-h"><b>Für dich</b><span class="sub">aus deinen Antworten</span></div><ul class="fpc">${sc.perso.map(x=>`<li class="${x.v>0?"p":"c"}">${esc(x.t)} <span class="fsrc">${x.v>0?"+":"−"}${Math.abs(x.v)} · ${esc(x.src)}</span></li>`).join("")}</ul></div>`:""}
     ${(sc.notes||[]).length?`<div class="fcard fhint"><b class="fcard-t">Hinweis</b><ul class="fpc">${list(sc.notes,"n")}</ul><p class="sub">Ändert die Bewertung nicht. Die zeigt nur, wie gesund es ist und wie gut es zu deinem Ziel passt.</p></div>`:""}
+    ${it.type==="custom"&&!it.src&&!it.hidden&&!(sc.implaus||[]).length?editCard(it):""}
     ${typeof altCard==="function"?altCard(it,sc):""}
     ${intol?`<p class="sub fnote">Unverträglichkeiten erkennt die App nur am Namen. Bitte Zutaten prüfen.</p>`:""}
     ${sc.score!=null&&it.type!=="sup"?`<p class="sub fnote">Einschätzung der App nach eigenen Regeln aus den Nährwerten${it.src==="off"?" (Open Food Facts)":""}. Kein Test und keine Aussage über die Marke.</p>`:""}

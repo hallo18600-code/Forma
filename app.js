@@ -136,7 +136,9 @@ function targets(){
   let kcal=tdee; const bmiNow=w/(m*m), lean=leanStated();
   // Abnehmen: ca. 0,5 % Körpergewicht pro Woche (1 kg Fett ≈ 7.700 kcal), höchstens 20 % unter Bedarf.
   // Bei Untergewicht (BMI < 18,5) KEIN Defizit, nur Halten – dazu zeigt safetyNote() eine Warnung.
-  if(p.goal==="lose"&&bmiNow>=18.5) kcal-=Math.min(tdee*0.2, w*0.005*7700/7);
+  // Zielgewicht schon erreicht (oder darunter): kein Defizit mehr, nur Halten – safetyNote() sagt es
+  const reached=p.goal==="lose"&&+p.target>0&&w<=+p.target;
+  if(p.goal==="lose"&&bmiNow>=18.5&&!reached) kcal-=Math.min(tdee*0.2, w*0.005*7700/7);
   // Muskeln: kleines Plus (ca. 10 %, 200–300 kcal), damit möglichst wenig Fett dazukommt.
   // Ab BMI 30 kein Plus (Muskelaufbau klappt dann auch beim Halten) – außer der KFA ist laut Angabe niedrig (z. B. Bodybuilder).
   if(p.goal==="muscle"&&(bmiNow<30||lean)) kcal+=Math.min(300,Math.max(200,tdee*0.1));
@@ -270,6 +272,8 @@ function safetyNote(){
   const p=state.profile, m=p.height/100, tb=p.target/(m*m), nb=(+p.weight||70)/(m*m); let msg="";
   if(p.goal==="lose"&&nb<18.5) msg="Dein BMI liegt im Untergewicht ("+de(nb,1)+"). Abnehmen wird nicht empfohlen. Die App rechnet deshalb ohne Defizit. Besprich dein Ziel bitte mit Ärzt:in.";
   else if(tb<18.5) msg="Dein Zielgewicht liegt im Untergewicht (BMI "+de(tb,1)+"). Besprich so ein Ziel bitte mit Ärzt:in.";
+  else if(p.goal==="lose"&&+p.target>0&&(+p.weight||0)<=+p.target) msg="Zielgewicht erreicht – stark! Die App rechnet jetzt mit Halten. Ein neues Ziel kannst du im Profil setzen.";
+  else if(nb>=40) msg="Bei einem BMI über 40 ("+de(nb,1)+") lass dein Abnehmen bitte ärztlich begleiten. Die Richtwerte hier sind nur ein Startpunkt.";
   else if(p.goal==="lose" && tdeeFormula(p)*adaptRatio()<=(p.sex==="m"?1500:1200)+20) msg="Bei deinen Werten ist ein Kaloriendefizit nicht sinnvoll möglich. Die App rechnet deshalb mit Halten. Mehr Bewegung hilft trotzdem.";
   else if(p.goal==="lose" && targets().kcal<=(p.sex==="m"?1500:1200)) msg="Dein Richtwert liegt am Mindestwert. Nicht weiter darunter gehen.";
   return msg?`<div class="warn">${msg}</div>`:"";
