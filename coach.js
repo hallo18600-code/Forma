@@ -291,6 +291,9 @@ function doneHabits(id){
 }
 // Kalorien-Tipp Abnehmen: Wochenende hebt das Defizit auf? Deutlich über dem Richtwert? Sonst „bleiben“
 function loseCalTip(cd,t){
+  // Zielgewicht erreicht: kein Defizit mehr empfehlen, sondern Halten
+  const p=state.profile; if(+p.target>0&&(+p.weight||0)<=+p.target)
+    return tip("Gewicht halten",`Bei ${de(t.kcal)} kcal bleiben`,(cd.kcal?`Dein Schnitt: ${de(cd.kcal.v)} kcal an ${cd.kcal.n} eingetragenen Tagen. `:"")+"Zielgewicht erreicht. Jetzt geht es ums Halten.",cd.kcal?{data:1}:{});
   const wk=cd.kcalWk, lt=loseTrend();
   if(wk&&wk.we-wk.wd>=500) return tip("Wochenende im Blick","Wochenende im Blick",`Mo–Fr Ø ${de(wk.wd)} kcal, Sa–So Ø ${de(wk.we)}. Das Wochenende hebt dein Defizit auf.`,{data:1});
   if(cd.kcal&&cd.kcal.v>t.kcal*1.1) return tip("Defizit",`Auf ${de(t.kcal)} kcal kommen`,`Ø ${de(cd.kcal.v)} kcal, ${de(cd.kcal.v-t.kcal)} über deinem Richtwert. `+lt,{data:1});
@@ -639,7 +642,10 @@ function kfaLevel(a){
   const g=kfaGuess(), cut=state.profile.sex==="w"?[20,27,33]:[12,18,25];
   return g<cut[0]?0:g<cut[1]?1:g<cut[2]?2:3;
 }
-function kcalFor(goal){ const old=state.profile.goal; state.profile.goal=goal; const k=targets().kcal; state.profile.goal=old; return k; }
+// Richtwert für ein anderes Ziel: ein Zielgewicht, das zum anderen Ziel nicht passt (z. B. Muskel-Ziel über dem Gewicht beim Abnehmen), zählt dabei nicht
+function kcalFor(goal){ const p=state.profile, old=p.goal, ot=p.target, w=+p.weight||0; p.goal=goal;
+  if((goal==="lose"&&+ot>=w&&goal!==old)||(goal==="muscle"&&+ot<=w&&goal!==old)) p.target=0;
+  const k=targets().kcal; p.goal=old; p.target=ot; return k; }
 // ---------- Muskeln (Teil von Aussehen) ----------
 // Split nach Trainingstagen: jeder Muskel ca. 2× pro Woche. Anfänger nicht über Torso/Limbs hinaus.
 function muskelPlanId(a,lifts){
@@ -708,7 +714,7 @@ function aussehenAdvice(a){
   let cal=null;
   if(!under&&(lvl>=3||(lvl===2&&fatGoal&&g!=="muscle")))
     cal = g==="lose" ? loseCalTip(cd,t)
-      : tip("Leichtes Defizit",`Kalorien auf ${de(kcalFor("lose"))} senken`,"Bauch und Gesicht werden erst schlanker, wenn der Körperfettanteil sinkt.",{act:"coach-goal",v:"lose",label:"Kalorienziel senken",once:1});
+      : kcalFor("lose")>=t.kcal-50 ? null : tip("Leichtes Defizit",`Kalorien auf ${de(kcalFor("lose"))} senken`,"Bauch und Gesicht werden erst schlanker, wenn der Körperfettanteil sinkt.",{act:"coach-goal",v:"lose",label:"Kalorienziel senken",once:1});
   // Hoher BMI zählt nicht als „zu viel Fett“, wenn der KFA selbst als niedrig angegeben ist (muskulös)
   const lean = g==="lose"&&(under||(lvl===0&&(bmiNow<30||kfaStated()!==null))) ? tip("Muskeln aufbauen","Nicht weiter abnehmen","Du bist schon schlank. Mehr Muskeln geben dir jetzt mehr Form.",{act:"coach-goal",v:"muscle",label:"Auf Muskelaufbau stellen",once:1}) : null;
   const sit = (a.sitzen||knownSitzen())==="Über 8" ? tip("Stündlich aufstehen","Jede Stunde 2 Min aufstehen","Das entlastet den Rücken und regt den Kreislauf an.") : null;
@@ -923,6 +929,8 @@ function coachToday(){
   const gap=Math.round(t.protein-tot.protein);
   // Kurz: Titel = was los ist, d = was tun (ein paar Worte), bar = Fortschritt 0–1 (optional)
   const pBar=Math.min(1,tot.protein/t.protein);
+  // Abnehmziel erreicht: zuerst feiern und auf ein neues Ziel hinweisen (die App rechnet ab jetzt mit Halten)
+  { const p=state.profile; if(isToday&&p.goal==="lose"&&+p.target>0&&(+p.weight||0)<=+p.target) hints.push({e:"🎉",t:"Zielgewicht erreicht",d:"Jetzt halten oder neues Ziel setzen",go:"profil"}); }
   if(!d.meals.length) hints.push({e:"🍽️",t:"Erste Mahlzeit eintragen",d:"Dann passen die Tipps zu deinem Tag",go:"heute"});
   else if(wo.length&&gap>15) hints.push({e:"💪",t:`Noch ${gap} g Protein`,d:food,bar:pBar,go:"heute"});
   else{ // Erwarteter Anteil bis jetzt (morgens nicht schon „zu wenig“ melden)

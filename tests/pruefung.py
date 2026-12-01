@@ -135,7 +135,7 @@ ESSEN = r"""async ()=>{
   ["Konjac|Shirataki","", (s,c)=>!["refined","wholewheat"].includes(c), "Konjak-Nudeln sind kein Weißmehl"],
   ["Limonade","", (s,c,it)=>{ const su=+it.sugar||0; return Math.max(...s)<=(su<2.5?60:su<5?40:30); }, "Limonade höchstens 30 ab 5 g Zucker, 40 unter 5 g, 60 zuckerarm/Zero"],
   ["^(Bio[ -])?Agaven ?dicksaft$","", (s,c,it)=>(+it.sugar||0)<40||Math.max(...s)<=20, "Agavendicksaft höchstens 20"],
-  ["Kr[äa]uterquark","", (s,c)=>c!=="spice", "Kräuterquark ist kein Gewürz"],
+  ["^(?!.*(gew[üu]rz|w[üu]rzmisch|f[üu]r kr)).*Kr[äa]uterquark","", (s,c)=>c!=="spice", "Kräuterquark ist kein Gewürz"],
   ["^Pringles|^Chipsfrisch","", (s,c)=>Math.max(...s)<=25, "Chips höchstens 25"],
   ["^Butterkeks","", (s,c)=>c!=="butter", "Butterkeks ist keine Butter"],
   ["Paniert|Panade|Backfisch","", (s,c)=>!["poultry","leanfish","fattyfish","redmeat"].includes(c), "Paniertes ist kein reines Fleisch/Fisch"],

@@ -82,3 +82,5 @@ Object.assign(I18N.es,{"Offline – Produkt nicht gefunden. Leg es kurz an.": "S
 Object.assign(I18N.es,{"Satz {0} erledigt": "Serie {0} hecha"});
 Object.assign(I18N.es,{"Zielgewicht erreicht – stark! Die App rechnet jetzt mit Halten. Ein neues Ziel kannst du im Profil setzen.": "¡Peso objetivo alcanzado! La app calcula ahora para mantener. Puedes fijar un nuevo objetivo en el perfil.", "Bei einem BMI über 40 ({0}) lass dein Abnehmen bitte ärztlich begleiten. Die Richtwerte hier sind nur ein Startpunkt.": "Con un IMC superior a 40 ({0}), haz que un médico acompañe tu pérdida de peso. Estos valores son solo un punto de partida."});
 Object.assign(I18N.es,{"Werte ändern": "Editar valores", "Gilt auch für alle Einträge mit diesem Lebensmittel.": "También se aplica a todas las entradas con este alimento."});
+Object.assign(I18N.es,{"Gewicht halten": "Mantener el peso", "Zielgewicht erreicht. Jetzt geht es ums Halten.": "Peso objetivo alcanzado. Ahora toca mantenerlo."});
+Object.assign(I18N.es,{"Zielgewicht erreicht": "Peso objetivo alcanzado", "Jetzt halten oder neues Ziel setzen": "Ahora mantén o fija un nuevo objetivo"});

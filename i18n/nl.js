@@ -82,3 +82,5 @@ Object.assign(I18N.nl,{"Offline – Produkt nicht gefunden. Leg es kurz an.": "O
 Object.assign(I18N.nl,{"Satz {0} erledigt": "Set {0} gedaan"});
 Object.assign(I18N.nl,{"Zielgewicht erreicht – stark! Die App rechnet jetzt mit Halten. Ein neues Ziel kannst du im Profil setzen.": "Streefgewicht bereikt – top! De app rekent nu met op gewicht blijven. Een nieuw doel stel je in bij je profiel.", "Bei einem BMI über 40 ({0}) lass dein Abnehmen bitte ärztlich begleiten. Die Richtwerte hier sind nur ein Startpunkt.": "Bij een BMI boven 40 ({0}) laat je het afvallen het best door een arts begeleiden. De waarden hier zijn slechts een startpunt."});
 Object.assign(I18N.nl,{"Werte ändern": "Waarden wijzigen", "Gilt auch für alle Einträge mit diesem Lebensmittel.": "Geldt ook voor alle invoer met dit voedingsmiddel."});
+Object.assign(I18N.nl,{"Gewicht halten": "Gewicht behouden", "Zielgewicht erreicht. Jetzt geht es ums Halten.": "Streefgewicht bereikt. Nu draait het om behouden."});
+Object.assign(I18N.nl,{"Zielgewicht erreicht": "Streefgewicht bereikt", "Jetzt halten oder neues Ziel setzen": "Nu behouden of een nieuw doel kiezen"});

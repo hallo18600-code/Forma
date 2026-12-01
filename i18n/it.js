@@ -82,3 +82,5 @@ Object.assign(I18N.it,{"Offline – Produkt nicht gefunden. Leg es kurz an.": "O
 Object.assign(I18N.it,{"Satz {0} erledigt": "Serie {0} fatta"});
 Object.assign(I18N.it,{"Zielgewicht erreicht – stark! Die App rechnet jetzt mit Halten. Ein neues Ziel kannst du im Profil setzen.": "Peso obiettivo raggiunto – ottimo! Ora l'app calcola per il mantenimento. Puoi impostare un nuovo obiettivo nel profilo.", "Bei einem BMI über 40 ({0}) lass dein Abnehmen bitte ärztlich begleiten. Die Richtwerte hier sind nur ein Startpunkt.": "Con un BMI sopra 40 ({0}), fai seguire il dimagrimento da un medico. I valori qui sono solo un punto di partenza."});
 Object.assign(I18N.it,{"Werte ändern": "Modifica valori", "Gilt auch für alle Einträge mit diesem Lebensmittel.": "Vale anche per tutte le voci con questo alimento."});
+Object.assign(I18N.it,{"Gewicht halten": "Mantenere il peso", "Zielgewicht erreicht. Jetzt geht es ums Halten.": "Peso obiettivo raggiunto. Ora si tratta di mantenerlo."});
+Object.assign(I18N.it,{"Zielgewicht erreicht": "Peso obiettivo raggiunto", "Jetzt halten oder neues Ziel setzen": "Ora mantieni o fissa un nuovo obiettivo"});
