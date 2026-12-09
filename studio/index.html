@@ -242,7 +242,7 @@ select.big { font: inherit; font-size: 15px; color: var(--fg); background: var(-
 </div>
 
 <script>
-const BUILTIN_FIGS = [{"id": "spartaner", "name": "Spartaner", "mood": "strong", "anchor": "fill", "cut": 0.46, "tone": "dark", "src": "fig/spartaner.webp", "thumb": "fig/spartaner_t.webp", "physique": true, "kind": "statue", "light": false, "royalOk": true}, {"id": "marmor", "name": "Marmor", "mood": "strong", "anchor": "center", "cut": 1.0, "tone": "light", "src": "fig/marmor.webp", "thumb": "fig/marmor_t.webp", "physique": true, "kind": "statue", "light": true}, {"id": "ruecken", "name": "Rücken", "mood": "strong", "anchor": "center", "cut": 1.0, "tone": "dark", "src": "fig/ruecken.webp", "thumb": "fig/ruecken_t.webp", "physique": true, "kind": "statue", "light": true}, {"id": "held", "name": "Held", "mood": "strong", "anchor": "center", "cut": 1.0, "edge": "right", "tone": "light", "src": "fig/held.webp", "thumb": "fig/held_t.webp", "physique": true, "kind": "statue", "light": true}, {"id": "hoplit", "name": "Hoplit", "mood": "strong", "anchor": "center", "cut": 1.0, "tone": "light", "src": "fig/hoplit.webp", "thumb": "fig/hoplit_t.webp", "physique": true, "kind": "statue", "light": true, "royalOk": true}, {"id": "bart", "name": "Bart", "mood": "strong", "anchor": "center", "cut": 1.0, "tone": "dark", "src": "fig/bart.webp", "thumb": "fig/bart_t.webp", "physique": true, "kind": "statue", "light": true}, {"id": "chrom", "name": "Chrom", "edge": "right", "mood": "strong", "anchor": "fill", "cut": 0.653, "tone": "light", "src": "fig/chrom.webp", "thumb": "fig/chrom_t.webp", "kind": "statue", "light": false}, {"id": "fluegel", "name": "Flügel", "mood": "strong", "anchor": "fill", "cut": 0.5, "tone": "dark", "src": "fig/fluegel.webp", "thumb": "fig/fluegel_t.webp", "physique": true, "fillW": true, "kind": "statue", "light": false}, {"id": "gym", "name": "Gym", "mood": "strong", "anchor": "center", "cut": 1.0, "tone": "light", "src": "fig/gym.webp", "thumb": "fig/gym_t.webp", "physique": true, "kind": "statue", "light": true}, {"id": "schatten", "name": "Schatten", "mood": "strong", "anchor": "center", "cut": 1.0, "tone": "dark", "src": "fig/schatten.webp", "thumb": "fig/schatten_t.webp", "physique": true, "kind": "statue", "light": true}, {"id": "david", "name": "David", "mood": "strong", "anchor": "center", "cut": 1.0, "tone": "light", "src": "fig/david.webp", "thumb": "fig/david_t.webp", "physique": true, "kind": "statue", "light": true}, {"id": "yeschad", "name": "Yes Chad", "mood": "strong", "anchor": "center", "cut": 1.0, "tone": "light", "src": "fig/yeschad.webp", "thumb": "fig/yeschad_t.webp", "kind": "drawing", "light": true}, {"id": "sie", "name": "Sie", "mood": "strong", "anchor": "center", "cut": 1.0, "tone": "light", "src": "fig/sie.webp", "thumb": "fig/sie_t.webp", "kind": "drawing", "light": true}, {"id": "manga", "name": "Manga", "mood": "strong", "anchor": "center", "cut": 1.0, "tone": "light", "src": "fig/manga.webp", "thumb": "fig/manga_t.webp", "kind": "drawing", "light": true}, {"id": "klage", "name": "Klage", "mood": "sad", "anchor": "fill", "cut": 1.0, "fillW": true, "edge": "left", "royalOk": true, "tone": "light", "src": "fig/klage.webp", "thumb": "fig/klage_t.webp", "kind": "statue", "light": true}, {"id": "heulen", "name": "Heulen", "mood": "sad", "anchor": "center", "cut": 1.0, "tone": "light", "src": "fig/heulen.webp", "thumb": "fig/heulen_t.webp", "kind": "drawing", "light": true}, {"id": "faust", "name": "Faust", "mood": "sad", "anchor": "center", "cut": 1.0, "tone": "light", "src": "fig/faust.webp", "thumb": "fig/faust_t.webp", "kind": "drawing", "light": true}, {"id": "muede", "name": "Müde", "mood": "sad", "anchor": "center", "cut": 1.0, "tone": "light", "src": "fig/muede.webp", "thumb": "fig/muede_t.webp", "kind": "drawing", "light": true}, {"id": "koenig", "name": "König", "mood": "strong", "anchor": "center", "cut": 1.0, "tone": "light", "src": "fig/koenig.webp", "thumb": "fig/koenig_t.webp", "kind": "royal", "light": true}, {"id": "koenig2", "name": "König (Maske)", "mood": "strong", "anchor": "center", "cut": 1.0, "tone": "dark", "src": "fig/koenig2.webp", "thumb": "fig/koenig2_t.webp", "kind": "royal", "light": true}, {"id": "feldherr", "name": "Feldherr", "mood": "strong", "anchor": "center", "cut": 1.0, "tone": "dark", "src": "fig/feldherr.webp", "thumb": "fig/feldherr_t.webp", "kind": "royal", "light": true, "edge": "left"}, {"id": "trauer", "name": "Trauer", "mood": "sad", "anchor": "center", "cut": 1.0, "edge": "left", "tone": "light", "src": "fig/trauer.webp", "thumb": "fig/trauer_t.webp", "kind": "statue", "light": true}, {"id": "demut", "name": "Demut", "mood": "sad", "anchor": "center", "cut": 1.0, "tone": "light", "src": "fig/demut.webp", "thumb": "fig/demut_t.webp", "kind": "statue", "light": true}, {"id": "bauer", "name": "Bauer", "mood": "sad", "anchor": "center", "cut": 1.0, "tone": "light", "src": "fig/bauer.webp", "thumb": "fig/bauer_t.webp", "kind": "royal", "light": true}];
+const BUILTIN_FIGS = [{"id": "spartaner", "name": "Spartaner", "mood": "strong", "anchor": "fill", "cut": 0.46, "tone": "dark", "src": "fig/spartaner.webp", "thumb": "fig/spartaner_t.webp", "physique": true, "kind": "statue", "light": false, "royalOk": true}, {"id": "marmor", "name": "Marmor", "mood": "strong", "anchor": "center", "cut": 1.0, "tone": "light", "src": "fig/marmor.webp", "thumb": "fig/marmor_t.webp", "physique": true, "kind": "statue", "light": true}, {"id": "ruecken", "name": "Rücken", "mood": "strong", "anchor": "center", "cut": 1.0, "tone": "dark", "src": "fig/ruecken.webp", "thumb": "fig/ruecken_t.webp", "physique": true, "kind": "statue", "light": true}, {"id": "held", "name": "Held", "mood": "strong", "anchor": "center", "cut": 1.0, "edge": "right", "tone": "light", "src": "fig/held.webp", "thumb": "fig/held_t.webp", "physique": true, "kind": "statue", "light": true}, {"id": "hoplit", "name": "Hoplit", "mood": "strong", "anchor": "center", "cut": 1.0, "tone": "light", "src": "fig/hoplit.webp", "thumb": "fig/hoplit_t.webp", "physique": true, "kind": "statue", "light": true, "royalOk": true}, {"id": "bart", "name": "Bart", "mood": "strong", "anchor": "center", "cut": 1.0, "tone": "dark", "src": "fig/bart.webp", "thumb": "fig/bart_t.webp", "physique": true, "kind": "statue", "light": true}, {"id": "chrom", "name": "Chrom", "edge": "right", "mood": "strong", "anchor": "fill", "cut": 0.653, "tone": "light", "src": "fig/chrom.webp", "thumb": "fig/chrom_t.webp", "kind": "statue", "light": false}, {"id": "fluegel", "name": "Flügel", "mood": "strong", "anchor": "fill", "cut": 0.5, "tone": "dark", "src": "fig/fluegel.webp", "thumb": "fig/fluegel_t.webp", "physique": true, "fillW": true, "kind": "statue", "light": false}, {"id": "gym", "name": "Gym", "mood": "strong", "anchor": "center", "cut": 1.0, "tone": "light", "src": "fig/gym.webp", "thumb": "fig/gym_t.webp", "physique": true, "kind": "statue", "light": true}, {"id": "schatten", "name": "Schatten", "mood": "strong", "anchor": "center", "cut": 1.0, "tone": "dark", "src": "fig/schatten.webp", "thumb": "fig/schatten_t.webp", "physique": true, "kind": "statue", "light": true}, {"id": "david", "name": "David", "mood": "strong", "anchor": "center", "cut": 1.0, "tone": "light", "src": "fig/david.webp", "thumb": "fig/david_t.webp", "physique": true, "kind": "statue", "light": true}, {"id": "yeschad", "name": "Yes Chad", "mood": "strong", "anchor": "center", "cut": 1.0, "tone": "light", "src": "fig/yeschad.webp", "thumb": "fig/yeschad_t.webp", "kind": "drawing", "light": true}, {"id": "sie", "name": "Sie", "mood": "strong", "anchor": "center", "cut": 1.0, "tone": "light", "src": "fig/sie.webp", "thumb": "fig/sie_t.webp", "kind": "drawing", "light": true}, {"id": "manga", "name": "Manga", "mood": "strong", "anchor": "center", "cut": 1.0, "tone": "light", "src": "fig/manga.webp", "thumb": "fig/manga_t.webp", "kind": "drawing", "light": true}, {"id": "klage", "name": "Klage", "mood": "sad", "anchor": "fill", "cut": 1.0, "fillW": true, "edge": "left", "royalOk": true, "tone": "light", "src": "fig/klage.webp", "thumb": "fig/klage_t.webp", "kind": "statue", "light": true}, {"id": "heulen", "name": "Heulen", "mood": "sad", "anchor": "center", "cut": 1.0, "tone": "light", "src": "fig/heulen.webp", "thumb": "fig/heulen_t.webp", "kind": "drawing", "light": true}, {"id": "faust", "name": "Faust", "mood": "sad", "anchor": "center", "cut": 1.0, "tone": "light", "src": "fig/faust.webp", "thumb": "fig/faust_t.webp", "kind": "drawing", "light": true}, {"id": "muede", "name": "Müde", "mood": "sad", "anchor": "center", "cut": 1.0, "tone": "light", "src": "fig/muede.webp", "thumb": "fig/muede_t.webp", "kind": "drawing", "light": true}, {"id": "koenig", "name": "König", "mood": "strong", "anchor": "center", "cut": 1.0, "tone": "light", "src": "fig/koenig.webp", "thumb": "fig/koenig_t.webp", "kind": "royal", "light": true}, {"id": "koenig2", "name": "König (Maske)", "mood": "strong", "anchor": "center", "cut": 1.0, "tone": "dark", "src": "fig/koenig2.webp", "thumb": "fig/koenig2_t.webp", "kind": "royal", "light": true}, {"id": "feldherr", "name": "Feldherr", "mood": "strong", "anchor": "center", "cut": 1.0, "tone": "dark", "src": "fig/feldherr.webp", "thumb": "fig/feldherr_t.webp", "kind": "royal", "light": true, "edge": "left"}, {"id": "trauer", "name": "Trauer", "mood": "sad", "anchor": "center", "cut": 1.0, "edge": "left", "tone": "light", "src": "fig/trauer.webp", "thumb": "fig/trauer_t.webp", "kind": "statue", "light": true}, {"id": "demut", "name": "Demut", "mood": "sad", "anchor": "center", "cut": 1.0, "tone": "light", "src": "fig/demut.webp", "thumb": "fig/demut_t.webp", "kind": "statue", "light": true}, {"id": "bauer", "name": "Bauer", "mood": "sad", "anchor": "center", "cut": 1.0, "tone": "light", "src": "fig/bauer.webp", "thumb": "fig/bauer_t.webp", "kind": "royal", "light": true}, {"id": "loewe_buzz", "name": "Löwe (Buzzcut)", "mood": "sad", "anchor": "center", "cut": 1.0, "tone": "light", "src": "fig/loewe_buzz.webp", "thumb": "fig/loewe_buzz_t.webp", "kind": "drawing", "light": true}, {"id": "loewe_maehne", "name": "Löwe (Mähne)", "mood": "strong", "anchor": "center", "cut": 1.0, "tone": "light", "src": "fig/loewe_maehne.webp", "thumb": "fig/loewe_maehne_t.webp", "kind": "drawing", "light": true}];
 
 /* ---------- Lebensmittel ---------- */
 const F = (id, emoji, color, en, de, tags) => ({ id, emoji, color, en, de, tags });
@@ -927,18 +927,15 @@ const DIETS = [
 ];
 // „Mog“: gutes Essen um eine selbstbewusste Zeichnung, Junk & Fake-Health-Produkte um eine weinende
 // Green Flag: nur Sätze mit passendem Foto (food = Foto-Lebensmittel)
-const FLAGS = {
-  she: { fig: ['david'], green: [
-    ['she cooks with real butter', 'butter'], ['she doesn’t eat slop', 'salmon'], ['she buys raw milk', 'milk'],
-    ['she knows her butcher', 'beef'], ['she eats steak on the first date', 'steak'], ['she drinks water, not soda', 'water'],
-    ['she eats fruit, not candy', 'berries'], ['she cooks every meal herself', 'chicken'], ['she orders steak, not salad', 'steak'],
-    ['she buys eggs in packs of 30', 'eggs'], ['she shops at the farmers market', 'tomatoes'], ['she thinks seed oils are the enemy', 'oliveoil'],
-    ['she brings homemade food to work', 'sweetpotato'], ['she eats like her grandma', 'bread_eu']], },
-  he: { fig: ['sie'], green: [
-    ['he cooks with real butter', 'butter'], ['he doesn’t eat slop', 'salmon'], ['he knows his butcher', 'beef'],
-    ['he grills his own steak', 'steak'], ['he drinks water at the party', 'water'], ['he eats 6 eggs for breakfast', 'eggs'],
-    ['he cooks for you', 'lamb'], ['he buys raw milk', 'milk']], },
+// Löwe: links Buzzcut-Löwe mit Junk, rechts Mähnen-Löwe mit Primal-Essen (alles freigestellt, weißer Hintergrund)
+// geprüft: nur eindeutig schlechtes bzw. eindeutig gutes Essen (Pfannkuchen, Salami, Brot bewusst nicht dabei)
+const LION = {
+  fig: { bad: 'loewe_buzz', good: 'loewe_maehne' },
+  bad: ['soda', 'candy', 'chips', 'donut', 'cookies', 'nuggets', 'pizza', 'burger', 'fries', 'hotdog', 'icecream', 'muffin', 'noodles', 'cerealbar', 'cereal', 'ricecakes'],
+  meat: ['steak', 'beef', 'lamb', 'eggs', 'milk', 'cheese', 'butter', 'salmon', 'oysters', 'mackerel', 'mussels', 'sardines', 'shrimp', 'lobster'],   // Fleisch, rohe Milch, Käse, Eier, Meer
+  fruit: ['honey', 'berries', 'raspberries', 'blueberries', 'oranges', 'kiwi', 'dates', 'figs', 'pomegranate', 'mango', 'cherries'],   // Honig & Obst als Beilage
 };
+const LION_FIGS = Object.values(LION.fig);
 const MOG = {
   good: ['steak', 'eggs', 'honey', 'milk', 'chocolate', 'oranges', 'butter', 'salmon', 'oysters', 'berries', 'cheese', 'kiwi', 'dates', 'beef', 'pomegranate'],
   bad: ['cerealbar', 'ricecakes', 'granola', 'cereal', 'soda', 'candy', 'chips', 'donut', 'cookies', 'nuggets', 'pizza'],
@@ -1000,7 +997,7 @@ const SERIES = {
   duel: { label: 'Carbs vs. Carbs', ex: 'CARBS VS CARBS · PROTEIN VS PROTEIN', w: 2.5, niche: ['#junkfood', '#gymtok'] },
   underrated: { label: 'Unterschätzt', ex: 'underrated protein, underrated fats', w: 2, niche: ['#realfood', '#nutrition'] },
   origin: { label: 'Herkunft', ex: 'average European, average Asian', w: 2, niche: ['#realfood', '#culture'] },
-  flags: { label: 'Green Flag', ex: '(green flag:) she cooks with real butter', w: 2.5, niche: ['#greenflag', '#realfood'] },
+  lion: { label: 'Löwe: Slop vs. Primal', ex: 'Buzzcut-Löwe + Junk · Mähnen-Löwe + Fleisch, Milch, Käse', w: 3, niche: ['#primal', '#rawmilk'], min: 2 },
   dream: { label: 'Dreamfood', ex: 'Dreamfood now · a year ago · as a kid', w: 3, niche: ['#glowup', '#realfood'], min: 2 },
   faith: { label: 'Religion', ex: 'average Christian, average Muslim', w: 1.5, niche: ['#realfood', '#tradition'] },
 };
@@ -1369,20 +1366,19 @@ function renderDuel(ctx, sl) {
   ctx.restore();
 }
 // Vollbild: ein großes Foto, Text in der Mitte (Nummer / Frage, Titel, kurzer Grund)
-// Green/Red Flag: Foto randlos, Figur unten mittig, Text oben (weiß mit schwarzem Rand)
-function renderFlag(ctx, sl) {
-  const t = sl.t;
-  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-  drawPhotoCell(ctx, sl.items[0], 0, 0, W, H, { z: 1.04, fx: .5, fy: .5 });
-  applyGrade(ctx, sl.style.grade);
-  const g = ctx.createLinearGradient(0, 0, 0, H * .5); g.addColorStop(0, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H * .5);
-  if (sl.figure) drawFigureBox(ctx, sl.figure, W * .12, H * .4, W * .76, H * .6);
-  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = capFont(W * .088);
-  const rows = [...(t.flag ? [{ t: t.flag, s: W * .075 }] : []), ...wrap(ctx, t.text, W * .86).map(l => ({ t: l, s: W * .088 }))];
-  let y = H * .07;
-  rows.forEach((r, i) => { ctx.font = capFont(r.s); if (i === 1 && t.flag) y += W * .015; y += r.s * .6; strokeText(ctx, r.t, W / 2, y, r.s); y += r.s * .6; });
+// Löwe: weißer Hintergrund, Löwe groß in der Mitte, 6 freigestellte Lebensmittel drumherum, kein Text
+const LION_SLOTS = [[.18, .125, .35, .2], [.5, .11, .3, .18], [.82, .125, .35, .2],
+  [.18, .875, .35, .2], [.5, .89, .3, .18], [.82, .875, .35, .2]];
+function renderLion(ctx, sl) {
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  sl.items.filter(it => it.img).slice(0, LION_SLOTS.length).forEach((it, i) => {
+    const [cx, cy, w, h] = LION_SLOTS[i];
+    drawCut(ctx, it.img, (cx - w / 2) * W, (cy - h / 2) * H, w * W, h * H, { pad: .03 });
+  });
+  const im = sl.figure && sl.figure.img; if (!im) return;
+  const bw = W * .84, bh = H * .48, s = Math.min(bw / im.width, bh / im.height), dw = im.width * s, dh = im.height * s;
+  ctx.save(); ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(im, (W - dw) / 2, H * .5 - dh / 2, dw, dh);
   ctx.restore();
 }
 function renderHero(ctx, sl) {
@@ -1730,7 +1726,7 @@ function renderGrid(ctx, sl) {
   if (sl.layout === 'collage') return KINGDRAW[sl.variant] ? KINGDRAW[sl.variant](ctx, sl) : renderCollage(ctx, sl);
   if (sl.layout === 'fg') return renderFeel(ctx, sl);
   if (sl.layout === 'hero') return renderHero(ctx, sl);
-  if (sl.layout === 'flag') return renderFlag(ctx, sl);
+  if (sl.layout === 'lion') return renderLion(ctx, sl);
   if (sl.layout === 'cmp') return renderCmp(ctx, sl);
   if (sl.layout === 'duel') return renderDuel(ctx, sl);
   if (sl.layout === 'quad') return renderQuad(ctx, sl);
@@ -1927,7 +1923,7 @@ function pickKind(needStrong, needSad) {
 }
 // Eigene Figuren können auf ein Format beschränkt sein (f.only). Ohne Format: überall, solange der Schalter an ist.
 let curSeries = null;
-const figAllowed = f => f.builtin || (f.only ? f.only === curSeries : S.ownFigs !== false);
+const figAllowed = f => LION_FIGS.includes(f.id) ? curSeries === 'lion' : f.builtin || (f.only ? f.only === curSeries : S.ownFigs !== false);
 function nextFigure(mood, physique, kind, only) {
   // eine Figur pro Post; über mehrere Posts reihum, die zuletzt benutzten kommen zuletzt dran
   let pool = figures.filter(f => figAllowed(f) && (f.mood || 'strong') === mood && (!kind || kindOf(f) === kind) && (!only || only(f)));
@@ -2104,13 +2100,10 @@ function planSlides(series, n, lang) {
     const order = ['kid', 'year', 'now'];   // immer genau 3 Slides: als Kind → vor 1 Jahr → heute
     order.forEach((k, i) => { const d = DREAM[k]; specs.push({ layout: 'quad', slots: d.slots, hook: d[lang], mood: d.mood, key: i === 0 ? 'dream' : undefined }); });
   }
-  if (series === 'flags') {
-    // she oder he, nur Green Flags; „green flag:“ steht bei der Hälfte der Posts drüber (dann auf allen Slides)
-    const who = rnd() < .5 ? 'she' : 'he', label = rnd() < .5;
-    const grp = f => (TWINS.find(t => t.includes(f)) || [f])[0], seen = new Set();
-    shuffle(FLAGS[who].green.filter(([, f]) => hasPhoto(f))).filter(([, f]) => !seen.has(grp(f)) && seen.add(grp(f)))   // kein Foto-Essen doppelt
-      .slice(0, n).forEach(([text, food], i) => specs.push({ layout: 'flag', one: food, hook: (label ? 'green flag: ' : '') + text,
-        t: { flag: label ? 'green flag:' : '', text }, mood: 'strong', who, key: i === 0 ? 'flag' + who : undefined }));
+  if (series === 'lion') {   // immer abwechselnd: Buzzcut-Löwe + Slop, dann Mähnen-Löwe + Primal; gerade Anzahl, endet mit Primal
+    const cnt = Math.max(2, n + (n % 2));
+    for (let i = 0; i < cnt; i++) specs.push({ layout: 'lion', good: i % 2 === 1, mood: i % 2 ? 'strong' : 'sad',
+      hook: i % 2 ? 'primal' : 'slop', key: i === 0 ? 'lion' : undefined });
   }
   return specs;
 }
@@ -2123,7 +2116,7 @@ let deck = load('hm2-deck', []);
 function pickSeries(n) {
   if (S.series !== 'random' && SERIES[S.series]) return S.series;   // gelöschte Arten → Zufall
   const cutsOk = Object.keys(CUTS).length > 20;   // Collagen nur, wenn die freigestellten Bilder geladen sind
-  const ok = Object.entries(SERIES).filter(([id, s]) => (n < 3 || !SHORT.includes(id)) && (!s.min || n >= s.min) && (cutsOk || !['king', 'feel', 'dad', 'diet', 'one', 'metoo', 'mog', 'freq', 'love'].includes(id))).map(([id]) => id);
+  const ok = Object.entries(SERIES).filter(([id, s]) => (n < 3 || !SHORT.includes(id)) && (!s.min || n >= s.min) && (cutsOk || !['king', 'feel', 'dad', 'diet', 'one', 'metoo', 'mog', 'freq', 'love', 'lion'].includes(id))).map(([id]) => id);
   deck = deck.filter(id => ok.includes(id));
   if (!deck.length) {
     const inFeed = new Set([...feed.map(d => d.series), ...recent.series]);   // was gerade dran war, kommt ans Ende
@@ -2150,10 +2143,8 @@ function planPost(series, n, lang) {
     : ['dad', 'diet'].includes(series) ? (f => !f.edge) : null;   // Figur schwebt mittig: keine mit seitlicher Schnittkante
   const fig = { strong: needStrong && (kind || series === 'king') ? nextFigure('strong', duel || series === 'king' || specs.some(s => s.big), kind, only) : null,
     sad: needSad && (kind || series === 'king') ? nextFigure('sad', false, kind, only) : null };
-  if (series === 'flags' && specs[0]) {   // feste Figuren je she/he, dazu eigene Figuren mit genau diesem Format
-    const who = specs[0].who, own = figures.filter(f => !f.builtin && f.only === 'flags-' + who);
-    const pool = own.length ? own : figures.filter(f => f.builtin && FLAGS[who].fig.includes(f.id));   // eigene zugeordnete Figuren ersetzen die eingebauten
-    fig.strong = pool.length ? pick(pool) : fig.strong;
+  if (series === 'lion') {   // feste Löwen: Buzzcut = schlecht, Mähne = gut
+    fig.sad = figures.find(f => f.id === LION.fig.bad) || null; fig.strong = figures.find(f => f.id === LION.fig.good) || null;
   }
   if (series === 'love' && fig.sad) fig.sad2 = nextFigure('sad', false, kind, f => only(f) && f !== fig.sad && f.id !== 'muede') || fig.sad;
   const base = makeStyle();  // gleiche Statuen-Größe/-Spiegelung im ganzen Video
@@ -2166,7 +2157,8 @@ function planPost(series, n, lang) {
         const b = chooseOne(idsPred(fresh(sp.bad)), used), g = chooseOne(idsPred(fresh(sp.good)), used);
         duelFoods.add(b.food.id); duelFoods.add(g.food.id);
         return [b, g, chooseOne(f => sp.bad.includes(f.id) && f.id !== b.food.id, used), chooseOne(f => sp.good.includes(f.id) && f.id !== g.food.id, used)]; })()
-    : sp.layout === 'hero' || sp.layout === 'flag' ? [chooseHero(sp.one, used)]
+    : sp.layout === 'hero' ? [chooseHero(sp.one, used)]
+    : sp.layout === 'lion' ? (sp.good ? shuffle([...chooseCuts(LION.meat, used, 4), ...chooseCuts(LION.fruit, used, 2)]) : chooseCuts(LION.bad, used, 6))
     : sp.layout === 'collage' && sp.variant === 'split' ? [...chooseCuts(sp.pool, used, 6), ...chooseCuts(sp.bad, used, 6).map(it => ({ ...it, role: 'x' }))]
     : sp.layout === 'collage' ? chooseCuts(sp.pool, used, sp.cnt)
     : sp.layout === 'quad' ? (() => { const out = [];   // je Feld eine feste Rolle (z. B. Fleisch · Eier · Beeren), kein Essen doppelt
@@ -2495,8 +2487,7 @@ function renderFigGrid() {
   const n = k => figures.filter(f => kindOf(f) === k).length;
   $('#figCount').textContent = `${n('statue')} Statuen · ${n('photo')} Models · ${n('drawing')} Zeichnungen`;
 }
-const figFormats = () => [['', 'Alle Formate'], ...Object.entries(SERIES).flatMap(([id, s]) => id === 'flags'
-  ? [['flags-she', s.label + ' (she)'], ['flags-he', s.label + ' (he)']] : [[id, s.label]])];
+const figFormats = () => [['', 'Alle Formate'], ...Object.entries(SERIES).map(([id, s]) => [id, s.label])];
 async function setMood(f, mood) {
   f.mood = mood; renderFigGrid();
   if (!f.builtin) STORE.patch('figures', f.id, { mood });
