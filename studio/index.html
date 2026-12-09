@@ -2101,8 +2101,8 @@ function planSlides(series, n, lang) {
     const order = ['kid', 'year', 'now'];   // immer genau 3 Slides: als Kind → vor 1 Jahr → heute
     order.forEach((k, i) => { const d = DREAM[k]; specs.push({ layout: 'quad', slots: d.slots, hook: d[lang], mood: d.mood, key: i === 0 ? 'dream' : undefined }); });
   }
-  if (series === 'lion') {   // immer abwechselnd: Buzzcut-Löwe + Slop, dann Mähnen-Löwe + Primal; gerade Anzahl, endet mit Primal
-    const cnt = Math.max(2, n + (n % 2));
+  if (series === 'lion') {   // immer genau 2 Slides: Buzzcut-Löwe + Slop, dann Mähnen-Löwe + Primal
+    const cnt = 2;
     for (let i = 0; i < cnt; i++) specs.push({ layout: 'lion', good: i % 2 === 1, mood: i % 2 ? 'strong' : 'sad',
       hook: i % 2 ? 'primal' : 'slop', key: i === 0 ? 'lion' : undefined });
   }
@@ -2595,7 +2595,9 @@ function bindSettings() {
   const persist = () => save('hm2-settings', S);
   const types = [['random', 'Zufall', 'wechselt jedes Mal'], ...Object.entries(SERIES).map(([id, s]) => [id, s.label, s.ex])];
   $('#types').innerHTML = types.map(([id, l, ex]) => `<button type="button" class="type" data-v="${id}">${esc(l)}<small>${esc(ex)}</small></button>`).join('');
-  $('#types').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.series = b.dataset.v; persist(); syncTypes(); newFeed(); });
+  $('#types').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.series = b.dataset.v;
+    if (S.series === 'lion') { S.count = '2'; $('#sCount').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === '2'))); }   // Löwe: 2 Slides voreinstellen
+    persist(); syncTypes(); newFeed(); });
   syncTypes();
   const seg = (id, key) => {
     const el = $(id), sync = () => el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === S[key])));
@@ -2624,7 +2626,7 @@ function bindSettings() {
 }
 
 // Version: bei jeder Änderung hochzählen. Ist online eine neuere Version, lädt das Studio sie automatisch (Browser-Speicher umgehen).
-const BUILD = '2026-12-09 b';
+const BUILD = '2026-12-09 c';
 async function checkUpdate() {
   try {
     const t = await (await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' })).text();
