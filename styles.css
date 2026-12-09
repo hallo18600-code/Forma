@@ -486,6 +486,17 @@ p { margin:var(--s-2) 0; }
 .dsrow b { display:block; font-size:var(--fs-m); }
 .dsrow .sub { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .dsring { display:flex; flex-direction:column; align-items:center; margin:var(--s-3) 0; }
+/* Rückblick (Woche/Monat) */
+.rb-per { text-align:center; }
+.rb-seg button { text-transform:capitalize; }
+.rb-c { text-align:center; margin-top:calc(-1 * var(--s-2)); }
+.rb-grid { display:grid; grid-template-columns:1fr 1fr; gap:var(--s-2); margin-top:var(--s-3); }
+.rb-grid div { background:var(--fill-2); border-radius:var(--r-m); padding:var(--s-3); min-width:0; }
+.rb-grid span { display:block; font-size:var(--fs-s); color:var(--ink-2); }
+.rb-grid b { display:block; font-size:var(--fs-l); letter-spacing:-.02em; line-height:1.25; font-variant-numeric:tabular-nums; }
+.rb-grid small { display:block; font-size:12px; color:var(--ink-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.rb-img { margin-top:var(--s-4); text-align:center; }
+.rb-img img { width:100%; max-width:320px; border-radius:var(--r-l); display:block; margin:0 auto var(--s-2); }
 /* Erinnerungen: Uhrzeiten unter dem Schalter */
 .remts { padding:0 var(--s-4) var(--s-2) calc(var(--s-4) + 44px); }
 .remt { display:flex; align-items:center; justify-content:space-between; gap:var(--s-3); min-height:var(--tap); }

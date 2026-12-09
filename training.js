@@ -278,7 +278,7 @@ function monthBlock(year, month){
     const s=iso(new Date(year, month, d));
     const hits=workoutOn(s);
     const name=hits[0]?hits[0].name.split("·").pop().trim():"";
-    cells+=`<button class="calcell" data-act="cal-day" data-v="${s}"><div class="cdot ${hits.length?"on":""} ${s===todayIso()?"today":""}">${d}</div><div class="cname">${esc(name)}</div></button>`;
+    cells+=`<button class="calcell" aria-label="${fmtD(parseIso(s),{weekday:"long",day:"numeric",month:"long"})}" data-act="cal-day" data-v="${s}"><div class="cdot ${hits.length?"on":""} ${s===todayIso()?"today":""}">${d}</div><div class="cname">${esc(name)}</div></button>`;
   }
   return `<h2 class="month-h">${label}</h2><div class="calgrid">${heads}${cells}</div>`;
 }

@@ -1078,7 +1078,7 @@ function rMonth(y,mo){
   const first=new Date(y,mo,1), pad=(first.getDay()+6)%7, count=new Date(y,mo+1,0).getDate();
   const heads=["Mo","Di","Mi","Do","Fr","Sa","So"].map(d=>`<div class="sub">${d}</div>`).join("");
   let cells="<div></div>".repeat(pad);
-  for(let d=1;d<=count;d++){ const s=iso(new Date(y,mo,d)), r=rDone(s); cells+=`<button class="calcell" data-act="r-pick" data-v="${s}" ${s>todayIso()?"disabled":""}><div class="cdot ${rState(s)} ${s===todayIso()?"today":""}">${d}</div><div class="cname">${r.c?r.c+"/"+r.n:""}</div></button>`; }
+  for(let d=1;d<=count;d++){ const s=iso(new Date(y,mo,d)), r=rDone(s); cells+=`<button class="calcell" aria-label="${fmtD(parseIso(s),{weekday:"long",day:"numeric",month:"long"})}" data-act="r-pick" data-v="${s}" ${s>todayIso()?"disabled":""}><div class="cdot ${rState(s)} ${s===todayIso()?"today":""}">${d}</div><div class="cname">${r.c?r.c+"/"+r.n:""}</div></button>`; }
   return `<h2 class="month-h">${fmtD(first,{month:"long",year:"numeric"})}</h2><div class="calgrid">${heads}${cells}</div>`;
 }
 function renderRoutineDash(){
@@ -1146,7 +1146,7 @@ function productSheet(id){
     <div class="my-3">${rateList(sc)}</div>
     ${item.type==="food"||item.type==="custom"?`
       <div class="sub">${item.kcal} kcal · ${item.protein} g Protein / 100 g</div>
-      <div class="field"><label>Portion in g</label><input id="portion" type="number" value="${ui.portion}"></div>
+      <div class="field"><label for="portion">Portion in g</label><input id="portion" type="number" value="${ui.portion}"></div>
       <button class="pill primary" data-act="log-food" data-id="${item.id}">Zum Tagebuch · ${labelDate(state.date)}</button>
     `:item.type==="sup"?`
       <div class="sub">Üblich: ${item.dose} · ${item.when}</div><p class="sub mt-3">Mengen laut Packung. Kein ärztlicher Rat. Bei Erkrankungen, Medikamenten oder Schwangerschaft vorher ärztlich abklären.</p><div class="gap"></div>

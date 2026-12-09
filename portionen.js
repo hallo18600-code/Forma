@@ -269,7 +269,7 @@ function amtBody(it,pop){
   const q=ui.qty||1;
   const pick=u.k==="g"
     ? `<div class="opts">${[50,100,150,200,250].map(n=>`<button class="chip ${g===n?"on":""}" data-act="portion-set" data-v="${n}">${n} ${gu}</button>`).join("")}</div>
-       <div class="famt"><input id="portion" type="number" inputmode="decimal" value="${g}" data-act="portion-in" data-id="${it.id}"><span class="notr">${esc(gName(us))}</span></div>`
+       <div class="famt"><input id="portion" type="number" inputmode="decimal" aria-label="Menge" value="${g}" data-act="portion-in" data-id="${it.id}"><span class="notr">${esc(gName(us))}</span></div>`
     : `<div class="qty">
         <button class="qbtn" data-act="qty" data-v="-1" data-id="${it.id}" aria-label="Weniger" ${q<=.5?"disabled":""}>−</button>
         <div class="qmid ${pop?"pop":""}"><b>${qtyTxt(q)}</b><span class="notr">${esc(uName(u.k,q))}</span></div>

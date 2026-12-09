@@ -143,7 +143,7 @@ function aiView(){
     ${ui.listening?`<p class="sub ai-listen">Hört zu…</p>`:""}
     <div id="ai-res">${aiResults()}</div>`;
 }
-function yHead(title,back){ return `<div class="yhead">${back?`<button class="yback" data-act="scan-view" data-v="${back}">‹</button>`:`<div class="ycount">${day().meals.filter(m=>m.slot===ui.addSlot).length}</div>`}<b>${title}</b><span></span></div>`; }
+function yHead(title,back){ return `<div class="yhead">${back?`<button class="yback" aria-label="Zurück" data-act="scan-view" data-v="${back}">‹</button>`:`<div class="ycount">${day().meals.filter(m=>m.slot===ui.addSlot).length}</div>`}<b>${title}</b><span></span></div>`; }
 function barcodeView(){
   return `${yHead("Barcode","list")}
     <div class="bcbox"><video id="bc-video" playsinline muted></video><div class="bcframe"></div>${ui.camMsg?`<p class="bcmsg">${ui.camMsg}</p>`:""}</div>

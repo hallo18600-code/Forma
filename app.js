@@ -577,13 +577,14 @@ function renderModal(){
   if(type==="details") inner=detailsSheet();
   if(type==="rem") inner=remSheet();
   if(type==="dayscore") inner=dayScoreSheet();
+  if(type==="rueckblick") inner=rbSheet();
   if(type==="photo") inner=photoSheet(payload);
   if(type==="ph-add") inner=phAddSheet();
   if(type==="ph-date") inner=phDateSheet();
   if(type==="pref") inner=prefSheet(payload);
   if(type==="goal") inner=`<h2>Ziel</h2>${GOALS.map(g=>`<button class="choice ${state.profile.goal===g.id?"on":""}" data-act="set" data-k="goal" data-v="${g.id}"><b>${g.name}</b></button>`).join("")}<button class="pill primary" data-act="close">Fertig</button>`;
   if(type==="body") inner=`<h2>Körperdaten</h2>
-    ${[["age","Alter",state.profile.age,18,90,1],["height","Größe cm",state.profile.height,140,220,1],["target","Zielgewicht",state.profile.target,obMinTarget(),200,0.5],["waterTarget","Wassergläser",state.profile.waterTarget,4,14,1]].map(([k,l,v,min,max,step])=>`<div class="field"><label>${l}</label><div class="stepper"><button class="plus" data-act="nudge" data-k="${k}" data-d="-${step}" data-min="${min}" data-max="${max}">−</button><b>${v}</b><button class="plus" data-act="nudge" data-k="${k}" data-d="${step}" data-min="${min}" data-max="${max}">+</button></div></div>`).join("")}
+    ${[["age","Alter",state.profile.age,18,90,1],["height","Größe cm",state.profile.height,140,220,1],["target","Zielgewicht",state.profile.target,obMinTarget(),200,0.5],["waterTarget","Wassergläser",state.profile.waterTarget,4,14,1]].map(([k,l,v,min,max,step])=>`<div class="field"><label>${l}</label><div class="stepper"><button class="plus" aria-label="Weniger" data-act="nudge" data-k="${k}" data-d="-${step}" data-min="${min}" data-max="${max}">−</button><b>${v}</b><button class="plus" aria-label="Mehr" data-act="nudge" data-k="${k}" data-d="${step}" data-min="${min}" data-max="${max}">+</button></div></div>`).join("")}
     <div class="field"><label>Training pro Woche</label></div>
     <div class="opts">${[["Gar nicht","Gar nicht"],["1–2× pro Woche","1–2×"],["3–4× pro Woche","3–4×"],["5× oder öfter","5× +"]].map(([v,l])=>`<button class="chip ${state.profile.trainFreq===v?"on":""}" data-act="set" data-k="trainFreq" data-v="${v}">${l}</button>`).join("")}</div>
     <div class="field"><label>Fisch</label></div>
@@ -729,6 +730,7 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="open"){
     if(el.dataset.slot) ui.addSlot=el.dataset.slot;
     if(el.dataset.type==="weigh") ui.draftKg=lastWeight();
+    if(el.dataset.type==="rueckblick"){ ui.rb={mode:"w",off:0}; ui.rbImg=null; }
     if(el.dataset.type==="gym"){ ui.gymRes=null; ui.gymErr=false; }
     if(el.dataset.type==="scan"){ ui.query=""; ui.scanView="list"; ui.scanTab="alle"; }
     if(el.dataset.type==="scan"||el.dataset.type==="custom") ui.fDraft=null;
@@ -799,7 +801,7 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="del-meal2"){ day().meals=day().meals.filter(x=>x.uid!==ui.editUid); ui.editUid=null; ui.modal=null; syncAuto(state.date); save(); toast("Gelöscht"); }
   else if(act==="ai-del"){ const it=(ui.aiRes||[])[+el.dataset.i]; if(it){ ui.aiOv=ui.aiOv||{}; ui.aiOv[it.key]={del:true}; ui.aiRes.splice(+el.dataset.i,1); } ui.aiOpen=null; if(!(ui.aiRes||[]).length) ui.aiRes=null; }
   else if(act==="steps-add"){ const i=document.getElementById("st-input"); if(i) i.value=(+i.value||0)+ +el.dataset.v; return; }
-  else if(act==="steps-save"){ const i=document.getElementById("st-input"); day().steps=Math.max(0,Math.min(200000,Math.round(+String(i&&i.value||"").replace(/[\s.,'’]/g,"")||0))); ui.modal=null; save(); toast("Gespeichert"); }   // „10.000“ = zehntausend, nicht 10
+  else if(act==="steps-save"){ const i=document.getElementById("st-input"); day().steps=Math.max(0,Math.min(200000,Math.round(+String(i&&i.value||"").replace(/[\s.,'’]/g,"")||0))); day().stepsSrc="m"; ui.modal=null; save(); toast("Gespeichert"); }   // „10.000“ = zehntausend, nicht 10
   else if(act==="step-goal"){ state.profile.stepGoal=+el.dataset.v; state.profile.stepAuto=false; save(); }
   else if(act==="scan-more"){ ui.scanMax=(ui.scanMax||30)+30; const bx=document.getElementById("scan-results"); if(bx) bx.innerHTML=scanResults(); return; }
   else if(act==="amt-open"||act==="amt-toggle"){
@@ -909,7 +911,11 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="skin-rate"){ const d=day(); d.skin=Math.max(1,Math.min(10,Math.round(+el.dataset.v))); delete d.skinSkip; ui.skinEdit=false; save(); }
   else if(act==="skin-adj"){ const d=day(), v=skinVal(state.date); d.skin=v==null?(+el.dataset.v<0?4:5):Math.max(1,Math.min(10,v+ +el.dataset.v)); save(); }
   else if(act==="skin-edit"){ ui.skinEdit=true; }
-  else if(act==="sleep-adj"){ const d=day(); d.sleep=d.sleep==null?(+el.dataset.v<0?6.5:7):Math.max(0,Math.min(14,Math.round((d.sleep+ +el.dataset.v)*2)/2)); save(); }
+  else if(act==="rb-mode"){ ui.rb={mode:el.dataset.v==="m"?"m":"w",off:0}; ui.rbImg=null; }
+  else if(act==="rb-shift"){ const r=ui.rb||(ui.rb={mode:"w",off:0}); r.off=Math.min(0,Math.max(-60,r.off+(+el.dataset.d||0))); ui.rbImg=null; }
+  else if(act==="rb-share"){ rbShare(); return; }
+  else if(act==="health-toggle"){ healthToggle().then(()=>render()); return; }
+  else if(act==="sleep-adj"){ const d=day(); d.sleepSrc="m"; d.sleep=d.sleep==null?(+el.dataset.v<0?6.5:7):Math.max(0,Math.min(14,Math.round((d.sleep+ +el.dataset.v)*2)/2)); save(); }
   else if(act==="water-add"){ day().water=(day().water||0)+1; syncAuto(state.date); save(); }
   else if(act==="water-sub"){ day().water=Math.max(0,(day().water||0)-1); syncAuto(state.date); save(); }
   else if(act==="task"){
@@ -1272,3 +1278,4 @@ document.getElementById("app").addEventListener("touchend",e=>{
   if(dy>50){ const a=document.querySelector(".amt"); if(a){ a.classList.remove("open"); ui.amtOpen=false; const i=document.getElementById("portion"); if(i) i.blur(); } }
 },{passive:true});
 loadFoodDb();
+try{ healthAuto(); }catch(e){}

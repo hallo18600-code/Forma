@@ -225,7 +225,7 @@ function skinCard(){
   return `<div class="section"><h2>Hautanalyse</h2><span class="sub">Ø ${fmt(skinAvg(v30))} · 30 Tage</span></div>
   <div class="card">
     <div class="row space"><div><b>${labelDate(state.date)}</b><div class="sub">Wie ist deine Haut?</div></div>
-      ${edit?"":`<button class="row gap-2" data-act="skin-edit"><span class="skbig sk-${skinTone(cur)}">${cur}</span><span class="sub">/ 10 ›</span></button>`}</div>
+      ${edit?"":`<button class="row gap-2" aria-label="Hautbild ändern" data-act="skin-edit"><span class="skbig sk-${skinTone(cur)}">${cur}</span><span class="sub">/ 10 ›</span></button>`}</div>
     ${edit?`<div class="mt-3">${skinScale(cur)}</div>`:""}
     <div class="mt-3">${v30.length?svg:`<div class="sub li">Bewerte deine Haut, dann erscheint hier der Verlauf.</div>`}</div>
     <div class="kpi"><div><span>Ø 7 Tage</span><b>${fmt(skinAvg(v7))}</b></div><div><span>Ø 30 Tage</span><b>${fmt(skinAvg(v30))}</b></div><div><span>Einträge</span><b>${n}</b></div></div>

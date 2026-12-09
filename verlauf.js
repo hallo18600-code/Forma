@@ -166,6 +166,7 @@ function renderVerlauf(){
   return `<div class="scroll pad">
     <div class="topbar"><div><h1>Verlauf</h1><div class="sub">Diese Woche</div></div></div>
     <div class="weekdays">${days.map(s=>`<button class="daydot ${s===state.date?"on":""}" data-act="pick-day" data-v="${s}" ${s>todayIso()?"disabled":""}><span>${weekday(s)}</span><b>${parseIso(s).getDate()}</b></button>`).join("")}</div>
+    ${rbRow()}
     <div class="gap"></div>
     ${routineBlock()}
     <div class="section"><h2>Gewicht</h2></div>
@@ -207,7 +208,7 @@ function weightEditSheet(date){
   return `<h2>Gewicht bearbeiten</h2>
     <div class="sub">${when}</div>
     <div class="field"><label for="w-edit-kg">Gewicht in kg</label><input id="w-edit-kg" data-act="w-kg" type="text" inputmode="decimal" autocomplete="off" value="${numIn(Number(ui.draftKg).toFixed(1))}"></div>
-    <div class="stepper"><button class="plus" data-act="w-edit-step" data-d="-0.1">−</button><span class="sub">0,1 kg</span><button class="plus" data-act="w-edit-step" data-d="0.1">+</button></div>
+    <div class="stepper"><button class="plus" aria-label="Weniger" data-act="w-edit-step" data-d="-0.1">−</button><span class="sub">0,1 kg</span><button class="plus" aria-label="Mehr" data-act="w-edit-step" data-d="0.1">+</button></div>
     <div class="gap"></div><button class="pill primary" data-act="w-save" data-v="${date}">Speichern</button>
     <div class="gap"></div><button class="pill ghost w-full t-bad" data-act="w-del-ask">Eintrag löschen</button>`;
 }
