@@ -1,4 +1,5 @@
-// Life Maxxing – Wochen- und Monatsrückblick (im Verlauf), auch als Bild zum Teilen
+// Life Maxxing – Wochenrückblick (im Verlauf), auch als Bild zum Teilen
+// Den Monat gibt es hier bewusst nicht: der kommt einmal im Monat als Story (wrapped.js)
 // Zählt nur echte Einträge: Tage ohne Essen, Schlaf usw. ziehen keinen Durchschnitt nach unten.
 // Der laufende Zeitraum zählt bis heute (z. B. Mittwoch = 3 von 7 Tagen).
 
@@ -71,16 +72,15 @@ function rbTitle(mode){ return mode==="m"?"Monatsrückblick":"Wochenrückblick";
 function rbRow(){
   const S=rbStats("w",0);
   const bits=[S.logged?S.logged+" "+(S.logged===1?"Tag":"Tage")+" eingetragen":"Noch keine Einträge", S.wo?S.wo+" "+(S.wo===1?"Training":"Trainings"):""].filter(Boolean).join(" · ");
-  return `<button class="dsrow" data-act="open" data-type="rueckblick"><div class="score ${scoreClass(S.score)}">${S.score!=null?S.score:"–"}</div><div class="grow"><b>Rückblick · Woche & Monat</b><div class="sub">${bits}</div></div><span class="chev">›</span></button>`;
+  return `<button class="dsrow" data-act="open" data-type="rueckblick"><div class="score ${scoreClass(S.score)}">${S.score!=null?S.score:"–"}</div><div class="grow"><b>Wochenrückblick</b><div class="sub">${bits}</div></div><span class="chev">›</span></button>`;
 }
 
 // Blatt
 function rbSheet(){
-  const st=ui.rb||(ui.rb={mode:"w",off:0}), S=rbStats(st.mode,st.off), prev=rbStats(st.mode,st.off-1);
+  const st=ui.rb||(ui.rb={mode:"w",off:0}); st.mode="w"; const S=rbStats(st.mode,st.off), prev=rbStats(st.mode,st.off-1);
   const cur=st.off===0, any=S.logged||S.wo||S.sleep!=null||S.steps!=null||S.skin!=null||S.wDelta!=null;
   const dS=S.score!=null&&prev.score!=null?S.score-prev.score:null, vs=st.mode==="m"?"Vormonat":"Vorwoche";
   return `<h2>${rbTitle(st.mode)}</h2>
-    <div class="seg rb-seg mt-3">${[["w","Woche"],["m","Monat"]].map(([k,l])=>`<button class="${st.mode===k?"on":""}" data-act="rb-mode" data-v="${k}" aria-pressed="${st.mode===k}">${l}</button>`).join("")}</div>
     <div class="row space mt-3">
       <button class="pill ghost icon" data-act="rb-shift" data-d="-1" aria-label="Früherer Zeitraum">‹</button>
       <div class="rb-per"><b>${rbLabel(st.mode,S.r)}</b><div class="sub">${cur?(st.mode==="m"?"Dieser Monat":"Diese Woche")+" · läuft noch":"Abgeschlossen"}</div></div>

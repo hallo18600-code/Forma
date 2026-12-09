@@ -488,7 +488,6 @@ p { margin:var(--s-2) 0; }
 .dsring { display:flex; flex-direction:column; align-items:center; margin:var(--s-3) 0; }
 /* Rückblick (Woche/Monat) */
 .rb-per { text-align:center; }
-.rb-seg button { text-transform:capitalize; }
 .rb-c { text-align:center; margin-top:calc(-1 * var(--s-2)); }
 .rb-grid { display:grid; grid-template-columns:1fr 1fr; gap:var(--s-2); margin-top:var(--s-3); }
 .rb-grid div { background:var(--fill-2); border-radius:var(--r-m); padding:var(--s-3); min-width:0; }

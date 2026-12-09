@@ -914,7 +914,6 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="skin-rate"){ const d=day(); d.skin=Math.max(1,Math.min(10,Math.round(+el.dataset.v))); delete d.skinSkip; ui.skinEdit=false; save(); }
   else if(act==="skin-adj"){ const d=day(), v=skinVal(state.date); d.skin=v==null?(+el.dataset.v<0?4:5):Math.max(1,Math.min(10,v+ +el.dataset.v)); save(); }
   else if(act==="skin-edit"){ ui.skinEdit=true; }
-  else if(act==="rb-mode"){ ui.rb={mode:el.dataset.v==="m"?"m":"w",off:0}; ui.rbImg=null; }
   else if(act==="rb-shift"){ const r=ui.rb||(ui.rb={mode:"w",off:0}); r.off=Math.min(0,Math.max(-60,r.off+(+el.dataset.d||0))); ui.rbImg=null; }
   else if(act==="rb-share"){ rbShare(); return; }
   else if(act==="health-toggle"){ healthToggle().then(()=>render()); return; }
