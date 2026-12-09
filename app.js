@@ -76,6 +76,7 @@ function normalize(s){
     (Array.isArray(s.routines)?s.routines:[]).forEach(r=>(r&&r.days||[]).forEach(d=>(d&&d.exercises||[]).forEach(e=>{ if(e&&e.id==="plank") (e.sets||[]).forEach(st=>{ if(st&&st.reps>0&&!(st.sec>0)){ st.sec=st.reps; st.reps=0; } }); })));
     s.stack = s.stack||[]; s.customs = s.customs||[]; s.customEx = s.customEx||[]; s.exNotes = (s.exNotes&&typeof s.exNotes==="object"&&!Array.isArray(s.exNotes))?s.exNotes:{}; s.skin = s.skin||{}; s.coach = s.coach||{answers:{}, routine:[]}; s.coach.answers=s.coach.answers||{}; s.coach.routine=s.coach.routine||[]; s.coach.skipped=s.coach.skipped||[]; s.routines = normalizeRoutines(s.routines,(s.profile||{}).sex); s.measures = s.measures||[];
     s.date = s.date || todayIso(); s.ob = s.ob||{}; migrateCoach(s);
+    s.wrap=(s.wrap&&typeof s.wrap==="object"&&!Array.isArray(s.wrap))?s.wrap:{};
     s.favs=Array.isArray(s.favs)?[...new Set(s.favs.filter(x=>typeof x==="string"&&x))]:[];
     if(s.adapt!=null&&(typeof s.adapt!=="object"||s.adapt.ratio==null||s.adapt.ratio===""||!Number.isFinite(+s.adapt.ratio))) delete s.adapt;
     // Eigene Lebensmittel aus älteren Versionen: Zucker wurde nie abgefragt, „0“ war nur ein Platzhalter → als unbekannt führen (kein geschätzter Score)
@@ -617,6 +618,7 @@ function render(){ try{ ensureRoutine(); }catch(e){} try{ adaptCheck(); }catch(e
   let html = !state.onboarded ? (state.step==null ? renderWelcome() : renderOnboard()) : gate ? renderTermsGate() : renderApp();
   html += renderModal();
   if(state.onboarded) html += renderExInfo();
+  if(state.onboarded&&!gate) html += wrLayer();
   if(ui.toast) html += `<div class="toast">${esc(ui.toast)}</div>`;
   // Scroll-Positionen merken, damit ein Neuaufbau (Tipp, Toast, Timer) nicht nach oben springt
   // Jede Art von Scroll-Bereich einzeln merken (auch Übungs-Detailseite und Leisten zum Wischen)
@@ -646,7 +648,7 @@ let histOpen=false, histIgnore=false;
 try{ if(history.state&&history.state.lm) histOpen=true; }catch(e){}
 function histSync(){
   try{
-    const want=!!(ui.modal||ui.exInfo||state.onboarded&&(ui.dash||ui.workout||ui.plan));
+    const want=!!(ui.modal||ui.exInfo||ui.wr||state.onboarded&&(ui.dash||ui.workout||ui.plan));
     if(want&&!histOpen){ history.pushState({lm:1},""); histOpen=true; }
     else if(!want&&histOpen){ histOpen=false; histIgnore=true; history.back(); }
   }catch(e){}
@@ -655,7 +657,7 @@ window.addEventListener("popstate",()=>{
   if(histIgnore){ histIgnore=false; return; }
   if(!histOpen) return; histOpen=false;
   // Oberste Ebene zuerst: Übungs-Info liegt über der Übungsliste
-  if(ui.exInfo){ ui.exInfo=null; render(); } else if(ui.modal) closeModal();
+  if(ui.wr){ ui.wr=null; render(); } else if(ui.exInfo){ ui.exInfo=null; render(); } else if(ui.modal) closeModal();
   else if(ui.dash){ ui.dash=null; render(); }
   else if(ui.plan){ render(); toast("Zum Verlassen ✕ tippen (ungespeicherte Änderungen gehen verloren)"); }
   else if(ui.workout){ render(); toast("Training läuft – mit ✕ abbrechen oder Fertig tippen"); }   // Training nicht per Zurück verlieren
@@ -696,6 +698,7 @@ document.getElementById("app").addEventListener("click", e=>{
   if(act==="stop"){ e.stopPropagation(); return; }
   if((el.tagName==="INPUT"&&!["checkbox","radio","range","button"].includes(el.type))||el.tagName==="TEXTAREA") return;
   const p=state.profile;
+  if(act.startsWith("wr-")&&wrAct(act,el)) return;
   if(act==="start-onboard"){ state.step=0; }
   else if(act==="skip-demo"){ if(state.obDone||state.workouts.length||state.weights.length>1) return;   // nie echte Daten durch Beispieldaten ersetzen
     if(p.adult){ seedDemo(); toast("Beispieldaten geladen"); } else { state.demoNext=true; state.step=0; save(); } }   // erst Altersfrage
@@ -1279,3 +1282,4 @@ document.getElementById("app").addEventListener("touchend",e=>{
 },{passive:true});
 loadFoodDb();
 try{ healthAuto(); }catch(e){}
+setTimeout(()=>{ try{ if(!ui.workout&&!ui.plan&&!ui.modal) wrStart(); }catch(e){} },700);   // Monats-Story (wrapped.js)
