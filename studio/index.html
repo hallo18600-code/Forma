@@ -1365,19 +1365,21 @@ function renderDuel(ctx, sl) {
   ctx.restore();
 }
 // Vollbild: ein großes Foto, Text in der Mitte (Nummer / Frage, Titel, kurzer Grund)
-// Löwe: weißer Hintergrund, Löwe groß in der Mitte, 6 freigestellte Lebensmittel drumherum, kein Text
-const LION_SLOTS = [[.18, .125, .35, .2], [.5, .11, .3, .18], [.82, .125, .35, .2],
-  [.18, .875, .35, .2], [.5, .89, .3, .18], [.82, .875, .35, .2]];
+// Löwe: weißer Hintergrund, Löwen-Foto als kleines eckiges Kästchen in der Mitte, 8 freigestellte Lebensmittel rundherum
+// (oben links, oben Mitte, oben rechts, Mitte links, Mitte rechts, unten links, unten Mitte, unten rechts), kein Text
+const LION_SLOTS = [[.17, .24, .31, .18], [.5, .24, .31, .18], [.83, .24, .31, .18],
+  [.155, .5, .29, .17], [.845, .5, .29, .17],
+  [.17, .76, .31, .18], [.5, .76, .31, .18], [.83, .76, .31, .18]];
 function renderLion(ctx, sl) {
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
   sl.items.filter(it => it.img).slice(0, LION_SLOTS.length).forEach((it, i) => {
     const [cx, cy, w, h] = LION_SLOTS[i];
-    drawCut(ctx, it.img, (cx - w / 2) * W, (cy - h / 2) * H, w * W, h * H, { pad: .03 });
+    drawCut(ctx, it.img, (cx - w / 2) * W, (cy - h / 2) * H, w * W, h * H, { pad: .04 });
   });
   const im = sl.figure && sl.figure.img; if (!im) return;
-  const bw = W * .84, bh = H * .48, s = Math.min(bw / im.width, bh / im.height), dw = im.width * s, dh = im.height * s;
+  const bs = W * .36, s = Math.max(bs / im.width, bs / im.height), sw = bs / s, sh = bs / s;   // quadratisch zuschneiden, normale Ecken
   ctx.save(); ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(im, (W - dw) / 2, H * .5 - dh / 2, dw, dh);
+  ctx.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, (W - bs) / 2, H * .5 - bs / 2, bs, bs);
   ctx.restore();
 }
 function renderHero(ctx, sl) {
@@ -2157,7 +2159,7 @@ function planPost(series, n, lang) {
         duelFoods.add(b.food.id); duelFoods.add(g.food.id);
         return [b, g, chooseOne(f => sp.bad.includes(f.id) && f.id !== b.food.id, used), chooseOne(f => sp.good.includes(f.id) && f.id !== g.food.id, used)]; })()
     : sp.layout === 'hero' ? [chooseHero(sp.one, used)]
-    : sp.layout === 'lion' ? (sp.good ? shuffle([...chooseCuts(LION.meat, used, 4), ...chooseCuts(LION.fruit, used, 2)]) : chooseCuts(LION.bad, used, 6))
+    : sp.layout === 'lion' ? (sp.good ? shuffle([...chooseCuts(LION.meat, used, 6), ...chooseCuts(LION.fruit, used, 2)]) : chooseCuts(LION.bad, used, 8))
     : sp.layout === 'collage' && sp.variant === 'split' ? [...chooseCuts(sp.pool, used, 6), ...chooseCuts(sp.bad, used, 6).map(it => ({ ...it, role: 'x' }))]
     : sp.layout === 'collage' ? chooseCuts(sp.pool, used, sp.cnt)
     : sp.layout === 'quad' ? (() => { const out = [];   // je Feld eine feste Rolle (z. B. Fleisch · Eier · Beeren), kein Essen doppelt
@@ -2622,7 +2624,7 @@ function bindSettings() {
 }
 
 // Version: bei jeder Änderung hochzählen. Ist online eine neuere Version, lädt das Studio sie automatisch (Browser-Speicher umgehen).
-const BUILD = '2026-12-09 a';
+const BUILD = '2026-12-09 b';
 async function checkUpdate() {
   try {
     const t = await (await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' })).text();
