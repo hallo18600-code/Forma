@@ -930,6 +930,7 @@ svg.chart { width:100%; height:auto; display:block; }
 .ob-val { display:flex; flex-direction:column; align-items:center; }
 .ob-val input { width:160px; border:0; border-bottom:2px solid var(--line-strong); text-align:center; font-size:var(--fs-xl); font-weight:800; letter-spacing:-.03em; background:none; outline:none; padding:var(--s-1) 0; border-radius:0; -moz-appearance:textfield; appearance:textfield; }
 .ob-val input:focus { border-bottom-color:var(--accent); box-shadow:none; }
+.ob-val > b { font-size:var(--fs-xl); font-weight:800; letter-spacing:-.03em; padding:var(--s-1) 0; }
 .ob-val input::-webkit-outer-spin-button, .ob-val input::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
 .ob-val span { font-size:var(--fs-s); color:var(--ink-2); font-weight:700; margin-top:var(--s-2); }
 .ob-hint { text-align:center; font-size:var(--fs-s); color:var(--ink-2); line-height:1.55; }

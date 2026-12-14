@@ -648,7 +648,7 @@ function kfaLevel(a){
 // Richtwert für ein anderes Ziel: ein Zielgewicht, das zum anderen Ziel nicht passt (z. B. Muskel-Ziel über dem Gewicht beim Abnehmen), zählt dabei nicht
 function kcalFor(goal){ const p=state.profile, old=p.goal, ot=p.target, w=+p.weight||0; p.goal=goal;
   if((goal==="lose"&&+ot>=w&&goal!==old)||(goal==="muscle"&&+ot<=w&&goal!==old)) p.target=0;
-  const k=targets().kcal; p.goal=old; p.target=ot; return k; }
+  const k=targets(true).kcal; p.goal=old; p.target=ot; return k; }
 // ---------- Muskeln (Teil von Aussehen) ----------
 // Split nach Trainingstagen: jeder Muskel ca. 2× pro Woche. Anfänger nicht über Torso/Limbs hinaus.
 function muskelPlanId(a,lifts){

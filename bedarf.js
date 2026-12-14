@@ -95,14 +95,36 @@ function adaptStatus(){
 // Zahl mit Vorzeichen, z. B. „+140 kcal“ / „−0,21 kg“ (nicht übersetzt)
 function adSigned(v,unit,dec){ return `<span class="notr">${v>0?"+":v<0?"−":"±"}${de(Math.abs(v),dec||0)} ${unit}</span>`; }
 
+// Warnung je Abnehm-Tempo (Fragebogen + Richtwert)
+function paceWarn(k){
+  if(k==="fast") return `<div class="warn">Schneller abnehmen geht oft auf Kosten von Muskeln und Energie. Viel Protein und Krafttraining helfen.</div>`;
+  if(k==="xfast") return `<div class="warn">⚠️ Sehr schnelles Abnehmen ist nicht empfohlen. Es kann zu Muskelverlust, Müdigkeit, Nährstoffmangel und Gallensteinen führen. Wenn überhaupt, nur kurz und am besten mit Ärzt:in. Kein medizinischer Rat.</div>`;
+  return "";
+}
+// Hinweis zum eigenen Richtwert: Mindestwert erreicht oder deutlich unter dem Wert der App
+function ownWarn(own,raw){
+  const p=state.profile, fl=kcalFloor(p);
+  if(own<=fl) return `<div class="warn">Das ist der Mindestwert (${de(fl)} kcal). Tiefer geht es in der App nicht. Weniger zu essen solltest du nur mit ärztlicher Begleitung.</div>`;
+  if(own<raw*0.85) return `<div class="warn">Deutlich unter dem Wert der App (${de(raw)} kcal). Achte auf genug Protein, Schlaf und Energie. Bei Schwindel oder Schwäche wieder erhöhen.</div>`;
+  return `<p class="sub">Unter ${de(fl)} kcal geht es nicht. Der Wert bleibt fest, bis du ihn änderst.</p>`;
+}
+
 function detailsSheet(){
   const t=targets(), st=adaptStatus(), p=state.profile, an=adaptAnalyze();
   const need=`<div class="adneed"><div><b>${Math.min(an.days,AD_MIN_DAYS)} / ${AD_MIN_DAYS}</b><span>Tage mit Essen</span></div><div><b>${Math.min(an.weighs,AD_MIN_WEIGHS)} / ${AD_MIN_WEIGHS}</b><span>Wiegungen</span></div></div>`;
   const body=st.k==="off"?`<p class="sub">Der Richtwert bleibt fest bei der Formel aus dem Fragebogen.</p>`
     : st.k==="learn"?`<p class="sub">Die App vergleicht, was du isst, mit deinem Gewichtsverlauf. So findet sie deinen echten Bedarf. Dafür braucht sie in den letzten 4 Wochen:</p>${need}<p class="sub">Trag möglichst alles ein, was du isst, und wieg dich morgens nüchtern.</p>`
     : `<div class="adneed"><div><b>${de(Math.round(st.base*adaptRatio()))}</b><span>kcal geschätzter Verbrauch</span></div><div><b>${de(st.base)}</b><span>kcal laut Formel</span></div></div>${st.kgWeek!=null?`<p class="sub">Gewicht pro Woche zuletzt: ${adSigned(st.kgWeek,"kg",2)}</p>`:""}${(state.adapt||{}).unsure?`<p class="sub">Die letzten Einträge passen nicht zum Gewichtsverlauf. Wahrscheinlich fehlt etwas. Der Richtwert bleibt deshalb gleich.</p>`:""}<p class="sub">Einmal pro Woche passt die App deinen Richtwert vorsichtig an (höchstens 5 % pro Woche).</p>`;
+  const own=ownKcal(), raw=targets(true).kcal, lose=p.goal==="lose";
+  const paceRow=lose?`<div class="field mt-3"><label>Abnehm-Tempo</label></div>
+    <div class="opts">${Object.entries(PACES).map(([k,v])=>`<button class="chip ${(p.pace||"normal")===k?"on":""}" data-act="set" data-k="pace" data-v="${k}">${v.l}</button>`).join("")}</div>
+    ${paceWarn(p.pace)}`:"";
+  const ownRow=`<div class="group mt-3"><button class="g-row" data-act="own-toggle"><div class="grow"><b>Eigener Richtwert</b><div class="sub">${own?"An – "+de(own)+" kcal":"Aus – Wert der App ("+de(raw)+" kcal)"}</div></div>${tog(!!own)}</button></div>
+    ${own?`<div class="ob-num mt-3"><button class="ob-nb" data-act="own-nudge" data-d="-50" aria-label="Weniger">−</button><div class="ob-val"><b>${de(own)}</b><span>kcal</span></div><button class="ob-nb" data-act="own-nudge" data-d="50" aria-label="Mehr">+</button></div>
+    ${ownWarn(own,raw)}`:""}`;
   return `<h2>Richtwert</h2>
-    <p class="sub">${de(t.kcal)} kcal · ${t.protein} g Protein. Berechnet aus Körper, Alltag, Training pro Woche und Ziel. Kein ärztlicher Wert.</p>
+    <p class="sub">${de(t.kcal)} kcal · ${t.protein} g Protein. ${own?"Eigener Wert, auf eigene Verantwortung.":"Berechnet aus Körper, Alltag, Training pro Woche und Ziel."} Kein ärztlicher Wert.</p>
+    ${paceRow}${ownRow}
     <div class="group mt-3"><button class="g-row" data-act="adapt-toggle"><div class="grow"><b>Bedarf lernt mit</b><div class="sub">${esc(st.short)}${st.delta!=null?" "+adSigned(st.delta,"kcal"):""}</div></div>${tog(p.adaptive!==false)}</button></div>
     <div class="gap"></div>${body}
     <div class="gap"></div><button class="pill primary" data-act="close">OK</button>`;

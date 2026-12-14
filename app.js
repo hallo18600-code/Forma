@@ -132,7 +132,19 @@ function kfaStated(){
 }
 // Muskulös statt übergewichtig: KFA selbst als niedrig angegeben (Männer unter 18 %, Frauen unter 27 %)
 function leanStated(){ const k=kfaStated(); return k!==null&&k<=1; }
-function targets(){
+// Abnehm-Tempo (Fragebogen/Richtwert): % Körpergewicht pro Woche und höchstes Defizit (Anteil vom Bedarf)
+const PACES={slow:{pct:0.0025,cap:0.2,l:"Gemütlich",e:"🐢"},normal:{pct:0.005,cap:0.2,l:"Normal",e:"🚶"},fast:{pct:0.0075,cap:0.25,l:"Schnell",e:"🏃"},xfast:{pct:0.01,cap:0.3,l:"Sehr schnell",e:"⚡"}};
+function paceOf(p){ return PACES[(p||state.profile).pace]||PACES.normal; }
+// Mindestwert (Männer 1500, Frauen 1200) – darunter geht auch der eigene Wert nicht
+function kcalFloor(p){ return (p||state.profile).sex==="m"?1500:1200; }
+// Eigener Richtwert (auf eigene Verantwortung): nie unter dem Mindestwert, bei Untergewicht nie unter dem Bedarf
+function ownKcal(rawKcal){
+  const p=state.profile, v=Math.round(+p.kcalOwn||0); if(!p.kcalOwnOn||!v) return null;
+  const m=(+p.height||175)/100, under=(+p.weight||70)/(m*m)<18.5;
+  let lo=kcalFloor(p); if(under) lo=Math.max(lo, Math.round(tdeeFormula(p)*adaptRatio()/10)*10);
+  return Math.max(lo, Math.min(6000, v));
+}
+function targets(raw){
   const p=state.profile, w=+p.weight||70, h=+p.height||175, m=h/100;
   // Verbrauch = Formel (tdeeFormula in bedarf.js) × gelernter Faktor aus Essen + Gewichtsverlauf (1 = reine Formel)
   const tdee=tdeeFormula(p)*adaptRatio();
@@ -141,7 +153,8 @@ function targets(){
   // Bei Untergewicht (BMI < 18,5) KEIN Defizit, nur Halten – dazu zeigt safetyNote() eine Warnung.
   // Zielgewicht schon erreicht (oder darunter): kein Defizit mehr, nur Halten – safetyNote() sagt es
   const reached=p.goal==="lose"&&+p.target>0&&w<=+p.target;
-  if(p.goal==="lose"&&bmiNow>=18.5&&!reached) kcal-=Math.min(tdee*0.2, w*0.005*7700/7);
+  const pc=paceOf(p);
+  if(p.goal==="lose"&&bmiNow>=18.5&&!reached) kcal-=Math.min(tdee*pc.cap, w*pc.pct*7700/7);
   // Muskeln: kleines Plus (ca. 10 %, 200–300 kcal), damit möglichst wenig Fett dazukommt.
   // Ab BMI 30 kein Plus (Muskelaufbau klappt dann auch beim Halten) – außer der KFA ist laut Angabe niedrig (z. B. Bodybuilder).
   if(p.goal==="muscle"&&(bmiNow<30||lean)) kcal+=Math.min(300,Math.max(200,tdee*0.1));
@@ -150,6 +163,7 @@ function targets(){
   const floor=p.sex==="m"?1500:1200;
   if(kcal<floor) kcal=Math.max(kcal, Math.min(floor, tdee));
   kcal=Math.round(kcal/10)*10;
+  if(!raw){ const own=ownKcal(kcal); if(own) kcal=own; }
   // Protein je kg – bei hohem BMI aufs Gewicht bei BMI 25 bezogen (sonst unrealistisch hoch).
   // Ist der KFA laut Angabe niedrig, zählt das echte Gewicht (viel Muskelmasse braucht mehr Protein).
   const ref=lean?w:Math.min(w,25*m*m), protein=Math.round(ref*protPerKg(p));
@@ -279,6 +293,7 @@ function safetyNote(){
   else if(nb>=40) msg="Bei einem BMI über 40 ("+de(nb,1)+") lass dein Abnehmen bitte ärztlich begleiten. Die Richtwerte hier sind nur ein Startpunkt.";
   else if(p.goal==="lose" && tdeeFormula(p)*adaptRatio()<=(p.sex==="m"?1500:1200)+20) msg="Bei deinen Werten ist ein Kaloriendefizit nicht sinnvoll möglich. Die App rechnet deshalb mit Halten. Mehr Bewegung hilft trotzdem.";
   else if(p.goal==="lose" && targets().kcal<=(p.sex==="m"?1500:1200)) msg="Dein Richtwert liegt am Mindestwert. Nicht weiter darunter gehen.";
+  else if(p.goal==="lose" && p.pace==="xfast" && !ownKcal()) msg="Sehr schnelles Abnehmen ist nicht empfohlen. Es kann zu Muskelverlust, Müdigkeit und Nährstoffmangel führen. Besprich das am besten mit Ärzt:in.";
   return msg?`<div class="warn">${msg}</div>`:"";
 }
 function insight(){
@@ -1014,6 +1029,8 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="ph-del"){ if(ui.phDel===el.dataset.id){ ui.phDel=null; phDelete(el.dataset.id); return; } ui.phDel=el.dataset.id; }
   else if(act==="rem-tog"){ remToggle(el.dataset.k); return; }
   else if(act==="rem-time"){ remTime(el.dataset.k,+el.dataset.d); }
+  else if(act==="own-toggle"){ p.kcalOwnOn=!p.kcalOwnOn; if(p.kcalOwnOn&&!+p.kcalOwn) p.kcalOwn=targets(true).kcal; save(); }
+  else if(act==="own-nudge"){ p.kcalOwn=(ownKcal()||targets(true).kcal)+(+el.dataset.d); p.kcalOwn=ownKcal(); save(); }
   else if(act==="adapt-seen"){ if(state.adapt){ state.adapt.seen=true; save(); } }
   else if(act==="set-lang"){ p.lang=el.dataset.v; ui.modal=null; save(); render(); setTimeout(()=>location.reload(),60); return; }
   else if(act==="theme"){ p.theme=el.dataset.v; save(); applyTheme(); }

@@ -61,6 +61,9 @@ function obSteps(){
     opts:GOALS.map(g=>({v:g.id,l:g.name,e:OB_GOALS[g.id][0]})), get:()=>obProf("goal"),
     set:v=>{ p.goal=v; obMark("goal"); if(!state.ob.target) p.target=obDefaultTarget(); }});
   if(obNeedsTarget()) num("target","Dein Ziel","Dein Wunschgewicht",obMinTarget(),200,0.5,"kg");
+  if(p.goal==="lose") S.push({id:"pace",sec:"Dein Ziel",kind:"single",req:1,q:"Wie schnell willst du abnehmen?",sub:"Du kannst das später im Richtwert ändern.",
+    opts:Object.entries(PACES).map(([k,v])=>({v:k,l:v.l+(k==="normal"?" (empfohlen)":""),e:v.e,d:"ca. "+de((+p.weight||70)*v.pct,2)+" kg pro Woche"})),
+    get:()=>p.pace, set:v=>{ p.pace=v; }, note:()=>paceWarn(p.pace)});
   S.push({id:"areas",sec:"Dein Ziel",kind:"multi",q:"Was willst du noch verbessern?",sub:"Nur dazu kommen gleich ein paar Fragen.",
     opts:list([["Haut","Haut","💧"],["Haare","Haare","✂️"],["Schlaf","Schlaf","🌙"],["Energie","Energie","⚡"],["Aussehen","Aussehen","🪞"],["Gesundheit","Gesundheit","💚"],["Gewohnheiten","Gewohnheiten","✅"]]),
     get:()=>p.areas, set:v=>{ p.areas=v; }});
@@ -205,6 +208,7 @@ function renderOnboard(){
   } else if(st.kind==="single"||st.kind==="multi"){
     const cur=st.get(), multi=st.kind==="multi";
     body=`${multi?`<div class="ob-multi">${st.pick?`Bis zu ${st.pick} auswählen`:"Mehrere möglich"}</div>`:""}<div class="ob-opts ${st.opts.length>5?"two":""}">${st.opts.map(o=>obOpt(o, multi?(cur||[]).includes(o.v):cur===o.v, multi)).join("")}</div>`;
+    if(st.note) body+=st.note();
     if(st.req) can=hasVal(cur);
   } else if(st.kind==="gym"){
     body=gymBody(p.prevApp);
