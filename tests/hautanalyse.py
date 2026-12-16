@@ -28,7 +28,7 @@ JS = r"""(cfg)=>{
  const sc=p=>{ try{ return +scored(p).score; }catch(e){ return 0; } };
  const cat=p=>foodCat(p)||{};
  const clean=pool.filter(p=>sc(p)>=80&&cat(p).d!==1&&cat(p).id!=="fastfood"&&(p.sugar||0)<5);
- const sweet=pool.filter(p=>(p.sugar||0)>=40);
+ const sweet=pool.filter(p=>(p.sugar||0)>=40&&cat(p).id!=="driedfruit");   // Trockenobst zählt nicht als zugesetzter Zucker
  const fast=pool.filter(p=>(foodCat(p)||{}).id==="fastfood");
  const dairy=pool.filter(p=>(foodCat(p)||{}).d===1&&(p.sugar||0)<8);
  if(!clean.length||!sweet.length||!fast.length||!dairy.length) return {err:"Pools leer "+[clean.length,sweet.length,fast.length,dairy.length]};
