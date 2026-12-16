@@ -84,20 +84,20 @@ async function healthSync(force){
     try{
       const r=await H.queryAggregated(Object.assign({dataType:"steps",bucket:"day",aggregation:"sum"},range));
       ((r&&r.samples)||[]).forEach(s=>{ const k=healthDay(s.startDate), v=Math.round(+s.value||0); if(!k||k>today||!(v>0)) return;
-        const d=day(k); if(d.stepsSrc==="m") return; if(d.steps!==Math.min(200000,v)){ d.steps=Math.min(200000,v); n++; } d.stepsSrc="h"; });
+        const d=day(k); if(d.stepsSrc==="m"||d.steps>0&&d.stepsSrc!=="h") return; if(d.steps!==Math.min(200000,v)){ d.steps=Math.min(200000,v); n++; } d.stepsSrc="h"; });
     }catch(e){}
     // Schlaf (ab 18 Uhr am Vortag des ersten Tages, damit die erste Nacht vollständig ist)
     try{
       const r=await H.readSamples({dataType:"sleep",startDate:new Date(from.getTime()-6*3600e3).toISOString(),endDate:range.endDate,limit:2000,ascending:true});
       const by=healthSleep(r&&r.samples);
       Object.keys(by).forEach(k=>{ const h=by[k]; if(k<iso(from)||k>today||!(h>=0.5&&h<=14)) return;
-        const d=day(k); if(d.sleepSrc==="m") return; if(d.sleep!==h){ d.sleep=h; n++; } d.sleepSrc="h"; });
+        const d=day(k); if(d.sleepSrc==="m"||d.sleep!=null&&d.sleepSrc!=="h") return; if(d.sleep!==h){ d.sleep=h; n++; } d.sleepSrc="h"; });
     }catch(e){}
     // Gewicht: letzter Wert je Tag; nur Tage ohne eigenen Eintrag
     try{
       const r=await H.readSamples(Object.assign({dataType:"weight",limit:500,ascending:true},range)), last={};
       ((r&&r.samples)||[]).forEach(s=>{ const k=healthDay(s.endDate||s.startDate), kg=+s.value; if(k&&k<=today&&kg>=35&&kg<=220) last[k]=Math.round(kg*10)/10; });
-      const have=new Set(state.weights.map(w=>w.date)), add=Object.keys(last).filter(k=>!have.has(k)).map(k=>({date:k,kg:last[k],src:"h"}));
+      const have=new Set(state.weights.map(w=>w.date)), add=Object.keys(last).filter(k=>!have.has(k)&&!(state.hDel||{})[k]).map(k=>({date:k,kg:last[k],src:"h"}));
       if(add.length){ state.weights=state.weights.concat(add).sort((a,b)=>a.date<b.date?-1:1); p.weight=lastWeight(); if(typeof autoGoals==="function") autoGoals(); n+=add.length; }
     }catch(e){}
     p.hsyncAt=Date.now(); if(n) delete p.hsyncErr;

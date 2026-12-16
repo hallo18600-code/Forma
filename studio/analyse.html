@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="de"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Post-Analyse – Slide-Studio</title>
+<!-- Rechnet nur auf diesem Gerät. Kein Login, keine Verbindung zu TikTok. Daten: localStorage hm2-posts (gefüllt vom Slide-Studio beim Sichern, von Hand oder per Import). -->
+<style>
+@font-face { font-family:'Figtree'; font-weight:400 800; font-display:swap; src:url(fonts/figtree-latin-600-normal.woff2) format('woff2'); }
+:root { --bg:#0b0d0c; --surface:#141816; --raise:#1d2220; --line:#2a312d; --fg:#edf0ea; --muted:#a3ada6; --accent:#3cff8f; --ink:#03140a; --warn:#ffb547; --danger:#ff8478; color-scheme:dark; }
+* { box-sizing:border-box; } [hidden] { display:none !important; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.5 Figtree,"Helvetica Neue",Arial,sans-serif; padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(40px + env(safe-area-inset-bottom,0px)); }
+main { max-width:760px; margin:0 auto; display:grid; gap:16px; }
+h1 { font-size:24px; margin:0; } h2 { font-size:18px; margin:0 0 8px; } p { margin:0; } .sub { color:var(--muted); font-size:14px; }
+a { color:var(--accent); } .card { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:16px; min-width:0; }
+button,.btn { font:inherit; font-weight:700; min-height:44px; border-radius:12px; border:1px solid var(--line); background:var(--raise); color:var(--fg); padding:8px 14px; cursor:pointer; }
+button.primary { background:var(--accent); color:var(--ink); border-color:var(--accent); } button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+input,select,textarea { font:inherit; width:100%; min-height:44px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--fg); padding:8px 10px; min-width:0; }
+label { display:grid; gap:4px; font-size:14px; color:var(--muted); min-width:0; } .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; } .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.bar { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 10px; padding:10px 0; border-top:1px solid var(--line); } .bar:first-of-type { border-top:0; }
+.bar i { grid-column:1/-1; display:block; height:8px; border-radius:9px; background:var(--raise); overflow:hidden; } .bar i u { display:block; height:100%; background:var(--accent); border-radius:9px; } .bar.low i u { background:#6b746e; }
+.bar b { overflow-wrap:anywhere; } .tag { font-size:13px; color:var(--muted); grid-column:1/-1; } .big { font-size:18px; font-weight:700; } .ok { color:var(--accent); } .open { color:var(--warn); }
+.post { border-top:1px solid var(--line); padding:12px 0; display:grid; gap:8px; } .post:first-child { border-top:0; } .post .grid { grid-template-columns:1fr 1fr; } .tips li { margin:6px 0; } ul { margin:0; padding-left:20px; }
+details summary { cursor:pointer; font-weight:700; min-height:44px; display:flex; align-items:center; } .err { color:var(--danger); }
+</style></head><body><main>
+<header><p class="sub"><a href="index.html">‹ Slide-Studio</a></p><h1>Post-Analyse</h1><p class="sub">Alles bleibt auf diesem Gerät. Kein Login nötig.</p></header>
+<section class="card" id="todo" hidden></section>
+<section class="card" id="result"></section>
+<section class="card"><h2>Post eintragen</h2><div class="grid">
+  <label>Account<input id="fAcc" list="accs" autocapitalize="none" autocomplete="off" placeholder="@name"></label>
+  <label>Format<select id="fSer"></select></label>
+  <label>Hochgeladen am<input id="fT" type="datetime-local"></label>
+  <label>Views<input id="fV" inputmode="decimal" placeholder="z. B. 12,3K"></label></div>
+  <datalist id="accs"></datalist><p id="fErr" class="err" role="status"></p><button class="primary" id="add" style="width:100%;margin-top:8px">Speichern</button></section>
+<section class="card"><details><summary>Viele auf einmal übernehmen</summary>
+  <p class="sub">Eine Zeile pro Post: <b>Link und Views</b>, dahinter wahlweise das Format. Account und Uploadzeit liest das Tool aus dem Link. Auch eine CSV-Datei aus TikTok Studio geht.</p>
+  <textarea id="paste" rows="5" style="margin:10px 0" placeholder="https://www.tiktok.com/@name/photo/7300000000000000000 12,3K Regeln"></textarea>
+  <div class="row"><button id="imp">Übernehmen</button><label class="btn" style="display:inline-flex;align-items:center;color:var(--fg)">CSV-Datei<input id="csv" type="file" accept=".csv,text/csv" style="position:absolute;width:1px;min-height:1px;height:1px;opacity:0"></label></div><p id="impMsg" class="sub" role="status"></p></details></section>
+<section class="card"><details id="listD"><summary id="listS">Alle Posts</summary><div id="list"></div></details></section>
+<section class="card"><h2>Mehrere Accounts</h2><ul class="tips sub">
+  <li>TikTok erlaubt mehrere Accounts. Eine feste Zahl oder Wartezeit, ab der Posts „viral gehen“, veröffentlicht TikTok nicht.</li>
+  <li>Nicht originelle oder kopierte Inhalte ohne echte Änderung können von „Für dich“ ausgeschlossen werden. Poste also nicht dieselben Slides auf mehreren Accounts.</li>
+  <li>Welcher Abstand bei dir am besten läuft, steht oben, sobald genug Posts da sind.</li></ul>
+  <p class="sub" style="margin-top:8px"><a href="https://www.tiktok.com/community-guidelines/en/integrity-authenticity" target="_blank" rel="noopener noreferrer">Regeln bei TikTok nachlesen</a></p></section>
+<section class="row"><button id="exp">Sichern</button><label class="btn" style="display:inline-flex;align-items:center;color:var(--fg)">Laden<input id="rest" type="file" accept=".json,application/json" style="position:absolute;width:1px;min-height:1px;height:1px;opacity:0"></label><span id="bkMsg" class="sub" role="status"></span></section>
+</main><script src="analyse.js"></script></body></html>

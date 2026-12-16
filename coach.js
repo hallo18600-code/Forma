@@ -294,6 +294,8 @@ function loseCalTip(cd,t){
   // Zielgewicht erreicht: kein Defizit mehr empfehlen, sondern Halten
   const p=state.profile; if(+p.target>0&&(+p.weight||0)<=+p.target)
     return tip("Gewicht halten",`Bei ${de(t.kcal)} kcal bleiben`,(cd.kcal?`Dein Schnitt: ${de(cd.kcal.v)} kcal an ${cd.kcal.n} eingetragenen Tagen. `:"")+"Zielgewicht erreicht. Jetzt geht es ums Halten.",cd.kcal?{data:1}:{});
+  // Kein Defizit möglich (Bedarf schon am Mindestwert): nicht von „Defizit“ sprechen
+  if(tdeeFormula()*adaptRatio()-t.kcal<50) return tip("Gewicht halten",`Bei ${de(t.kcal)} kcal bleiben`,"Ein größeres Defizit ist bei deinen Werten nicht sinnvoll. Mehr Schritte und Krafttraining helfen mehr.",{});
   const wk=cd.kcalWk, lt=loseTrend();
   if(wk&&wk.we-wk.wd>=500) return tip("Wochenende im Blick","Wochenende im Blick",`Mo–Fr Ø ${de(wk.wd)} kcal, Sa–So Ø ${de(wk.we)}. Das Wochenende hebt dein Defizit auf.`,{data:1});
   if(cd.kcal&&cd.kcal.v>t.kcal*1.1) return tip("Defizit",`Auf ${de(t.kcal)} kcal kommen`,`Ø ${de(cd.kcal.v)} kcal, ${de(cd.kcal.v-t.kcal)} über deinem Richtwert. `+lt,{data:1});
@@ -609,7 +611,7 @@ function schlafAdvice(a){
   // Kurz = Schnitt unter 7 h ODER die meisten Nächte unter 7 h (Wochenend-Nachschlafen versteckt das sonst)
   const enough=ms?(ms.v>=7&&ms.short<=ms.n*0.4):(a.stunden==="7–8"||a.stunden==="Über 8"), short=ms?(ms.v<7||ms.short>=ms.n*0.5):(a.stunden==="Unter 6"||a.stunden==="6–7");
   const wkDebt=sw&&sw.wd<7&&sw.we-sw.wd>=1.5;
-  if(sv&&(sv.sd>=1.5||sv.max-sv.min>=4)) g.push([tip("Feste Schlafzeiten",`Schlaf schwankt stark (${de(sv.min,1)}–${de(sv.max,1)} h)`,cdS.sleepFood?`Nach kurzen Nächten Tages-Score Ø ${cdS.sleepFood.short} statt ${cdS.sleepFood.ok}. Snacks vorher planen: Eier, Obst, Nüsse.`:"Möglichst gleiche Zeiten helfen der inneren Uhr, auch bei wechselnden Diensten.",{data:1})]);
+  if(sv&&(sv.sd>=1.5||sv.max-sv.min>=4)) g.push([tip("Feste Schlafzeiten",`Schlaf schwankt stark (${de(sv.min,1)}–${de(sv.max,1)} h)`,cdS.sleepFood?`Nach kurzen Nächten Tages-Score Ø ${cdS.sleepFood.short} statt ${cdS.sleepFood.ok}. Snacks vorher planen: ${foodList([["Eier",!dietCtx().vegan],["Obst",true],["Nüsse",!dietCtx().noNuts],["Hummus",dietCtx().vegan]],3)}.`:"Möglichst gleiche Zeiten helfen der inneren Uhr, auch bei wechselnden Diensten.",{data:1})]);
   if(wkDebt) g.push([tip("Unter der Woche früher",`Unter der Woche Ø ${de(sw.wd,1)} h`,`Am Wochenende Ø ${de(sw.we,1)} h. 30 Min früher ins Bett statt nachschlafen.`,{data:1})]);
   if(a.morgen==="Gerädert"&&enough)
     g.push([tip(null,"Schnarchen? Ärztlich abklären","Wer trotz genug Schlaf müde ist, hat manchmal nächtliche Atemaussetzer.",{must:1})]);
@@ -697,14 +699,15 @@ function muskelTips(a,lvl,g,fatGoal,prot,lifts){
   const ea=(state.coach.answers||{}).gesundheit||{}, vegan=ea.stil==="Vegan";
   const noWhey=vegan||(ea.meiden||[]).includes("Milchprodukte")||(ea.intol||[]).includes("Laktose");
   const cd=coachData();
-  const gT=g==="muscle"?gainTrend():null;
+  // Nicht gleichzeitig „mehr essen“ und „Kalorien senken“ raten (hoher KFA) und kein Plus ab BMI 30
+  const bmiM=(+state.profile.weight||70)/Math.pow(state.profile.height/100,2), gT=g==="muscle"&&lvl<3&&(bmiM<30||leanStated())?gainTrend():null;
   const surplus=lvl<=1&&g!=="muscle"&&g!=="lose"&&!fatGoal&&((+state.profile.weight||70)/Math.pow(state.profile.height/100,2)<30||leanStated()), G={grp:"Training"};
   return [
     tip("Training nach Plan",`${P.name}, ${P.freq}`,P.why+(cd.train?` Bei dir zuletzt: ${de(cd.train.v,1)}× pro Woche.`:""),Object.assign({s:P.name,e:"🏋️",once:1},G,have?{act:"tab",v:"sport",label:"Zum Training"}:{act:"coach-plan",v:pid,label:"Plan übernehmen"})),
     tip("Progressive Overload","Progressive Overload",gym==="Zuhause"?"Jede Woche mehr Wiederholungen oder eine schwerere Variante.":beginner?"Erst saubere Technik, dann jede Woche eine Wiederholung mehr.":"Jede Woche +1 Wiederholung oder +2,5 kg.",Object.assign({e:"📈",once:1},G)),
-    tip("Protein",`${prot} g Protein am Tag`,surplus?`Dazu ${de(kcalFor("muscle"))} kcal (+${kcalFor("muscle")-targets().kcal}): Muskeln statt Fett.`:(cd.protTrain&&cd.protTrain.train<prot*0.85&&cd.protTrain.train<cd.protTrain.rest-8?`An Trainingstagen Ø ${cd.protTrain.train} g, sonst Ø ${cd.protTrain.rest} g. `:cd.protein?`Dein Schnitt: ${cd.protein.v} g an ${cd.protein.n} eingetragenen Tagen. `:"")+((+state.profile.weight||70)>25*Math.pow(state.profile.height/100,2)&&!leanStated()?"1,6–2,2 g pro kg gelten als ideal – bei höherem Gewicht bezogen auf das Normalgewicht.":"1,6–2,2 g pro kg Körpergewicht gelten als ideal.")+` Am einfachsten über ${proteinFoodTxt(dietCtx())}.`,Object.assign({s:`${prot} g Protein`,e:"🍗"},G,surplus?{act:"coach-goal",v:"muscle",label:"Kalorienziel anpassen"}:{})),
+    tip("Protein",`${prot} g Protein am Tag`,surplus?`Dazu ${de(kcalFor("muscle"))} kcal (+${kcalFor("muscle")-targets(true).kcal}): Muskeln statt Fett.`:(cd.protTrain&&cd.protTrain.train<prot*0.85&&cd.protTrain.train<cd.protTrain.rest-8?`An Trainingstagen Ø ${cd.protTrain.train} g, sonst Ø ${cd.protTrain.rest} g. `:cd.protein?`Dein Schnitt: ${cd.protein.v} g an ${cd.protein.n} eingetragenen Tagen. `:"")+((+state.profile.weight||70)>25*Math.pow(state.profile.height/100,2)&&!leanStated()?"1,6–2,2 g pro kg gelten als ideal – bei höherem Gewicht bezogen auf das Normalgewicht.":"1,6–2,2 g pro kg Körpergewicht gelten als ideal.")+` Am einfachsten über ${proteinFoodTxt(dietCtx())}.`,Object.assign({s:`${prot} g Protein`,e:"🍗"},G,surplus?{act:"coach-goal",v:"muscle",label:"Kalorienziel anpassen"}:{})),
     gT?tip("Kalorien fürs Wachstum",gT.t,gT.d,Object.assign({e:"🍽️",data:1},G)):null,
-    tip("Kohlenhydrate vorm Training","Schnelle Kohlenhydrate 30–60 Min. vorher",vegan?"Reiswaffeln mit Marmelade oder eine Banane.":"Reiswaffeln mit Honig oder eine Banane.",Object.assign({e:"🍌"},G)),
+    tip("Kohlenhydrate vorm Training","Schnelle Kohlenhydrate 30–60 Min. vorher",dietCtx().noSugar?"Reiswaffeln oder eine Banane.":vegan?"Reiswaffeln mit Marmelade oder eine Banane.":"Reiswaffeln mit Honig oder eine Banane.",Object.assign({e:"🍌"},G)),
     tip("Kreatin","3–5 g Kreatin täglich","Kreatin erhöht die körperliche Leistung bei Schnellkrafttraining im Rahmen kurzzeitiger intensiver Betätigung."+(cd.protein&&cd.protein.v>=prot*0.9?"":" Fehlt Protein im Essen, hilft "+(noWhey?"pflanzliches Proteinpulver.":"Whey.")),Object.assign({e:"💊",sup:"crea"},G,{act:"coach-sups",v:"",label:"Zum Stack"}))
   ].filter(Boolean)
    // Protein-Ziel im Schnitt schon erreicht (steht unter „✓ Läuft schon“) und kein Loch an Trainingstagen: keinen Protein-Tipp mehr
@@ -715,9 +718,11 @@ function aussehenAdvice(a){
   const bmiNow=(+p.weight||70)/Math.pow(p.height/100,2), under=bmiNow<18.5;   // Untergewicht: nie zum Defizit raten
   const lifts=["Krafttraining","Beides"].includes(p.trainType);
   const fatGoal=ziel.includes("Weniger Bauchfett")||ziel.includes("Gesicht definierter");
-  const hm2=Math.pow(p.height/100,2), prot=Math.max(t.protein, Math.round(Math.min(p.weight,25*hm2)*1.6));
+  const hm2=Math.pow(p.height/100,2), prot=t.protein;
   let cal=null;
-  if(!under&&(lvl>=3||(lvl===2&&fatGoal&&g!=="muscle")))
+  // KFA nur geschätzt (Formel steigt mit dem Alter): erst ab BMI 25 (ab 65 Jahren 27) zum Defizit raten
+  const calOk=kfaStated()!==null||bmiNow>=((+p.age||0)>=65?27:25);
+  if(!under&&calOk&&(lvl>=3||(lvl===2&&fatGoal&&g!=="muscle")))
     cal = g==="lose" ? loseCalTip(cd,t)
       : kcalFor("lose")>=t.kcal-50 ? null : tip("Leichtes Defizit",`Kalorien auf ${de(kcalFor("lose"))} senken`,"Bauch und Gesicht werden erst schlanker, wenn der Körperfettanteil sinkt.",{act:"coach-goal",v:"lose",label:"Kalorienziel senken",once:1});
   // Hoher BMI zählt nicht als „zu viel Fett“, wenn der KFA selbst als niedrig angegeben ist (muskulös)
@@ -766,7 +771,7 @@ function gesundheitAdvice(a){
   const dc=dietCtx();
   if(a.energie==="Ständig müde") g.push([tip(null,"Blutwerte ärztlich prüfen lassen","Z. B. Ferritin, B12, Vitamin D und Schilddrüse – häufige Ursachen für dauerhafte Müdigkeit.",{must:1}),
     dc.veg?tip("Eisen",dc.noGluten?"Linsen, Quinoa, Kürbiskerne mit Paprika oder Zitrone":"Linsen, Hafer, Kürbiskerne mit Paprika oder Zitrone","Eisen aus Pflanzen wird schlechter aufgenommen. Vitamin C in derselben Mahlzeit hilft.",{e:"🫘"})
-      :tip("Eisen & B12",dc.noRed?(state.profile.fish!=="oft"?"Eier und Geflügel jeden Tag":"Eier, Fisch und Geflügel jeden Tag"):"Rotes Fleisch 1–2× pro Woche, Leber gelegentlich",dc.noRed?"Liefern gut verfügbares Eisen und B12, beides fehlt oft bei Müdigkeit.":"Eisen aus Fleisch nimmt der Körper deutlich besser auf als aus Pflanzen. Leber ist sehr reich an Vitamin A, darum nur gelegentlich.",{e:"🥩"}),
+      :tip("Eisen & B12",dc.noRed?"Fisch, Geflügel und Hülsenfrüchte mit Vitamin C":"Rotes Fleisch 1–2× pro Woche, Leber gelegentlich",dc.noRed?"Liefern Eisen, Fisch dazu B12. Vitamin C aus Paprika oder Zitrone hilft bei der Aufnahme.":"Eisen aus Fleisch nimmt der Körper deutlich besser auf als aus Pflanzen. Leber ist sehr reich an Vitamin A, darum nur gelegentlich.",{e:"🥩"}),
     tip("Tageslicht am Morgen","Morgens 10 Min raus","Tageslicht macht wach.")]);
   if(a.energie==="Tief nach dem Essen") g.push([tip("Erst Gemüse & Protein","Erst Gemüse & Protein, dann Beilage","Der Blutzucker steigt langsamer, das Tief danach ist kleiner."),
     tip("10 Min gehen","10 Min gehen nach dem Essen","Bewegung senkt den Blutzucker nach dem Essen.")]);
@@ -791,7 +796,7 @@ function gesundheitAdvice(a){
   // Alkohol und Süßes aus dem Tagebuch
   const dg=cd.diet;
   if(dg&&dg.alc>=Math.max(3,dg.n*0.25)) g.push([tip("Alkohol seltener",`Alkohol an ${dg.alc} von ${dg.n} Tagen`,`Ø ${de(dg.alcKc)} kcal pro Abend. Alkohol stört den Tiefschlaf.`,{e:"🍺",data:1})]);
-  if(dg&&dg.sweet>=dg.n*0.5) g.push([tip("Süßes ersetzen",`Süßes an ${dg.sweet} von ${dg.n} Tagen${dg.sweetLate>=dg.sweet*0.6?", meist abends":""}`,dc.noMilk||dc.vegan?"Statt Schokolade: Beeren mit Nüssen oder Datteln.":"Statt Schokolade: Beeren mit Skyr.",{e:"🍫",data:1})]);
+  if(dg&&dg.sweet>=dg.n*0.5) g.push([tip("Süßes ersetzen",`Süßes an ${dg.sweet} von ${dg.n} Tagen${dg.sweetLate>=dg.sweet*0.6?", meist abends":""}`,dc.noMilk||dc.vegan?(dc.noNuts?"Statt Schokolade: Beeren oder Datteln.":"Statt Schokolade: Beeren mit Nüssen oder Datteln."):"Statt Schokolade: Beeren mit Skyr.",{e:"🍫",data:1})]);
   // Bei Blähungen kein Sprudel empfehlen (dort steht „testweise ohne Kohlensäure“)
   const bloat=a.bauch==="Oft"||a.bauch==="Manchmal";
   const colaT=dt&&dt.softSu>=6?`Das entspricht etwa ${Math.round(dt.softSu/3)} Stück Würfelzucker.`:"0,5 l Cola enthalten rund 53 g Zucker.";
@@ -824,7 +829,7 @@ function dietCtx(){
   const vegan=e.stil==="Vegan", veg=vegan||e.stil==="Vegetarisch";
   return { vegan, veg, primal:["Primal","Whole Foods"].includes(e.stil), noRed:veg||m.includes("Rotes Fleisch"), noPork:m.includes("Schweinefleisch"),
     noMilk:vegan||m.includes("Milchprodukte")||i.includes("Laktose"), noNuts:i.includes("Nüsse"), noSugar:m.includes("Zucker"),
-    fishRare:state.profile.fish!=="oft", noProc:m.includes("Fertigprodukte"), noSoy:m.includes("Soja"), noGluten:i.includes("Gluten")||m.includes("Gluten") };
+    fishRare:(()=>{ const x=(coachData()||{}).diet; return x&&x.fishWk!=null?x.fishWk<2:state.profile.fish!=="oft"; })(), noProc:m.includes("Fertigprodukte"), noSoy:m.includes("Soja"), noGluten:i.includes("Gluten")||m.includes("Gluten") };
 }
 // Liste aus [Text, Bedingung] → "A, B und C" (nur erlaubte, höchstens n)
 function foodList(pairs,n){ let l=pairs.filter(([,ok])=>ok!==false).map(([t])=>t).slice(0,n||3);
@@ -865,7 +870,7 @@ function foodTips(id,a){
     if(st.includes("Unreinheiten")||st.includes("Glänzt / große Poren"))
       out.push(tip("Zink aus dem Essen","Zinkreich essen: "+foodList([["Rindfleisch",!d.noRed],["Austern",!d.veg],["Eier",!d.vegan],["Kürbiskerne",true],["Linsen",d.veg]],3),"Zink trägt zur Erhaltung normaler Haut bei.",{e:"🥩"}));
     if(st.some(x=>["Trockenheit","Wirkt stumpf","Rötung"].includes(x)))
-      out.push(omegaTip(d,"Omega-3-Fette sind ein Baustein der Hautbarriere."));
+      out.push(omegaTip(d,d.veg?"Omega-3 gehört zu den lebensnotwendigen Fetten.":"Fetter Fisch liefert Omega-3 (EPA und DHA)."));
     if(st.some(x=>["Erste Fältchen","Pigmentflecken","Wirkt stumpf"].includes(x)))
       out.push(tip("Vitamin C & Protein","Beeren, Paprika, Kiwi + Protein zu jeder Mahlzeit","Für die Bildung von Kollagen braucht der Körper Vitamin C und Eiweiß.",{e:"🫐"}));
     if(!out.length){ // mit eigenen Zahlen, wenn das Tagebuch etwas Klares zeigt
@@ -890,7 +895,7 @@ function foodTips(id,a){
     const sa=(state.coach.answers||{}).schlaf||{}, sleepProb=(sa.ein&&sa.ein!=="Geht schnell")||sa.morgen==="Gerädert";
     if(dl?dl.late>=dl.n*0.6:sleepProb) out.push(tip("Spät nicht schwer essen","Letzte große Mahlzeit 2–3 h vorm Bett",(dl?`An ${dl.late} von ${dl.n} Tagen kam mindestens die Hälfte der Kalorien aus Abendessen und Snacks. `:"")+"Ein voller Magen und Sodbrennen stören den Schlaf.",{e:"🍽️"}));
     if(a.morgen==="Gerädert"&&a.ein!=="Dauert")
-      out.push(tip("Morgenlicht","Morgens 10 Min Tageslicht, dann Kaffee","Licht am Morgen stellt die innere Uhr ein. Abends wirst du dann früher müde.",{e:"☀️"}));
+      out.push(tip("Morgenlicht",avoidsCaffeine()?"Morgens 10 Min Tageslicht":"Morgens 10 Min Tageslicht, dann Kaffee","Licht am Morgen stellt die innere Uhr ein. Abends wirst du dann früher müde.",{e:"☀️"}));
   }
   if(id==="aussehen"){
     const z=a.ziel||[];

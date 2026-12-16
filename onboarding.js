@@ -176,7 +176,7 @@ function obNumHint(k){
   return "";
 }
 function obOpt(o, on, multi, act){
-  return `<button class="ob-opt ${multi?"multi":""} ${on?"on":""}" data-act="${act||"ob-pick"}" data-v="${esc(o.v)}">
+  return `<button class="ob-opt ${multi?"multi":""} ${on?"on":""}" aria-pressed="${!!on}" data-act="${act||"ob-pick"}" data-v="${esc(o.v)}">
     ${o.e?`<span class="ob-e">${o.e}</span>`:""}
     <div class="grow"><b>${esc(o.l)}</b>${o.d?`<span>${esc(o.d)}</span>`:""}</div>
     <i class="ob-check">${on?"✓":""}</i></button>`;
@@ -321,7 +321,8 @@ function termsBody(){
       ${pt("🤝","Bei Essstörungen hilft ein Gespräch mit Ärzt:in oder einer Beratungsstelle.")}
       ${pt("✅","Du nutzt die Empfehlungen auf eigene Verantwortung.")}
     </div>
-    <div class="ob-opts">${obOpt({v:"1",l:"Gelesen und verstanden",e:"👍"},termsOk(),false,"ob-terms")}</div>`;
+    <div class="ob-opts">${obOpt({v:"1",l:"Gelesen und verstanden",e:"👍"},termsOk(),false,"ob-terms")}</div>
+    <p class="sub mt-3">Gewicht, Essen, Schlaf und Haut speichert die App nur auf diesem Gerät. <button class="link" data-act="open" data-type="privacy">Datenschutz</button></p>`;
 }
 // Für alle, die die App schon vorher eingerichtet haben: einmal bestätigen, dann geht es normal weiter
 function renderTermsGate(){

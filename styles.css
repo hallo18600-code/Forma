@@ -78,10 +78,10 @@
 
   /* Schrift: genau 4 Größen */
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
-  --fs-s:13px;   /* klein: Beschriftungen, Nebentext */
-  --fs-m:16px;   /* normal: Text, Knöpfe, Listen */
-  --fs-l:20px;   /* groß: Abschnitts-Titel, Zahlen in Kacheln */
-  --fs-xl:30px;  /* sehr groß: Seitentitel, große Zahlen */
+  --fs-s:.8125rem;   /* klein: Beschriftungen, Nebentext */
+  --fs-m:1rem;   /* normal: Text, Knöpfe, Listen */
+  --fs-l:1.25rem;   /* groß: Abschnitts-Titel, Zahlen in Kacheln */
+  --fs-xl:1.875rem;  /* sehr groß: Seitentitel, große Zahlen */
   --lh:1.35; --lh-tight:1.15;
 
   /* Icon-Größen (Emojis und Symbole, keine Schrift) */
@@ -272,7 +272,7 @@ p { margin:var(--s-2) 0; }
 .quickadd { display:grid; grid-template-columns:repeat(3,1fr); gap:var(--s-2); margin:var(--s-3) 0 var(--s-4); }
 .quickadd button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-height:60px; border-radius:var(--r-l); background:var(--accent-soft); color:var(--on-accent-soft); transition:transform .12s, background .2s; }
 .quickadd button b { font-size:var(--fs-l); font-weight:800; }
-.quickadd button span { font-size:12px; font-weight:600; opacity:.75; }
+.quickadd button span { font-size:12px; font-weight:600;  }
 .quickadd button:active { transform:scale(.95); background:var(--accent); color:var(--on-accent); }
 .opts { display:flex; flex-wrap:wrap; gap:var(--s-2); margin-top:var(--s-2); }
 
@@ -589,11 +589,11 @@ p { margin:var(--s-2) 0; }
 .fring.q-good .val { stroke:var(--accent); } .fring.q-mid .val { stroke:#E0A030; } .fring.q-bad .val { stroke:var(--bad-text); }
 .fring-t { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
 .fring-t b { font-size:46px; line-height:1; letter-spacing:-.02em; }
-.fring.q-good .fring-t b { color:var(--accent-text); } .fring.q-mid .fring-t b { color:#B87A10; } .fring.q-bad .fring-t b { color:var(--bad-text); }
+.fring.q-good .fring-t b { color:var(--accent-text); } .fring.q-mid .fring-t b { color:var(--on-warn-soft); } .fring.q-bad .fring-t b { color:var(--bad-text); }
 .fring-t small { font-size:var(--fs-s); color:var(--ink-2); margin-top:4px; }
 /* Einstufung als Etikett unter dem Ring */
 .flabel { display:table; margin:calc(-1 * var(--s-2)) auto var(--s-4); padding:4px 14px; border-radius:var(--r-full); font-size:var(--fs-s); font-weight:700; background:var(--fill-2); }
-.flabel.q-good { color:var(--accent-text); } .flabel.q-mid { color:#B87A10; } .flabel.q-bad { color:var(--bad-text); }
+.flabel.q-good { color:var(--accent-text); } .flabel.q-mid { color:var(--on-warn-soft); } .flabel.q-bad { color:var(--bad-text); }
 .fcard { background:var(--fill-2); border-radius:var(--r-xl); padding:var(--s-4); margin-bottom:var(--s-3); }
 .fcard-h { display:flex; justify-content:space-between; align-items:baseline; gap:var(--s-2); margin-bottom:var(--s-2); }
 .fcard-h .sub { text-align:right; }
@@ -604,7 +604,7 @@ p { margin:var(--s-2) 0; }
 .fgoal i u { display:block; height:100%; border-radius:inherit; background:var(--accent); }
 .fgoal i.q-mid u { background:#E0A030; } .fgoal i.q-bad u { background:var(--bad-text); }
 .fgoal b { text-align:right; font-variant-numeric:tabular-nums; }
-.fgoal b.q-good { color:var(--accent-text); } .fgoal b.q-mid { color:#B87A10; } .fgoal b.q-bad { color:var(--bad-text); }
+.fgoal b.q-good { color:var(--accent-text); } .fgoal b.q-mid { color:var(--on-warn-soft); } .fgoal b.q-bad { color:var(--bad-text); }
 .fpc { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:var(--s-2); }
 .fpc li { position:relative; padding-left:22px; font-size:var(--fs-m); line-height:1.4; }
 .fpc li::before { content:""; position:absolute; left:4px; top:.5em; width:9px; height:9px; border-radius:50%; }
@@ -665,7 +665,7 @@ p { margin:var(--s-2) 0; }
 .amt-in input:focus { outline:none; border-color:var(--accent); box-shadow:var(--focus); }
 .amt-in em { font-style:normal; font-weight:700; }
 .amt-seg { display:flex; flex:none; padding:var(--s-1); gap:var(--s-1); border-radius:var(--r-full); background:var(--fill); }
-.amt-seg button { min-height:36px; max-width:96px; padding:0 var(--s-3); border-radius:var(--r-full); color:var(--ink-2); font-size:var(--fs-s); font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; transition:background .2s, color .2s; }
+.amt-seg button { min-height:var(--tap); max-width:96px; padding:0 var(--s-3); border-radius:var(--r-full); color:var(--ink); font-size:var(--fs-s); font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; transition:background .2s, color .2s; }
 .amt-seg button.on { background:var(--surface); color:var(--ink); box-shadow:var(--shadow-1); }
 :root[data-theme="dark"] .amt-seg button.on { background:var(--line-strong); }
 .amt-chev, .amt-x { width:var(--tap); height:var(--tap); flex:none; display:flex; align-items:center; justify-content:center; border-radius:var(--r-full); color:var(--ink-2); }
@@ -778,7 +778,7 @@ tr.done td { background:var(--accent-soft); }
 .daydot b { font-size:var(--fs-m); }
 .daydot span { font-size:var(--fs-s); color:var(--ink-2); }
 .daydot.on { background:var(--accent-strong); color:var(--on-accent); }
-.daydot.on span { color:var(--on-accent); opacity:.85; }
+.daydot.on span { color:var(--on-accent); }
 .wgrid { display:grid; grid-template-columns:72px 1fr 72px; align-items:center; gap:var(--s-2); margin-top:var(--s-2); }
 .wside { text-align:center; }
 .wside b { display:block; font-size:var(--fs-m); }
@@ -814,7 +814,7 @@ svg.chart { width:100%; height:auto; display:block; }
 .tipcard { display:flex; align-items:center; gap:var(--s-3); width:100%; text-align:left; background:var(--accent-soft); box-shadow:none; }
 .tipcard > .grow { display:flex; flex-direction:column; gap:2px; min-width:0; }
 .tipcard b { font-size:var(--fs-l); font-weight:800; line-height:1.2; color:var(--on-accent-soft); }
-.tipcard .sub { color:var(--on-accent-soft); opacity:.85; }
+.tipcard .sub { color:var(--on-accent-soft); }
 .tipcard .chev { color:var(--on-accent-soft); font-size:var(--fs-l); }
 .tip-ico { width:48px; height:48px; flex:none; display:grid; place-items:center; border-radius:50%; background:var(--surface); font-size:24px; }
 .tip-bar { display:block; height:6px; margin:4px 0 2px; border-radius:var(--r-full); background:rgba(255,255,255,.7); overflow:hidden; }
@@ -1176,7 +1176,7 @@ details.tip[open] .chev { transform:rotate(90deg); }
 .ob-opt b { hyphens:auto; -webkit-hyphens:auto; overflow-wrap:break-word; }
 
 /* Haut-Check (hautcheck.js) */
-.skscale { display:grid; grid-template-columns:repeat(10,minmax(0,1fr)); gap:5px; margin-top:var(--s-4); }
+.skscale { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:var(--s-2); margin-top:var(--s-4); }
 .skscale button { height:44px; border-radius:var(--r-m); font-weight:800; font-size:var(--fs-m); background:var(--fill-2); color:var(--ink); transition:transform .12s, background .12s; }
 .skscale button:active { transform:scale(.94); }
 .skscale .sk-bad { box-shadow:inset 0 -3px 0 var(--bad-mid); }
@@ -1243,3 +1243,15 @@ details.tip[open] .chev { transform:rotate(90deg); }
 .wr-light .wr-b { background:#0b0c0e; color:#2fc679; }
 .wr-light .wr-b.ghost { background:transparent; color:#06140c; border-color:rgba(0,0,0,.2); }
 @media (prefers-reduced-motion: reduce){ .wr-banner { animation:none; } }
+
+/* Schließen-Knopf oben rechts in Fenstern ohne „Fertig“ */
+.sheet-x { position:sticky; top:0; z-index:3; float:right; width:var(--tap); height:var(--tap); margin:calc(-1 * var(--s-2)) calc(-1 * var(--s-2)) 0 0; display:flex; align-items:center; justify-content:center; border-radius:var(--r-full); background:var(--fill); color:var(--ink-2); font-size:var(--fs-m); }
+.sheet-card:focus, .sheet-card:focus-visible { outline:none; box-shadow:none; }
+.sheet-card a.li { color:inherit; text-decoration:none; }
+/* Übungsnamen nicht abschneiden: „(Kurzhantel)“ und „(Langhantel)“ müssen lesbar bleiben */
+.exlist .ex-name, .exlist b { white-space:normal; overflow:visible; text-overflow:clip; }
+
+.toast-undo { pointer-events:auto; margin-left:var(--s-3); color:inherit; font-weight:800; text-decoration:underline; min-height:var(--tap); padding:0 var(--s-2); }
+
+/* Lange Lebensmittelnamen (BLS) in zwei Zeilen statt abgeschnitten */
+.yrow .ynm > b { white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }

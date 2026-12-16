@@ -149,6 +149,7 @@ select.big { font: inherit; font-size: 15px; color: var(--fg); background: var(-
   <header>
     <div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#3cff8f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l7-7 7 7"/><path d="M5 20l7-7 7 7"/></svg></div>
     <div><h1>Slide-Studio</h1><div class="sub" id="sub">Life Maxxing · TikTok-Slideshows · <span id="ver"></span></div></div>
+    <a class="btn" href="analyse.html" style="margin-left:auto;text-decoration:none">Analyse</a>
   </header>
 
   <p class="label">Content-Art</p>
@@ -2368,6 +2369,11 @@ function renderAllFoods() {
 let openDraft = null;
 const canShareAll = files => { try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files })); } catch (e) { return false; } };
 function saveLabel(d) { return !d || !d.files ? 'Wird erstellt…' : d.saved ? 'Nochmal in Fotos sichern' : `Alle ${d.files.length} in Fotos sichern`; }
+// Gesicherte Slideshow für die Post-Analyse merken (Format + Zeitpunkt). Account und Views kommen dort dazu.
+function logPost(d) {
+  try { const L = load('hm2-posts', []), id = 'st' + d.id, a = Array.isArray(L) ? L : []; if (a.some(p => p && p.id === id)) return;
+    a.unshift({ id, acc: '', ser: d.series, t: Date.now(), v: null, vt: null }); save('hm2-posts', a.slice(0, 3000)); } catch (e) {}
+}
 function saveAllPhotos() {
   const d = openDraft, b = $('#btnSaveAll'), st = $('#saveStatus');
   if (!d || !d.files) return;
@@ -2375,14 +2381,14 @@ function saveAllPhotos() {
   if (canShareAll(files)) {
     setStatus(st, `Im Menü auf „${files.length} Bilder sichern“ tippen.`);
     navigator.share({ files }).then(
-      () => { d.saved = true; saveFeed(); updateTile(d); b.textContent = 'In Fotos gesichert ✓'; setStatus(st, ''); setTimeout(() => b.textContent = saveLabel(d), 2500); },
+      () => { d.saved = true; logPost(d); saveFeed(); updateTile(d); b.textContent = 'In Fotos gesichert ✓'; setStatus(st, ''); setTimeout(() => b.textContent = saveLabel(d), 2500); },
       e => { if (e && e.name === 'AbortError') { setStatus(st, ''); return; }
         setStatus(st, 'Teilen ging nicht. Jedes Bild lange drücken → „Zu Fotos hinzufügen“.', 'err'); });
     return;
   }
   // Computer ohne Teilen-Menü: alle Bilder als Downloads
   files.forEach((f, i) => setTimeout(() => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, i * 400));
-  d.saved = true; saveFeed(); updateTile(d);
+  d.saved = true; logPost(d); saveFeed(); updateTile(d);
   setStatus(st, `${files.length} Bilder werden heruntergeladen.`, 'ok');
 }
 const toData = b => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); });
@@ -2626,7 +2632,7 @@ function bindSettings() {
 }
 
 // Version: bei jeder Änderung hochzählen. Ist online eine neuere Version, lädt das Studio sie automatisch (Browser-Speicher umgehen).
-const BUILD = '2026-12-09 c';
+const BUILD = '2026-12-16 a';
 async function checkUpdate() {
   try {
     const t = await (await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' })).text();

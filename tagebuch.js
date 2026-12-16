@@ -103,7 +103,8 @@ function renderMealPage(){
     <div class="mealhero s-${slot.id}"><span>${marks[slot.id]}</span></div>
     <div class="mgrid${showKcal()?"":" three"}">${showKcal()?`<div><b>${tot.kcal.toLocaleString(LOC)} kcal</b><span>Kalorien</span></div>`:""}<div><b>${f(tot.carbs)}</b><span>Kohlenhydrate</span></div><div><b>${f(tot.protein)}</b><span>Eiweiß</span></div><div><b>${f(tot.fat)}</b><span>Fett</span></div></div>
     ${items.map(({m,p})=>`<button class="mrow" data-act="meal-edit" data-uid="${m.uid}"><div class="grow"><b>${esc(p.name)}</b><div class="sub">${p.brand?esc(p.brand)+", ":""}<span class="notr">${esc(amtTxt(p,m))}</span>${typeof rImplausible==="function"&&rImplausible(p).length?` · <span class="t-bad">⚠️ Werte prüfen</span>`:""}</div></div>${showKcal()?`<span>${line(p,m.portion).kcal} kcal</span>`:""}<i>›</i></button>`).join("")||`<p class="sub li">Noch nichts eingetragen.</p>`}
-    <button class="yfertig" data-act="open" data-type="scan" data-slot="${slot.id}">Mehr hinzufügen</button>`;
+    <button class="yfertig" data-act="open" data-type="scan" data-slot="${slot.id}">Mehr hinzufügen</button>
+    ${items.filter(x=>!x.p.hidden).length>=2?`<button class="pill ghost w-full mt-3" data-act="open" data-type="dish-save">Als Mahlzeit speichern</button>`:""}`;
 }
 // Felder für ein eigenes Lebensmittel: Werte pro 100 g von der Packung, nichts ist vorausgefüllt (keine erfundenen Zahlen).
 // Zucker und Salz sind freiwillig – ohne sie gibt es keinen Score (gleiche Regel wie bei Produkten aus der Datenbank).
@@ -174,15 +175,25 @@ function rateRing(n,none){
   return `<div class="fring ${cls}"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="${r}" class="trk"/><circle cx="60" cy="60" r="${r}" class="val" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/></svg><div class="fring-t"><b>${n}</b><small>von 100</small></div></div><div class="flabel ${cls}">${lab}</div>`;
 }
 const GOAL_SHORT={muscle:"Muskeln",lose:"Abnehmen",skin:"Haut & Look",energy:"Energie"};
+// Vitamine & Mineralstoffe (nur Bundeslebensmittelschlüssel): Anteil an der EU-Referenzmenge (NRV) pro 100 g, ab 15 %
+const MIC={A:["Vitamin A",800,"µg"],D:["Vitamin D",5,"µg"],E:["Vitamin E",12,"mg"],K:["Vitamin K",75,"µg"],C:["Vitamin C",80,"mg"],B1:["Vitamin B1",1.1,"mg"],B2:["Vitamin B2",1.4,"mg"],B3:["Niacin",16,"mg"],B5:["Pantothensäure",6,"mg"],B6:["Vitamin B6",1.4,"mg"],B7:["Biotin",50,"µg"],B9:["Folat",200,"µg"],B12:["Vitamin B12",2.5,"µg"],Kal:["Kalium",2000,"mg"],Ca:["Calcium",800,"mg"],Mg:["Magnesium",375,"mg"],P:["Phosphor",700,"mg"],Fe:["Eisen",14,"mg"],Zn:["Zink",10,"mg"],I:["Jod",150,"µg"],Cu:["Kupfer",1,"mg"],Mn:["Mangan",2,"mg"]};
+function micCard(it){
+  if(!(it.src==="bls"||it.bls)||!it.mic) return "";
+  const L=Object.entries(it.mic).filter(([k])=>MIC[k]).map(([k,v])=>({n:MIC[k][0],v,u:MIC[k][2],p:Math.round(v/MIC[k][1]*100)})).sort((a,b)=>b.p-a.p).slice(0,6), o=it.mic.O3;
+  if(!L.length&&!o) return "";
+  return `<div class="fcard"><b class="fcard-t">Vitamine & Mineralstoffe <span class="sub">· pro ${it.liquid?"100 ml":"100 g"}</span></b>
+    <div class="ftable">${L.map(x=>`<div class="frow"><span>${x.n}</span><b class="notr">${de(x.v,x.v<10&&x.v%1?(x.v<1?2:1):0)} ${x.u} · ${x.p} %</b></div>`).join("")}${o?`<div class="frow"><span>Omega-3 (EPA + DHA)</span><b class="notr">${de(o,2)} g</b></div>`:""}</div>
+    <p class="sub">Prozent der Tagesmenge für Erwachsene (EU-Referenzwert).</p></div>`;
+}
 function foodSheet(it,sc){
   amtInit(it);
   const slot=SLOTS.find(s=>s.id===ui.addSlot), g=Math.round(ui.portion||100), main=state.profile.goal;
-  const src=it.src==="off"?"Quelle: Open Food Facts":it.type==="custom"?"Eigene Angaben":"Basisdaten";
+  const src=it.src==="off"?"Quelle: Open Food Facts":it.src==="bls"?"Quelle: Bundeslebensmittelschlüssel 4.0, Max Rubner-Institut (CC BY 4.0), gerundet":it.type==="custom"?"Eigene Angaben":it.bls?"Quelle: Bundeslebensmittelschlüssel 4.0, Max Rubner-Institut (CC BY 4.0), gerundet":"Basisdaten";
   const all=scoreAllGoals(it), order=[main].concat(GOALS.map(x=>x.id).filter(x=>x!==main));
   const intol=((state.coach.answers.gesundheit||{}).intol||[]).some(x=>x!=="Nein, alles okay");
   const list=(arr,cls)=>arr.map(t=>`<li class="${cls}">${esc(t)}</li>`).join("");
   const fav=favOn(it.id);
-  return `<div class="yhead"><button class="yback" data-act="${ui.altBack?"alt-back":ui.editUid?"close":"back-scan"}">‹</button><b>${slot?slot.name:"Lebensmittel"}</b><button class="yfav ${fav?"on":""}" data-act="fav" data-id="${it.id}" aria-pressed="${fav}" aria-label="${fav?"Aus den Favoriten":"Zu den Favoriten"}">${fav?"★":"☆"}</button></div>
+  return `<div class="yhead"><button class="yback" aria-label="Zurück" data-act="${ui.altBack?"alt-back":ui.editUid?"close":"back-scan"}">‹</button><b>${slot?slot.name:"Lebensmittel"}</b><button class="yfav ${fav?"on":""}" data-act="fav" data-id="${it.id}" aria-pressed="${fav}" aria-label="${fav?"Aus den Favoriten":"Zu den Favoriten"}">${fav?"★":"☆"}</button></div>
     <div class="fhead"><span class="femo">${esc(it.emoji||"🍽️")}</span><div class="grow"><h2>${esc(it.name)}</h2>${it.brand?`<div class="sub">${esc(it.brand)}</div>`:""}</div></div>
     ${rateRing(sc.score,(sc.implaus||[]).length?"Werte unstimmig":"")}
     ${(sc.implaus||[]).length?implCard(it,sc):sc.noScore?`<div class="fcard fhint"><b class="fcard-t">Kein Score</b><p class="sub">${esc(sc.missing.join(" und "))} ${sc.missing.length>1?"fehlen":"fehlt"} ${it.src==="off"?"in der Datenbank":"in deinen Angaben"}. Wir schätzen nichts, deshalb gibt es hier keine Bewertung.</p>${it.src==="off"||it.type==="custom"&&!it.hidden?fillForm(it,sc):""}</div>`:`<div class="fcard"><div class="fcard-h"><b>Deine Ziele</b><span class="sub">${esc(persoTags().slice(1,3).join(" · "))}</span></div>
@@ -200,6 +211,7 @@ function foodSheet(it,sc){
       <div class="fmacros" id="fmacros">${fMacros(it,g)}</div>
       <div class="ftable" id="ftable">${fTable(it,g)}</div>
     </div>
+    ${micCard(it)}
     <p class="sub fnote">${src}${it.fill&&Object.keys(it.fill).length?" · "+(it.fill.sugar!=null&&it.fill.salt!=null?"Zucker und Salz von dir ergänzt":it.fill.sugar!=null?"Zucker von dir ergänzt":"Salz von dir ergänzt"):""}${(sc.unknown||[]).length?" · Keine Angabe: "+sc.unknown.join(", "):""}</p>
     ${sc.warn&&!(sc.implaus||[]).length?`<p class="sub fnote">⚠️ Kalorien und Makros passen hier nicht ganz zusammen. Bitte mit der Packung vergleichen.</p>`:""}
     ${(()=>{ const d=typeof rDupKcal==="function"&&!(sc.implaus||[]).length&&!it.ok?rDupKcal(it):null; return d?`<p class="sub fnote">ℹ️ Dieses Produkt steht auch mit anderen Werten in der Datenbank (${[...new Set(d)].slice(0,2).join(" bzw. ")} kcal). Bitte kurz mit der Packung vergleichen.</p>`:""; })()}

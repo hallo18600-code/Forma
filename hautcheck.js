@@ -29,7 +29,7 @@ function skinAvg(list){ return list.length?list.reduce((a,b)=>a+b,0)/list.length
 //  • Jede Gruppe braucht mind. 3 Tage, der Effekt mind. 0,8 Punkte und eine klare statistische Sicherheit (t ≥ SK_T und stärker als 97,5 % von 400 Zufalls-Mischungen).
 //  • Höchstens 3 Auffälligkeiten.
 const SK_T=2.2, SK_EFF=0.8, SK_GRP=3, SK_MAXF=3;
-const SK_NATURAL=new Set(["fruit","berries","banana","vitc","veg","skinveg","sweetpotato","avocado","legume","potato"]);
+const SK_NATURAL=new Set(["fruit","berries","banana","vitc","veg","skinveg","sweetpotato","avocado","legume","potato","driedfruit"]);
 const SK_MILKY=new Set(["dairy","kefir","protdairy"]);
 const SK_MILK=100;          // ab so viel Milchprodukt (g, Käse ×3) zählt ein Tag als „Milchprodukte“
 const SK_BLOCK=3;           // Zufallsvergleich in 3-Tages-Blöcken (Haut und Gewohnheiten ändern sich nicht täglich neu)

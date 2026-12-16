@@ -1,0 +1,70 @@
+"""Läuft die App in Chrome UND in WebKit (Technik von Safari/iPhone)? Dazu Lesbarkeit und Beschriftungen mit axe-core.
+
+Lokal (im Repo-Ordner):  python3 -m http.server 8765 &   npm i --no-save axe-core@4   python3 tests/browser.py
+Ohne axe-core läuft nur der Rest.
+"""
+import os, sys
+from playwright.sync_api import sync_playwright
+URL = os.environ.get("APP_URL", "http://localhost:8765/index.html")
+AXE = os.environ.get("AXE", "node_modules/axe-core/axe.min.js")
+SEED = r"""()=>{ state=fresh(); state.onboarded=true; state.obDone=true; Object.assign(state.profile,{adult:true,termsOk:TERMS_V,name:"Max",sex:"m",age:30,height:180,weight:84,target:78,goal:"lose",activity:1.55,trainFreq:"3–4× pro Woche",trainType:"Krafttraining"});
+ const T=todayIso(); for(let i=20;i>=0;i--){ const s=addDays(T,-i), d=state.days[s]=blankDay(); d.water=6; d.sleep=7-(i%3)*.5; d.skin=5+(i%4); d.steps=7000+i*100;
+  d.meals=[["skyr",200,"breakfast"],["hafer",60,"breakfast"],["huhn",200,"lunch"],["reis",180,"lunch"],["ei",120,"dinner"]].map(x=>({uid:uid(),id:x[0],portion:x[1],slot:x[2]}));
+  if(i%2==0) state.weights.push({date:s,kg:+(84+i*.08).toFixed(1)}); } state.profile.weight=lastWeight(); save(); render(); }"""
+VIEWS = [(t, f"ui.dash=null;ui.modal=null;state.tab='{t}';render()") for t in ["heute", "coach", "sport", "verlauf", "profil"]]
+VIEWS += [("mahlzeit", "state.tab='heute';ui.addSlot='breakfast';ui.dash='meal';render()")]
+VIEWS += [(m + a, f"ui.dash=null;openModal('{m}'{','+repr(a) if a else ''})") for m, a in [("scan", ""), ("product", "skyr"), ("product", "cola"), ("details", ""), ("rem", ""), ("dayscore", ""),
+    ("rueckblick", ""), ("pref", "gesundheit:stil"), ("goal", ""), ("body", ""), ("weigh", ""), ("stack", ""), ("custom", ""), ("steps", ""), ("entries", ""), ("gym", ""), ("reset", ""), ("privacy", ""),
+    ("impressum", ""), ("quellen", ""), ("lang", ""), ("micok", ""), ("dish-save", ""), ("area", "haut"), ("area", "schlaf"), ("area", "haare"), ("area", "aussehen"), ("area", "gesundheit"), ("ph-add", "")]]
+LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.stringify(state);
+ const back=()=>{ state=normalize(JSON.parse(keep)); state.date=todayIso(); ui.modal=null; ui.dash=null; R_SC.clear(); };
+ // Makros passen immer zu den Kalorien, auch mit eigenem Richtwert
+ for(const sex of ["m","w"]) for(const h of [150,165,180,195]) for(const w of [45,60,80,110,150]) for(const goal of ["lose","muscle","skin","energy"]) for(const own of [0,1200,1500,2000]){
+  Object.assign(state.profile,{sex,height:h,weight:w,goal,target:goal==="lose"?w-5:w+3,kcalOwnOn:!!own,kcalOwn:own}); const t=targets(), s=t.protein*4+t.carbs*4+t.fat*9; if(Math.abs(s-t.kcal)>15||t.carbs<0||t.fat<20||t.protein<30) ok(`Makros ${sex} ${h} ${w} ${goal} ${own}: ${s} statt ${t.kcal}`,false); } back();
+ // Vegan/vegetarisch: keine Fleischgerichte als bessere Alternative
+ for(const stil of ["Vegan","Vegetarisch"]){ state.coach.answers={gesundheit:{stil}}; R_SC.clear(); for(const f of BASE_FOODS.filter(f=>f.type==="food")){ const a=altCandidates(f).filter(x=>altFits(scoreFood(x))); a.forEach(x=>ok(`${stil}: ${f.name} → ${x.name}`,!/(Gulasch|Chili con|Hähnchen|Pute|Rind|Lachs|Hühner|Schinken)/.test(x.name))); } } back();
+ // Unverträglichkeiten werden bei naheliegenden Lebensmitteln erkannt
+ for(const [intol,L] of [["Gluten",["Schnitzel","Fischstäbchen","Burger","Döner","Sojasauce","Brownie","Salzstangen"]],["Laktose",["Pizza Margherita","Lasagne","Pfannkuchen","Nutella"]],["Nüsse",["Pesto","Müsli","Nutella"]]]){ state.coach.answers={gesundheit:{intol:[intol]}}; R_SC.clear();
+  L.forEach(n=>{ const f=BASE_FOODS.find(x=>x.name===n); ok(`${intol}: ${n} ohne Hinweis`,!f||(scoreFood(f).perso||[]).some(p=>/Unverträglichkeit/.test(p.src||""))); }); } back();
+ // Bundeslebensmittelschlüssel
+ ok("BLS nicht geladen",BLSDB.ok&&BLSDB.rows.length>6000); ok("Reh Rücken nicht gefunden",blsSearch("rehrücken",8).some(x=>/^Reh Rücken/.test(x.name)));
+ BLSDB.rows.forEach(r=>{ const it=blsItem(r), s=scoreFood(it); if(s.score==null||!(s.score>=5&&s.score<=98)) ok("BLS ohne Score: "+it.name,false); if(it.protein+it.carbs+it.fat>102||it.sugar>it.carbs+1.1) ok("BLS Werte: "+it.name,false); }); R_SC.clear();
+ // Datensicherung: hin und zurück gleich, kaputte Einträge fliegen raus, Export eines alten Tages
+ const b=checkImport(JSON.stringify({app:"Life Maxxing",data:state})); ok("Sicherung",b&&b.weights.length===state.weights.length&&Object.keys(b.days).length===Object.keys(state.days).length);
+ const k=checkImport(JSON.stringify({profile:{adult:true},workouts:[null,{},{date:"x"}],weights:[{date:"2026-99-99",kg:5}],measures:[null]})); ok("Kaputte Einträge",k&&!k.workouts.length&&!k.weights.length&&!k.measures.length);
+ // Speicher voll: Training bleibt offen
+ back(); const si=Storage.prototype.setItem; ui.workout={name:"T",t0:Date.now()-6e5,exercises:[{id:"plank",sets:[{kg:0,reps:0,sec:30,done:true}]}]}; render(); Storage.prototype.setItem=function(){ throw new Error("voll"); };
+ const x=document.createElement("button"); x.dataset.act="finish-wo"; document.getElementById("app").append(x); x.click(); ok("Training bei vollem Speicher verloren",ui.workout&&!state.workouts.length); Storage.prototype.setItem=si; ui.workout=null; stopTick();
+ ok("Plank zählt Sekunden",isTimed({id:"plank",sets:[{kg:0,reps:0,sec:0}]}));
+ back(); save(); render(); return F.slice(0,12); }"""
+
+def run():
+    bad = []
+    axe = open(AXE, encoding="utf-8").read() if os.path.exists(AXE) else None
+    with sync_playwright() as p:
+        for eng in ("chromium", "webkit"):
+            b = getattr(p, eng).launch()
+            for theme in ("light", "dark"):
+                c = b.new_context(viewport={"width": 390, "height": 844}, locale="de-DE", has_touch=True, service_workers="block", bypass_csp=True)
+                g = c.new_page(); errs = []
+                g.on("pageerror", lambda e: errs.append(str(e)))
+                g.goto(URL); g.wait_for_function("()=>BLSDB.ok&&FOODDB.ok", timeout=60000); g.evaluate(SEED)
+                if theme == "light":
+                    for f in g.evaluate(LOGIK): bad.append(f"{eng}: {f}")
+                g.evaluate(f"()=>{{state.profile.theme='{theme}';applyTheme();render()}}")
+                if axe and eng == "chromium": g.evaluate(axe)
+                for n, js in VIEWS:
+                    g.evaluate("()=>{" + js + "}"); g.wait_for_timeout(350)
+                    o = g.evaluate("()=>{const a=document.getElementById('app').getBoundingClientRect();const t=document.getElementById('app').innerText;return [document.documentElement.scrollWidth>innerWidth+1,/undefined|NaN|\\[object/.test(t)]}")
+                    if o[0]: bad.append(f"{eng} {theme} {n}: breiter als der Bildschirm")
+                    if o[1]: bad.append(f"{eng} {theme} {n}: undefined/NaN im Text")
+                    if axe and eng == "chromium":
+                        for v in g.evaluate("async()=>(await axe.run(document,{runOnly:['color-contrast','button-name','label','link-name','image-alt','aria-allowed-attr','aria-valid-attr-value','aria-required-children','nested-interactive','duplicate-id-aria']})).violations.map(v=>v.id+': '+v.nodes.slice(0,2).map(x=>x.html.slice(0,110)).join(' | '))"):
+                            bad.append(f"{theme} {n}: {v}")
+                if errs: bad.append(f"{eng} {theme}: JavaScript-Fehler {errs[:3]}")
+                c.close()
+            b.close()
+    print("=== Chrome + WebKit (Safari), hell/dunkel,", len(VIEWS), "Ansichten", "+ axe-core" if axe else "(ohne axe-core)")
+    for x in dict.fromkeys(bad): print("    ❌", x)
+    print("ERGEBNIS:", "❌ Fehler gefunden" if bad else "✅ Alle Prüfungen bestanden"); sys.exit(1 if bad else 0)
+run()

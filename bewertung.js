@@ -500,9 +500,9 @@ function rTopic(t){
 // Das Ergebnis wird nirgends verändert, nur gelesen.
 const R_CLS=new Map();
 function rClassify(item){
-  const k=[item.name,item.brand,item.kcal,item.protein,item.carbs,item.fat,item.sugar,item.fiber,item.salt,item.nova,item.processed?1:0].map(v=>v==null?"":String(v)).join("\u0001");
+  const k=[item.name,item.brand,item.kcal,item.protein,item.carbs,item.fat,item.sugar,item.fiber,item.salt,item.nova,item.processed?1:0,item.code].map(v=>v==null?"":String(v)).join("\u0001");
   let r=R_CLS.get(k); if(r) return r;
-  r=rClassify0(item); if(R_CLS.size>20000) R_CLS.clear(); R_CLS.set(k,r); return r;
+  r=rClassify0(item); if(item.src==="bls") r=rBls(item,r); if(R_CLS.size>20000) R_CLS.clear(); R_CLS.set(k,r); return r;
 }
 function rClassify0(item){
   const pr=+item.protein||0, cb=+item.carbs||0, fa=+item.fat||0, fi=+item.fiber||0, sa=+item.salt||0;
@@ -585,6 +585,46 @@ function rClassify0(item){
   const aq=!!cat&&["water","softdrink"].includes(cat.id)&&(cat0==="water"||bc==="water"||drinkLike||/(wasser(?!melone)|\bwater\b|\beau\b|acqua|agua|mineral)/.test(h))&&!R_LIMO.test(h);
   return {cat,nut,heavy,nova,h,words,aq};
 }
+// Lebensmittel aus dem Bundeslebensmittelschlüssel: Der Code (erster Buchstabe = Hauptgruppe) sagt sicher, worum es geht.
+// Er überstimmt die Erkennung am Namen, wenn die nicht zur Gruppe passt (z. B. „Nektarine“ ist kein Nektar, „Apfelwein“ kein Obst).
+const BLS_OK={ // Gruppe: erlaubte Arten aus der Namens-Erkennung
+  B:"wholewheat refined", C:"wholewheat refined pseudograin rice cereal oats ricecake plantmilk ersatz chips", D:"refined chips", E:"wholewheat refined", F:"fruit juice berries driedfruit nectar vitc banana avocado spice",
+  G:"veg skinveg vegjuice fermentedveg soy legume", H:"nuts legume soy ersatz plantmilk peanut coconut", K:"potato sweetpotato fastfood refined veg", M:"dairy kefir protdairy cheese ersatz", N:"softdrink juice nectar coffee coffeemilk tea water", P:"alcohol",
+  Q:"margarine seedoil goodfat butter coconut sauce", R:"spice sauce", S:"sugar darkchoc honey", T:"leanfish fattyfish", U:"redmeat processedmeat", V:"poultry organ redmeat", W:"processedmeat ersatz",
+  X:"veg skinveg legume potato sweetpotato rice oats egg fermentedveg leanfish fattyfish poultry redmeat organ broth", Y:"veg skinveg legume potato sweetpotato rice egg leanfish fattyfish poultry redmeat organ broth" };
+const BLS_PROC=new Set(["softdrink","nectar","sweets","chips","fastfood","readymeal","ersatz","margarine","cereal","processedmeat"]);
+function rBls(item,r){
+  const L=String(item.code||"")[0], S=String(item.code||"").slice(0,2), h=NORM(item.name||""), t=re=>re.test(h), was=r.cat?r.cat.id:"", nut=r.nut; if(!BLS_OK[L]) return r;
+  let id=BLS_OK[L].split(" ").includes(was)?was:"";
+  if(L==="B") id=id||(t(/vollkorn|pumpernickel|schrot|knacke/)?"wholewheat":"refined");
+  else if(L==="C"){ if(t(/fleischersatz|seitan/)) id="ersatz"; else if(t(/waffel/)) id=t(/schoko/)?"sweets":"ricecake"; else if(t(/muslimischung|musli |getreideflakes|cerealien|cornflakes/)) id=t(/ungesusst/)?"oats":t(/schoko/)?"sweets":"cereal"; else if(t(/schokolade/)) id="sweets"; else if(t(/^reis|wildreis/)) id="rice"; else if(!id||id==="refined"&&t(/ganzes korn|vollkorn/)) id=t(/ganzes korn|vollkorn|schrot|grutze|flocken|kleie|keim|bulgur|^mais (roh|gekocht)|grunkern/)?"wholewheat":"refined"; }
+  else if(L==="D"){ if(t(/kase|schinken|speck|zwiebel|pizza|quiche|pastete|wurst|fleisch/)&&!t(/kuchen|torte|sahnetorte|quarkta|susse?/)) id="readymeal"; else if(t(/cracker|salzstange|salzbrezel|flips|chips/)) id="chips"; else if(t(/zwieback|croissant|laugen/)&&!t(/schoko|nougat|pudding|marzipan|gefullt|uberzug|suss/)) id="refined"; else id="sweets"; }
+  else if(L==="E") id=t(/(hahnen|huhner|enten|ganse|wachtel|puten)ei\b|\bei\b|eigelb|eiklar|vollei/)?"egg":t(/ravioli|tortellini|maultasche|fullung/)?"mixedmeal":t(/vollkorn/)?"wholewheat":"refined";
+  else if(L==="F") id=t(/frittiert/)?"chips":t(/gezuckert|fruchtsosse|fruchtschnitte|riegel/)?"sweets":t(/nussmus/)?"nuts":t(/getrocknet/)?"driedfruit":t(/in fruchtsaft|eigenen saft/)?(["berries","vitc"].includes(id)?id:"fruit"):t(/nektar\b/)&&!t(/nektarine/)?"nectar":id==="spice"&&!t(/zitron|limett/)?"fruit":id||(t(/saft\b|saft /)?"juice":"fruit");
+  else if(L==="G") id=t(/rostzwiebel/)?"chips":t(/saft/)&&!t(/eigenen saft/)?"vegjuice":t(/suppe/)?(t(/instant|pulver/)?"readymeal":"mixedmeal"):t(/aufstrich/)?"sauce":t(/gulasch|sahne|rahm|kuchenfertig/)?"mixedmeal":id||"veg";
+  else if(L==="H") id=t(/glasnudel/)?"refined":t(/oliven|sprossen|keimling/)?"veg":t(/aufstrich|sonnenblumenkernauf/)?"sauce":t(/kastanie|marone/)?"potato":t(/kokoswasser/)?"water":t(/bolognese|bratling/)?"ersatz":id||(t(/bohne|erbse|linse|lupine|hulsenfr/)?"legume":t(/soja|tofu/)?"soy":t(/wurst|aufschnitt|schnitzel|vegan/)?"ersatz":"nuts");
+  else if(L==="K") id=S==="K7"?"veg":S==="K8"||t(/taschen/)?"readymeal":S==="K3"||t(/pommes|kroketten|puffer|rosti|frittiert/)?"fastfood":t(/starke|gnocchi|mehl|tapioka/)?"refined":t(/batate|susskartoffel/)?"sweetpotato":"potato";
+  else if(L==="M") id="M0M3M4M5M6".includes(S)?"cheese":t(/pflanzlich/)?"ersatz":t(/gezuckert|pudding|dessert|creme.*gesusst/)?"sweets":id||"dairy";
+  else if(L==="N") id=t(/mit alkohol|mit rum|weinbrand/)?"alcohol":S==="N1"?"water":S==="N3"?"softdrink":S==="N6"||S==="N7"?"tea":S==="N5"?"coffee":id||"softdrink";
+  else if(L==="P") id=t(/alkoholfrei|0,0 %/)?"softdrink":"alcohol";
+  else if(L==="Q") id=t(/mayonnaise|remoulade|salatcreme/)?"sauce":t(/mischfett|pflanzencreme|streichfett|gehartet/)?"margarine":t(/kasealternative/)?"ersatz":t(/tahin/)?"nuts":t(/(schmalz|talg|huhnerfett|entenfett|gansefett|lebertran)/)?"goodfat":id||"seedoil";
+  else if(L==="R") id=t(/pudding|zitronat|orangeat/)?"sweets":t(/bouillon|bruhe/)?"readymeal":t(/tomatenmark|tomaten passiert/)?"skinveg":t(/aufstrich|ketchup/)?"sauce":id||"spice";
+  else if(L==="S") id=t(/bitterschokolade/)&&t(/gefullt|creme|nougat/)?"sweets":t(/kakaomasse|kakaopulver/)?"darkchoc":t(/kraut/)?"sugar":id||"sweets";
+  else if(L==="T") id=t(/paniert|backteig|stabchen|frikadelle/)?(t(/frittiert|stabchen/)?"fastfood":"readymeal"):nut.fa>=6&&!t(/ in ol/)?"fattyfish":id||"leanfish";
+  else if(L==="U") id=t(/sosse|sauce/)?"sauce":t(/fond\b/)?"broth":t(/suppe/)?"mixedmeal":t(/hufte\/schinkenspeck/)&&!t(/pokel/)?"redmeat":t(/paniert/)?"readymeal":t(/frikadelle|hacksteak|klosschen/)?"mixedmeal":t(/pokel|speck|corned|schinken(?!speck\))/)?"processedmeat":"redmeat";
+  else if(L==="V") id=t(/pastete|terrine|wurst/)?"processedmeat":t(/knodel|doner/)?"mixedmeal":t(/leber|herz|niere|lunge|hirn|bries|milz|zunge|magen|kutteln|innereien/)?"organ":t(/hahnchen|huhn|pute|\bente|wildente|gans|wachtel|taube|strauss|fasan|poularde|rebhuhn|kapaun/)?"poultry":"redmeat";
+  else if(L==="W") id=id||"processedmeat";
+  else { // X, Y: Gerichte
+    if(t(/doner|burger|pizza|pommes|currywurst|hot ?dog|langos/)) id="fastfood";
+    else if(t(/wurst|wurstchen|leberkas|fleischkase/)&&!t(/eintopf|suppe|auflauf|salat mit/)) id="processedmeat";
+    else if(t(/(creme\b|(?:^|[^r])eis\b|pudding|dessert|kompott|rote grutze|strudel|schmarr|milchreis|griessbrei|mousse|gesusst|eisbecher|fruchtkaltschale|gelee\b|konfiture|vanillesauce|vanillesosse|quarkspeise|gezuckert|zuckerreduziert|schokolad|zucker und zimt|zuckerart|karthauser|arme ritter|obstsalat|charlotte|sorbet)/)&&!t(/ungesusst|fleisch|fisch|lachs|salatcreme|salzig|kasepudding|schinken|salami|\bpute|\bente\b|\bgans\b|braten\b|hahnchen|wild(?!beer)|cremesuppe|(?:kase|krauter|pilz)creme|obstsalat(?!.*(zucker|sahne))/)) id=t(/musli/)?"cereal":"sweets";
+    else if(t(/paniert|frittiert|ausbackteig|backteig/)) id="fastfood";
+    else if(t(/sauce|sosse|suppe|eintopf|auflauf|gratin|gulasch|ragout|frikassee|salat|mit |gefullt|belegt|kloss|knodel|pfannkuchen|teigwaren|nudel/)&&!t(/\(mit fett und salz\)$/)) id=t(/salat/)&&["veg","skinveg","legume"].includes(id)?id:"mixedmeal";
+    else if(id==="egg"&&!t(/\bei\b|eier|\bruhrei|spiegelei|omelett/)) id="leanfish";
+    else if(id==="legume"&&t(/plinsen/)) id="mixedmeal";
+    else id=id||"mixedmeal"; }
+  const cat=R_BYID[id]; return cat?Object.assign({},r,{cat,heavy:BLS_PROC.has(id),aq:id==="water"?r.aq:false}):r;
+}
 let R_MICRO_HIT=null;
 // Diät aus dem Fragebogen (alte Antworten werden umgedeutet)
 function rDiet(){ const s=(state.coach.answers.gesundheit||{}).stil; return ({Alles:"Nichts Bestimmtes","Wenig Fleisch":"Ausgewogen"})[s]||s||"Nichts Bestimmtes"; }
@@ -665,7 +705,7 @@ function rDupIndex(){
 }
 function rImplSig(it){ return [it.kcal,it.protein,it.carbs,it.fat,it.sugar,it.salt].map(v=>v==null||v===""?"":+v).join("|"); }
 function rImplausible(item){
-  if(!item||item.type!=="custom"||item.hidden) return [];
+  if(!item||item.type!=="custom"||item.hidden||item.src==="bls") return [];
   if(item.ok&&item.ok===rImplSig(item)) return [];       // vom Nutzer mit der Packung bestätigt
   const num=v=>+v||0, k=num(item.kcal), p=num(item.protein), c=num(item.carbs), f=num(item.fat), fi=num(item.fiber), sa=item.salt==null||item.salt===""?null:+item.salt, su=item.sugar==null||item.sugar===""?null:+item.sugar, sat=item.sat==null||item.sat===""?null:+item.sat;
   const h=" "+NORM((item.name||"")+" "+(item.brand||""))+" ", out=[];
@@ -765,7 +805,7 @@ function scoreFood0(item,goal){
   // Verarbeitungsgrad unbekannt (Datenbank-Produkt ohne NOVA): nichts über Verarbeitung behaupten
   const novaUnk=item.src==="off"&&!nova&&!item.processed, NOPROC=/(naturbelassen|unverarbeitet)/i;
   const PROC="Stark verarbeitet mit Zusätzen";
-  const supK=typeof supScore==="function"?rSupKind(item,h,cat):null;
+  const supK=typeof supScore==="function"&&item.src!=="bls"?rSupKind(item,h,cat):null;
   if(supK){ R_SUPHIT=true; return rSupFood(item,supK,g,h); }
   const {kc,pr,cb,fa,su,fi,sa}=nut;
   const id=cat?cat.id:"", pros=[], cons=[];
@@ -956,8 +996,8 @@ function rPersonal(c,AA){
   if(meiden.includes("Milchprodukte")&&(["protdairy","kefir","dairy","cheese","butter","whey","coffeemilk"].includes(id)||foodHas(item,"lak"))&&!plant) NOTE("Du willst Milchprodukte meiden");
   if(meiden.includes("Gluten")&&glu0(id,item,h)) NOTE("Du willst Gluten meiden");
   if(meiden.includes("Soja")&&(["soy","ersatz"].includes(id)||/(soja|\bsoy\b|tofu|tempeh)/.test(h))) NOTE("Du willst Soja meiden");
-  if(meiden.includes("Schweinefleisch")&&/(schwein|speck|bacon|salami|leberkase|mett|kassler|kasseler|lyoner|leberwurst|chorizo|serrano|prosciutto|parma|bratwurst|wiener|frankfurter)/.test(h)) NOTE("Enthält (meist) Schweinefleisch");
-  if(meiden.includes("Rotes Fleisch")&&(id==="redmeat"||id==="processedmeat")) NOTE("Du willst rotes Fleisch meiden");
+  if(meiden.includes("Schweinefleisch")&&/(schwein|speck|bacon|salami|leberkase|mett|kassler|kasseler|lyoner|leberwurst|chorizo|serrano|prosciutto|parma|bratwurst|currywurst|fleischwurst|schinken|wiener|frankfurter)/.test(h)&&!/(rinder|rinds|puten|pute |gefl|hahnchen|truthahn|lachsschinken vom rind)/.test(h)) NOTE("Enthält (meist) Schweinefleisch");
+  if(meiden.includes("Rotes Fleisch")&&(id==="redmeat"||id==="processedmeat"||!plant&&/(gulasch|con carne|bolognese|rind|schwein|cevapcici|hackfleisch|hackbraten|frikadelle|doner|burger|carbonara|lasagne)/.test(h)&&!/(vegan|veggie|vegetar|chicken|hahnchen|pute|fisch|fish|gemuse)/.test(h))) NOTE("Du willst rotes Fleisch meiden");
   if(meiden.includes("Alkohol")&&id==="alcohol") NOTE("Du willst Alkohol meiden");
   if(meiden.includes("Koffein")&&(foodHas(item,"caf")||id==="coffee"||id==="coffeemilk")&&!/(entkoffeiniert|koffeinfrei)/.test(h)) NOTE("Du willst Koffein meiden");
   if(meiden.includes("Fertigprodukte")&&heavy) NOTE("Du willst Fertigprodukte meiden");
@@ -1014,7 +1054,7 @@ function rPersonal(c,AA){
   if(ea.alk==="Mehrmals pro Woche"&&id==="alcohol") add(soft,-5,"Mehrmals pro Woche summiert sich","Alkohol: mehrmals pro Woche");
   if(ea.bauch==="Oft"){
     if(/(sorbit|xylit|maltit|isomalt|zuckeralkohol)/.test(h)) add(soft,-4,"Zuckeralkohole können blähen","Bauch: oft aufgebläht");
-    if(["kefir","fermentedveg"].includes(id)&&!heavy) add(soft,3,"Fermentiertes unterstützt die Darmflora","Bauch: oft aufgebläht");
+    if(["kefir","fermentedveg"].includes(id)&&!heavy) add(soft,3,"Fermentiert, mit lebenden Kulturen","Bauch: oft aufgebläht");
     if(id==="legume"){ NOTE("Hülsenfrüchte können blähen: langsam steigern, gut einweichen"); add(soft,-3,"Kann bei empfindlichem Bauch blähen","Bauch: oft aufgebläht"); }
     else if(/(zwiebel|knoblauch|lauch|porree|apfel|birne|mango|wassermelone|honig|blumenkohl|champignon|pilze|weizen)/.test(h)&&!/(apfelessig|ohne zwiebel)/.test(h)) add(soft,-4,"Kann bei empfindlichem Bauch blähen","Bauch: oft aufgebläht");
   }
@@ -1033,7 +1073,7 @@ function rPersonal(c,AA){
   if(vegi&&!heavy&&/(leinol|leinsamen|walnuss|walnut|chia|hanfsamen|hanfol|rapsol|flax|linseed)/.test(h)) add(soft,3,"Pflanzliches Omega-3 (ALA)","Profil: "+ea.stil.toLowerCase());
   // Ab 50 lässt die Muskelproteinsynthese nach (PROT-AGE): proteinreiche Lebensmittel (≥ 8 g je 100 kcal) wichtiger
   const age=+P.age||0, protDense=pr>=10&&kc>0&&pr/kc>=0.08;
-  if(age>=50&&okFood&&!drink&&protDense) add(soft,(age>=65?4:3)+(g==="muscle"?2:0),"Ab 50 wichtig: proteinreich essen hilft, die Muskeln zu erhalten","Profil: Alter");
+  if(age>=50&&okFood&&!drink&&protDense) add(soft,(age>=65?6:5)+(g==="muscle"?1:0),"Ab 50 wichtig: proteinreich essen hilft, die Muskeln zu erhalten","Profil: Alter");
   const often=["3–4× pro Woche","5× oder öfter"].includes(P.trainFreq);
   if(often&&["Ausdauer","Beides"].includes(P.trainType)&&["oats","rice","potato","sweetpotato","pseudograin","wholewheat","banana"].includes(id)&&!heavy&&g!=="lose")
     add(soft,4,"Füllt die Speicher fürs Ausdauertraining","Training: "+P.trainType);

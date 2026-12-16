@@ -29,6 +29,33 @@ async function loadFoodDb(){
     } else render();
   }catch(e){}
 }
+// ---------- Bundeslebensmittelschlüssel (bls.json, gebaut mit tools/build_bls.py): ca. 6.300 Grundnahrungsmittel und Gerichte ----------
+const BLSDB={rows:[],nm:[],by:new Map(),ok:false};
+async function loadBls(){
+  if(!webOk()) return;
+  try{ const r=await fetch("bls.json"); if(!r.ok) return; const rows=((await r.json()).rows||[]).filter(x=>Array.isArray(x)&&x.length>=12);
+    Object.assign(BLSDB,{rows,nm:rows.map(x=>" "+NORM(x[1]).replace(/[^a-z0-9%]+/g," ").trim()+" "),by:new Map(rows.map((x,i)=>[x[0],i])),ok:rows.length>0});
+    const box=document.getElementById("scan-results"); if(box&&ui.query.trim().length>=2) box.innerHTML=scanResults();
+  }catch(e){}
+}
+function blsItem(x){ const it={id:"bls-"+x[0],code:x[0],type:"custom",src:"bls",name:x[1],brand:"",kcal:x[2],protein:x[3]||0,carbs:x[4]||0,fat:x[5]||0,sugar:x[6]??undefined,fiber:x[7]??undefined,salt:x[8]??undefined,sat:x[9]??undefined,processed:false,mic:x[11]||undefined};
+  if("NP".includes(x[0][0])||/(saft|nektar|drink)\b/i.test(x[1])) it.liquid=true;
+  it.emoji=(typeof catEmoji==="function"&&catEmoji(it))||"🍽️"; return it; }
+function blsGet(code){ const i=BLSDB.by.get(code); return i==null?null:blsItem(BLSDB.rows[i]); }
+// Passende Einträge: alle Wörter müssen vorkommen; Name beginnt mit dem Suchwort und kurze Namen zuerst.
+// „roh“ und „gekocht“ vor Spezialformen (Konserve, getrocknet …), damit oben das Übliche steht.
+function blsSearch(q,limit){
+  const ts=NORM(q).replace(/[^a-z0-9% ]+/g," ").split(/\s+/).filter(Boolean).map(w=>w.length>=7?w.replace(/(en|n|e|s)$/,""):w.length>=5?w.replace(/n$/,""):w); if(!ts.length||!BLSDB.ok) return [];
+  const out=[];
+  for(let i=0;i<BLSDB.nm.length;i++){ const n=BLSDB.nm[i]; let sc=0, ok=true;
+    for(const w of ts){ const p=n.indexOf(w);
+      if(p<0){ if(w.length>=6&&n.replace(/ /g,"").startsWith(w)){ sc+=6; continue; } ok=false; break; }   // „Rehrücken“ findet „Reh Rücken“
+      sc+=p===1?4:n[p-1]===" "?2:0; if(n.includes(" "+w+" ")) sc+=2; }
+    if(!ok) continue; if(sc<2&&ts[0].length<4) continue;
+    sc-=Math.min(n.length,90)/30; if(/ (konserve|tiefgefroren|getrocknet|pulver|gesauert|prase?rve|innereien) /.test(n)) sc-=1; if(/ (roh|gekocht) /.test(n)) sc+=.3; if("DSR".includes(BLSDB.rows[i][0][0])) sc-=1; if("XY".includes(BLSDB.rows[i][0][0])) sc-=1.2; if(/ (blut|milz|herz|magen|hirn|lunge|niere|bries|zunge|mehl) /.test(n)&&!ts.some(w=>/^(blut|milz|herz|mage|hirn|lunge|niere|bries|zunge|mehl)/.test(w))) sc-=2;
+    out.push([sc,i]); }
+  return out.sort((a,b)=>b[0]-a[0]||a[1]-b[1]).slice(0,limit||8).map(x=>blsItem(BLSDB.rows[x[1]]));
+}
 function dbItem(x){ const it={id:"db-"+x[0],type:"custom",src:"off",name:x[1],brand:x[2]||"",emoji:"📦",kcal:Math.round(x[3]),protein:x[4]||0,carbs:x[5]||0,fat:x[6]||0,sugar:x[7]??undefined,fiber:x[8]??undefined,salt:x[9]??undefined,sat:x[10]??undefined,processed:(x[11]||0)>=4,nova:x[11]>0?x[11]:undefined,warn:x[12]&1?1:undefined,liquid:x[12]&2?true:x[12]&4?false:undefined,bc:x[0]};
   if(typeof supEmoji==="function") it.emoji=supEmoji(it)||catEmoji(it)||"📦";
   return it; }
@@ -87,4 +114,6 @@ function dbRefresh(){
     for(const k of ["name","brand","kcal","protein","carbs","fat","sugar","fiber","salt","sat","nova","processed","warn","liquid"]) if(c[k]!==f[k]&&!(c[k]==null&&f[k]==null)){ if(f[k]==null) delete c[k]; else c[k]=f[k]; ch=true; } });
   if(ch){ if(typeof SK_CAT!=="undefined") SK_CAT.clear(); save(); }
 }
-function ensureDb(id){ id=String(id); if(id.startsWith("db-")&&!foods().some(x=>x.id===id)){ const it=dbGet(id.slice(3)); if(it){ state.customs.push(it); save(); } } }
+function ensureDb(id){ id=String(id);
+  if(id.startsWith("bls-")&&!foods().some(x=>x.id===id)){ const it=blsGet(id.slice(4)); if(it){ state.customs.push(it); save(); } return; }
+  if(id.startsWith("db-")&&!foods().some(x=>x.id===id)){ const it=dbGet(id.slice(3)); if(it){ state.customs.push(it); save(); } } }

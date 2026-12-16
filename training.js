@@ -1,6 +1,6 @@
 // Satz als Text: „60 kg×8“ bzw. bei Zeit-Sätzen (z. B. Plank, Laufen aus einer anderen App) „60 s“ / „30 min“
 // Zeit-Übung (Plank, Zeit-Sätze aus anderer App): Eingabe in Sekunden statt Wiederholungen
-function isTimed(e){ return (e.sets||[]).some(s=>s.sec>0&&!(s.reps>0)); }
+function isTimed(e){ return (EX[e.id]||{}).pattern==="plank"&&!(e.sets||[]).some(s=>s.reps>0)||(e.sets||[]).some(s=>s.sec>0&&!(s.reps>0)); }
 function setTxt(s){
   if(s.sec>0&&!(s.reps>0)){ const t=s.sec>=120?Math.round(s.sec/60)+" min":Math.round(s.sec)+" s"; return (+s.kg>0?kgTxt(+s.kg)+" kg · ":"")+t; }
   return kgTxt(+s.kg||0)+"×"+s.reps;
@@ -361,7 +361,7 @@ function exHist(id){
 function startTick(){
   stopTick();
   ui.tick=setInterval(()=>{
-    const was=ui.rest>0; if(ui.rest>0) ui.rest--;
+    const was=ui.rest>0; if(ui.rest>0) ui.rest=ui.restEnd?Math.max(0,Math.ceil((ui.restEnd-Date.now())/1000)):ui.rest-1;   // nach der Uhr, damit die Pause auch bei gesperrtem Handy weiterläuft
     if(!ui.workout) return;
     const c=document.querySelector(".clock"); if(c&&ui.workout) c.textContent=clock(ui.workout.t0);
     if(was&&ui.rest===0){ const r=document.querySelector(".rest"); if(r) r.remove(); const pb0=document.querySelector(".t-rest"); if(pb0) pb0.textContent="0s"; if(navigator.vibrate) try{ navigator.vibrate(200); }catch(e){} return; }

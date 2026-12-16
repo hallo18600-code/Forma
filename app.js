@@ -30,6 +30,7 @@ function fresh(){
     days:{}, weights:[], workouts:[], routines:defaultRoutines(), measures:[], stack:["crea","d3"], customs:[], customEx:[], exNotes:{}, skin:{}, hautPlan:false, coach:{answers:{}, routine:[], skipped:[]}, ob:{}
   };
 }
+var loadBroken=false;
 let state = load();
 slimRoutine();
 // Deutsche Tausenderpunkte („1.000“, „2.500,5“) in Zahlenfeldern: Punkte weg, sonst wäre „1.000“ = 1
@@ -66,7 +67,10 @@ function load(){
     if(!raw) return fresh();
     const s=normalize(JSON.parse(raw)); s.date=todayIso();   // App startet immer auf „Heute“ (sonst bleibt sie nach Mitternacht auf gestern)
     return s;
-  } catch(e){ return fresh(); }
+  } catch(e){
+    // Nicht lesbar: Original aufheben, bevor der erste neue Eintrag es überschreibt
+    try{ const raw=localStorage.getItem(KEY); if(raw&&raw.length>2){ localStorage.setItem(KEY+"-kaputt",raw); loadBroken=true; } }catch(_){}
+    return fresh(); }
 }
 // Ergänzt fehlende Felder. Wirft einen Fehler, wenn die Daten kaputt sind.
 function normalize(s){
@@ -75,9 +79,16 @@ function normalize(s){
     // Ältere Pläne: Plank mit „30 Wdh.“ gespeichert → 30 Sekunden
     (Array.isArray(s.routines)?s.routines:[]).forEach(r=>(r&&r.days||[]).forEach(d=>(d&&d.exercises||[]).forEach(e=>{ if(e&&e.id==="plank") (e.sets||[]).forEach(st=>{ if(st&&st.reps>0&&!(st.sec>0)){ st.sec=st.reps; st.reps=0; } }); })));
     s.stack = s.stack||[]; s.customs = s.customs||[]; s.customEx = s.customEx||[]; s.exNotes = (s.exNotes&&typeof s.exNotes==="object"&&!Array.isArray(s.exNotes))?s.exNotes:{}; s.skin = s.skin||{}; s.coach = s.coach||{answers:{}, routine:[]}; s.coach.answers=s.coach.answers||{}; s.coach.routine=s.coach.routine||[]; s.coach.skipped=s.coach.skipped||[]; s.routines = normalizeRoutines(s.routines,(s.profile||{}).sex); s.measures = s.measures||[];
+    { const D=x=>typeof x==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&iso(parseIso(x))===x, O=x=>x&&typeof x==="object"&&!Array.isArray(x), A=x=>Array.isArray(x)?x:[];
+      // Kaputte Einträge (beschädigte oder fremde Datei) entfernen, sonst stürzen ganze Seiten ab
+      s.weights=A(s.weights).filter(w=>O(w)&&D(w.date)&&Number.isFinite(+w.kg)&&+w.kg>0); s.measures=A(s.measures).filter(w=>O(w)&&D(w.date));
+      s.workouts=A(s.workouts).filter(w=>O(w)&&D(w.date)); s.workouts.forEach(w=>{ if(w.id==null) w.id=uid(); w.name=String(w.name||"Training"); w.exercises=A(w.exercises).filter(e=>O(e)&&e.id!=null); w.exercises.forEach(e=>{ e.sets=A(e.sets).filter(O); }); });
+      s.customs=A(s.customs); s.customEx=A(s.customEx).filter(x=>O(x)&&x.id!=null); s.stack=A(s.stack); }
+    s.hDel=(s.hDel&&typeof s.hDel==="object"&&!Array.isArray(s.hDel))?s.hDel:{};
     s.date = s.date || todayIso(); s.ob = s.ob||{}; migrateCoach(s);
     s.wrap=(s.wrap&&typeof s.wrap==="object"&&!Array.isArray(s.wrap))?s.wrap:{};
     s.favs=Array.isArray(s.favs)?[...new Set(s.favs.filter(x=>typeof x==="string"&&x))]:[];
+    s.dishes=Array.isArray(s.dishes)?s.dishes.filter(d=>d&&typeof d==="object"&&d.id!=null&&Array.isArray(d.items)).map(d=>({id:String(d.id),name:String(d.name||"Mahlzeit").slice(0,50),items:d.items.filter(m=>m&&m.id!=null&&m.portion>0)})):[];
     if(s.adapt!=null&&(typeof s.adapt!=="object"||s.adapt.ratio==null||s.adapt.ratio===""||!Number.isFinite(+s.adapt.ratio))) delete s.adapt;
     // Eigene Lebensmittel aus älteren Versionen: Zucker wurde nie abgefragt, „0“ war nur ein Platzhalter → als unbekannt führen (kein geschätzter Score)
     s.customs=s.customs.filter(c=>c&&typeof c==="object"&&c.id!=null);
@@ -89,17 +100,20 @@ function normalize(s){
 }
 var saveWarned=false;   // var: save() läuft schon beim Start (vor ui)
 function save(){
+  let ok=true;
   try { localStorage.setItem(KEY, JSON.stringify(state)); saveWarned=false; }
-  catch(e){ if(!saveWarned){ saveWarned=true; setTimeout(()=>{ try{ toast("Speicher voll – bitte Daten sichern (Profil → Export)"); }catch(_){} },0); } }
+  catch(e){ ok=false; if(!saveWarned){ saveWarned=true; setTimeout(()=>{ saveWarned=false; try{ toast("Nicht gespeichert: Speicher voll. Bitte Daten sichern (Profil → Daten exportieren)"); }catch(_){} },0); } }
   try { remSoon(); } catch(e){}   // Store-App: Erinnerungen neu einplanen (erinnerungen.js)
+  return ok;
 }
 function day(s){ s=s||state.date; if(!state.days[s]) state.days[s]=blankDay(); return state.days[s]; }
 function foods(){ return [...BASE_FOODS, ...state.customs]; }
 function allItems(){ return [...foods(), ...CARE, ...SUPS]; }
 // Kurzer Hinweis unten. Beim Ausblenden nur das Element entfernen (kein Neuaufbau, damit Tastatur und Eingaben bleiben).
 function toast(m){
+  if(m!=="Gelöscht") ui.undo=null;
   ui.toast=m; render(); clearTimeout(ui.toastT);
-  ui.toastT=setTimeout(()=>{ if(ui.toast!==m) return; ui.toast=null; const t=document.querySelector("#app > .toast"); if(t){ t.classList.add("out"); setTimeout(()=>t.remove(),180); } }, 1600);
+  ui.toastT=setTimeout(()=>{ if(ui.toast!==m) return; ui.toast=null; const t=document.querySelector("#app > .toast"); if(t){ t.classList.add("out"); setTimeout(()=>t.remove(),180); } }, ui.undo?5000:1600);
 }
 function openModal(type, payload){ ui.modal={type, payload}; ui.amtOpen=false; ui.editUid=null; ui.amtFor=null; ui.altBack=null; ui.fillFor=null; ui.fixFor=null; ui.fixDraft=null; ui.fixWarn=null; render(); }
 // Produkte mit unstimmigen Werten erst nach Prüfung eintragen: statt einzutragen die Produktseite öffnen
@@ -122,7 +136,8 @@ const PAL_ALLTAG={1.3:1.25,1.4:1.375,1.55:1.5,1.7:1.65};
 function protPerKg(p){
   p=p||state.profile;
   const lifts=["Krafttraining","Beides"].includes(p.trainType)&&p.trainFreq&&p.trainFreq!=="Gar nicht";
-  return p.goal==="lose"?(lifts?2.0:1.6):p.goal==="muscle"?1.8:lifts?1.6:1.3;
+  const want=((((state.coach||{}).answers||{}).aussehen||{}).ziel||[]).includes("Mehr Muskeln");   // gleicher Wert überall (Tagesziel, Coach)
+  return p.goal==="lose"?(lifts?2.0:1.6):p.goal==="muscle"?1.8:lifts||want?1.6:1.3;
 }
 // Selbst angegebener Körperfettanteil (Fragebogen/Coach): 0 = schlank … 3 = hoch, null = nicht angegeben.
 // Wichtig für muskulöse Menschen: Ihr BMI ist hoch, obwohl sie wenig Fett haben.
@@ -166,9 +181,13 @@ function targets(raw){
   if(!raw){ const own=ownKcal(kcal); if(own) kcal=own; }
   // Protein je kg – bei hohem BMI aufs Gewicht bei BMI 25 bezogen (sonst unrealistisch hoch).
   // Ist der KFA laut Angabe niedrig, zählt das echte Gewicht (viel Muskelmasse braucht mehr Protein).
-  const ref=lean?w:Math.min(w,25*m*m), protein=Math.round(ref*protPerKg(p));
+  const ref=lean?w:Math.min(w,25*m*m); let protein=Math.round(ref*protPerKg(p));
   // Fett ca. 28 % (mind. 0,8 g/kg), Carbs = der Rest. So ergeben die Makros genau die Kalorien.
-  const fat=Math.round(Math.max(kcal*0.28/9, ref*0.8));
+  let fat=Math.round(Math.max(kcal*0.28/9, ref*0.8));
+  // Niedriger (eigener) Richtwert: Protein + Fett dürfen die Kalorien nicht sprengen. Erst Fett senken (mind. 0,6 g/kg), dann Protein (mind. 1,6 bzw. der normale Wert).
+  const over=()=>protein*4+fat*9+200-kcal;   // 200 kcal = 50 g Kohlenhydrate bleiben frei
+  if(over()>0) fat=Math.max(Math.round(ref*0.6), Math.floor((kcal-200-protein*4)/9));
+  if(over()>0) protein=Math.max(Math.min(protein,Math.round(ref*1.2)), Math.floor((kcal-200-fat*9)/4));
   const carbs=Math.max(0,Math.round((kcal-protein*4-fat*9)/4));
   return { kcal, protein, carbs, fat };
 }
@@ -220,11 +239,11 @@ function finish(parts){
 }
 // Erkennung am Produktnamen (Stichwörter). Nur ein Hinweis, keine Garantie.
 const FOOD_KW={
-  lak:{has:["milch","joghurt","jogurt","quark","kase","skyr","sahne","butter","rahm","schmand","mozzarella","pudding","kefir","molke","whey","feta","gouda","parmesan","cheese","cappuccino","=latte","=eis"],not:["laktosefrei","lactosefrei","hafermilch","sojamilch","mandelmilch","kokosmilch","reismilch","vegan","erdnussbutter","kakaobutter","mandelbutter","leberkas","fleischkas"]},
-  glu:{has:["brot","toast","nudel","pasta","spaghetti","penne","fusilli","lasagne","pizza","weizen","dinkel","roggen","gerste","couscous","bulgur","keks","kuchen","croissant","brezel","breze","semmel","schrippe","cracker","musli","granola","hafer","zwieback","waffel","muffin","baguette","wrap","gnocchi","maultasche","spatzle","knodel","paniert","seitan","=bier","malz"],not:["glutenfrei","reiswaffel","maiswaffel","aufstrich","buchweizen","schmalz"]},
-  nut:{has:["nuss","mandel","cashew","pistazie","pekan","macadamia","nutella","nougat","marzipan","praline","studentenfutter","trail mix"],not:["kokos","muskat","genuss"]},
-  meat:{has:["fleisch","huhn","hahnchen","hendl","pute","truthahn","rind","schwein","kalb","lamm","salami","schinken","wurst","speck","bacon","hack","doner","kebab","gyros","chicken","beef","leberkas","frikadelle","bulette","schnitzel","steak","lachs","thunfisch","fisch","garnele","shrimp","krabbe","hering","makrele","sardine","forelle","kabeljau","surimi","gelatine","gummibar"],not:["vegan","veggie","vegetar","fleischlos","flammkuchen"]},
-  egg:{has:["=ei","=eier","eier","ruhrei","spiegelei","omelett","mayonnaise","=mayo","honig"],not:["vegan"]},
+  lak:{has:["milch","joghurt","jogurt","quark","kase","skyr","sahne","butter","rahm","schmand","mozzarella","pudding","kefir","molke","whey","feta","gouda","parmesan","cheese","cappuccino","=latte","=eis","pizza","lasagne","carbonara","pfannkuchen","eierkuchen","kaiserschmarrn","griessbrei","milchreis","nutella","schokolade","gratin","tiramisu","risotto","quiche","waffel","crepe"],not:["laktosefrei","lactosefrei","hafermilch","sojamilch","mandelmilch","kokosmilch","reismilch","vegan","erdnussbutter","kakaobutter","mandelbutter","leberkas","fleischkas"]},
+  glu:{has:["brot","toast","nudel","pasta","spaghetti","penne","fusilli","lasagne","pizza","weizen","dinkel","roggen","gerste","couscous","bulgur","keks","kuchen","croissant","brezel","breze","semmel","schrippe","cracker","musli","granola","hafer","zwieback","waffel","muffin","baguette","wrap","gnocchi","maultasche","spatzle","knodel","paniert","seitan","=bier","malz","schnitzel","fischstabchen","nugget","backfisch","burger","sandwich","doner","durum","burrito","ramen","ravioli","tortellini","donut","griess","kaiserschmarrn","pfannkuchen","eierkuchen","brownie","salzstange","sojasauce","sojasosse","radler","frikadelle","cordon bleu","crepe","quiche","strudel","torte","grunkern","einkorn","emmer","triticale"],not:["glutenfrei","reiswaffel","maiswaffel","aufstrich","buchweizen","schmalz"]},
+  nut:{has:["nuss","mandel","cashew","pistazie","pekan","macadamia","nutella","nougat","marzipan","praline","studentenfutter","trail mix","pesto","granola","musli"],not:["kokos","muskat","genuss"]},
+  meat:{has:["fleisch","huhn","hahnchen","hendl","pute","truthahn","rind","schwein","kalb","lamm","salami","schinken","wurst","speck","bacon","hack","doner","kebab","gyros","chicken","beef","leberkas","frikadelle","bulette","schnitzel","steak","lachs","thunfisch","fisch","garnele","shrimp","krabbe","hering","makrele","sardine","forelle","kabeljau","surimi","gelatine","gummibar","gulasch","con carne","bolognese","carbonara","cevapcici","burger","currywurst","nugget","cordon bleu","lasagne"],not:["vegan","veggie","vegetar","fleischlos","flammkuchen"]},
+  egg:{has:["=ei","=eier","eier","ruhrei","spiegelei","omelett","mayonnaise","=mayo","honig","pfannkuchen","eierkuchen","kaiserschmarrn","carbonara","tiramisu"],not:["vegan"]},
   caf:{has:["kaffee","espresso","cappuccino","cola","=latte","=energy","energydrink","=mate","matcha","schwarztee"],not:["entkoffeiniert","koffeinfrei"]}
 };
 function foodHas(item,kind){
@@ -283,18 +302,23 @@ function goalWeeks(wNow){
   if(p.goal==="lose"&&diff<0) rate=Math.max(0,kcalFor("energy")-targets().kcal)*7/7700;
   else if(p.goal==="muscle"&&diff>0) rate=p.sex==="w"?0.15:0.25;   // realistischer Muskelaufbau, kein reines Fett
   if(rate<0.05) return null;
-  return Math.max(4,Math.min(104,Math.ceil(Math.abs(diff)/rate)));
+  return Math.max(4,Math.min(520,Math.ceil(Math.abs(diff)/rate)));
 }
 function safetyNote(){
-  const p=state.profile, m=p.height/100, tb=p.target/(m*m), nb=(+p.weight||70)/(m*m); let msg="";
-  if(p.goal==="lose"&&nb<18.5) msg="Dein BMI liegt im Untergewicht ("+de(nb,1)+"). Abnehmen wird nicht empfohlen. Die App rechnet deshalb ohne Defizit. Besprich dein Ziel bitte mit Ärzt:in.";
-  else if(tb<18.5) msg="Dein Zielgewicht liegt im Untergewicht (BMI "+de(tb,1)+"). Besprich so ein Ziel bitte mit Ärzt:in.";
-  else if(p.goal==="lose"&&+p.target>0&&(+p.weight||0)<=+p.target) msg="Zielgewicht erreicht – stark! Die App rechnet jetzt mit Halten. Ein neues Ziel kannst du im Profil setzen.";
-  else if(nb>=40) msg="Bei einem BMI über 40 ("+de(nb,1)+") lass dein Abnehmen bitte ärztlich begleiten. Die Richtwerte hier sind nur ein Startpunkt.";
-  else if(p.goal==="lose" && tdeeFormula(p)*adaptRatio()<=(p.sex==="m"?1500:1200)+20) msg="Bei deinen Werten ist ein Kaloriendefizit nicht sinnvoll möglich. Die App rechnet deshalb mit Halten. Mehr Bewegung hilft trotzdem.";
-  else if(p.goal==="lose" && targets().kcal<=(p.sex==="m"?1500:1200)) msg="Dein Richtwert liegt am Mindestwert. Nicht weiter darunter gehen.";
-  else if(p.goal==="lose" && p.pace==="xfast" && !ownKcal()) msg="Sehr schnelles Abnehmen ist nicht empfohlen. Es kann zu Muskelverlust, Müdigkeit und Nährstoffmangel führen. Besprich das am besten mit Ärzt:in.";
-  return msg?`<div class="warn">${msg}</div>`:"";
+  const p=state.profile, m=p.height/100, tb=p.target/(m*m), nb=(+p.weight||70)/(m*m), lose=p.goal==="lose", fl=kcalFloor(p), M=[];
+  const reached=lose&&+p.target>0&&(+p.weight||0)<=+p.target;
+  if(lose&&nb<18.5) M.push("Dein BMI liegt im Untergewicht ("+de(nb,1)+"). Abnehmen wird nicht empfohlen. Die App rechnet deshalb ohne Defizit. Besprich dein Ziel bitte mit Ärzt:in.");
+  else if(tb<18.5) M.push("Dein Zielgewicht liegt im Untergewicht (BMI "+de(tb,1)+"). Besprich so ein Ziel bitte mit Ärzt:in.");
+  else if(reached) M.push("Zielgewicht erreicht – stark! Die App rechnet jetzt mit Halten. Ein neues Ziel kannst du im Profil setzen.");
+  else {
+    if(nb>=40) M.push(lose?"Bei einem BMI über 40 ("+de(nb,1)+") lass dein Abnehmen bitte ärztlich begleiten. Die Richtwerte hier sind nur ein Startpunkt.":"Bei einem BMI über 40 ("+de(nb,1)+") besprich Ernährung und Training bitte mit Ärzt:in. Die Richtwerte hier sind nur ein Startpunkt.");
+    if(lose&&tdeeFormula(p)*adaptRatio()<=fl+20) M.push("Bei deinen Werten ist ein Kaloriendefizit nicht sinnvoll möglich. Die App rechnet deshalb mit Halten. Mehr Bewegung hilft trotzdem.");
+    else if(lose){
+      if(targets().kcal<=fl) M.push("Dein Richtwert liegt am Mindestwert. Nicht weiter darunter gehen.");
+      if(p.pace==="xfast"&&!ownKcal()) M.push("Sehr schnelles Abnehmen ist nicht empfohlen. Es kann zu Muskelverlust, Müdigkeit und Nährstoffmangel führen. Besprich das am besten mit Ärzt:in.");
+    }
+  }
+  return M.map(x=>`<div class="warn">${x}</div>`).join("");
 }
 function insight(){
   const t=targets(); let days=0,sum=0;
@@ -481,7 +505,7 @@ function renderApp(){
   const views={heute:renderHeute, coach:renderCoach, sport:renderSport, verlauf:renderVerlauf, profil:renderProfil};
   return `<div class="screen">${views[state.tab]()}
     <div class="tabfade"></div><nav class="tabs">${[["heute","Tagebuch"],["coach","Coach"],["sport","Training"],["verlauf","Verlauf"],["profil","Profil"]].map(([id,l])=>`
-      <button class="tab ${state.tab===id?"on":""}" data-act="tab" data-v="${id}">${icon(id)}${l}</button>`).join("")}
+      <button class="tab ${state.tab===id?"on":""}" data-act="tab" data-v="${id}" ${state.tab===id?`aria-current="page"`:""}>${icon(id)}${l}</button>`).join("")}
     </nav></div>`;
 }
 function renderDash(){
@@ -495,9 +519,9 @@ function dashSheet(id){ return ""; }
 function resetSheet(){
   const ok=resetOk(ui.resetTxt);
   return `<h2>Wirklich alles löschen?</h2>
-    <p class="sub">Alle Daten auf diesem Gerät werden <b>unwiderruflich</b> gelöscht: ${state.weights.length} Wiegepunkte, ${state.workouts.length} Trainings, ${Object.keys(state.days).length} Tage mit Einträgen, dein Profil und deine Pläne. Es gibt keinen Server und keine Kopie – das lässt sich nicht rückgängig machen.</p>
+    <p class="sub">Alle Daten auf diesem Gerät werden <b>unwiderruflich</b> gelöscht: ${state.weights.length} Wiegepunkte, ${state.workouts.length} Trainings, ${Object.keys(state.days).length} Tage mit Einträgen, dein Profil, deine Pläne und alle Fortschrittsfotos. Es gibt keinen Server und keine Kopie – das lässt sich nicht rückgängig machen.</p>
     <div class="gap"></div>
-    <p class="sub"><b>Tipp:</b> Sichere deine Daten vorher als Datei.</p>
+    <p class="sub"><b>Tipp:</b> Sichere deine Daten vorher als Datei. Fotos sind nicht in der Datensicherung.</p>
     <button class="pill ghost w-full" data-act="backup">⬇️ Erst Daten sichern</button>
     <div class="gap"></div>
     <div class="field"><label for="reset-input">Zum Bestätigen <b>LÖSCHEN</b> eintippen</label></div>
@@ -563,6 +587,7 @@ function cleanIds(d){
   each(d.routines,r=>{ r.id=c(r.id); each(r.days,x=>{ x.id=c(x.id); each(x.exercises,e=>e.id=c(e.id)); }); });
   each(d.coach&&d.coach.routine,r=>{ r.id=c(r.id); r.topic=c(r.topic); });
   each(d.customs,x=>x.id=c(x.id)); each(d.customEx,x=>x.id=c(x.id)); d.stack=(d.stack||[]).map(c); d.favs=(d.favs||[]).map(c).filter(Boolean);
+  each(d.dishes,x=>{ x.id=c(x.id); each(x.items,m=>{ m.id=c(m.id); if(m.u!=null) m.u=c(m.u); }); });
   Object.values(d.days||{}).forEach(day=>each(day&&day.meals,m=>{ m.uid=c(m.uid); m.id=c(m.id); }));
   return d;
 }
@@ -607,7 +632,7 @@ function renderModal(){
     <div class="opts">${[["wenig","Selten"],["oft","Oft"]].map(([v,l])=>`<button class="chip ${state.profile.fish===v?"on":""}" data-act="set" data-k="fish" data-v="${v}">${l}</button>`).join("")}</div>
     <div class="gap"></div><button class="pill primary" data-act="close">Fertig</button>`;
   if(type==="weigh") inner=weighSheet();
-  if(type==="legal") inner=`<h2>Hinweise</h2><p class="sub">Nur für Erwachsene. Richtwerte, keine medizinische Beratung. Supplements ersetzen kein Essen. Produktdaten teils von Open Food Facts (© Open Food Facts-Mitwirkende, ODbL 1.0). Daten bleiben im Browser dieses Geräts.</p><p class="sub">Die Scores sind eine Einschätzung der App nach eigenen Regeln. Sie sind kein Test und kein Urteil über einzelne Marken.</p><div class="gap"></div><button class="pill primary" data-act="close">OK</button>`;
+  if(type==="legal") inner=`<h2>Hinweise</h2><p class="sub">Nur für Erwachsene. Richtwerte, keine medizinische Beratung. Supplements ersetzen kein Essen. Nährwerte aus dem Bundeslebensmittelschlüssel 4.0 (Max Rubner-Institut, CC BY 4.0) und von Open Food Facts (© Open Food Facts-Mitwirkende, ODbL 1.0). Daten bleiben im Browser dieses Geräts.</p><p class="sub">Die Scores sind eine Einschätzung der App nach eigenen Regeln. Sie sind kein Test und kein Urteil über einzelne Marken.</p><button class="pill ghost w-full" data-act="open" data-type="quellen">Quellen ansehen</button><div class="gap"></div><button class="pill primary" data-act="close">OK</button>`;
   if(type==="privacy") inner=privacySheet();
   if(type==="impressum") inner=impressumSheet();
   if(type==="stack") inner=stackSheet();
@@ -625,7 +650,12 @@ function renderModal(){
   if(type==="gym") inner=gymSheet(payload);
   if(type==="ex-map") inner=exMapSheet(payload);
   if(type==="reset") inner=resetSheet();
-  return `<div class="sheet ${type==="ex-map"?"top":""}" data-act="close"><div class="sheet-card" data-act="stop"><div class="grab"></div>${inner}</div></div>`;
+  if(type==="quellen") inner=quellenSheet();
+  if(type==="dish") inner=dishSheet(payload);
+  if(type==="dish-save") inner=dishSaveSheet();
+  if(type==="broken") inner=`<h2>Daten nicht lesbar</h2><p class="sub">Deine gespeicherten Daten ließen sich nicht öffnen. Die App hat eine Kopie aufgehoben. Sichere sie als Datei und schick sie an ${ANBIETER.mail}, dann können wir helfen. Achtung: Darin stehen deine Einträge.</p><div class="gap"></div><button class="pill primary" data-act="broken-save">Kopie sichern</button><div class="gap"></div><button class="pill ghost w-full" data-act="close">Später</button>`;
+  if(type==="micok") inner=`<h2>Spracheingabe</h2><p class="sub">Das Gesprochene verarbeitet die Spracherkennung deines Geräts oder Browsers, z. B. Apple oder Google, eventuell auch in den USA. Daraus können Angaben zu deiner Ernährung hervorgehen. Die App selbst speichert keine Aufnahme.</p><div class="gap"></div><button class="pill primary" data-act="mic-ok">Einverstanden</button><div class="gap"></div><button class="pill ghost w-full" data-act="mic-no">Lieber tippen</button>`;
+  return `<div class="sheet ${type==="ex-map"?"top":""}" data-act="close"><div class="sheet-card" role="dialog" aria-modal="true" tabindex="-1" data-act="stop"><div class="grab"></div>${["dish-save","dish","lang","entries","steps","weigh","stack","ex","plan-ex","custom","ph-add"].includes(type)?`<button class="sheet-x" data-act="close" aria-label="Schließen">✕</button>`:""}${inner}</div></div>`;
 }
 function render(){ try{ ensureRoutine(); }catch(e){} try{ adaptCheck(); }catch(e){} liveSave();
   const root=document.getElementById("app");
@@ -634,7 +664,7 @@ function render(){ try{ ensureRoutine(); }catch(e){} try{ adaptCheck(); }catch(e
   html += renderModal();
   if(state.onboarded) html += renderExInfo();
   if(state.onboarded&&!gate) html += wrLayer();
-  if(ui.toast) html += `<div class="toast">${esc(ui.toast)}</div>`;
+  if(ui.toast) html += `<div class="toast" role="status">${esc(ui.toast)}${ui.undo?` <button class="toast-undo" data-act="undo-meal">Rückgängig</button>`:""}</div>`;
   // Scroll-Positionen merken, damit ein Neuaufbau (Tipp, Toast, Timer) nicht nach oben springt
   // Jede Art von Scroll-Bereich einzeln merken (auch Übungs-Detailseite und Leisten zum Wischen)
   const SCR=[".scroll",".sheet-card",".exi-scroll",".units"];
@@ -644,7 +674,10 @@ function render(){ try{ ensureRoutine(); }catch(e){} try{ adaptCheck(); }catch(e
   ui._view=view; ui._exi=ui.exInfo&&ui.exInfo.id; ui._modal=ui.modal&&ui.modal.type;
   // Einblend-Animationen nur beim ersten Öffnen, nicht bei jedem Neuaufbau
   const seen=new Set([...root.querySelectorAll("[data-once]")].map(n=>n.dataset.once));
+  // Fokus merken (Tastatur/Screenreader): nach dem Neuaufbau wieder auf denselben Knopf
+  const fa=document.activeElement, fk=fa&&root.contains(fa)&&fa.dataset&&fa.dataset.act&&fa.tagName==="BUTTON"?JSON.stringify(fa.dataset):null, fi=fk?[...root.querySelectorAll("button[data-act]")].filter(n=>JSON.stringify(n.dataset)===fk).indexOf(fa):-1;
   root.innerHTML = html;
+  if(fk){ const n=[...root.querySelectorAll("button[data-act]")].filter(x=>JSON.stringify(x.dataset)===fk)[Math.max(0,fi)]; if(n) try{ n.focus({preventScroll:true}); }catch(e){} }
   root.querySelectorAll("[data-once]").forEach(n=>{ if(seen.has(n.dataset.once)) n.style.animation="none"; });
   root.querySelectorAll('textarea[data-act="ex-note"]').forEach(noteGrow);   // Übungs-Notizen in voller Länge zeigen
   SCR.forEach((q,k)=>{
@@ -652,6 +685,7 @@ function render(){ try{ ensureRoutine(); }catch(e){} try{ adaptCheck(); }catch(e
     // nur setzen, wenn wirklich gescrollt war (jedes Setzen erzwingt ein Neu-Layout)
     [...root.querySelectorAll(q)].forEach((n,i)=>{ const v=keep[k][i]; if(v&&(v[0]||v[1])){ if(v[0]) n.scrollTop=v[0]; if(v[1]) n.scrollLeft=v[1]; } });
   });
+  if(ui.modal&&!mSame){ const c=root.querySelector(".sheet-card"); if(c&&!c.contains(document.activeElement)) try{ c.focus({preventScroll:true}); }catch(e){} }
   if(ui.exInfo) figKick();
   exAfterRender();
   histSync();
@@ -663,16 +697,18 @@ let histOpen=false, histIgnore=false;
 try{ if(history.state&&history.state.lm) histOpen=true; }catch(e){}
 function histSync(){
   try{
-    const want=!!(ui.modal||ui.exInfo||ui.wr||state.onboarded&&(ui.dash||ui.workout||ui.plan));
+    const want=!!(ui.modal||ui.exInfo||ui.wr||!state.onboarded&&state.step!=null||state.onboarded&&(ui.dash||ui.workout||ui.plan));
     if(want&&!histOpen){ history.pushState({lm:1},""); histOpen=true; }
     else if(!want&&histOpen){ histOpen=false; histIgnore=true; history.back(); }
   }catch(e){}
 }
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&ui.modal&&!ui.exInfo) closeModal(); });
 window.addEventListener("popstate",()=>{
   if(histIgnore){ histIgnore=false; return; }
   if(!histOpen) return; histOpen=false;
   // Oberste Ebene zuerst: Übungs-Info liegt über der Übungsliste
   if(ui.wr){ ui.wr=null; render(); } else if(ui.exInfo){ ui.exInfo=null; render(); } else if(ui.modal) closeModal();
+  else if(!state.onboarded&&state.step!=null){ if(state.step>0) obBack(); else state.step=null; render(); }   // Fragebogen: eine Frage zurück statt die App zu verlassen
   else if(ui.dash){ ui.dash=null; render(); }
   else if(ui.plan){ render(); toast("Zum Verlassen ✕ tippen (ungespeicherte Änderungen gehen verloren)"); }
   else if(ui.workout){ render(); toast("Training läuft – mit ✕ abbrechen oder Fertig tippen"); }   // Training nicht per Zurück verlieren
@@ -774,9 +810,15 @@ document.getElementById("app").addEventListener("click", e=>{
     const a=lastAmount(it.id, ui.addSlot||"snack")||sugDefault(it), m=Object.assign({uid:uid(),id:it.id,slot:ui.addSlot||"snack"},a);
     day().meals.push(m); syncAuto(state.date); save(); toast(T("Hinzugefügt")+" · "+amtTxt(it,m));
   }
+  else if(act==="dish-save"){ const i=document.getElementById("dish-name"), n=(i&&i.value||"").trim().replace(/[<>]/g,""); if(!n){ toast("Name fehlt"); return; } if(dishSave(n)){ ui.modal=null; save(); toast("Mahlzeit gespeichert"); } }
+  else if(act==="dish-add"){ const n=dishAdd(el.dataset.id); if(!n) return; if(ui.modal&&ui.modal.type==="dish") ui.modal=null; syncAuto(state.date); save(); toast("Im Tagebuch"); }
+  else if(act==="dish-del"){ if(ui.dishDel!==el.dataset.id) ui.dishDel=el.dataset.id; else { state.dishes=dishes().filter(x=>x.id!==el.dataset.id); ui.dishDel=null; ui.modal=null; save(); toast("Gelöscht"); } }
+  else if(act==="undo-meal"){ const u=ui.undo; ui.undo=null; ui.toast=null; if(u&&u.m){ day(u.date).meals.splice(Math.min(u.i,day(u.date).meals.length),0,u.m); syncAuto(u.date); save(); } }
   else if(act==="scan-tab"){ ui.scanTab=el.dataset.v==="fav"?"fav":"alle"; }
   else if(act==="fav"){ const on=favToggle(el.dataset.id); toast(on?"Zu den Favoriten":"Aus den Favoriten"); return; }
-  else if(act==="ai-mic"){ aiMic(); return; }
+  else if(act==="ai-mic"){ if(!p.micOk&&!ui.listening){ ui.aiText=(document.getElementById("ai-text")||{}).value||ui.aiText; openModal("micok"); return; } aiMic(); return; }
+  else if(act==="mic-ok"||act==="mic-no"){ if(act==="mic-ok"){ p.micOk=todayIso(); save(); } openModal("scan"); ui.scanView="ai"; render(); if(act==="mic-ok") aiMic(); return; }
+  else if(act==="broken-save"){ try{ const b=new Blob([localStorage.getItem(KEY+"-kaputt")||""],{type:"application/json"}), x=document.createElement("a"); x.href=URL.createObjectURL(b); x.download="life-maxxing-kopie-"+todayIso()+".json"; document.body.appendChild(x); x.click(); x.remove(); }catch(e){} return; }
   else if(act==="ai-ex"){ ui.aiText=el.dataset.v; ui.aiOv={}; aiParse(); }
   else if(act==="ai-alt"){ const k=+el.dataset.i; ui.aiOpen=ui.aiOpen===k?null:k; }
   else if(act==="ai-swap"){
@@ -816,9 +858,9 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="meal-open"){ ui.addSlot=el.dataset.slot; ui.dash="meal"; ui.modal=null; }
   else if(act==="meal-edit"){ const m=day().meals.find(x=>x.uid===el.dataset.uid); if(m){ ui.modal={type:"product",payload:m.id}; ui.amtOpen=false; ui.editUid=m.uid; ui.amtFor=null; ui.altBack=null; ui.fillFor=null; } }
   else if(act==="save-meal"){ const m=day().meals.find(x=>x.uid===ui.editUid); if(m){ const e=amtEntry(); if(!e) return; delete m.u; delete m.q; Object.assign(m,e); } ui.editUid=null; ui.amtFor=null; ui.modal=null; syncAuto(state.date); save(); toast("Gespeichert"); }
-  else if(act==="del-meal2"){ day().meals=day().meals.filter(x=>x.uid!==ui.editUid); ui.editUid=null; ui.modal=null; syncAuto(state.date); save(); toast("Gelöscht"); }
+  else if(act==="del-meal2"){ const ix=day().meals.findIndex(x=>x.uid===ui.editUid); ui.undo=ix>=0?{date:state.date,m:day().meals[ix],i:ix}:null; day().meals=day().meals.filter(x=>x.uid!==ui.editUid); ui.editUid=null; ui.modal=null; syncAuto(state.date); save(); toast("Gelöscht"); }
   else if(act==="ai-del"){ const it=(ui.aiRes||[])[+el.dataset.i]; if(it){ ui.aiOv=ui.aiOv||{}; ui.aiOv[it.key]={del:true}; ui.aiRes.splice(+el.dataset.i,1); } ui.aiOpen=null; if(!(ui.aiRes||[]).length) ui.aiRes=null; }
-  else if(act==="steps-add"){ const i=document.getElementById("st-input"); if(i) i.value=(+i.value||0)+ +el.dataset.v; return; }
+  else if(act==="steps-add"){ const i=document.getElementById("st-input"); if(i) i.value=(+String(i.value||"").replace(/[\s.,'’]/g,"")||0)+ +el.dataset.v; return; }
   else if(act==="steps-save"){ const i=document.getElementById("st-input"); day().steps=Math.max(0,Math.min(200000,Math.round(+String(i&&i.value||"").replace(/[\s.,'’]/g,"")||0))); day().stepsSrc="m"; ui.modal=null; save(); toast("Gespeichert"); }   // „10.000“ = zehntausend, nicht 10
   else if(act==="step-goal"){ state.profile.stepGoal=+el.dataset.v; state.profile.stepAuto=false; save(); }
   else if(act==="scan-more"){ ui.scanMax=(ui.scanMax||30)+30; const bx=document.getElementById("scan-results"); if(bx) bx.innerHTML=scanResults(); return; }
@@ -981,7 +1023,7 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="plan-prev"){ ui.planPrev=el.dataset.v; }
   else if(act==="plan-skip"){ state.planPicked="none"; save(); }
   else if(act==="coach-sups"){ openModal("area","sups-list"); return; }
-  else if(act==="coach-goal"){ const p=state.profile; p.goal=el.dataset.v; { const w=+lastWeight(), t=+p.target; if((p.goal==="lose"&&t>=w)||(p.goal==="muscle"&&t<=w)||!["lose","muscle"].includes(p.goal)){ p.weight=w; p.target=obDefaultTarget(); } } autoGoals(); const r=(state.coach.routine||[]).find(x=>x.topic==="aussehen"); if(r) r.title=coachAdvice("aussehen").routine.title; save(); toast(`Neuer Richtwert: ${de(targets().kcal)} kcal`); }
+  else if(act==="coach-goal"){ const p=state.profile; p.goal=el.dataset.v; p.kcalOwnOn=false; { const w=+lastWeight(), t=+p.target; if((p.goal==="lose"&&t>=w)||(p.goal==="muscle"&&t<=w)||!["lose","muscle"].includes(p.goal)){ p.weight=w; p.target=obDefaultTarget(); } } autoGoals(); const r=(state.coach.routine||[]).find(x=>x.topic==="aussehen"); if(r) r.title=coachAdvice("aussehen").routine.title; save(); toast(`Neuer Richtwert: ${de(targets().kcal)} kcal`); }
   else if(act==="coach-remove"){ state.coach.routine=(state.coach.routine||[]).filter(r=>r.topic!==el.dataset.topic); ui.modal=null; save(); toast("Aus der Routine entfernt"); }
   else if(act==="r-toggle"){ ui.rOpen=!ui.rOpen; }
   else if(act==="c-toggle"){ ui.cOpen=!ui.cOpen; }
@@ -1077,7 +1119,7 @@ document.getElementById("app").addEventListener("click", e=>{
     // Planvorlage: immer 2 Sätze à 6 Wdh., Gewicht vom letzten Training. Plank zählt Sekunden (Wert bleibt), Körpergewicht startet bei 0 kg.
     const id=el.dataset.id, hold=id==="plank", hist=(state.workouts||[]).some(w=>(w.exercises||[]).some(e=>e.id===id&&(e.sets||[]).some(s=>s.done)));
     const last=startSets(id, 2), bw=!hist&&(EX[id]||{}).eq==="Körpergewicht";
-    pd.exercises.push({id, sets:[0,1].map(i=>{ const s=last[i]||last[last.length-1]; return {kg:bw?0:s.kg, reps:hold?(hist?s.reps:30):6}; })});
+    pd.exercises.push({id, sets:[0,1].map(i=>{ const s=last[i]||last[last.length-1]; return {kg:bw?0:s.kg, ...(hold?{reps:0,sec:s.sec||30}:{reps:6})}; })});
     ui.modal=null;
   }
   else if(act==="plan-del-ex"){ ui.plan.days[+el.dataset.d].exercises.splice(+el.dataset.e,1); }
@@ -1096,7 +1138,7 @@ document.getElementById("app").addEventListener("click", e=>{
     // Schon Sätze erledigt: erst nach zweitem Tippen verwerfen (sonst ist das Training mit einem Fehltipp weg)
     const done=(ui.workout&&ui.workout.exercises||[]).some(x=>(x.sets||[]).some(st=>st.done));
     if(done&&!ui.woCancelArm){ ui.woCancelArm=true; clearTimeout(ui.woCancelT); ui.woCancelT=setTimeout(()=>{ ui.woCancelArm=false; },3000); toast("Nochmal tippen, um das Training zu verwerfen"); return; }
-    ui.woCancelArm=false; ui.workout=null; stopTick(); if(done) toast("Training verworfen"); }
+    ui.woCancelArm=false; ui.workout=null; ui.rest=0; ui.restEnd=0; stopTick(); if(done) toast("Training verworfen"); }
   else if(act==="finish-wo"){
     const w=ui.workout;
     const sets=w.exercises.reduce((n,e)=>n+e.sets.filter(s=>s.done).length,0);
@@ -1104,14 +1146,17 @@ document.getElementById("app").addEventListener("click", e=>{
     if(!sets){ toast("Mindestens einen Satz abhaken"); return; }
     // Ein Live-Training findet jetzt statt: Es zählt für heute, auch wenn im Tagebuch gerade ein anderer Tag offen ist
     const t=todayIso();
-    state.workouts.push({ id:uid(), date:t, name:w.name, min:Math.max(1,Math.floor((Date.now()-w.t0)/60000)), seconds:Math.floor((Date.now()-w.t0)/1000), volume:Math.round(vol), sets, exercises:w.exercises });
+    const wid=uid();
+    state.workouts.push({ id:wid, date:t, name:w.name, min:Math.max(1,Math.floor((Date.now()-w.t0)/60000)), seconds:Math.floor((Date.now()-w.t0)/1000), volume:Math.round(vol), sets, exercises:w.exercises });
     state.workouts.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
-    day(t).checks.sport=1; ui.workout=null; stopTick(); save(); toast("Training gespeichert");
+    day(t).checks.sport=1;
+    if(!save()){ state.workouts=state.workouts.filter(x=>x.id!==wid); return; }   // Speicher voll: Training offen lassen statt verlieren
+    ui.workout=null; ui.rest=0; ui.restEnd=0; stopTick(); toast("Training gespeichert");
   }
   else if(act==="toggle-set"){
     const s=ui.workout&&((ui.workout.exercises[+el.dataset.e]||{}).sets||[])[+el.dataset.s]; if(!s) return;
     s.done=!s.done;
-    if(s.done) ui.rest=state.profile.restSec||90;
+    if(s.done){ ui.rest=state.profile.restSec||90; ui.restEnd=Date.now()+ui.rest*1000; }
   }
   else if(act==="rest-pick"){ const v=+el.dataset.v; if(REST_OPTS.includes(v)){ state.profile.restSec=v; save(); } }
   else if(act==="add-set"){ const sets=ui.workout.exercises[+el.dataset.e].sets; const last=sets[sets.length-1]||{kg:20,reps:6}; sets.push(Object.assign({kg:last.kg,reps:last.reps,done:false},last.sec>0?{sec:last.sec}:{})); }
@@ -1123,7 +1168,7 @@ document.getElementById("app").addEventListener("click", e=>{
     return;
   }
   else if(act==="note-del"){ const id=el.dataset.id; const had=!!(state.exNotes||{})[id]; if(state.exNotes) delete state.exNotes[id]; ui.noteOpen=null; save(); if(had) toast("Notiz gelöscht"); }
-  else if(act==="rest-skip") ui.rest=0;
+  else if(act==="rest-skip"){ ui.rest=0; ui.restEnd=0; }
   else if(act==="dash-close"){ ui.dash=null; ui.rEdit=false; }
   else if(act==="cal-mode") ui.cal=el.dataset.v;
   else if(act==="cal-day"){
@@ -1167,6 +1212,7 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="del-cancel"){ ui.confirmDel=false; }
   else if(act==="w-del-go"){
     const d=ui.modal&&ui.modal.payload;
+    state.weights.filter(x=>x.date===d&&x.src==="h").forEach(()=>{ state.hDel=state.hDel||{}; state.hDel[d]=1; });   // aus Apple Health gelöscht: nicht wieder holen
     state.weights=state.weights.filter(x=>x.date!==d);
     if(state.weights.length){ p.weight=lastWeight(); autoGoals(); }
     ui.confirmDel=false; ui.modal={type:"entries"}; save(); toast("Eintrag gelöscht");
@@ -1203,7 +1249,7 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="import-pick"){ pickImport(); return; }
   else if(act==="import-go"){
     if(!ui.importData) return;
-    state=ui.importData; state.onboarded=!!state.profile.adult; state.tab="profil";
+    state=ui.importData; state.onboarded=!!state.profile.adult; state.tab="profil"; state.date=todayIso();   // nicht auf dem Tag des Exports stehen bleiben
     ui.importData=null; ui.modal=null; ui.workout=null; ui.plan=null; ui.dash=null;
     save(); applyTheme(); toast("Daten importiert");
   }
@@ -1276,13 +1322,19 @@ render();
 // Tageswechsel: Wer gerade „Heute“ ansieht, landet nach Mitternacht automatisch beim neuen Tag
 // (beim Zurückkehren in die App und jede Minute, solange sie offen ist)
 let shownToday=todayIso();
-function dayRoll(){
+function dayRoll(back){
   const t=todayIso(); if(t===shownToday) return;
+  // Zurück in der App nach Mitternacht: offenes Fenster schließen, sonst landet der Eintrag beim Vortag
+  if(back===true&&ui.modal&&state.date===shownToday) closeModal();
   if(state.date===shownToday){ if(ui.modal) return; state.date=t; render(); }   // offenes Fenster: später erneut versuchen
   shownToday=t;
 }
-setInterval(dayRoll,60000);
-document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") dayRoll(); });
+setInterval(()=>dayRoll(),60000);
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") dayRoll(true); });
+// Zweites Fenster/zweiter Tab hat gespeichert: dessen Stand übernehmen, sonst überschreiben sich beide
+addEventListener("storage",e=>{ if(e.key!==KEY||!e.newValue) return;
+  try{ const n=normalize(JSON.parse(e.newValue)); n.date=state.date; n.tab=state.tab; n.step=state.step; state=n; }catch(_){ return; }
+  const a=document.activeElement; if(!ui.modal&&!ui.plan&&!ui.woEdit&&!(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName))) render(); });
 // Speicher dauerhaft anfragen, damit der Browser die Daten nicht bei Platzmangel löscht
 try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{}); }catch(e){}
 try{ remSoon(); }catch(e){}
@@ -1296,6 +1348,7 @@ document.getElementById("app").addEventListener("touchend",e=>{
   if(swipeY==null) return; const dy=e.changedTouches[0].clientY-swipeY; swipeY=null;
   if(dy>50){ const a=document.querySelector(".amt"); if(a){ a.classList.remove("open"); ui.amtOpen=false; const i=document.getElementById("portion"); if(i) i.blur(); } }
 },{passive:true});
-loadFoodDb();
+loadBls(); loadFoodDb();
 try{ healthAuto(); }catch(e){}
+if(loadBroken) openModal("broken");
 setTimeout(()=>{ try{ if(!ui.workout&&!ui.plan&&!ui.modal) wrStart(); }catch(e){} },700);   // Monats-Story (wrapped.js)

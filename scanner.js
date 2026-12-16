@@ -138,7 +138,7 @@ function aiView(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   return `${yHead("Sprache/Text","list")}
     <p class="sub">Schreib oder sprich, was du gegessen hast. Mengen, Portionen und Tippfehler erkennt die App selbst.</p>
-    <div class="aibox ${SR?"mic":""}"><textarea id="ai-text" class="aitext" data-act="ai-type" rows="3" placeholder="z. B. 2 Eier, 2 Scheiben Vollkornbrot mit Butter und ein Kaffee mit Milch" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">${esc(ui.aiText||"")}</textarea>
+    <div class="aibox ${SR?"mic":""}"><textarea id="ai-text" class="aitext" data-act="ai-type" aria-label="Essen beschreiben" rows="3" placeholder="z. B. 2 Eier, 2 Scheiben Vollkornbrot mit Butter und ein Kaffee mit Milch" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">${esc(ui.aiText||"")}</textarea>
       ${SR?`<button class="ai-mic ${ui.listening?"on":""}" data-act="ai-mic" aria-label="${ui.listening?"Zuhören beenden":"Sprechen"}" aria-pressed="${!!ui.listening}">🎤</button>`:""}</div>
     ${ui.listening?`<p class="sub ai-listen">Hört zu…</p>`:""}
     <div id="ai-res">${aiResults()}</div>`;
@@ -148,7 +148,7 @@ function barcodeView(){
   return `${yHead("Barcode","list")}
     <div class="bcbox"><video id="bc-video" playsinline muted></video><div class="bcframe"></div>${ui.camMsg?`<p class="bcmsg">${ui.camMsg}</p>`:""}</div>
     <button class="pill dark w-full" data-act="cam-start">Kamera starten</button>
-    <div class="field"><label>Oder Code eingeben</label><input id="bc-input" inputmode="numeric" placeholder="EAN, 8 oder 13 Ziffern"></div>
+    <div class="field"><label>Oder Code eingeben</label><input id="bc-input" aria-label="Barcode-Nummer" inputmode="numeric" placeholder="EAN, 8 oder 13 Ziffern"></div>
     <button class="pill primary w-full" data-act="bc-lookup">Suchen</button>
     <p class="sub">Produktdaten kommen von Open Food Facts. Fehlt ein Produkt, legst du es selbst an.</p>`;
 }
@@ -178,10 +178,12 @@ function scanResults(){
   const top=q?"":scanTop(), seen=q||!top?null:scanTopIds();
   const ts=qTokens(q); const found0=(q?rankSort(pool.filter(p=>{ const x=hay(p); return ts.every(w=>x.includes(w)); }),q):pool.filter(p=>!seen||!seen.has(p.id))).slice(0,12);
   if(q&&ts.length&&ts.length<=3&&!found0.some(p=>foodRank(p,q)<=4)){ const fz=pool.filter(p=>!found0.includes(p)&&ts.every(w=>{ const x=hay(p); return x.includes(w)||qFuzzy(w,x); })).slice(0,8); found0.push(...fz); }   // Tippfehler
-  let found=found0, more=""; if(mode==="text"&&q.length>=2&&FOODDB.ok){ const lim=ui.scanMax||30, ids=new Set(found0.map(p=>p.id)), d=dbSearch(q,lim); found=found0.concat(d.filter(p=>!ids.has(p.id))); if(d.length>=lim) more=`<button class="pill ghost w-full mt-3" data-act="scan-more">Mehr anzeigen</button>`; }
+  const MORE=`<button class="pill ghost w-full mt-3" data-act="scan-more">Mehr anzeigen</button>`; let found=found0, more=""; if(mode==="text"&&q.length>=2&&BLSDB.ok){ // BLS-Grundnahrungsmittel nach den eigenen Lebensmitteln, vor den Markenprodukten
+    const have=new Set(found0.map(p=>p.id)), nm=new Set(found0.map(p=>NORM(p.name).replace(/[^a-z0-9]+/g," ").trim())), lm=Math.round(8*(ui.scanMax||30)/30), b=blsSearch(q,lm).filter(p=>!have.has(p.id)&&!nm.has(NORM(p.name).replace(/[^a-z0-9]+/g," ").trim())); found0.push(...b); found=found0; if(b.length>=lm) more=MORE; }
+  if(mode==="text"&&q.length>=2&&FOODDB.ok){ const lim=ui.scanMax||30, ids=new Set(found0.map(p=>p.id)), d=dbSearch(q,lim); found=found0.concat(d.filter(p=>!ids.has(p.id))); if(d.length>=lim) more=`<button class="pill ghost w-full mt-3" data-act="scan-more">Mehr anzeigen</button>`; }
   const row=p=>{ const sc=scored(p).score; return `<div class="yrow"><button class="grow ynm" data-act="open" data-type="product" data-id="${p.id}"><b>${favOn(p.id)?`<i class="yfav-dot" aria-hidden="true">★</i>`:""}${esc(p.name)}</b><div class="sub">${esc(p.brand||"")}${p.kcal?(p.brand?" · ":"")+"100 g":""}</div></button>${p.kcal?`<span class="ykc">${p.kcal} kcal</span>`:""}${scoreChip(sc)}${mode==="text"?`<button class="yplus" data-act="quick-add" data-id="${p.id}" aria-label="${esc(p.name)} hinzufügen">+</button>`:""}</div>`; };
   const hint=(mode==="text"&&q.length>=2&&!FOODDB.ok)?`<p class="sub">Produktdatenbank nicht geladen (foods.json fehlt oder lädt noch). Es werden nur Basis-Einträge durchsucht.</p>`:"";
-  return top+hint+(found.map(row).join("")||`<p class="sub li">Nichts gefunden.</p><button class="pill ghost w-full" data-act="more-go" data-v="nobc">Eigenes Lebensmittel anlegen</button>`)+more;
+  return top+(q.length>=2?dishBlock(q):"")+hint+(found.map(row).join("")||`<p class="sub li">Nichts gefunden.</p><button class="pill ghost w-full" data-act="more-go" data-v="nobc">Eigenes Lebensmittel anlegen</button>`)+more;
 }
 function scanSheet(){
   const v=ui.scanView||"list", slot=SLOTS.find(s=>s.id===ui.addSlot), title=slot?slot.name:"Suche";
@@ -196,6 +198,6 @@ function scanSheet(){
     <div class="field ysearch"><input value="${esc(ui.query)}" data-act="query" placeholder="${slot?"Was hattest du zum "+slot.name+"?":"Suchen"}"></div>
     <div id="scan-tabs">${q?"":scanTabs()}</div>
     <div id="scan-results">${scanResults()}</div>
-    <p class="sub mt-3">Produktdaten: Open Food Facts (ODbL)</p>
+    <p class="sub mt-3">Daten: Bundeslebensmittelschlüssel 4.0 (Max Rubner-Institut, CC BY 4.0) und Open Food Facts (ODbL)</p>
     <button class="yfertig" data-act="close">Fertig</button>`;
 }

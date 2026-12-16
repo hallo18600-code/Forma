@@ -195,9 +195,10 @@ function gymParse(text){
       kg:lbs?gymNum(r.weight_lbs)*GYM_LB:gymNum(r.weight_kg), reps:gymNum(r.reps), sec:gymNum(r.duration_seconds), warm:/warm/i.test(r.set_type) });
   } else if(k.includes("exercise name")&&k.includes("date")){
     app="strong";
-    get=r=>{ const dur=String(r.duration||""), hh=+(dur.match(/(\d+)\s*h/)||[0,0])[1], mm=+(dur.match(/(\d+)\s*m/)||[0,0])[1];
-      return { key:r.date+"|"+r["workout name"], name:r["workout name"], start:r.date, min:hh*60+mm, ex:r["exercise name"],
-        kg:gymNum(r.weight)*(/lb/i.test(r["weight unit"]||"")?GYM_LB:1), reps:gymNum(r.reps), sec:gymNum(r.seconds), warm:/^w/i.test(r["set order"]||""), skip:/rest/i.test(r["set order"]||"") }; };
+    const wkS=k.find(h=>/^weight(?! unit)/.test(h))||"weight", dkS=k.find(h=>/^duration/.test(h))||"duration", secS=/sec/.test(dkS), lbS=/lb/.test(wkS);   // neuere Dateien: „Weight (kg)“, „Duration (sec)“
+    get=r=>{ const dur=String(r[dkS]||""), hh=+(dur.match(/(\d+)\s*h/)||[0,0])[1], mm=+(dur.match(/(\d+)\s*m/)||[0,0])[1];
+      return { key:r.date+"|"+r["workout name"], name:r["workout name"], start:r.date, min:secS&&/^\d+$/.test(dur.trim())?Math.max(1,Math.round(+dur/60)):hh*60+mm, ex:r["exercise name"],
+        kg:gymNum(r[wkS])*(lbS||/lb/i.test(r["weight unit"]||"")?GYM_LB:1), reps:gymNum(r.reps), sec:gymNum(r.seconds), warm:/^w/i.test(r["set order"]||""), skip:/rest/i.test(r["set order"]||"") }; };
   } else if(k.includes("exercise")&&k.includes("iswarmup")){
     app="fitbod";   // eine Zeile pro Satz, ohne Trainingsname: ein Training pro Tag
     const wk=k.find(h=>/^weight/.test(h))||"weight(kg)", lbs=/lb/.test(wk);

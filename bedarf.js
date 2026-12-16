@@ -98,7 +98,7 @@ function adSigned(v,unit,dec){ return `<span class="notr">${v>0?"+":v<0?"−":"�
 // Warnung je Abnehm-Tempo (Fragebogen + Richtwert)
 function paceWarn(k){
   if(k==="fast") return `<div class="warn">Schneller abnehmen geht oft auf Kosten von Muskeln und Energie. Viel Protein und Krafttraining helfen.</div>`;
-  if(k==="xfast") return `<div class="warn">⚠️ Sehr schnelles Abnehmen ist nicht empfohlen. Es kann zu Muskelverlust, Müdigkeit, Nährstoffmangel und Gallensteinen führen. Wenn überhaupt, nur kurz und am besten mit Ärzt:in. Kein medizinischer Rat.</div>`;
+  if(k==="xfast") return `<div class="warn">Sehr schnelles Abnehmen ist nicht empfohlen. Es kann zu Muskelverlust, Müdigkeit, Nährstoffmangel und Gallensteinen führen. Wenn überhaupt, nur kurz und am besten mit Ärzt:in. Kein medizinischer Rat.</div>`;
   return "";
 }
 // Hinweis zum eigenen Richtwert: Mindestwert erreicht oder deutlich unter dem Wert der App
@@ -123,7 +123,7 @@ function detailsSheet(){
     ${own?`<div class="ob-num mt-3"><button class="ob-nb" data-act="own-nudge" data-d="-50" aria-label="Weniger">−</button><div class="ob-val"><b>${de(own)}</b><span>kcal</span></div><button class="ob-nb" data-act="own-nudge" data-d="50" aria-label="Mehr">+</button></div>
     ${ownWarn(own,raw)}`:""}`;
   return `<h2>Richtwert</h2>
-    <p class="sub">${de(t.kcal)} kcal · ${t.protein} g Protein. ${own?"Eigener Wert, auf eigene Verantwortung.":"Berechnet aus Körper, Alltag, Training pro Woche und Ziel."} Kein ärztlicher Wert.</p>
+    <p class="sub">${de(t.kcal)} kcal · ${t.protein} g Protein. ${own?"Eigener Wert, auf eigene Verantwortung.":"Berechnet aus Körper, Alltag, Training pro Woche und Ziel."} Kein ärztlicher Wert. <button class="link" data-act="open" data-type="quellen">Quellen</button></p>
     ${paceRow}${ownRow}
     <div class="group mt-3"><button class="g-row" data-act="adapt-toggle"><div class="grow"><b>Bedarf lernt mit</b><div class="sub">${esc(st.short)}${st.delta!=null?" "+adSigned(st.delta,"kcal"):""}</div></div>${tog(p.adaptive!==false)}</button></div>
     <div class="gap"></div>${body}

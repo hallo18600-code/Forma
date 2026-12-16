@@ -81,6 +81,29 @@ function favToggle(id){
 }
 function favList(){ return favs().map(sugFood).filter(Boolean); }
 
+// ---------- Eigene Mahlzeiten: mehrere Lebensmittel mit Mengen zusammen speichern und mit einem Tippen eintragen ----------
+const DISH_MAX=60;
+function dishes(){ return Array.isArray(state.dishes)?state.dishes:[]; }
+function dishItems(d){ return (d.items||[]).map(m=>({m,p:sugFood(m.id)})).filter(x=>x.p); }
+function dishSum(L){ return L.reduce((a,{m,p})=>{ const l=line(p,m.portion); a.kcal+=l.kcal; a.protein+=l.protein; return a; },{kcal:0,protein:0}); }
+function dishRow(d){ const L=dishItems(d), s=dishSum(L); if(!L.length) return "";
+  return `<div class="yrow"><button class="grow ynm" data-act="open" data-type="dish" data-id="${d.id}"><b class="notr">${esc(d.name)}</b><div class="sub">${L.length} Lebensmittel</div></button>${showKcal()?`<span class="ykc">${Math.round(s.kcal)} kcal</span>`:""}<button class="yplus" data-act="dish-add" data-id="${d.id}" aria-label="${esc(d.name)} hinzufügen">+</button></div>`; }
+function dishBlock(q){ const n=q?NORM(q):"", L=dishes().filter(d=>!n||NORM(d.name).includes(n)).map(dishRow).filter(Boolean); return L.length?`<div class="ylabel">Deine Mahlzeiten</div>${L.join("")}`:""; }
+function dishSheet(id){ const d=dishes().find(x=>x.id===id); if(!d) return ""; const L=dishItems(d), s=dishSum(L);
+  return `<h2 class="notr">${esc(d.name)}</h2><p class="sub">${showKcal()?Math.round(s.kcal)+" kcal · ":""}${Math.round(s.protein)} g Protein</p>
+    ${L.map(({m,p})=>`<div class="li"><b>${esc(p.name)}</b><div class="sub notr">${esc(amtTxt(p,m))}</div></div>`).join("")}
+    <div class="gap"></div><button class="pill primary" data-act="dish-add" data-id="${d.id}">Eintragen</button>
+    <div class="gap"></div><button class="pill ghost w-full t-bad" data-act="dish-del" data-id="${d.id}">${ui.dishDel===d.id?"Wirklich löschen?":"Löschen"}</button>`; }
+function dishSaveSheet(){ const slot=SLOTS.find(s=>s.id===ui.addSlot)||SLOTS[0], L=day().meals.filter(m=>m.slot===slot.id).map(m=>({m,p:sugFood(m.id)})).filter(x=>x.p);
+  return `<h2>Als Mahlzeit speichern</h2><p class="sub">Beim nächsten Mal trägst du alles mit einem Tippen ein. Du findest sie unter Favoriten.</p>
+    <div class="field"><label for="dish-name">Name</label><input id="dish-name" maxlength="50" autocomplete="off" placeholder="z. B. Mein Standard-Frühstück"></div>
+    <p class="sub notr">${L.map(x=>esc(x.p.name)).join(", ")}</p>
+    <div class="gap"></div><button class="pill primary" data-act="dish-save">Speichern</button>`; }
+function dishSave(name){ const items=day().meals.filter(m=>m.slot===(ui.addSlot||"snack")&&sugFood(m.id)).map(m=>Object.assign({id:m.id,portion:m.portion},m.u?{u:m.u,q:m.q||1}:{}));
+  if(!items.length) return false; state.dishes=[{id:"d"+uid(),name:String(name).slice(0,50),items}].concat(dishes()).slice(0,DISH_MAX); return true; }
+function dishAdd(id){ const d=dishes().find(x=>x.id===id); if(!d) return 0; const L=dishItems(d).filter(({p})=>!(typeof rImplausible==="function"&&rImplausible(p).length));
+  L.forEach(({m})=>day().meals.push(Object.assign({uid:uid(),id:m.id,slot:ui.addSlot||"snack",portion:m.portion},m.u?{u:m.u,q:m.q||1}:{}))); return L.length; }
+
 // ---------- Filter oben im „+“-Blatt (nur ohne Suchtext): Alle · ★ Favoriten ----------
 // Bei beiden steht darunter immer die normale Liste „Alle Lebensmittel“ – es wirkt also nie leer.
 function scanFilter(){ return ui.scanTab==="fav"?"fav":"alle"; }
@@ -94,7 +117,7 @@ function favBlock(){
   const slot=ui.addSlot||"snack", L=favList();
   const body=L.length?L.map(p=>sugRow(p,lastAmount(p.id,slot)||sugDefault(p))).join("")
     :`<div class="yfav-empty"><span class="yfav-big" aria-hidden="true">☆</span><div><b>Noch keine Favoriten</b><div class="sub">Öffne ein Lebensmittel und tippe oben auf ☆.</div></div></div>`;
-  return `<div class="ylabel">Deine Favoriten</div>${body}<div class="ylabel">Alle Lebensmittel</div>`;
+  return `${dishBlock()}<div class="ylabel">Deine Favoriten</div>${body}<div class="ylabel">Alle Lebensmittel</div>`;
 }
 // Oberer Bereich je nach Filter und welche Lebensmittel darin schon stehen (damit unten nichts doppelt ist)
 function scanTop(){ return scanFilter()==="fav"?favBlock():sugBlock(); }

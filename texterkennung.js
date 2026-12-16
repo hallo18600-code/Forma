@@ -83,7 +83,7 @@ function teDist(a,b,max){
 // ---------- Suche: eigene Liste (Grunddaten + eigene Lebensmittel) ----------
 let TE_IDX=null;
 function teIndex(){
-  const pool=foods().filter(p=>!p.hidden&&!String(p.id).startsWith("db-")&&!String(p.id).startsWith("off-"));
+  const pool=foods().filter(p=>!p.hidden&&!String(p.id).startsWith("db-")&&!String(p.id).startsWith("off-")&&!String(p.id).startsWith("bls-"));
   const sig=pool.length;
   if(TE_IDX&&TE_IDX.sig===sig) return TE_IDX.list;
   const list=pool.map(p=>({p, keys:[p.name].concat(p.al||[]).map((x,i)=>{ const q=teQ(teN(x)); q.name=i===0; return q; }).filter(k=>k.s)}));

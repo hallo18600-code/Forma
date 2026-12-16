@@ -22,7 +22,7 @@ function wrDay1(){
   let a=null; const take=s=>{ if(typeof s==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&(!a||s<a)) a=s; };
   Object.keys(state.days).forEach(s=>{ const d=state.days[s]; if(!d) return;
     if(wrHasMeals(s)||(d.sleep>0)||(d.steps>0)||(d.water>0)||skinVal(s)!=null) take(s); });
-  state.weights.forEach(w=>w&&take(w.date)); state.workouts.forEach(w=>w&&take(w.date));
+  state.weights.forEach(w=>w&&take(w.date)); state.workouts.forEach(w=>w&&!w.imp&&take(w.date));   // aus anderen Apps übernommene Trainings sind nicht „Tag 1“ hier
   return a;
 }
 
