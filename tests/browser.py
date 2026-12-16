@@ -29,6 +29,10 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
   L.forEach(n=>{ const f=BASE_FOODS.find(x=>x.name===n); ok(`${intol}: ${n} ohne Hinweis`,!f||(scoreFood(f).perso||[]).some(p=>/Unverträglichkeit/.test(p.src||""))); }); } back();
  // Jede Skript-Datei wird vorab geladen (sonst lädt der erste Start alles nacheinander)
  const pre=new Set([...document.querySelectorAll('link[rel=preload][as=script]')].map(x=>x.href)); [...document.querySelectorAll('body script[src]')].filter(x=>!x.src.includes("/i18n/")).forEach(x=>ok("Nicht vorab geladen: "+x.src,pre.has(x.src)));
+ // Training: startet mit den Werten vom letzten Mal, Steigerung in kleinen Schritten, geänderter Plan gilt
+ { const W=state.workouts, e=defaultRoutines()[0].days[0].exercises[0], mk=(kg,reps)=>state.workouts=[{id:"t",date:addDays(todayIso(),-2),exercises:[{id:e.id,sets:[{kg,reps,done:true},{kg,reps,done:true}]}]}], S=x=>(x||[]).map(setTxt).join(" ");
+   state.workouts=[]; ok("Plan-Start ohne Verlauf",S(planSets(e))===S(e.sets)&&!nextStep(e.id)); mk(45,8); ok("Plan-Start nimmt letztes Mal",planSets(e).every(s=>s.kg===45&&s.reps===8&&!s.done)); ok("Steigerung +1 Wdh",nextStep(e.id)[0].kg===45&&nextStep(e.id)[0].reps===9);
+   mk(45,10); ok("Steigerung Gewicht",nextStep(e.id)[0].kg===47.5&&nextStep(e.id)[0].reps<10); ok("Geänderter Plan gilt",S(planSets(Object.assign({ed:todayIso()},e)))===S(e.sets)); state.workouts=W; }
  // Süße Gerichte zählen als Süßes, ungesüßtes Obst als Obst, Eintöpfe nicht als Fast Food
  for(const [n,c] of [["Himbeereis","sweets"],["Zabaione (mit Alkohol)","sweets"],["Karamellsauce","sweets"],["Rhabarberkompott mit Süßstoff","fruit"],["Apfelmus ungesüßt","fruit"],["Spinatauflauf/Spinatpudding","mixedmeal"],["Porridge gesüßt, mit Wasser","mixedmeal"],["Cheeseburger","fastfood"],["Kartoffelchips/Stapelchips, diverse Sorten","chips"],["Cappuccino Instantpulver, gesüßt","sweets"],["Hamburger National (Steckrüben-Kartoffel-Eintopf mit Poularde)","mixedmeal"]]){ const r=BLSDB.rows.find(x=>x[1]===n); ok(`${n} nicht als ${c} erkannt`,r&&rClassify(blsItem(r)).cat.id===c); }
  // Bundeslebensmittelschlüssel

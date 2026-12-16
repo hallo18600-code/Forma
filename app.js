@@ -1088,7 +1088,7 @@ document.getElementById("app").addEventListener("click", e=>{
     const r=(state.routines||[]).find(x=>x.id===el.dataset.rid);
     const d=r && (r.days||[]).find(x=>x.id===el.dataset.did);
     if(!d){ toast("Trainingstag fehlt"); return; }
-    ui.workout={ name:r.name+" · "+d.name, routineId:r.id, dayId:d.id, t0:Date.now(), exercises:(d.exercises||[]).map(e=>({id:e.id, sets:e.sets.map(s=>Object.assign({kg:s.kg, reps:s.reps, done:false},s.sec>0?{sec:s.sec}:{}))})) };
+    ui.workout={ name:r.name+" · "+d.name, routineId:r.id, dayId:d.id, t0:Date.now(), exercises:(d.exercises||[]).map(e=>({id:e.id, sets:planSets(e)})) };
     ui.modal=null; startTick();
   }
   else if(act==="new-plan"){ ui.plan={ id:null, name:"", days:[{id:uid(), name:"Tag 1", exercises:[]}] }; ui.modal=null; }
@@ -1102,6 +1102,9 @@ document.getElementById("app").addEventListener("click", e=>{
     const name=(ui.plan.name||"").trim()||"Plan";
     ui.plan.name=name;
     if(ui.plan.id){
+      // Gewicht/Wdh im Plan geändert? Merken, damit beim nächsten Training der Plan gilt und nicht „letztes Mal“
+      const old={}; ((state.routines.find(r=>r.id===ui.plan.id)||{}).days||[]).forEach(d=>(d.exercises||[]).forEach(e=>{ old[d.id+"|"+e.id]=JSON.stringify(e.sets); }));
+      (ui.plan.days||[]).forEach(d=>(d.exercises||[]).forEach(e=>{ const o=old[d.id+"|"+e.id]; if(o!==undefined&&o!==JSON.stringify(e.sets)) e.ed=todayIso(); }));
       state.routines=state.routines.map(r=>r.id===ui.plan.id?ui.plan:r);
     } else {
       ui.plan.id=uid();
@@ -1161,6 +1164,10 @@ document.getElementById("app").addEventListener("click", e=>{
     const s=ui.workout&&((ui.workout.exercises[+el.dataset.e]||{}).sets||[])[+el.dataset.s]; if(!s) return;
     s.done=!s.done;
     if(s.done){ ui.rest=state.profile.restSec||90; ui.restEnd=Date.now()+ui.rest*1000; }
+  }
+  else if(act==="step-up"){   // Steigerung übernehmen: nur noch nicht abgehakte Sätze ändern
+    const e=ui.workout&&ui.workout.exercises[+el.dataset.e], n=e&&nextStep(e.id); if(!n) return;
+    e.sets.forEach((s,i)=>{ if(!s.done) Object.assign(s,n[i]||n[n.length-1]); });
   }
   else if(act==="rest-pick"){ const v=+el.dataset.v; if(REST_OPTS.includes(v)){ state.profile.restSec=v; save(); } }
   else if(act==="add-set"){ const sets=ui.workout.exercises[+el.dataset.e].sets; const last=sets[sets.length-1]||{kg:20,reps:6}; sets.push(Object.assign({kg:last.kg,reps:last.reps,done:false},last.sec>0?{sec:last.sec}:{})); }

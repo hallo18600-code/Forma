@@ -38,6 +38,36 @@ function startSets(id, n){
   const x=EX[id], bw=x&&x.eq==="Körpergewicht";
   return Array.from({length:n||1},()=>x&&x.pattern==="plank"?{kg:0, reps:0, sec:30}:{kg:bw?0:20, reps:6});
 }
+// Abgehakte Sätze vom letzten Training mit dieser Übung (mit Datum), sonst null
+function lastDone(id){
+  for(const w of [...state.workouts].reverse()){
+    const hit=(w.exercises||[]).find(e=>e.id===id), sets=hit?(hit.sets||[]).filter(s=>s.done&&(s.reps>0||s.sec>0)):[];
+    if(sets.length) return {date:w.date, sets};
+  }
+  return null;
+}
+const setCopy=s=>Object.assign({kg:+s.kg||0, reps:s.reps||0},s.sec>0&&!(s.reps>0)?{sec:s.sec}:{});
+// Sätze beim Start eines Plan-Trainings: so viele wie im Plan, Gewicht und Wdh vom letzten Mal.
+// Ausnahme: Im Plan wurde seitdem selbst etwas an der Übung geändert (e.ed), dann gilt der Plan.
+function planSets(e){
+  const l=lastDone(e.id), use=l&&!(e.ed&&e.ed>l.date);
+  return (e.sets||[]).map((s,i)=>Object.assign({done:false},setCopy(use?l.sets[i]||l.sets[l.sets.length-1]:s)));
+}
+// Nächster kleiner Schritt (wie im Coach: +1 Wiederholung oder mehr Gewicht). Erst Wiederholungen sammeln, dann Gewicht rauf.
+// Nach dem Gewichtssprung so viele Wdh, wie rechnerisch gleich schwer sind (Epley-Formel), nie mehr als vorher.
+function nextStep(id){
+  const l=lastDone(id); if(!l) return null;
+  if(l.sets.some(s=>s.sec>0&&!(s.reps>0))) return (EX[id]||{}).pattern==="plank"?l.sets.map(s=>({kg:+s.kg||0,reps:0,sec:Math.min(180,(s.sec||30)+5)})):null;
+  const top=Math.max(...l.sets.map(s=>+s.kg||0)), low=Math.min(...l.sets.map(s=>s.reps)), inc=top<10?1:2.5;
+  if(top>0&&low>=(top<20?12:10)) return l.sets.map(s=>{ const k=+s.kg||0, n=k?k+inc:0; return {kg:n, reps:n?Math.max(5,Math.min(s.reps,Math.floor(30*(k*(1+s.reps/30)/n-1)+.01))):s.reps}; });
+  return l.sets.map(s=>({kg:+s.kg||0, reps:s.reps+1}));
+}
+// Knopf „Steigern“ im Live-Training: solange noch kein Satz abgehakt und der Schritt nicht schon eingetragen ist
+function stepChip(e,ei){
+  if(e.sets.some(s=>s.done)) return "";
+  const n=nextStep(e.id); if(!n||e.sets.every((s,i)=>{ const x=n[i]||n[n.length-1]; return (+s.kg||0)===x.kg&&(x.sec?s.sec===x.sec:s.reps===x.reps); })) return "";
+  return `<button class="ex-chip" data-act="step-up" data-e="${ei}">📈 Steigern: ${n[0].kg||n[0].sec?setTxt(n[0]):n[0].reps+" Wdh"}</button>`;
+}
 function clock(t0){
   const s=Math.max(0, Math.floor((Date.now()-t0)/1000));
   return [Math.floor(s/3600), Math.floor((s%3600)/60), s%60].map(n=>String(n).padStart(2,"0")).join(":");
@@ -169,7 +199,7 @@ function renderLive(){
         let n=0;
         return `<div class="wo-ex">
           <div class="row space"><button class="ex-open" data-act="exi-open" data-id="${e.id}">${exThumb(e.id)}<span><span class="ex-name">${exName(e.id)}</span><span class="sub">Zuletzt ${lastSet(e.id)}</span></span></button><button class="x" data-act="del-ex" data-e="${ei}" aria-label="Übung entfernen">✕</button></div>
-          ${exNoteBlock(e.id)}
+          ${exNoteBlock(e.id,stepChip(e,ei))}
           <table class="sets"><tr><th>SATZ</th><th>ZUVOR</th><th>KG</th><th>${isTimed(e)?"SEK":"WDH"}</th><th></th></tr>
             ${e.sets.map((s,si)=>isTimed(e)?`<tr class="${s.done?"done":""}">
               <td>${++n}</td>
@@ -195,10 +225,10 @@ function renderLive(){
 // Notiz pro Übung: bleibt gespeichert (state.exNotes) und erscheint bei jedem Training wieder.
 // Ohne Notiz nur ein kleiner „Notiz“-Knopf, nach Antippen ein Textfeld. ✕ löscht die Notiz.
 const NOTE_ICO=`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5"/><path d="M14 3v5h5"/><path d="M14 3l5 5v5"/><path d="M18 16v6M15 19h6"/></svg>`;
-function exNoteBlock(id){
+function exNoteBlock(id,chip){
   const t=(state.exNotes||{})[id]||"";
-  if(!t&&ui.noteOpen!==id) return `<div class="ex-tools"><button class="ex-chip" data-act="note-open" data-id="${esc(id)}">${NOTE_ICO}<span>Notiz</span></button></div>`;
-  return `<div class="ex-note">${NOTE_ICO}<textarea rows="1" maxlength="300" data-act="ex-note" data-id="${esc(id)}" placeholder="Notiz zur Übung hinzufügen" aria-label="Notiz zur Übung">${esc(t)}</textarea><button class="x" data-act="note-del" data-id="${esc(id)}" aria-label="Notiz löschen">✕</button></div>`;
+  if(!t&&ui.noteOpen!==id) return `<div class="ex-tools"><button class="ex-chip" data-act="note-open" data-id="${esc(id)}">${NOTE_ICO}<span>Notiz</span></button>${chip||""}</div>`;
+  return (chip?`<div class="ex-tools">${chip}</div>`:"")+`<div class="ex-note">${NOTE_ICO}<textarea rows="1" maxlength="300" data-act="ex-note" data-id="${esc(id)}" placeholder="Notiz zur Übung hinzufügen" aria-label="Notiz zur Übung">${esc(t)}</textarea><button class="x" data-act="note-del" data-id="${esc(id)}" aria-label="Notiz löschen">✕</button></div>`;
 }
 // Textfeld wächst mit dem Text mit
 function noteGrow(t){ t.style.height="auto"; t.style.height=t.scrollHeight+"px"; }
