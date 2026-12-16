@@ -695,17 +695,21 @@ let histOpen=false, histIgnore=false;
 // Nach einem Neuladen (z. B. mitten im Training) liegt noch unser Eintrag oben: übernehmen statt sofort zurückzuspringen.
 // (Ein sofortiges history.back() lief asynchron gegen das neue pushState – „Fertig“ verließ danach die App.)
 try{ if(history.state&&history.state.lm) histOpen=true; }catch(e){}
+// history.back() läuft verzögert. Öffnet sich währenddessen schon das nächste Fenster, sprang Safari einen Schritt zu weit und verließ die App.
+// Deshalb: erst zurückgehen, wenn eine halbe Sekunde nichts mehr offen ist, und bis dahin denselben Eintrag weiterbenutzen.
+let histT=0;
+const histWant=()=>!!(ui.modal||ui.exInfo||ui.wr||!state.onboarded&&state.step!=null||state.onboarded&&(ui.dash||ui.workout||ui.plan));
 function histSync(){
   try{
-    const want=!!(ui.modal||ui.exInfo||ui.wr||!state.onboarded&&state.step!=null||state.onboarded&&(ui.dash||ui.workout||ui.plan));
-    if(want&&!histOpen){ history.pushState({lm:1},""); histOpen=true; }
-    else if(!want&&histOpen){ histOpen=false; histIgnore=true; history.back(); }
+    if(histWant()){ clearTimeout(histT); histT=0; if(!histOpen&&!histIgnore){ history.pushState({lm:1},""); histOpen=true; } }
+    else if(histOpen&&!histT) histT=setTimeout(()=>{ histT=0; if(histWant()||!histOpen) return; histOpen=false; histIgnore=true; try{ history.back(); }catch(e){ histIgnore=false; } },500);
   }catch(e){}
 }
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&ui.modal&&!ui.exInfo) closeModal(); });
 window.addEventListener("popstate",()=>{
-  if(histIgnore){ histIgnore=false; return; }
+  if(histIgnore){ histIgnore=false; histSync(); return; }   // inzwischen wieder etwas offen? Dann neuen Eintrag anlegen
   if(!histOpen) return; histOpen=false;
+  if(histT){ clearTimeout(histT); histT=0; return; }        // alles schon zu, nur der Eintrag lag noch da
   // Oberste Ebene zuerst: Übungs-Info liegt über der Übungsliste
   if(ui.wr){ ui.wr=null; render(); } else if(ui.exInfo){ ui.exInfo=null; render(); } else if(ui.modal) closeModal();
   else if(!state.onboarded&&state.step!=null){ if(state.step>0) obBack(); else state.step=null; render(); }   // Fragebogen: eine Frage zurück statt die App zu verlassen

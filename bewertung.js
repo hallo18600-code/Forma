@@ -324,6 +324,7 @@ function rPlausible(cat,n,heavy,h){
   const id=cat.id, dish=heavy?R_READYX:R_DISHX;
   if(id==="coconut"&&/(kokoswasser|coconut water|eau de coco|agua de coco)/.test(h)&&n.kc<40) return n.su<=3?R_BYID.water:R_BYID.juice;
   if(id==="refined"&&/(bulgur|freekeh|grunkern)/.test(h)) return R_BYID.wholewheat;   // Bulgur/Grünkern sind Vollkorn
+  if(id==="coffeemilk"&&n.su>25) return R_BYID.sweets;   // Eiskaffee-/Cappuccinopulver: vor allem Zucker
   if(["mixedmeal","readymeal"].includes(id)&&/(omelett|omelette|ruhrei|spiegelei)/.test(h)&&n.pr>=8) return R_BYID.egg;
   // Knoblauch: wird grammweise wie ein Gewürz gegessen – nicht pro 100 g wie Gemüse bewerten
   if(id==="veg"&&/(^| )knoblauch|garlic|\bail\b/.test(h)) return R_BYID.spice;
@@ -597,15 +598,15 @@ function rBls(item,r){
   const L=String(item.code||"")[0], S=String(item.code||"").slice(0,2), h=NORM(item.name||""), t=re=>re.test(h), was=r.cat?r.cat.id:"", nut=r.nut; if(!BLS_OK[L]) return r;
   let id=BLS_OK[L].split(" ").includes(was)?was:"";
   if(L==="B") id=id||(t(/vollkorn|pumpernickel|schrot|knacke/)?"wholewheat":"refined");
-  else if(L==="C"){ if(t(/fleischersatz|seitan/)) id="ersatz"; else if(t(/waffel/)) id=t(/schoko/)?"sweets":"ricecake"; else if(t(/muslimischung|musli |getreideflakes|cerealien|cornflakes/)) id=t(/ungesusst/)?"oats":t(/schoko/)?"sweets":"cereal"; else if(t(/schokolade/)) id="sweets"; else if(t(/^reis|wildreis/)) id="rice"; else if(!id||id==="refined"&&t(/ganzes korn|vollkorn/)) id=t(/ganzes korn|vollkorn|schrot|grutze|flocken|kleie|keim|bulgur|^mais (roh|gekocht)|grunkern/)?"wholewheat":"refined"; }
+  else if(L==="C"){ if(t(/fleischersatz|seitan/)) id="ersatz"; else if(t(/waffel/)) id=t(/schoko/)?"sweets":"ricecake"; else if(t(/muslimischung|musli |getreideflakes|cerealien|cornflakes/)) id=t(/cornflakes/)&&t(/ungesusst/)?"refined":t(/ungesusst/)?"oats":t(/schoko/)?"sweets":"cereal"; else if(t(/schokolade/)) id="sweets"; else if(t(/^reis|wildreis/)) id="rice"; else if(!id||id==="refined"&&t(/ganzes korn|vollkorn/)) id=t(/ganzes korn|vollkorn|schrot|grutze|flocken|kleie|keim|bulgur|^mais (roh|gekocht)|grunkern/)?"wholewheat":"refined"; }
   else if(L==="D"){ if(t(/kase|schinken|speck|zwiebel|pizza|quiche|pastete|wurst|fleisch/)&&!t(/kuchen|torte|sahnetorte|quarkta|susse?/)) id="readymeal"; else if(t(/cracker|salzstange|salzbrezel|flips|chips/)) id="chips"; else if(t(/zwieback|croissant|laugen/)&&!t(/schoko|nougat|pudding|marzipan|gefullt|uberzug|suss/)) id="refined"; else id="sweets"; }
   else if(L==="E") id=t(/(hahnen|huhner|enten|ganse|wachtel|puten)ei\b|\bei\b|eigelb|eiklar|vollei/)?"egg":t(/ravioli|tortellini|maultasche|fullung/)?"mixedmeal":t(/vollkorn/)?"wholewheat":"refined";
-  else if(L==="F") id=t(/frittiert/)?"chips":t(/gezuckert|fruchtsosse|fruchtschnitte|riegel/)?"sweets":t(/nussmus/)?"nuts":t(/getrocknet/)?"driedfruit":t(/in fruchtsaft|eigenen saft/)?(["berries","vitc"].includes(id)?id:"fruit"):t(/nektar\b/)&&!t(/nektarine/)?"nectar":id==="spice"&&!t(/zitron|limett/)?"fruit":id||(t(/saft\b|saft /)?"juice":"fruit");
+  else if(L==="F") id=t(/frittiert/)?"chips":t(/gezuckert|mit einer zuckerart|fruchtsosse|fruchtschnitte|riegel/)?"sweets":t(/nussmus/)?"nuts":t(/getrocknet/)?"driedfruit":t(/in fruchtsaft|eigenen saft/)?(["berries","vitc"].includes(id)?id:"fruit"):t(/nektar\b/)&&!t(/nektarine/)?"nectar":id==="spice"&&!t(/zitron|limett/)?"fruit":id||(t(/saft\b|saft /)?"juice":"fruit");
   else if(L==="G") id=t(/rostzwiebel/)?"chips":t(/saft/)&&!t(/eigenen saft/)?"vegjuice":t(/suppe/)?(t(/instant|pulver/)?"readymeal":"mixedmeal"):t(/aufstrich/)?"sauce":t(/gulasch|sahne|rahm|kuchenfertig/)?"mixedmeal":id||"veg";
-  else if(L==="H") id=t(/glasnudel/)?"refined":t(/oliven|sprossen|keimling/)?"veg":t(/aufstrich|sonnenblumenkernauf/)?"sauce":t(/kastanie|marone/)?"potato":t(/kokoswasser/)?"water":t(/bolognese|bratling/)?"ersatz":id||(t(/bohne|erbse|linse|lupine|hulsenfr/)?"legume":t(/soja|tofu/)?"soy":t(/wurst|aufschnitt|schnitzel|vegan/)?"ersatz":"nuts");
-  else if(L==="K") id=S==="K7"?"veg":S==="K8"||t(/taschen/)?"readymeal":S==="K3"||t(/pommes|kroketten|puffer|rosti|frittiert/)?"fastfood":t(/starke|gnocchi|mehl|tapioka/)?"refined":t(/batate|susskartoffel/)?"sweetpotato":"potato";
+  else if(L==="H") id=t(/glasnudel/)?"refined":t(/teigmantel/)?"chips":t(/oliven|sprossen|keimling/)?"veg":t(/aufstrich|sonnenblumenkernauf/)?"sauce":t(/kastanie|marone/)?"potato":t(/kokoswasser/)?"water":t(/bolognese|bratling/)?"ersatz":id||(t(/bohne|erbse|linse|lupine|hulsenfr/)?"legume":t(/soja|tofu/)?"soy":t(/wurst|aufschnitt|schnitzel|vegan/)?"ersatz":"nuts");
+  else if(L==="K") id=S==="K7"?"veg":t(/chips|kartoffelsticks/)?"chips":S==="K8"||t(/taschen/)?"readymeal":S==="K3"||t(/pommes|kroketten|puffer|rosti|frittiert/)?"fastfood":t(/starke|gnocchi|mehl|tapioka/)?"refined":t(/batate|susskartoffel/)?"sweetpotato":"potato";
   else if(L==="M") id="M0M3M4M5M6".includes(S)?"cheese":t(/pflanzlich/)?"ersatz":t(/gezuckert|pudding|dessert|creme.*gesusst/)?"sweets":id||"dairy";
-  else if(L==="N") id=t(/mit alkohol|mit rum|weinbrand/)?"alcohol":S==="N1"?"water":S==="N3"?"softdrink":S==="N6"||S==="N7"?"tea":S==="N5"?"coffee":id||"softdrink";
+  else if(L==="N") id=t(/mit alkohol|mit rum|weinbrand/)?"alcohol":S==="N1"?"water":S==="N3"?"softdrink":S==="N6"||S==="N7"?"tea":S==="N5"?(nut.su>25?"sweets":"coffee"):id||"softdrink";
   else if(L==="P") id=t(/alkoholfrei|0,0 %/)?"softdrink":"alcohol";
   else if(L==="Q") id=t(/mayonnaise|remoulade|salatcreme/)?"sauce":t(/mischfett|pflanzencreme|streichfett|gehartet/)?"margarine":t(/kasealternative/)?"ersatz":t(/tahin/)?"nuts":t(/(schmalz|talg|huhnerfett|entenfett|gansefett|lebertran)/)?"goodfat":id||"seedoil";
   else if(L==="R") id=t(/pudding|zitronat|orangeat/)?"sweets":t(/bouillon|bruhe/)?"readymeal":t(/tomatenmark|tomaten passiert/)?"skinveg":t(/aufstrich|ketchup/)?"sauce":id||"spice";
@@ -896,13 +897,17 @@ function scoreFood0(item,goal){
   }
   // 5) Sonderfälle innerhalb einer Art
   // Zero/Light: Beim Abnehmen zählen vor allem die Kalorien, deshalb im Mittelfeld (besser als mit Zucker, Wasser bleibt besser)
-  if(id==="softdrink"&&su<1){ const zero=kc<10; score+=[8,zero?47:18,8,6][gi]; cons.length=0;
+  // Alkoholfreies Bier: weder Süßstoffe noch Limo-Zucker, die Kohlenhydrate kommen aus dem Malz
+  const afBier=id==="softdrink"&&su<6&&kc<=40&&/(bier|\bbeer|\bpils|weizen|weissbier|radler|lager)/.test(h)&&/(alkoholfrei|alcohol free|sans alcool|sin alcohol|analcol|alcoholvrij|0,0|0\.0)/.test(h);
+  if(afBier){ pros.length=0; cons.length=0; score=[36,44,32,36][gi]-su*[1.5,2,2,2][gi];
+    good("Wenig Kalorien ("+kc+" kcal)",11); bad("Wasser pur ist noch besser",11); if(su>=2.5) bad("Etwas Zucker ("+rG(su)+" g)",12); }
+  else if(id==="softdrink"&&su<1){ const zero=kc<10; score+=[8,zero?47:18,8,6][gi]; cons.length=0;
     if(g==="lose"&&zero){ good("Kaum Kalorien – bremst das Abnehmen nicht",13); good("Besser als die Variante mit Zucker",12); bad("Wasser ist noch besser: ohne Süßstoffe & Zusätze",12); }
     else bad("Süßstoffe und Zusätze, keine Nährstoffe",12); }
   // Zucker in Wasser & Limo stufenweise: je mehr Zucker pro 100 ml, desto tiefer (Stützpunkte siehe R_DRINK_SU).
   // Wasser mit Geschmack: unter purem Wasser, aber über Limo. Limo & Eistee: nie besser als die Zero-Variante.
   // Nur wenn die Kalorien fast nur aus dem Zucker kommen (nicht bei Drinks mit Milch, Öl oder Pflanzendrink)
-  const sweetDrink=(id==="water"||id==="softdrink")&&su>=0.5&&!(id==="softdrink"&&su<1)&&kc-4*su<10;
+  const sweetDrink=!afBier&&(id==="water"||id==="softdrink")&&su>=0.5&&!(id==="softdrink"&&su<1)&&kc-4*su<10;
   if(sweetDrink){
     if(su<5){ pros.length=0; cons.length=0;   // ab 5 g bleiben die Limo-Texte („Etwas Zucker“, „Flüssige Kalorien …“)
       if(su<2.5){ good("Wenig Zucker ("+rG(su)+" g)",12); bad("Wasser pur ist noch besser",11); }
@@ -929,7 +934,7 @@ function scoreFood0(item,goal){
   }
   // Milchprodukte mit zugesetztem Zucker (Milch hat von Natur aus ca. 5 g): Fruchtjoghurt, Kakao, Fruchtquark
   // Gemüse mit zugesetztem Zucker (Apfelrotkohl, Gurkensalat dänische Art): Abzug wie bei Milchprodukten
-  if(["veg","skinveg"].includes(id)&&su>9&&!/(rote bete|rote beete|beet|karotte|mohre|carrot|kurbis|pumpkin|mais|corn|zwiebel|onion|paprika|erbse|susskartoffel)/.test(h)){ const z=Math.min(15,(su-8)*1.5); score-=[z,z,z*1.2,z][gi]; bad("Zugesetzter Zucker ("+rG(su)+" g)",12); }
+  if(["veg","skinveg"].includes(id)&&su>9&&!/getrocknet|pulver/.test(h)&&!(su<20&&/(rote bete|rote beete|beet|karotte|mohre|carrot|kurbis|pumpkin|mais|corn|zwiebel|onion|paprika|erbse|susskartoffel)/.test(h))){ const z=Math.min(15,(su-8)*1.5); score-=[z,z,z*1.2,z][gi]; bad("Zugesetzter Zucker ("+rG(su)+" g)",12); }
   if(["dairy","kefir","protdairy"].includes(id)&&su>6.5){ const z=Math.min(18,(su-6)*1.5); score-=[z,z,z*1.2,z][gi]; bad("Zugesetzter Zucker ("+rG(su)+" g)",12); }
   // Sahne, Frischkäse, Crème fraîche: viel Fett, wenig Protein – nicht wie Milch oder Joghurt bewerten
   // weicher Übergang bei 7–9 g Protein (sonst: 7,8 g → −16, 8,0 g → 0)

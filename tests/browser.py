@@ -10,7 +10,8 @@ AXE = os.environ.get("AXE", "node_modules/axe-core/axe.min.js")
 SEED = r"""()=>{ state=fresh(); state.onboarded=true; state.obDone=true; Object.assign(state.profile,{adult:true,termsOk:TERMS_V,name:"Max",sex:"m",age:30,height:180,weight:84,target:78,goal:"lose",activity:1.55,trainFreq:"3–4× pro Woche",trainType:"Krafttraining"});
  const T=todayIso(); for(let i=20;i>=0;i--){ const s=addDays(T,-i), d=state.days[s]=blankDay(); d.water=6; d.sleep=7-(i%3)*.5; d.skin=5+(i%4); d.steps=7000+i*100;
   d.meals=[["skyr",200,"breakfast"],["hafer",60,"breakfast"],["huhn",200,"lunch"],["reis",180,"lunch"],["ei",120,"dinner"]].map(x=>({uid:uid(),id:x[0],portion:x[1],slot:x[2]}));
-  if(i%2==0) state.weights.push({date:s,kg:+(84+i*.08).toFixed(1)}); } state.profile.weight=lastWeight(); save(); render(); }"""
+  if(i%2==0) state.weights.push({date:s,kg:+(84+i*.08).toFixed(1)}); } state.profile.weight=lastWeight(); state.wrap={m:wrPrevMonth(),done:wrPrevMonth(),shown:0};   // Rückblick-Hinweis blendet sich ein und aus, stört die Kontrast-Messung
+ save(); clearTimeout(ui.wrT); ui.wrBanner=null; render(); }"""
 VIEWS = [(t, f"ui.dash=null;ui.modal=null;state.tab='{t}';render()") for t in ["heute", "coach", "sport", "verlauf", "profil"]]
 VIEWS += [("mahlzeit", "state.tab='heute';ui.addSlot='breakfast';ui.dash='meal';render()")]
 VIEWS += [(m + a, f"ui.dash=null;openModal('{m}'{','+repr(a) if a else ''})") for m, a in [("scan", ""), ("product", "skyr"), ("product", "cola"), ("details", ""), ("rem", ""), ("dayscore", ""),
@@ -29,7 +30,7 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
  // Jede Skript-Datei wird vorab geladen (sonst lädt der erste Start alles nacheinander)
  const pre=new Set([...document.querySelectorAll('link[rel=preload][as=script]')].map(x=>x.href)); [...document.querySelectorAll('body script[src]')].filter(x=>!x.src.includes("/i18n/")).forEach(x=>ok("Nicht vorab geladen: "+x.src,pre.has(x.src)));
  // Süße Gerichte zählen als Süßes, ungesüßtes Obst als Obst, Eintöpfe nicht als Fast Food
- for(const [n,c] of [["Himbeereis","sweets"],["Zabaione (mit Alkohol)","sweets"],["Karamellsauce","sweets"],["Rhabarberkompott mit Süßstoff","fruit"],["Apfelmus ungesüßt","fruit"],["Spinatauflauf/Spinatpudding","mixedmeal"],["Porridge gesüßt, mit Wasser","mixedmeal"],["Cheeseburger","fastfood"],["Hamburger National (Steckrüben-Kartoffel-Eintopf mit Poularde)","mixedmeal"]]){ const r=BLSDB.rows.find(x=>x[1]===n); ok(`${n} nicht als ${c} erkannt`,r&&rClassify(blsItem(r)).cat.id===c); }
+ for(const [n,c] of [["Himbeereis","sweets"],["Zabaione (mit Alkohol)","sweets"],["Karamellsauce","sweets"],["Rhabarberkompott mit Süßstoff","fruit"],["Apfelmus ungesüßt","fruit"],["Spinatauflauf/Spinatpudding","mixedmeal"],["Porridge gesüßt, mit Wasser","mixedmeal"],["Cheeseburger","fastfood"],["Kartoffelchips/Stapelchips, diverse Sorten","chips"],["Cappuccino Instantpulver, gesüßt","sweets"],["Hamburger National (Steckrüben-Kartoffel-Eintopf mit Poularde)","mixedmeal"]]){ const r=BLSDB.rows.find(x=>x[1]===n); ok(`${n} nicht als ${c} erkannt`,r&&rClassify(blsItem(r)).cat.id===c); }
  // Bundeslebensmittelschlüssel
  ok("BLS nicht geladen",BLSDB.ok&&BLSDB.rows.length>6000); ok("Reh Rücken nicht gefunden",blsSearch("rehrücken",8).some(x=>/^Reh Rücken/.test(x.name)));
  BLSDB.rows.forEach(r=>{ const it=blsItem(r), s=scoreFood(it); if(s.score==null||!(s.score>=5&&s.score<=98)) ok("BLS ohne Score: "+it.name,false); if(it.protein+it.carbs+it.fat>102||it.sugar>it.carbs+1.1) ok("BLS Werte: "+it.name,false); }); R_SC.clear();
@@ -65,6 +66,15 @@ def run():
                     if axe and eng == "chromium":
                         for v in g.evaluate("async()=>(await axe.run(document,{runOnly:['color-contrast','button-name','label','link-name','image-alt','aria-allowed-attr','aria-valid-attr-value','aria-required-children','nested-interactive','duplicate-id-aria']})).violations.map(v=>v.id+': '+v.nodes.slice(0,2).map(x=>x.html.slice(0,110)).join(' | '))"):
                             bad.append(f"{theme} {n}: {v}")
+                if theme == "light":   # Fenster schnell zu und wieder auf: darf die App nie verlassen (Zurück-Verlauf, vor allem Safari)
+                    try:
+                        for _ in range(8):
+                            for js in ("ui.dash=null;openModal('scan')", "ui.modal=null;render()", "ui.addSlot='breakfast';ui.dash='meal';render()", "ui.dash=null;render()"): g.evaluate("()=>{" + js + "}"); g.wait_for_timeout(15)
+                        g.wait_for_timeout(1200); g.evaluate("()=>state.tab")
+                        if g.url.split("#")[0].split("?")[0] != URL: bad.append(f"{eng}: App durch schnelles Tippen verlassen")
+                        g.evaluate("()=>openModal('scan')"); g.wait_for_timeout(700); g.evaluate("()=>history.back()"); g.wait_for_timeout(500)
+                        if g.evaluate("()=>!!ui.modal") or g.url.split("?")[0] != URL: bad.append(f"{eng}: Zurück schließt das Fenster nicht")
+                    except Exception as e: bad.append(f"{eng}: App durch schnelles Tippen verlassen ({str(e)[:60]})")
                 if errs: bad.append(f"{eng} {theme}: JavaScript-Fehler {errs[:3]}")
                 c.close()
             b.close()
