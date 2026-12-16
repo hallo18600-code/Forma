@@ -29,11 +29,42 @@
     } catch (e) {}
   </script>
   <link rel="stylesheet" href="styles.css">
+  <!-- Alle Skripte gleichzeitig laden (ausgeführt wird weiter unten der Reihe nach). Neue Datei unten → auch hier eintragen. -->
+  <link rel="preload" as="script" href="i18n.js">
+  <link rel="preload" as="script" href="data.js">
+  <link rel="preload" as="script" href="bls-basis.js">
+  <link rel="preload" as="script" href="foods-search.js">
+  <link rel="preload" as="script" href="portionen.js">
+  <link rel="preload" as="script" href="texterkennung.js">
+  <link rel="preload" as="script" href="scanner.js">
+  <link rel="preload" as="script" href="vorschlaege.js">
+  <link rel="preload" as="script" href="bedarf.js">
+  <link rel="preload" as="script" href="erinnerungen.js">
+  <link rel="preload" as="script" href="tagesscore.js">
+  <link rel="preload" as="script" href="hautcheck.js">
+  <link rel="preload" as="script" href="fotos.js">
+  <link rel="preload" as="script" href="tagebuch.js">
+  <link rel="preload" as="script" href="coach.js">
+  <link rel="preload" as="script" href="onboarding.js">
+  <link rel="preload" as="script" href="training.js">
+  <link rel="preload" as="script" href="verlauf.js">
+  <link rel="preload" as="script" href="rueckblick.js">
+  <link rel="preload" as="script" href="wrapped.js">
+  <link rel="preload" as="script" href="profil.js">
+  <link rel="preload" as="script" href="figur.js">
+  <link rel="preload" as="script" href="uebungen.js">
+  <link rel="preload" as="script" href="gymimport.js">
+  <link rel="preload" as="script" href="bewertung.js">
+  <link rel="preload" as="script" href="alternativen.js">
+  <link rel="preload" as="script" href="recht.js">
+  <link rel="preload" as="script" href="gesundheit.js">
+  <link rel="preload" as="script" href="app.js">
 </head>
 <body>
 <div class="stage"><div class="phone"><div class="wrap">
   <div class="notch"></div>
-  <div id="app"></div>
+  <!-- Startbild: nur zu sehen, wenn das Laden länger dauert (langsames Netz beim ersten Öffnen). render() ersetzt es. -->
+  <div id="app"><div class="boot" aria-hidden="true"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l7-6 7 6"/><path d="M5 19l7-6 7 6"/></svg><b>Life Maxxing</b></div></div>
 </div></div></div>
 <script src="i18n.js"></script>
 <script>if(LANG!=="de") document.write('<script src="i18n/'+LANG+'.js"><\/script>');</script>

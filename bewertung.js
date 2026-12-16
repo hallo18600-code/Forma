@@ -614,12 +614,23 @@ function rBls(item,r){
   else if(L==="U") id=t(/sosse|sauce/)?"sauce":t(/fond\b/)?"broth":t(/suppe/)?"mixedmeal":t(/hufte\/schinkenspeck/)&&!t(/pokel/)?"redmeat":t(/paniert/)?"readymeal":t(/frikadelle|hacksteak|klosschen/)?"mixedmeal":t(/pokel|speck|corned|schinken(?!speck\))/)?"processedmeat":"redmeat";
   else if(L==="V") id=t(/pastete|terrine|wurst/)?"processedmeat":t(/knodel|doner/)?"mixedmeal":t(/leber|herz|niere|lunge|hirn|bries|milz|zunge|magen|kutteln|innereien/)?"organ":t(/hahnchen|huhn|pute|\bente|wildente|gans|wachtel|taube|strauss|fasan|poularde|rebhuhn|kapaun/)?"poultry":"redmeat";
   else if(L==="W") id=id||"processedmeat";
-  else { // X, Y: Gerichte
-    if(t(/doner|burger|pizza|pommes|currywurst|hot ?dog|langos/)) id="fastfood";
+  else { // X, Y: Gerichte. Süß oder herzhaft entscheiden Name und Zuckermenge zusammen
+    const su=nut.su||0, kc=nut.kc||0, hb=h.replace(/hamburger (?=national|speck|hack|pann|art)|gaisburger|salzburger|gebraten/g," "), tb=re=>re.test(hb);
+    const herz=tb(/pesto|toast|schwein|rind|fleisch|schinken|speck|zwiebel|salami|\bpute|braten\b|hahnchen|huhn|fisch|lachs|garnele|krabbe|spinat|guacamole|leberp|pumpernickel|bratkartoffel|kartoffelpudding|kasepudding|ketchup/);
+    if(tb(/doner|burger|pizza|pommes|currywurst|hot ?dog|langos/)) id="fastfood";
+    else if(tb(/leberpastete/)) id="processedmeat";
+    else if(tb(/guacamole/)) id="avocado";
+    else if(tb(/mousselinesauce|barbecu|grillsauce|teufelssauce|cumberlandsauce|preiselbeersauce|dressing mit|marinade, salatsauce/)) id="sauce";
+    else if(tb(/kompott|mus\b|mus (mit|ungesusst|roh)|apfelmus|fruchtsalat|obstsalat|fruchtmischung|im sud gekocht|carpaccio/)&&!tb(/milch|quark|joghurt|musli|flocken|brei|pudding|klosse|getrank|kartoffel|auflauf/)&&su<=(t(/ungesusst|sussstoff|apfelmus|\broh\b|im sud|carpaccio/)?13:9)&&!t(/ mit (rum|weisswein|rosinen und rum)/)&&kc<=75&&kc>0&&(nut.fa||0)<1&&(nut.pr||0)<1.6) id="fruit";
+    else if(tb(/^\S*(quark|joghurt|milch)(?= |$)/)&&su>=5&&(nut.pr||0)>=2) id="dairy";
+    else if(tb(/porridge|haferflocken|hirsebrei|frischkornbrei/)&&su<8.5) id="mixedmeal";
+    else if(su>=7&&!herz&&!["veg","skinveg","legume"].includes(id)&&!tb(/musli|cornflakes|salat/)) id="sweets";
+    else if(tb(/spinatauflauf|kartoffelpudding|pumpernickel|bratkartoffeln gesusst/)) id="mixedmeal";
+    else if(tb(/paniert|frittiert|backteig/)&&kc>0&&kc<120) id="mixedmeal";
     else if(t(/wurst|wurstchen|leberkas|fleischkase/)&&!t(/eintopf|suppe|auflauf|salat mit/)) id="processedmeat";
     else if(t(/(creme\b|(?:^|[^r])eis\b|pudding|dessert|kompott|rote grutze|strudel|schmarr|milchreis|griessbrei|mousse|gesusst|eisbecher|fruchtkaltschale|gelee\b|konfiture|vanillesauce|vanillesosse|quarkspeise|gezuckert|zuckerreduziert|schokolad|zucker und zimt|zuckerart|karthauser|arme ritter|obstsalat|charlotte|sorbet)/)&&!t(/ungesusst|fleisch|fisch|lachs|salatcreme|salzig|kasepudding|schinken|salami|\bpute|\bente\b|\bgans\b|braten\b|hahnchen|wild(?!beer)|cremesuppe|(?:kase|krauter|pilz)creme|obstsalat(?!.*(zucker|sahne))/)) id=t(/musli/)?"cereal":"sweets";
     else if(t(/paniert|frittiert|ausbackteig|backteig/)) id="fastfood";
-    else if(t(/sauce|sosse|suppe|eintopf|auflauf|gratin|gulasch|ragout|frikassee|salat|mit |gefullt|belegt|kloss|knodel|pfannkuchen|teigwaren|nudel/)&&!t(/\(mit fett und salz\)$/)) id=t(/salat/)&&["veg","skinveg","legume"].includes(id)?id:"mixedmeal";
+    else if(t(/sauce|sosse|suppe|eintopf|auflauf|gratin|gulasch|ragout|frikassee|salat|mit |gefullt|belegt|kloss|knodel|pfannkuchen|teigwaren|nudel/)&&!t(/\(mit fett und salz\)$/)) id=t(/salat/)&&!t(/teigwaren|nudel|mayonnaise/)&&["veg","skinveg","legume"].includes(id)?id:"mixedmeal";
     else if(id==="egg"&&!t(/\bei\b|eier|\bruhrei|spiegelei|omelett/)) id="leanfish";
     else if(id==="legume"&&t(/plinsen/)) id="mixedmeal";
     else id=id||"mixedmeal"; }

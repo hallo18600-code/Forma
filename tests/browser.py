@@ -26,6 +26,10 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
  // Unverträglichkeiten werden bei naheliegenden Lebensmitteln erkannt
  for(const [intol,L] of [["Gluten",["Schnitzel","Fischstäbchen","Burger","Döner","Sojasauce","Brownie","Salzstangen"]],["Laktose",["Pizza Margherita","Lasagne","Pfannkuchen","Nutella"]],["Nüsse",["Pesto","Müsli","Nutella"]]]){ state.coach.answers={gesundheit:{intol:[intol]}}; R_SC.clear();
   L.forEach(n=>{ const f=BASE_FOODS.find(x=>x.name===n); ok(`${intol}: ${n} ohne Hinweis`,!f||(scoreFood(f).perso||[]).some(p=>/Unverträglichkeit/.test(p.src||""))); }); } back();
+ // Jede Skript-Datei wird vorab geladen (sonst lädt der erste Start alles nacheinander)
+ const pre=new Set([...document.querySelectorAll('link[rel=preload][as=script]')].map(x=>x.href)); [...document.querySelectorAll('body script[src]')].filter(x=>!x.src.includes("/i18n/")).forEach(x=>ok("Nicht vorab geladen: "+x.src,pre.has(x.src)));
+ // Süße Gerichte zählen als Süßes, ungesüßtes Obst als Obst, Eintöpfe nicht als Fast Food
+ for(const [n,c] of [["Himbeereis","sweets"],["Zabaione (mit Alkohol)","sweets"],["Karamellsauce","sweets"],["Rhabarberkompott mit Süßstoff","fruit"],["Apfelmus ungesüßt","fruit"],["Spinatauflauf/Spinatpudding","mixedmeal"],["Porridge gesüßt, mit Wasser","mixedmeal"],["Cheeseburger","fastfood"],["Hamburger National (Steckrüben-Kartoffel-Eintopf mit Poularde)","mixedmeal"]]){ const r=BLSDB.rows.find(x=>x[1]===n); ok(`${n} nicht als ${c} erkannt`,r&&rClassify(blsItem(r)).cat.id===c); }
  // Bundeslebensmittelschlüssel
  ok("BLS nicht geladen",BLSDB.ok&&BLSDB.rows.length>6000); ok("Reh Rücken nicht gefunden",blsSearch("rehrücken",8).some(x=>/^Reh Rücken/.test(x.name)));
  BLSDB.rows.forEach(r=>{ const it=blsItem(r), s=scoreFood(it); if(s.score==null||!(s.score>=5&&s.score<=98)) ok("BLS ohne Score: "+it.name,false); if(it.protein+it.carbs+it.fat>102||it.sugar>it.carbs+1.1) ok("BLS Werte: "+it.name,false); }); R_SC.clear();
