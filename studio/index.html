@@ -1772,8 +1772,8 @@ function swapItems(junk, used) {
 }
 function chooseItems(sp, used) {
   if (!sp.scene) return chooseFour(sp.pred, used);
-  const sc = chooseFour(sp.scene, used).slice(0, 1);
-  const rest = chooseFour(sp.pred, used).slice(0, 3);
+  const sc = chooseFour(sp.scene, used, 1);   // nur so viele wählen wie gezeigt werden, sonst gelten ungezeigte Fotos als „schon benutzt“
+  const rest = chooseFour(sp.pred, used, 3);
   const out = [...rest]; out.splice(Math.floor(rnd() * 4), 0, sc[0]);
   return out;
 }
@@ -1837,7 +1837,7 @@ function chooseFour(pred, used, k = 4) {
   const useT = recent.use || {};
   // Essen, das in diesem Post schon zu sehen war, kommt nach hinten (mehr Abwechslung von Folie zu Folie)
   const seen = p => used.has('food:' + p.food) ? 1 : 0;
-  const real = shuffle([...photos, ...library].filter(p => p.src && pred(foodOf(p)))).sort((a, b) => seen(a) - seen(b) || (useT[a.id] || 0) - (useT[b.id] || 0));
+  const real = shuffle([...photos, ...library].filter(p => p.src && pred(foodOf(p)))).sort((a, b) => (used.has(a.id) ? 1 : 0) - (used.has(b.id) ? 1 : 0) || seen(a) - seen(b) || (useT[a.id] || 0) - (useT[b.id] || 0));
   const out = [], foods = new Set();
   const take = p => { out.push({ src: p.src, food: foodOf(p), id: p.id, pred }); foods.add(p.food); used.add(p.id); used.add('food:' + p.food); };
   // erst passende Lebensmittel wählen (Vibe), dann je Lebensmittel das beste noch nicht benutzte Foto
@@ -2325,7 +2325,7 @@ const FEED_KEY = 'hm2-feed3';  // neu: alte Entwürfe (mit gelöschten Arten) ve
 function saveFeed() {
   save(FEED_KEY, { t: Date.now(), drafts: feed.map(d => ({ id: d.id, series: d.series, lang: d.lang, desc: d.desc, W: d.W, H: d.H, gray: d.gray, saved: d.saved,
     fig: { strong: d.fig.strong ? d.fig.strong.id : null, sad: d.fig.sad ? d.fig.sad.id : null },
-    slides: d.slides.map(sl => ({ hook: sl.hook, t: sl.t || null, flag: sl.flag || null, big: !!sl.big, style: sl.style, niche: sl.niche || null,
+    slides: d.slides.map(sl => ({ hook: sl.hook, hook2: sl.hook2 || null, mood: sl.mood || null, t: sl.t || null, flag: sl.flag || null, big: !!sl.big, style: sl.style, niche: sl.niche || null,
       layout: sl.layout || 'grid', labels: sl.labels || null, flags: sl.flags || null,
       figure: sl.figure ? sl.figure.id : null, figure2: sl.figure2 ? sl.figure2.id : null, figure3: sl.figure3 ? sl.figure3.id : null, love: sl.love || null,
       variant: sl.variant || null,
@@ -2339,7 +2339,7 @@ function restoreFeed() {
     const byId = id => figures.find(f => f.id === id) || null;
     feed = p.drafts.map(d => ({ ...d, blobs: [], urls: [], files: null,
       fig: { strong: byId(d.fig.strong), sad: byId(d.fig.sad) },
-      slides: d.slides.map(sl => ({ kind: 'grid', lang: d.lang, layout: sl.layout || 'grid', t: sl.t || null, labels: sl.labels, flags: sl.flags, hook: sl.hook, flag: sl.flag, big: sl.big, style: sl.style, niche: sl.niche,
+      slides: d.slides.map(sl => ({ kind: 'grid', lang: d.lang, layout: sl.layout || 'grid', t: sl.t || null, labels: sl.labels, flags: sl.flags, hook: sl.hook, hook2: sl.hook2, mood: sl.mood, flag: sl.flag, big: sl.big, style: sl.style, niche: sl.niche,
         figure: sl.figure ? byId(sl.figure) : null, figure2: sl.figure2 ? byId(sl.figure2) : null, figure3: sl.figure3 ? byId(sl.figure3) : null, love: sl.love || null,
         variant: sl.variant || null,
         items: sl.items.map(it => ({ src: it.src, food: FOODS[it.food] || FOODS.other, id: it.id, demo: it.demo, cut: it.cut, role: it.role })) })) }));
@@ -2632,7 +2632,7 @@ function bindSettings() {
 }
 
 // Version: bei jeder Änderung hochzählen. Ist online eine neuere Version, lädt das Studio sie automatisch (Browser-Speicher umgehen).
-const BUILD = '2026-12-16 a';
+const BUILD = '2026-12-16 b';
 async function checkUpdate() {
   try {
     const t = await (await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' })).text();
