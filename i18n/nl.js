@@ -97,3 +97,5 @@ Object.assign(I18N.nl,{"Hast du vorher eine Gym-App benutzt?": "Heb je eerder ee
 
 Object.assign(I18N.nl,{"📈 Steigern: {*}":"📈 Verhogen: {*}","Steigern: {*}":"Verhogen: {*}"});
 Object.assign(I18N.nl,{"{0} Wdh":"{0} herh."});
+Object.assign(I18N.nl,{"Wie beim letzten Mal": "Zoals de vorige keer", "Neuer Rekord": "Nieuw record", "{0} neue Rekorde": "{0} nieuwe records", "vorher": "eerder", "Mahlzeit vom letzten Mal eintragen": "Maaltijd van de vorige keer toevoegen"});
+Object.assign(I18N.nl,{"15 Sekunden weniger": "15 seconden minder", "15 Sekunden mehr": "15 seconden meer"});

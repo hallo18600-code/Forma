@@ -476,7 +476,7 @@ function rNutri(n,id){
 const R_K=[0.75,0.75,0.4,0.5];
 // Weicher Rand: oben/unten keine harten Grenzen, damit nicht alles bei 98 oder 5 klebt
 function rSoft(x){ if(x>88) return 88+10*(1-Math.exp(-(x-88)/10)); if(x<14) return 14-11*(1-Math.exp(-(14-x)/14)); return x; }
-const rG=v=>v>=10?String(Math.round(v)):String(Math.round(v*10)/10).replace(".",",");
+const rG=v=>v>=10?String(Math.round(v)):numIn(Math.round(v*10)/10);
 
 // Kleines Thema je Text, damit nicht zweimal dasselbe gesagt wird
 function rTopic(t){

@@ -97,12 +97,12 @@ function renderMealPage(){
   const slot=SLOTS.find(x=>x.id===ui.addSlot)||SLOTS[0], d=day();
   const items=d.meals.filter(m=>m.slot===slot.id).map(m=>({m,p:foods().find(x=>x.id===m.id)})).filter(x=>x.p);
   const tot=items.reduce((a,{m,p})=>{ const l=line(p,m.portion); a.kcal+=l.kcal; a.protein+=l.protein; a.carbs+=l.carbs; a.fat+=l.fat; return a; },{kcal:0,protein:0,carbs:0,fat:0});
-  const f=v=>(Math.round(v*10)/10).toString().replace(".",",")+" g";
+  const f=v=>numIn(Math.round(v*10)/10)+" g";
   const marks={breakfast:"☕",lunch:"🍝",dinner:"🥗",snack:"🍎"};
   return `<div class="calhead"><button class="navd" data-act="dash-close" aria-label="Zurück">‹</button><b>${slot.name}</b></div>
     <div class="mealhero s-${slot.id}"><span>${marks[slot.id]}</span></div>
     <div class="mgrid${showKcal()?"":" three"}">${showKcal()?`<div><b>${tot.kcal.toLocaleString(LOC)} kcal</b><span>Kalorien</span></div>`:""}<div><b>${f(tot.carbs)}</b><span>Kohlenhydrate</span></div><div><b>${f(tot.protein)}</b><span>Eiweiß</span></div><div><b>${f(tot.fat)}</b><span>Fett</span></div></div>
-    ${items.map(({m,p})=>`<button class="mrow" data-act="meal-edit" data-uid="${m.uid}"><div class="grow"><b>${esc(p.name)}</b><div class="sub">${p.brand?esc(p.brand)+", ":""}<span class="notr">${esc(amtTxt(p,m))}</span>${typeof rImplausible==="function"&&rImplausible(p).length?` · <span class="t-bad">⚠️ Werte prüfen</span>`:""}</div></div>${showKcal()?`<span>${line(p,m.portion).kcal} kcal</span>`:""}<i>›</i></button>`).join("")||`<p class="sub li">Noch nichts eingetragen.</p>`}
+    ${items.map(({m,p})=>`<button class="mrow" data-act="meal-edit" data-uid="${m.uid}"><div class="grow"><b>${esc(p.name)}</b><div class="sub">${p.brand?esc(p.brand)+", ":""}<span class="notr">${esc(amtTxt(p,m))}</span>${typeof rImplausible==="function"&&rImplausible(p).length?` · <span class="t-bad">⚠️ Werte prüfen</span>`:""}</div></div>${showKcal()?`<span>${line(p,m.portion).kcal} kcal</span>`:""}<i>›</i></button>`).join("")||`<p class="sub li">Noch nichts eingetragen.</p>${repeatRow(slot.id)}`}
     <button class="yfertig" data-act="open" data-type="scan" data-slot="${slot.id}">Mehr hinzufügen</button>
     ${items.filter(x=>!x.p.hidden).length>=2?`<button class="pill ghost w-full mt-3" data-act="open" data-type="dish-save">Als Mahlzeit speichern</button>`:""}`;
 }
@@ -135,7 +135,7 @@ function fillForm(it,sc){
 // Unstimmige Werte: Gründe zeigen, Werte bestätigen oder von der Packung korrigieren
 function implCard(it,sc){
   const per=it.liquid?"100 ml":"100 g", open=ui.fixFor===it.id, d=ui.fixDraft||{};
-  const v=x=>x==null||x===""?"":String(x).replace(".",",");
+  const v=x=>x==null||x===""?"":numIn(x);
   const f=(id,l,val)=>`<div class="field"><label for="${id}">${l} / ${per}</label><input id="${id}" inputmode="decimal" autocomplete="off" value="${esc(val)}"></div>`;
   return `<div class="fcard fhint"><b class="fcard-t">Werte prüfen</b>
     <p class="sub">Hier stimmt offensichtlich etwas nicht. Deshalb gibt es keinen Score, und das Produkt lässt sich erst eintragen, wenn die Werte geprüft sind.</p>
@@ -149,14 +149,14 @@ function implCard(it,sc){
 }
 // Eigene Lebensmittel: Werte nachträglich ändern (Tippfehler beim Anlegen)
 function editCard(it){
-  const per=it.liquid?"100 ml":"100 g", d=ui.fixDraft||{}, v=x=>x==null||x===""?"":String(x).replace(".",",");
+  const per=it.liquid?"100 ml":"100 g", d=ui.fixDraft||{}, v=x=>x==null||x===""?"":numIn(x);
   const f=(id,l,val)=>`<div class="field"><label for="${id}">${l} / ${per}</label><input id="${id}" inputmode="decimal" autocomplete="off" value="${esc(val)}"></div>`;
   if(ui.fixFor!==it.id) return `<button class="pill ghost w-full ffill-btn" data-act="fix-open" data-id="${esc(it.id)}">Werte ändern</button>`;
   return `<div class="fcard"><b class="fcard-t">Werte ändern</b><div class="ffill">${f("fx-k","Kalorien (kcal)",d.k!=null?d.k:v(it.kcal))}${f("fx-p","Eiweiß (g)",d.p!=null?d.p:v(it.protein))}${f("fx-c","Kohlenhydrate (g)",d.c!=null?d.c:v(it.carbs))}${f("fx-s","davon Zucker (g)",d.s!=null?d.s:v(it.sugar))}${f("fx-f","Fett (g)",d.f!=null?d.f:v(it.fat))}${f("fx-sa","Salz (g)",d.sa!=null?d.sa:v(it.salt))}
     <p class="sub">Gilt auch für alle Einträge mit diesem Lebensmittel.</p>
     <button class="pill primary w-full" data-act="fix-save" data-id="${esc(it.id)}">Speichern</button></div></div>`;
 }
-function fv(x,g){ if(x==null) return "–"; return String(Math.round(x*(g/100)*10)/10).replace(".",",")+" g"; }
+function fv(x,g){ if(x==null) return "–"; return numIn(Math.round(x*(g/100)*10)/10)+" g"; }
 function fMacros(it,g){
   return [[Math.round((it.kcal||0)*g/100)+" kcal","Kalorien"],[fv(it.carbs||0,g),"Kohlenhydrate"],[fv(it.protein||0,g),"Eiweiß"],[fv(it.fat||0,g),"Fett"]].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join("");
 }

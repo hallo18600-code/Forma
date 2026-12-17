@@ -98,3 +98,5 @@ Object.assign(I18N.en,{"Hast du vorher eine Gym-App benutzt?": "Did you use a gy
 
 Object.assign(I18N.en,{"📈 Steigern: {*}":"📈 Step up: {*}","Steigern: {*}":"Step up: {*}"});
 Object.assign(I18N.en,{"{0} Wdh":"{0} reps"});
+Object.assign(I18N.en,{"Wie beim letzten Mal": "Same as last time", "Neuer Rekord": "New record", "{0} neue Rekorde": "{0} new records", "vorher": "before", "Mahlzeit vom letzten Mal eintragen": "Log the meal from last time"});
+Object.assign(I18N.en,{"15 Sekunden weniger": "15 seconds less", "15 Sekunden mehr": "15 seconds more"});

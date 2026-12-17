@@ -201,7 +201,7 @@ function renderOnboard(){
     const v=p[st.k];
     body=`<div class="ob-num">
         <button class="ob-nb" data-act="ob-nudge" data-d="-${st.step}" aria-label="Weniger">−</button>
-        <label class="ob-val"><input id="ob-in" data-act="ob-num" data-k="${st.k}" type="text" inputmode="decimal" autocomplete="off" aria-label="${st.q}" value="${String(v).replace(".",",")}"><span>${st.unit}</span></label>
+        <label class="ob-val"><input id="ob-in" data-act="ob-num" data-k="${st.k}" type="text" inputmode="decimal" autocomplete="off" aria-label="${st.q}" value="${numIn(v)}"><span>${st.unit}</span></label>
         <button class="ob-nb" data-act="ob-nudge" data-d="${st.step}" aria-label="Mehr">+</button>
       </div><div class="ob-hint" id="ob-hint">${obNumHint(st.k)}</div>`;
     can=!obNumBad(st.k);

@@ -127,11 +127,11 @@ function stepsCard(){
   </div>`;
 }
 function sleepCard(){
-  const h=day().sleep, fmt=v=>String(v).replace(".",",")+" h";
+  const h=day().sleep, fmt=v=>numIn(v)+" h";
   const pts=Array.from({length:14},(_,i)=>addDays(state.date,i-13)).map((s,i)=>({s,i,v:(state.days[s]||{}).sleep||0}));
   const W=300,H=120,P=16,mn=4,mx=10, X=i=>P+i*(W-2*P)/13, Y=v=>H-P-(Math.max(mn,Math.min(mx,v))-mn)/(mx-mn)*(H-2*P);
   const tp=pts.filter(q=>q.v>0), path=tp.map((q,j)=>(j?"L":"M")+X(q.i).toFixed(1)+" "+Y(q.v).toFixed(1)).join(" ");
-  const avg=tp.length?(tp.reduce((a,q)=>a+q.v,0)/tp.length).toFixed(1).replace(".",","):"–";
+  const avg=tp.length?numIn((tp.reduce((a,q)=>a+q.v,0)/tp.length).toFixed(1)):"–";
   const svg=`<svg class="chart" viewBox="0 0 ${W} ${H}">
     <line x1="${P}" x2="${W-P}" y1="${Y(7)}" y2="${Y(7)}" stroke="${tc("line-strong")}" stroke-dasharray="4 4"/>
     <text x="${P}" y="${Y(7)-4}" text-anchor="start" font-size="12" fill="${tc("ink-2")}">7 h</text>

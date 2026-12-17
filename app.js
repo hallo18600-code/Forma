@@ -111,7 +111,7 @@ function foods(){ return [...BASE_FOODS, ...state.customs]; }
 function allItems(){ return [...foods(), ...CARE, ...SUPS]; }
 // Kurzer Hinweis unten. Beim Ausblenden nur das Element entfernen (kein Neuaufbau, damit Tastatur und Eingaben bleiben).
 function toast(m){
-  if(m!=="Gelöscht") ui.undo=null;
+  if(m!=="Gelöscht"&&!(ui.undo&&ui.undo.msg===m)) ui.undo=null;
   ui.toast=m; render(); clearTimeout(ui.toastT);
   ui.toastT=setTimeout(()=>{ if(ui.toast!==m) return; ui.toast=null; const t=document.querySelector("#app > .toast"); if(t){ t.classList.add("out"); setTimeout(()=>t.remove(),180); } }, ui.undo?5000:1600);
 }
@@ -640,6 +640,7 @@ function renderModal(){
   if(type==="ex"||type==="plan-ex") inner=exPicker(type==="plan-ex"?"plan":"live");
   if(type==="ex-hist") inner=exHist(payload);
   if(type==="wo-detail") inner=woDetail(payload);
+  if(type==="wo-done") inner=woDoneSheet(payload);
   if(type==="goaldate"){ const gw=goalWeeks(); inner=`<h2>Zieldatum</h2><p class="sub">${gw?`Bei deinem Richtwert realistisch in ca. ${gw} Wochen. Nur eine Markierung.`:"Nur eine Markierung. Kein Countdown-Druck."}</p><div class="gap"></div><button class="pill primary" data-act="goal-weeks">In ${gw||8} Wochen</button><div class="gap"></div><button class="pill ghost w-full" data-act="close">Später</button>`; }
   if(type==="steps") inner=stepsSheet();
   if(type==="entries") inner=`<h2>Einträge</h2><p class="sub">Tippe auf einen Eintrag, um ihn zu ändern oder zu löschen.</p>${state.weights.slice().reverse().map(w=>`<button class="row space li-btn" data-act="w-edit" data-v="${w.date}"><span>${labelDate(w.date)}</span><span><b>${de(w.kg,1)} kg</b> <span class="sub">›</span></span></button>`).join("")||"<p class=sub>Noch keine Waage.</p>"}<div class="gap"></div><button class="pill primary" data-act="open" data-type="weigh">Gewicht erfassen</button>`;
@@ -817,7 +818,8 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="dish-save"){ const i=document.getElementById("dish-name"), n=(i&&i.value||"").trim().replace(/[<>]/g,""); if(!n){ toast("Name fehlt"); return; } if(dishSave(n)){ ui.modal=null; save(); toast("Mahlzeit gespeichert"); } }
   else if(act==="dish-add"){ const n=dishAdd(el.dataset.id); if(!n) return; if(ui.modal&&ui.modal.type==="dish") ui.modal=null; syncAuto(state.date); save(); toast("Im Tagebuch"); }
   else if(act==="dish-del"){ if(ui.dishDel!==el.dataset.id) ui.dishDel=el.dataset.id; else { state.dishes=dishes().filter(x=>x.id!==el.dataset.id); ui.dishDel=null; ui.modal=null; save(); toast("Gelöscht"); } }
-  else if(act==="undo-meal"){ const u=ui.undo; ui.undo=null; ui.toast=null; if(u&&u.m){ day(u.date).meals.splice(Math.min(u.i,day(u.date).meals.length),0,u.m); syncAuto(u.date); save(); } }
+  else if(act==="meal-repeat"){ const n=mealRepeat(el.dataset.v); if(!n) return; syncAuto(state.date); save(); ui.undo={date:state.date,uids:n,msg:"Im Tagebuch"}; toast("Im Tagebuch"); }
+  else if(act==="undo-meal"){ const u=ui.undo; ui.undo=null; ui.toast=null; if(u&&u.uids){ day(u.date).meals=day(u.date).meals.filter(x=>!u.uids.includes(x.uid)); syncAuto(u.date); save(); } else if(u&&u.m){ day(u.date).meals.splice(Math.min(u.i,day(u.date).meals.length),0,u.m); syncAuto(u.date); save(); } }
   else if(act==="scan-tab"){ ui.scanTab=el.dataset.v==="fav"?"fav":"alle"; }
   else if(act==="fav"){ const on=favToggle(el.dataset.id); toast(on?"Zu den Favoriten":"Aus den Favoriten"); return; }
   else if(act==="ai-mic"){ if(!p.micOk&&!ui.listening){ ui.aiText=(document.getElementById("ai-text")||{}).value||ui.aiText; openModal("micok"); return; } aiMic(); return; }
@@ -964,7 +966,7 @@ document.getElementById("app").addEventListener("click", e=>{
     const su=num("fill-s"), sa=num("fill-sa"), cb=+c.carbs||0;
     if(su===undefined||sa===undefined){ toast("Bitte alle Felder ausfüllen"); return; }
     if(Number.isNaN(su)||Number.isNaN(sa)){ toast("Bitte Werte prüfen"); return; }
-    if(su!=null&&su>cb+0.5){ toast("Zucker kann nicht mehr sein als die Kohlenhydrate ("+String(cb).replace(".",",")+" g)"); return; }
+    if(su!=null&&su>cb+0.5){ toast("Zucker kann nicht mehr sein als die Kohlenhydrate ("+numIn(cb)+" g)"); return; }
     if(sa!=null&&sa>100){ toast("Bitte Werte prüfen"); return; }
     c.fill=Object.assign({},c.fill);
     if(su!=null){ c.sugar=Math.min(su,cb); c.fill.sugar=c.sugar; }
@@ -1158,12 +1160,13 @@ document.getElementById("app").addEventListener("click", e=>{
     state.workouts.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
     day(t).checks.sport=1;
     if(!save()){ state.workouts=state.workouts.filter(x=>x.id!==wid); return; }   // Speicher voll: Training offen lassen statt verlieren
-    ui.workout=null; ui.rest=0; ui.restEnd=0; stopTick(); toast("Training gespeichert");
+    ui.workout=null; ui.rest=0; ui.restEnd=0; stopTick();
+    if(woRecords(wid).length) openModal("wo-done",wid); else toast("Training gespeichert");
   }
   else if(act==="toggle-set"){
     const s=ui.workout&&((ui.workout.exercises[+el.dataset.e]||{}).sets||[])[+el.dataset.s]; if(!s) return;
     s.done=!s.done;
-    if(s.done){ ui.rest=state.profile.restSec||90; ui.restEnd=Date.now()+ui.rest*1000; }
+    if(s.done){ ui.rest=state.profile.restSec||90; ui.restEnd=Date.now()+ui.rest*1000; restAudio(); }
   }
   else if(act==="step-up"){   // Steigerung übernehmen: nur noch nicht abgehakte Sätze ändern
     const e=ui.workout&&ui.workout.exercises[+el.dataset.e], n=e&&nextStep(e.id); if(!n) return;
@@ -1179,6 +1182,7 @@ document.getElementById("app").addEventListener("click", e=>{
     return;
   }
   else if(act==="note-del"){ const id=el.dataset.id; const had=!!(state.exNotes||{})[id]; if(state.exNotes) delete state.exNotes[id]; ui.noteOpen=null; save(); if(had) toast("Notiz gelöscht"); }
+  else if(act==="rest-adj"){ if(ui.rest>0){ ui.rest=Math.max(0,Math.min(600,ui.rest+(+el.dataset.v||0))); ui.restEnd=ui.rest?Date.now()+ui.rest*1000:0; restAudio(); } }
   else if(act==="rest-skip"){ ui.rest=0; ui.restEnd=0; }
   else if(act==="dash-close"){ ui.dash=null; ui.rEdit=false; }
   else if(act==="cal-mode") ui.cal=el.dataset.v;

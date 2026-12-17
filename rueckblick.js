@@ -25,6 +25,9 @@ const rbAvg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 function rbStats(mode,off){
   const r=rbRange(mode,off), days=rbDays(r), F=new Map(foods().map(x=>[x.id,x]));
   const total=mode==="m"?daysBetween(r.from,r.to)+1:7;
+  // Der heutige Tag ist noch nicht vorbei: Essen, Score, Schritte und Wasser von heute zählen nur, wenn es keinen anderen Tag gibt
+  const now=todayIso(), part={}, put=(a,k,v,s)=>{ if(s===now) part[k]=[a,v]; else a.push(v); };
+  let logged=0;
   const kc=[], pr=[], sc=[], sl=[], st=[], wa=[], sk=[], eaten=new Map();
   days.forEach(s=>{
     const d=state.days[s]; if(!d) return;
@@ -33,20 +36,21 @@ function rbStats(mode,off){
       let k=0, p=0;
       meals.forEach(m=>{ const f=F.get(m.id); if(!f) return; const l=line(f,m.portion); k+=l.kcal||0; p+=l.protein||0;
         if(!f.hidden&&m.id!=="quick"){ const e=eaten.get(m.id)||{f,n:0}; e.n++; eaten.set(m.id,e); } });
-      kc.push(k); pr.push(p);
-      const ds=dayScore(s); if(ds) sc.push(ds.score);
+      logged++; put(kc,"k",k,s); put(pr,"p",p,s);
+      const ds=dayScore(s); if(ds) put(sc,"s",ds.score,s);
     }
     if(Number.isFinite(d.sleep)&&d.sleep>0) sl.push(d.sleep);
-    if((d.steps||0)>0) st.push(d.steps);
-    if((d.water||0)>0) wa.push(d.water);
+    if((d.steps||0)>0) put(st,"st",d.steps,s);
+    if((d.water||0)>0) put(wa,"w",d.water,s);
     const v=skinVal(s); if(v!=null) sk.push(v);
   });
+  Object.values(part).forEach(([a,v])=>{ if(!a.length) a.push(v); });
   const end=days.length?days[days.length-1]:r.from;
   const wos=state.workouts.filter(w=>w&&w.date>=r.from&&w.date<=end);
   const ws=state.weights.filter(w=>w&&w.date>=r.from&&w.date<=end).slice().sort((a,b)=>a.date<b.date?-1:1);
   // Top: am häufigsten gegessen, mit gutem Score (ab 75), höchstens 3
   const top=[...eaten.values()].map(e=>({f:e.f,n:e.n,s:scored(e.f).score})).filter(e=>e.s!=null&&e.s>=75).sort((a,b)=>b.n-a.n||b.s-a.s).slice(0,3);
-  return { mode, off, r, days:days.length, total, logged:kc.length,
+  return { mode, off, r, days:days.length, total, logged,
     kcal:rbAvg(kc), protein:rbAvg(pr), score:sc.length?Math.round(rbAvg(sc)):null,
     sleep:rbAvg(sl), steps:rbAvg(st), water:rbAvg(wa), skin:rbAvg(sk),
     wo:wos.length, vol:wos.reduce((n,w)=>n+(w.volume||0),0), min:wos.reduce((n,w)=>n+(w.min||0),0),
@@ -90,7 +94,7 @@ function rbSheet(){
     <div class="dsring">${rateRing(S.score,"Noch kein Tages-Score")}</div>
     <p class="sub rb-c">Ø Tages-Score${dS!=null?` · ${vs}: ${dS===0?"gleich":rbSigned(dS)}`:""}</p>
     <div class="rb-grid">${rbTiles(S).map(([l,v,s])=>`<div><span>${l}</span><b>${v}</b>${s?`<small>${s}</small>`:""}</div>`).join("")}</div>
-    ${S.top.length?`<div class="field mt-4"><label>Am häufigsten gegessen</label></div>${S.top.map(e=>`<button class="yrow w-full" data-act="open" data-type="product" data-id="${esc(e.f.id)}"><span class="grow ynm"><b class="notr">${esc(e.f.name)}</b><span class="sub">${e.n}×</span></span><div class="score ${scoreClass(e.s)}">${e.s}</div></button>`).join("")}`:""}
+    ${S.top.length?`<div class="field mt-4"><label>Am häufigsten gegessen</label></div>${S.top.map(e=>`<button class="yrow w-full" data-act="open" data-type="product" data-id="${esc(e.f.id)}"><span class="grow ynm"><b>${esc(e.f.name)}</b><span class="sub">${e.n}×</span></span><div class="score ${scoreClass(e.s)}">${e.s}</div></button>`).join("")}`:""}
     ${ui.rbImg?`<div class="rb-img"><img src="${ui.rbImg}" alt="${rbTitle(st.mode)} als Bild"><p class="sub">Bild lange drücken, um es zu sichern oder zu teilen.</p></div>`:`<button class="pill primary w-full mt-4" data-act="rb-share">Als Bild teilen</button>`}`}
     <button class="pill ghost w-full mt-2" data-act="close">Schließen</button>`;
 }

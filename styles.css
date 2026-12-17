@@ -1259,3 +1259,6 @@ details.tip[open] .chev { transform:rotate(90deg); }
 .boot{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-size:1.25rem;animation:boot .3s .3s both}
 .boot svg{color:#2fc679}
 @keyframes boot{from{opacity:0}to{opacity:1}}
+/* „Rückgängig“ nie hinter dem Rückblick-Hinweis verstecken */
+.toast { z-index:60; }
+.wo-cup{font-size:3rem;line-height:1.2}

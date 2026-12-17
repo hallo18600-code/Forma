@@ -194,7 +194,7 @@ function renderLive(){
       <div class="rest-pick"><span class="sub">Pausenzeit</span>
         <div class="seg grow">${REST_OPTS.map(v=>`<button class="${(state.profile.restSec||90)===v?"on":""}" data-act="rest-pick" data-v="${v}" aria-pressed="${(state.profile.restSec||90)===v}">${v} s</button>`).join("")}</div>
       </div>
-      ${ui.rest>0?`<div class="rest"><span>Pause ${ui.rest}s</span><button data-act="rest-skip">Überspringen</button></div>`:""}
+      ${ui.rest>0?`<div class="rest"><span>Pause ${ui.rest}s</span><div class="row"><button data-act="rest-adj" data-v="-15" aria-label="15 Sekunden weniger">−15</button><button data-act="rest-adj" data-v="15" aria-label="15 Sekunden mehr">+15</button><button data-act="rest-skip">Überspringen</button></div></div>`:""}
       ${w.exercises.map((e,ei)=>{
         let n=0;
         return `<div class="wo-ex">
@@ -238,11 +238,29 @@ function exPicker(mode){
     <div class="excustom"><input id="custom-ex" placeholder="Eigene Übung anlegen" aria-label="Eigene Übung"><button class="plus" data-act="add-custom-ex" data-mode="${mode}" aria-label="Eigene Übung anlegen">+</button></div>
     <div id="exl-list">${exLibList(mode)}</div>`;
 }
+// Neue Rekorde in einem Training, verglichen mit allen Trainings davor: mehr Gewicht als je zuvor,
+// mehr Wiederholungen beim bisher schwersten Gewicht, ohne Gewicht mehr Wiederholungen bzw. Sekunden. Das erste Mal zählt nicht.
+function woRecords(id){
+  const i=state.workouts.findIndex(w=>w.id===id); if(i<0) return [];
+  const best=(ws,ex)=>{ let b=null; ws.forEach(w=>(w.exercises||[]).forEach(e=>{ if(e.id===ex) (e.sets||[]).forEach(s=>{ if(!s.done||!(s.reps>0||s.sec>0)) return;
+    const k=+s.kg||0, n=s.reps>0?+s.reps:+s.sec; if(!b||k>b.k||(k===b.k&&n>b.n)) b={k,n,s,t:!(s.reps>0)}; }); })); return b; };
+  return [...new Set((state.workouts[i].exercises||[]).map(e=>e.id))].map(ex=>{ const a=best([state.workouts[i]],ex), b=best(state.workouts.slice(0,i),ex);
+    return a&&b&&a.t===b.t&&(a.k>b.k||(a.k===b.k&&a.n>b.n))?{id:ex,now:a.s,old:b.s}:null; }).filter(Boolean);
+}
+function woDoneSheet(id){
+  const w=state.workouts.find(x=>x.id===id), R=woRecords(id); if(!w) return "";
+  const txt=s=>s.kg>0||s.sec>0&&!(s.reps>0)?setTxt(s):s.reps+" Wdh";
+  return `<div class="t-c wo-cup" aria-hidden="true">🏆</div><h2 class="t-c">${R.length===1?"Neuer Rekord":R.length+" neue Rekorde"}</h2>
+    <p class="sub t-c">${esc(w.name)}${w.min>0?` · ${w.min} min`:""} · ${de(w.volume||0)} kg</p>
+    ${R.map(r=>`<div class="li row space"><div><b>${exName(r.id)}</b><div class="sub"><span>vorher</span> <span>${txt(r.old)}</span></div></div><b class="t-good">${txt(r.now)}</b></div>`).join("")}
+    <div class="gap"></div><button class="pill primary" data-act="close">Fertig</button>`;
+}
 function woDetail(id){
   const w=state.workouts.find(x=>x.id===id);
   if(!w) return "<p>Nicht gefunden.</p>";
+  const rec=new Set(woRecords(id).map(r=>r.id));
   return `<h2>${esc(w.name)}</h2><p class="sub">${labelDate(w.date)}${w.min>0?` · ${w.min} min`:""} · ${de(w.volume||0)} kg</p>
-    ${(w.exercises||[]).map(e=>`<div class="li"><b>${exName(e.id)}</b><div class="sub">${(e.sets||[]).filter(s=>s.done).map(s=>setTxt(s)).join(" · ")||"keine Sätze"}</div></div>`).join("")}
+    ${(w.exercises||[]).map(e=>`<div class="li"><b>${exName(e.id)}</b>${rec.has(e.id)?` <span role="img" aria-label="Neuer Rekord">🏆</span>`:""}<div class="sub">${(e.sets||[]).filter(s=>s.done).map(s=>setTxt(s)).join(" · ")||"keine Sätze"}</div></div>`).join("")}
     <div class="gap"></div><button class="pill primary" data-act="close">OK</button>
     <div class="gap"></div><div class="row"><button class="pill ghost grow" data-act="wo-edit" data-id="${w.id}">Bearbeiten</button><button class="pill ghost grow t-bad" data-act="wo-del-ask" data-id="${w.id}">Löschen</button></div>`;
 }
@@ -388,13 +406,18 @@ function exHist(id){
   }));
   return `<h2>${exName(id)}</h2>${rows.reverse().map(r=>`<div class="li"><b>${labelDate(r.date)}</b><div class="sub">${r.sets.map(s=>setTxt(s)).join(" · ")||"keine Sätze"}</div></div>`).join("")||"<p class=sub>Kein Verlauf.</p>"}<div class="gap"></div><button class="pill primary" data-act="close">OK</button>`;
 }
+// Kurzer leiser Doppelton am Ende der Pause (iPhones können aus dem Browser nicht vibrieren).
+// Der Ton muss beim Antippen „freigeschaltet“ werden, deshalb ruft das Abhaken eines Satzes restAudio() auf.
+let restCtx=null;
+function restAudio(){ try{ const A=window.AudioContext||window.webkitAudioContext; if(!A) return; if(!restCtx) restCtx=new A(); if(restCtx.state!=="running") restCtx.resume().catch(()=>{}); }catch(e){} }
+function restBeep(){ try{ if(!restCtx||restCtx.state!=="running") return; [0,.22].forEach(d=>{ const t=restCtx.currentTime+d, o=restCtx.createOscillator(), g=restCtx.createGain(); o.frequency.value=880; g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.18,t+.02); g.gain.exponentialRampToValueAtTime(.0001,t+.16); o.connect(g).connect(restCtx.destination); o.start(t); o.stop(t+.18); }); }catch(e){} }
 function startTick(){
   stopTick();
   ui.tick=setInterval(()=>{
     const was=ui.rest>0; if(ui.rest>0) ui.rest=ui.restEnd?Math.max(0,Math.ceil((ui.restEnd-Date.now())/1000)):ui.rest-1;   // nach der Uhr, damit die Pause auch bei gesperrtem Handy weiterläuft
     if(!ui.workout) return;
     const c=document.querySelector(".clock"); if(c&&ui.workout) c.textContent=clock(ui.workout.t0);
-    if(was&&ui.rest===0){ const r=document.querySelector(".rest"); if(r) r.remove(); const pb0=document.querySelector(".t-rest"); if(pb0) pb0.textContent="0s"; if(navigator.vibrate) try{ navigator.vibrate(200); }catch(e){} return; }
+    if(was&&ui.rest===0){ const r=document.querySelector(".rest"); if(r) r.remove(); const pb0=document.querySelector(".t-rest"); if(pb0) pb0.textContent="0s"; if(navigator.vibrate) try{ navigator.vibrate(200); }catch(e){} restBeep(); return; }
     const pb=document.querySelector(".t-rest"); if(pb) pb.textContent=(ui.rest||0)+"s";
     const rb=document.querySelector(".rest span"); if(rb) rb.textContent="Pause "+ui.rest+"s";
   }, 1000);
