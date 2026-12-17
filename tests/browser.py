@@ -16,7 +16,8 @@ VIEWS = [(t, f"ui.dash=null;ui.modal=null;state.tab='{t}';render()") for t in ["
 VIEWS += [("mahlzeit", "state.tab='heute';ui.addSlot='breakfast';ui.dash='meal';render()")]
 VIEWS += [(m + a, f"ui.dash=null;openModal('{m}'{','+repr(a) if a else ''})") for m, a in [("scan", ""), ("product", "skyr"), ("product", "cola"), ("details", ""), ("rem", ""), ("dayscore", ""),
     ("rueckblick", ""), ("pref", "gesundheit:stil"), ("goal", ""), ("body", ""), ("weigh", ""), ("stack", ""), ("custom", ""), ("steps", ""), ("entries", ""), ("gym", ""), ("reset", ""), ("privacy", ""),
-    ("impressum", ""), ("quellen", ""), ("lang", ""), ("micok", ""), ("dish-save", ""), ("area", "haut"), ("area", "schlaf"), ("area", "haare"), ("area", "aussehen"), ("area", "gesundheit"), ("ph-add", "")]]
+    ("impressum", ""), ("quellen", ""), ("lang", ""), ("micok", ""), ("dish-save", ""), ("area", "haut"), ("area", "schlaf"), ("area", "haare"), ("area", "aussehen"), ("area", "gesundheit"), ("ph-add", ""), ("rezepte", "")]]
+VIEWS += [("rezept", "ui.dash=null;openModal('rezepte');ui.rzSlot='dinner';openModal('rezept',rzList('dinner').L[0].r.id)")]
 LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.stringify(state);
  const back=()=>{ state=normalize(JSON.parse(keep)); state.date=todayIso(); ui.modal=null; ui.dash=null; R_SC.clear(); };
  // Makros passen immer zu den Kalorien, auch mit eigenem Richtwert
@@ -50,6 +51,13 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
  // Speicher voll: Training bleibt offen
  back(); const si=Storage.prototype.setItem; ui.workout={name:"T",t0:Date.now()-6e5,exercises:[{id:"plank",sets:[{kg:0,reps:0,sec:30,done:true}]}]}; render(); Storage.prototype.setItem=function(){ throw new Error("voll"); };
  const x=document.createElement("button"); x.dataset.act="finish-wo"; document.getElementById("app").append(x); x.click(); ok("Training bei vollem Speicher verloren",ui.workout&&!state.workouts.length); Storage.prototype.setItem=si; ui.workout=null; stopTick();
+ // Rezepte: alle Zutaten vorhanden, nie deutlich über dem Ziel, Ernährungsform eingehalten, Summe im Tagebuch stimmt, Rückgängig
+ back(); RZ.forEach(r=>r.z.forEach(z=>ok(`Rezept ${r.id}: ${z[0]} fehlt`,rzFood(z[0]))));
+ for(const stil of ["Ausgewogen","Vegan","Vegetarisch"]) for(const intol of [[],["Laktose"],["Gluten"],["Nüsse"],["Laktose","Gluten","Nüsse"]]) for(const n of [0,1,4]){
+  state.coach.answers={gesundheit:{stil,intol}}; day().meals=Array.from({length:n},()=>({uid:uid(),id:"reis",slot:"lunch",portion:500})); const D=dietCtx();
+  for(const s of ["breakfast","lunch","dinner","snack"]){ const {z,L}=rzList(s); ok(`Rezepte leer: ${stil} ${intol} ${s} ${z.T}`,L.length);
+   L.forEach(x=>{ ok("Rezept zu groß: "+x.r.id,x.s.kcal-z.T<=Math.max(40,z.T*.1)+1); ok("Rezept passt nicht zur Ernährung: "+x.r.id,rzOk(x.r,D)&&!(stil==="Vegan"&&x.L.some(i=>["ei","lachs","huhn","rind","quark","skyr"].includes(i.f.id)))); }); } }
+ back(); { ui.rzSlot="dinner"; const x=rzList("dinner").L[0], k=totals().kcal, n=day().meals.length, u=rzAdd(x.r.id); ok("Rezept-Summe im Tagebuch",Math.abs(totals().kcal-k-x.s.kcal)<1&&day().meals.length===n+u.length); ui.rzSlot=null; } back();
  ok("Plank zählt Sekunden",isTimed({id:"plank",sets:[{kg:0,reps:0,sec:0}]}));
  back(); save(); render(); return F.slice(0,12); }"""
 

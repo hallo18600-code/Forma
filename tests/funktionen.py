@@ -430,7 +430,7 @@ def klicktest(b):
             def check(cond, msg):
                 if not cond: probleme.append(f"[{lang}/{theme}/{tz}/{zeit}] {msg}")
             # Tagebuch: ohne Einträge heute kein Tages-Score
-            check(pg.locator(".dsrow").count() == 0, "Tages-Score sichtbar ohne Einträge")
+            check(pg.locator(".dsrow[data-type=dayscore]").count() == 0, "Tages-Score sichtbar ohne Einträge")
             # Frühstück: Plus → Vorschläge → + mit letzter Menge
             click('[data-type="scan"][data-slot="breakfast"]')
             check(pg.locator('[data-act="sug-add"]').count() > 0, "keine Vorschläge im Plus-Blatt")
@@ -451,11 +451,11 @@ def klicktest(b):
             click('[data-act="log-food"]')
             check(ev("return ui.modal") is None, "Blatt schließt nach Hinzufügen nicht")
             # Jetzt Tages-Score sichtbar und Zahl richtig
-            check(pg.locator(".dsrow").count() == 1, "Tages-Score fehlt nach Eintrag")
-            if pg.locator(".dsrow").count():
-                shown = pg.locator(".dsrow .score").inner_text().strip()
+            check(pg.locator(".dsrow[data-type=dayscore]").count() == 1, "Tages-Score fehlt nach Eintrag")
+            if pg.locator(".dsrow[data-type=dayscore]").count():
+                shown = pg.locator(".dsrow[data-type=dayscore] .score").inner_text().strip()
                 check(shown == str(ev("return dayScore().score")), "Tages-Score Zahl falsch")
-                click(".dsrow"); check(ev("return ui.modal&&ui.modal.type") == "dayscore", "Tages-Score-Blatt öffnet nicht")
+                click(".dsrow[data-type=dayscore]"); check(ev("return ui.modal&&ui.modal.type") == "dayscore", "Tages-Score-Blatt öffnet nicht")
                 click('.sheet-card [data-act="close"]')
             # Filter im Plus-Blatt: Alle · Favoriten
             click('[data-type="scan"][data-slot="snack"]')
@@ -485,7 +485,7 @@ def klicktest(b):
             click('.sheet-card [data-act="close"]')
             ev("state.favs=[]; save(); day().meals=day().meals.filter(m=>m.slot!=='snack'); save(); render();")
             # Alles löschen per Eintrag → Score verschwindet
-            ev("day().meals=[]; save(); render();"); check(pg.locator(".dsrow").count() == 0, "Score bleibt nach Löschen")
+            ev("day().meals=[]; save(); render();"); check(pg.locator(".dsrow[data-type=dayscore]").count() == 0, "Score bleibt nach Löschen")
             # Profil: Richtwert-Blatt, Schalter aus/an
             click('[data-act="tab"][data-v="profil"]')
             k0 = ev("return targets().kcal")

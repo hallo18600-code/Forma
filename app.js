@@ -111,7 +111,7 @@ function foods(){ return [...BASE_FOODS, ...state.customs]; }
 function allItems(){ return [...foods(), ...CARE, ...SUPS]; }
 // Kurzer Hinweis unten. Beim Ausblenden nur das Element entfernen (kein Neuaufbau, damit Tastatur und Eingaben bleiben).
 function toast(m){
-  if(m!=="Gelöscht") ui.undo=null;
+  if(m!=="Gelöscht"&&!(ui.undo&&ui.undo.msg===m)) ui.undo=null;
   ui.toast=m; render(); clearTimeout(ui.toastT);
   ui.toastT=setTimeout(()=>{ if(ui.toast!==m) return; ui.toast=null; const t=document.querySelector("#app > .toast"); if(t){ t.classList.add("out"); setTimeout(()=>t.remove(),180); } }, ui.undo?5000:1600);
 }
@@ -653,6 +653,8 @@ function renderModal(){
   if(type==="reset") inner=resetSheet();
   if(type==="quellen") inner=quellenSheet();
   if(type==="dish") inner=dishSheet(payload);
+  if(type==="rezepte") inner=rzSheet();
+  if(type==="rezept") inner=rzDetail(payload);
   if(type==="dish-save") inner=dishSaveSheet();
   if(type==="broken") inner=`<h2>Daten nicht lesbar</h2><p class="sub">Deine gespeicherten Daten ließen sich nicht öffnen. Die App hat eine Kopie aufgehoben. Sichere sie als Datei und schick sie an ${ANBIETER.mail}, dann können wir helfen. Achtung: Darin stehen deine Einträge.</p><div class="gap"></div><button class="pill primary" data-act="broken-save">Kopie sichern</button><div class="gap"></div><button class="pill ghost w-full" data-act="close">Später</button>`;
   if(type==="micok") inner=`<h2>Spracheingabe</h2><p class="sub">Das Gesprochene verarbeitet die Spracherkennung deines Geräts oder Browsers, z. B. Apple oder Google, eventuell auch in den USA. Daraus können Angaben zu deiner Ernährung hervorgehen. Die App selbst speichert keine Aufnahme.</p><div class="gap"></div><button class="pill primary" data-act="mic-ok">Einverstanden</button><div class="gap"></div><button class="pill ghost w-full" data-act="mic-no">Lieber tippen</button>`;
@@ -788,6 +790,8 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="dash"){ ui.dash=el.dataset.id; ui.modal=null; }
   else if(act==="open"){
     if(el.dataset.slot) ui.addSlot=el.dataset.slot;
+    if(el.dataset.type==="rezepte"&&!el.dataset.keep){ ui.rzSlot=rzNextSlot(); ui.rzMore=false; }
+    if(el.dataset.type==="rezept") ui.rzP=1;
     if(el.dataset.type==="weigh") ui.draftKg=lastWeight();
     if(el.dataset.type==="rueckblick"){ ui.rb={mode:"w",off:0}; ui.rbImg=null; }
     if(el.dataset.type==="gym"){ ui.gymRes=null; ui.gymErr=false; }
@@ -818,7 +822,11 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="dish-save"){ const i=document.getElementById("dish-name"), n=(i&&i.value||"").trim().replace(/[<>]/g,""); if(!n){ toast("Name fehlt"); return; } if(dishSave(n)){ ui.modal=null; save(); toast("Mahlzeit gespeichert"); } }
   else if(act==="dish-add"){ const n=dishAdd(el.dataset.id); if(!n) return; if(ui.modal&&ui.modal.type==="dish") ui.modal=null; syncAuto(state.date); save(); toast("Im Tagebuch"); }
   else if(act==="dish-del"){ if(ui.dishDel!==el.dataset.id) ui.dishDel=el.dataset.id; else { state.dishes=dishes().filter(x=>x.id!==el.dataset.id); ui.dishDel=null; ui.modal=null; save(); toast("Gelöscht"); } }
-  else if(act==="undo-meal"){ const u=ui.undo; ui.undo=null; ui.toast=null; if(u&&u.m){ day(u.date).meals.splice(Math.min(u.i,day(u.date).meals.length),0,u.m); syncAuto(u.date); save(); } }
+  else if(act==="rz-slot"){ ui.rzSlot=el.dataset.v; ui.rzMore=false; }
+  else if(act==="rz-more"){ ui.rzMore=true; }
+  else if(act==="rz-pers"){ ui.rzP=+el.dataset.v||1; }
+  else if(act==="rz-add"){ const n=rzAdd(el.dataset.id); if(!n) return; ui.modal=null; syncAuto(state.date); save(); ui.undo={date:state.date,uids:n,msg:"Im Tagebuch"}; toast("Im Tagebuch"); }
+  else if(act==="undo-meal"){ const u=ui.undo; ui.undo=null; ui.toast=null; if(u&&u.uids){ day(u.date).meals=day(u.date).meals.filter(x=>!u.uids.includes(x.uid)); syncAuto(u.date); save(); } else if(u&&u.m){ day(u.date).meals.splice(Math.min(u.i,day(u.date).meals.length),0,u.m); syncAuto(u.date); save(); } }
   else if(act==="scan-tab"){ ui.scanTab=el.dataset.v==="fav"?"fav":"alle"; }
   else if(act==="fav"){ const on=favToggle(el.dataset.id); toast(on?"Zu den Favoriten":"Aus den Favoriten"); return; }
   else if(act==="ai-mic"){ if(!p.micOk&&!ui.listening){ ui.aiText=(document.getElementById("ai-text")||{}).value||ui.aiText; openModal("micok"); return; } aiMic(); return; }

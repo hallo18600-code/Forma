@@ -39,7 +39,8 @@ const QUELLEN=[
   ["Stark verarbeitetes Essen","Hall u. a. (2019), Cell Metabolism","https://doi.org/10.1016/j.cmet.2019.05.008"],
   ["Nährstoff-Aussagen","Verordnung (EU) Nr. 432/2012, zugelassene Angaben","https://eur-lex.europa.eu/eli/reg/2012/432/oj/deu"],
   ["Nährwerte","Bundeslebensmittelschlüssel 4.0, Max Rubner-Institut (2025), CC BY 4.0","https://blsdb.de"],
-  ["Markenprodukte","Open Food Facts, ODbL 1.0","https://world.openfoodfacts.org"]
+  ["Markenprodukte","Open Food Facts, ODbL 1.0","https://world.openfoodfacts.org"],
+  ["Rezeptfotos","Pexels, freie Lizenz","https://www.pexels.com/license/"]
 ];
 function quellenSheet(){ return `<h2>Quellen</h2><p class="sub">Darauf stützen sich die Rechnungen und Hinweise. Die App ersetzt keine ärztliche Beratung.</p>
     ${QUELLEN.map(([t,d,u])=>`<a class="li d-block" href="${u}" target="_blank" rel="noopener noreferrer"><b>${t}</b><div class="sub notr">${d} ↗</div></a>`).join("")}${okBtn(true)}`; }

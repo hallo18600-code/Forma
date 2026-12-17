@@ -1262,3 +1262,23 @@ details.tip[open] .chev { transform:rotate(90deg); }
 /* „Rückgängig“ nie hinter dem Rückblick-Hinweis verstecken */
 .toast { z-index:60; }
 .wo-cup{font-size:3rem;line-height:1.2}
+
+/* Rezepte („Was passt heute noch?“) */
+.rz-ico { display:grid; place-items:center; flex:none; width:46px; height:46px; border-radius:var(--r-m,14px); background:var(--fill); font-size:1.4rem; }
+.rz-seg { margin:var(--s-3) 0; }
+.rz-card { display:block; width:100%; text-align:left; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-l,18px); overflow:hidden; margin-top:var(--s-3); }
+.rz-pic { display:block; width:100%; height:auto; aspect-ratio:16/9; object-fit:cover; background:var(--fill); }
+.rz-hero { display:block; width:100%; height:auto; aspect-ratio:4/3; object-fit:cover; border-radius:18px; background:var(--fill); margin-top:var(--s-2); }
+.rz-tx { display:block; padding:var(--s-3) var(--s-4); }
+.rz-tx b { display:block; font-size:var(--fs-m); }
+.rz-tx > .sub { display:block; margin-top:2px; }
+.rz-back { min-height:var(--tap); }
+.rz-pers button { min-width:40px; padding:0 var(--s-2); }
+.rz-z { display:flex; justify-content:space-between; align-items:baseline; gap:var(--s-3); padding:var(--s-3) 0; border-bottom:1px solid var(--line); }
+.rz-z b { text-align:right; } .rz-z small { display:block; font-weight:500; color:var(--ink-2); }
+.rz-h { display:block; margin-top:var(--s-4); }
+.rz-ol { margin:var(--s-2) 0 var(--s-4); padding-left:1.3em; line-height:1.5; } .rz-ol li { margin-top:var(--s-2); }
+.dsrow .rz-ico + .grow .sub { white-space:normal; }
+.rz-back { margin-top:calc(var(--s-2) * -1); } .rz-back + .rz-hero { margin-top:0; }
+/* Rückblick-Hinweis nie über einem offenen Fenster */
+#app:has(> .sheet) > .wr-banner { display:none; }

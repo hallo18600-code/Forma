@@ -24,6 +24,7 @@ Server im Projektordner starten: `python3 -m http.server 8766`, dann `export APP
 - Neue Logik bekommt eine Prüfung in `tests/browser.py`.
 
 ## Feste Regeln
+- Rezepte (`rezepte.js`): Texte selbst schreiben, nur frei nutzbare Fotos, Quelle in `rezepte/QUELLEN.txt`. Nährwerte immer aus den Zutaten rechnen.
 - Alle Daten bleiben auf dem Gerät. Kein Server, kein Konto, kein Tracking.
 - Nur für Erwachsene. Keine medizinischen Versprechen, keine Arzneimittel-Empfehlungen.
 - Nährwerte nie erfinden oder schätzen. Fehlt Zucker oder Salz, gibt es keinen Score (Ausnahme: reine Supplements).

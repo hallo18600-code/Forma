@@ -38,6 +38,7 @@ function renderHeute(){
         </div>`;
       }).join("")}
     </div>
+    ${rzRow()}
     ${dayBlock()}
   </div>`;
 }
