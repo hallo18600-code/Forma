@@ -97,5 +97,5 @@ Object.assign(I18N.it,{"Hast du vorher eine Gym-App benutzt?": "Hai già usato u
 
 Object.assign(I18N.it,{"📈 Steigern: {*}":"📈 Aumenta: {*}","Steigern: {*}":"Aumenta: {*}"});
 Object.assign(I18N.it,{"{0} Wdh":"{0} rip."});
-Object.assign(I18N.it,{"Wie beim letzten Mal": "Come l'ultima volta", "Neuer Rekord": "Nuovo record", "{0} neue Rekorde": "{0} nuovi record", "vorher": "prima", "Mahlzeit vom letzten Mal eintragen": "Aggiungi il pasto dell'ultima volta"});
+Object.assign(I18N.it,{"Neuer Rekord": "Nuovo record", "{0} neue Rekorde": "{0} nuovi record", "vorher": "prima"});
 Object.assign(I18N.it,{"15 Sekunden weniger": "15 secondi in meno", "15 Sekunden mehr": "15 secondi in più"});

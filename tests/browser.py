@@ -36,11 +36,9 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
  // Wochenrückblick: der angefangene heutige Tag zieht den Schnitt nicht runter
  { const D=state.days, f=foods().find(x=>!x.hidden), mk=g=>Object.assign(blankDay(),{meals:[{uid:uid(),id:f.id,slot:"lunch",portion:g}]}), t=todayIso(), ws=weekStart(t);
    state.days={[t]:mk(10)}; const solo=rbStats("w",0); ok("Rückblick nur heute",solo.logged===1&&solo.kcal!=null); if(ws<t){ state.days={[ws]:mk(1000),[t]:mk(10)}; const x=rbStats("w",0); ok("Rückblick zählt angefangenen Tag mit",x.logged===2&&Math.abs(x.kcal-line(f,1000).kcal)<2); } state.days=D; }
- // Rekorde: mehr Gewicht zählt, das erste Mal nicht. Mahlzeit vom letzten Mal: nur wenn heute noch leer
+ // Rekorde: mehr Gewicht zählt, das erste Mal nicht.
  { const W=state.workouts, mk=(id,d,kg,reps)=>({id,date:addDays(todayIso(),d),exercises:[{id:"bp",sets:[{kg,reps,done:true}]}]});
-   state.workouts=[mk("a",-9,40,8),mk("b",-6,42.5,6),mk("c",-3,42.5,5)]; ok("Rekorde",woRecords("a").length===0&&woRecords("b").length===1&&woRecords("c").length===0); state.workouts=W;
-   const D=state.days, ids=foods().filter(f=>!f.hidden).slice(0,2).map(f=>f.id); state.days={[addDays(state.date,-1)]:Object.assign(blankDay(),{meals:ids.map(id=>({uid:uid(),id,slot:"lunch",portion:90}))})};
-   const n=mealRepeat("lunch"); ok("Mahlzeit wiederholen",n&&n.length===2&&day().meals.every(m=>m.portion===90&&m.slot==="lunch")&&!lastMeal("lunch")&&!lastMeal("dinner")); state.days=D; }
+   state.workouts=[mk("a",-9,40,8),mk("b",-6,42.5,6),mk("c",-3,42.5,5)]; ok("Rekorde",woRecords("a").length===0&&woRecords("b").length===1&&woRecords("c").length===0); state.workouts=W; }
  // Süße Gerichte zählen als Süßes, ungesüßtes Obst als Obst, Eintöpfe nicht als Fast Food
  for(const [n,c] of [["Himbeereis","sweets"],["Zabaione (mit Alkohol)","sweets"],["Karamellsauce","sweets"],["Rhabarberkompott mit Süßstoff","fruit"],["Apfelmus ungesüßt","fruit"],["Spinatauflauf/Spinatpudding","mixedmeal"],["Porridge gesüßt, mit Wasser","mixedmeal"],["Cheeseburger","fastfood"],["Kartoffelchips/Stapelchips, diverse Sorten","chips"],["Cappuccino Instantpulver, gesüßt","sweets"],["Hamburger National (Steckrüben-Kartoffel-Eintopf mit Poularde)","mixedmeal"]]){ const r=BLSDB.rows.find(x=>x[1]===n); ok(`${n} nicht als ${c} erkannt`,r&&rClassify(blsItem(r)).cat.id===c); }
  // Bundeslebensmittelschlüssel

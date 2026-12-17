@@ -97,5 +97,5 @@ Object.assign(I18N.es,{"Hast du vorher eine Gym-App benutzt?": "¿Has usado ante
 
 Object.assign(I18N.es,{"📈 Steigern: {*}":"📈 Subir: {*}","Steigern: {*}":"Subir: {*}"});
 Object.assign(I18N.es,{"{0} Wdh":"{0} reps"});
-Object.assign(I18N.es,{"Wie beim letzten Mal": "Como la última vez", "Neuer Rekord": "Nuevo récord", "{0} neue Rekorde": "{0} récords nuevos", "vorher": "antes", "Mahlzeit vom letzten Mal eintragen": "Añadir la comida de la última vez"});
+Object.assign(I18N.es,{"Neuer Rekord": "Nuevo récord", "{0} neue Rekorde": "{0} récords nuevos", "vorher": "antes"});
 Object.assign(I18N.es,{"15 Sekunden weniger": "15 segundos menos", "15 Sekunden mehr": "15 segundos más"});

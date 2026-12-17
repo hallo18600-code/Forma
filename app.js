@@ -111,7 +111,7 @@ function foods(){ return [...BASE_FOODS, ...state.customs]; }
 function allItems(){ return [...foods(), ...CARE, ...SUPS]; }
 // Kurzer Hinweis unten. Beim Ausblenden nur das Element entfernen (kein Neuaufbau, damit Tastatur und Eingaben bleiben).
 function toast(m){
-  if(m!=="Gelöscht"&&!(ui.undo&&ui.undo.msg===m)) ui.undo=null;
+  if(m!=="Gelöscht") ui.undo=null;
   ui.toast=m; render(); clearTimeout(ui.toastT);
   ui.toastT=setTimeout(()=>{ if(ui.toast!==m) return; ui.toast=null; const t=document.querySelector("#app > .toast"); if(t){ t.classList.add("out"); setTimeout(()=>t.remove(),180); } }, ui.undo?5000:1600);
 }
@@ -818,8 +818,7 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="dish-save"){ const i=document.getElementById("dish-name"), n=(i&&i.value||"").trim().replace(/[<>]/g,""); if(!n){ toast("Name fehlt"); return; } if(dishSave(n)){ ui.modal=null; save(); toast("Mahlzeit gespeichert"); } }
   else if(act==="dish-add"){ const n=dishAdd(el.dataset.id); if(!n) return; if(ui.modal&&ui.modal.type==="dish") ui.modal=null; syncAuto(state.date); save(); toast("Im Tagebuch"); }
   else if(act==="dish-del"){ if(ui.dishDel!==el.dataset.id) ui.dishDel=el.dataset.id; else { state.dishes=dishes().filter(x=>x.id!==el.dataset.id); ui.dishDel=null; ui.modal=null; save(); toast("Gelöscht"); } }
-  else if(act==="meal-repeat"){ const n=mealRepeat(el.dataset.v); if(!n) return; syncAuto(state.date); save(); ui.undo={date:state.date,uids:n,msg:"Im Tagebuch"}; toast("Im Tagebuch"); }
-  else if(act==="undo-meal"){ const u=ui.undo; ui.undo=null; ui.toast=null; if(u&&u.uids){ day(u.date).meals=day(u.date).meals.filter(x=>!u.uids.includes(x.uid)); syncAuto(u.date); save(); } else if(u&&u.m){ day(u.date).meals.splice(Math.min(u.i,day(u.date).meals.length),0,u.m); syncAuto(u.date); save(); } }
+  else if(act==="undo-meal"){ const u=ui.undo; ui.undo=null; ui.toast=null; if(u&&u.m){ day(u.date).meals.splice(Math.min(u.i,day(u.date).meals.length),0,u.m); syncAuto(u.date); save(); } }
   else if(act==="scan-tab"){ ui.scanTab=el.dataset.v==="fav"?"fav":"alle"; }
   else if(act==="fav"){ const on=favToggle(el.dataset.id); toast(on?"Zu den Favoriten":"Aus den Favoriten"); return; }
   else if(act==="ai-mic"){ if(!p.micOk&&!ui.listening){ ui.aiText=(document.getElementById("ai-text")||{}).value||ui.aiText; openModal("micok"); return; } aiMic(); return; }

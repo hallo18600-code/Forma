@@ -104,24 +104,6 @@ function dishSave(name){ const items=day().meals.filter(m=>m.slot===(ui.addSlot|
 function dishAdd(id){ const d=dishes().find(x=>x.id===id); if(!d) return 0; const L=dishItems(d).filter(({p})=>!(typeof rImplausible==="function"&&rImplausible(p).length));
   L.forEach(({m})=>day().meals.push(Object.assign({uid:uid(),id:m.id,slot:ui.addSlot||"snack",portion:m.portion},m.u?{u:m.u,q:m.q||1}:{}))); return L.length; }
 
-// ---------- „Wie beim letzten Mal“: die ganze Mahlzeit vom letzten Tag mit einem Tippen eintragen ----------
-// Nur solange die Mahlzeit noch leer ist und beim letzten Mal mindestens 2 Lebensmittel drin waren (eins steht schon unter „Oft gegessen“).
-const REP_DAYS=14;
-function lastMeal(slot){
-  const base=state.date||todayIso(), now=state.days[base];
-  if(now&&(now.meals||[]).some(m=>m.slot===slot)) return null;
-  for(let i=1;i<=REP_DAYS;i++){
-    const s=addDays(base,-i), d=state.days[s]; if(!d||!Array.isArray(d.meals)||!d.meals.some(m=>m&&m.slot===slot)) continue;
-    const L=d.meals.filter(m=>m&&m.slot===slot&&m.portion>0).map(m=>({m,p:sugFood(m.id)})).filter(({p})=>p&&!(typeof rImplausible==="function"&&rImplausible(p).length));
-    return L.length>1?{date:s,L}:null;
-  }
-  return null;
-}
-function repeatRow(slot){ const r=lastMeal(slot); if(!r) return "";
-  return `<div class="ylabel">Wie beim letzten Mal</div><div class="yrow"><div class="grow ynm"><b>${r.L.map(x=>`<span>${esc(x.p.name)}</span>`).join(", ")}</b><div class="sub">${labelDate(r.date)} · ${r.L.length} Lebensmittel</div></div>${showKcal()?`<span class="ykc">${Math.round(dishSum(r.L).kcal)} kcal</span>`:""}<button class="yplus" data-act="meal-repeat" data-v="${slot}" aria-label="Mahlzeit vom letzten Mal eintragen">+</button></div>`; }
-function mealRepeat(slot){ const r=lastMeal(slot); if(!r) return null;
-  const N=r.L.map(({m})=>Object.assign({uid:uid(),id:m.id,slot,portion:m.portion},m.u?{u:m.u,q:m.q||1}:{})); day().meals.push(...N); return N.map(x=>x.uid); }
-
 // ---------- Filter oben im „+“-Blatt (nur ohne Suchtext): Alle · ★ Favoriten ----------
 // Bei beiden steht darunter immer die normale Liste „Alle Lebensmittel“ – es wirkt also nie leer.
 function scanFilter(){ return ui.scanTab==="fav"?"fav":"alle"; }
@@ -145,7 +127,7 @@ function scanTopIds(){ return scanFilter()==="fav"?new Set(favList().map(p=>p.id
 function sugBlock(){
   const slot=ui.addSlot||"snack", list=foodSuggest(slot);
   if(!list.length) return "";
-  return repeatRow(slot)+`<div class="ylabel">Oft gegessen</div>${list.map(s=>sugRow(s.food,s.amt)).join("")}<div class="ylabel">Alle Lebensmittel</div>`;
+  return `<div class="ylabel">Oft gegessen</div>${list.map(s=>sugRow(s.food,s.amt)).join("")}<div class="ylabel">Alle Lebensmittel</div>`;
 }
 // IDs, die schon oben vorgeschlagen werden (damit sie in der Liste darunter nicht doppelt stehen)
 function sugIds(){ return new Set(foodSuggest(ui.addSlot||"snack").map(s=>s.food.id)); }

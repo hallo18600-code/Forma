@@ -1,0 +1,45 @@
+# Life Maxxing – Regeln für Claude
+
+Fitness- und Ernährungs-App (PWA, Vanilla JS, kein Build-Schritt, später Capacitor). Läuft auf GitHub Pages.
+Antworten auf Deutsch, sehr kurz, für Anfänger erklärt. Dieses Repo ist öffentlich: nichts Persönliches und keine Passwörter hineinschreiben.
+
+## Ablauf bei jeder Änderung
+1. Kleine Schritte. Grundlagen, Design und Tab-Navigation bleiben, wie sie sind.
+2. Vor einer neuen Funktion unten bei „Abgelehnt“ und im Code nachsehen, ob es sie schon gibt.
+3. `node --check` für jede geänderte JS-Datei.
+4. Neue Texte in allen 5 Sprachen ergänzen (`i18n/en|fr|es|it|nl.js`, am Ende mit `Object.assign`). Emojis nicht in den Schlüssel.
+5. `const C="forma-vNNN"` in `sw.js` hochzählen, wenn index.html, CSS oder JS geändert wurde.
+   Neue JS-Datei: in `index.html` als Script und als Preload eintragen und in `sw.js` aufnehmen.
+   Bei Änderungen in `studio/index.html` dort `BUILD` hochzählen.
+6. Tests laufen lassen, Bildschirmfoto ansehen, erst dann committen. Nur veröffentlichen, was alle Tests besteht.
+7. Nach dem Push warten, bis die GitHub-„Sicherheitsprüfung“ grün ist.
+
+## Tests
+Server im Projektordner starten: `python3 -m http.server 8766`, dann `export APP_URL=http://localhost:8766/index.html`
+- Immer: `python3 tests/browser.py` (Chrome und Safari-Technik, hell/dunkel, Logik; `AXE` = Pfad zu axe.min.js)
+- Funktionen und Klick-Test: `python3 tests/funktionen.py`, `python3 tests/pruefung.py`
+- Bewertungen: `python3 tests/werte.py`, `rangfolge.py`, `alternativen.py`, `bewertung_daten.py`
+- Schnelligkeit: `python3 tests/tempo.py`
+- Nur nach Änderungen an Hautanalyse oder Bewertung: `python3 tests/hautanalyse.py` (dauert über 15 Minuten)
+- Neue Logik bekommt eine Prüfung in `tests/browser.py`.
+
+## Feste Regeln
+- Alle Daten bleiben auf dem Gerät. Kein Server, kein Konto, kein Tracking.
+- Nur für Erwachsene. Keine medizinischen Versprechen, keine Arzneimittel-Empfehlungen.
+- Nährwerte nie erfinden oder schätzen. Fehlt Zucker oder Salz, gibt es keinen Score (Ausnahme: reine Supplements).
+- Score = wie gesund, angepasst ans Ziel. Die Ernährungsform ändert den Score nicht, nur den Hinweis.
+- Keine fremden Markenlogos, keine Bilder ohne Rechte, Marken nicht angreifen.
+- App-Texte sachlich, kurz, ohne Umgangssprache. Wenig Text pro Bildschirm.
+- App und TikTok-Inhalte (Ordner `studio/`) strikt trennen.
+- Zufall im Studio muss wirklich zufällig sein, keine Art doppelt. Ausschnitte müssen absolut sauber sein.
+
+## Abgelehnt – nicht wieder einbauen
+- „Wie gestern“ oder Zeitangaben bei den Essens-Vorschlägen
+- Pop-up oder Coach-Karte für die Haut-Abfrage (bleibt eine Zeile in „Dein Tag“)
+- Monatsrückblick im Verlauf (Monat kommt nur als Story, ohne Vorschau-Knopf)
+- Kalorien-Aufschlag pro Training
+- bunte Startseite, andere Navigation
+- TikTok-Auswertung, automatische wöchentliche Kontrolle
+- Studio: Brokkoli, Matcha, Orangensaft, Red-Flag-Format, „Average man“, Top-3-Ranking, „Tag 1 → Tag 90“
+
+Macht Claude etwas falsch oder wird etwas abgelehnt: hier eine kurze Zeile ergänzen.
