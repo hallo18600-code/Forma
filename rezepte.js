@@ -27,19 +27,23 @@ const RZ=[
  {id:"quark",n:"Quark mit Himbeeren und Honig",t:5,s:["snack","breakfast"],z:[["quark",200,"p"],["g-himbeeren",100,"v"],["g-honig",8,"c"],["g-walnusse",8,"f"]],a:["Quark mit einem Schuss Mineralwasser cremig rühren.","Himbeeren darauf verteilen.","Mit Honig und gehackten Walnüssen servieren."]},
  {id:"joghurt",n:"Griechischer Joghurt mit Walnüssen",t:5,s:["snack"],z:[["g-griechischer-joghurt",150,"p"],["g-walnusse",12,"f"],["g-honig",8,"c"]],a:["Joghurt in eine Schale geben.","Walnüsse grob hacken und darüberstreuen.","Mit Honig beträufeln."]},
  {id:"apfel",n:"Apfelspalten mit Cashewkernen",t:5,s:["snack"],z:[["apfel",150,"c"],["g-cashewkerne",20,"f"]],a:["Apfel waschen und in Spalten schneiden.","Mit den Cashewkernen servieren."]},
+ {id:"beerenbowl",n:"Beeren-Bowl mit Chiasamen",t:10,s:["breakfast","snack"],z:[["banane",150,"c"],["beeren",100,"v"],["g-brombeeren",80,"v"],["g-chiasamen",20,"f"]],a:["Banane, die Hälfte der Beeren und einen Schuss Wasser fein pürieren.","In eine Schale geben.","Mit den übrigen Beeren und den Chiasamen bestreuen."]},
+ {id:"hummus",n:"Gemüsesticks mit Hummus",t:10,s:["snack"],z:[["g-hummus",60,"p"],["g-karotte",80,"v"],["g-gurke",80,"v"],["g-paprika",80,"v"]],a:["Karotte, Gurke und Paprika in Streifen schneiden.","Mit dem Hummus zum Dippen servieren."]},
+ {id:"tofupfanne",n:"Tofu-Pfanne mit Aubergine und Reis",t:25,s:["lunch","dinner"],z:[["tofu",180,"p"],["reis",180,"c"],["g-aubergine",150,"v"],["g-paprika",100,"v"],["g-olivenol",10,"f"]],a:["Reis nach Packung kochen.","Tofu würfeln und in der Hälfte des Olivenöls goldbraun braten, dann herausnehmen.","Aubergine und Paprika im restlichen Öl weich braten, Tofu dazugeben, würzen und mit dem Reis servieren."]},
+ {id:"tofubowl",n:"Tofu-Bowl mit Quinoa",t:25,s:["lunch","dinner"],z:[["tofu",180,"p"],["g-quinoa-gekocht",180,"c"],["g-karotte",80,"v"],["g-champignons",60,"v"],["g-salat",50,"v"],["g-olivenol",8,"f"]],a:["Quinoa nach Packung kochen.","Tofu in Scheiben schneiden und mit den Pilzen in Olivenöl goldbraun braten.","Karotte raspeln und alles mit dem Salat in einer Schale anrichten."]},
  {id:"obst",n:"Obstsalat",t:10,s:["snack","breakfast"],z:[["g-kiwi",80,"c"],["g-erdbeeren",100,"c"],["banane",60,"c"],["g-orange",80,"c"]],a:["Obst waschen, schälen und klein schneiden.","Mischen und sofort servieren."]}
 ];
 // Was steckt drin? (für Ernährungsform, Unverträglichkeiten und die Zeile „Enthält“)
 const RZ_IN={
   Milch:["g-vollmilch","skyr","g-butter","g-feta","g-parmesan","quark","g-griechischer-joghurt"], Ei:["ei"],
   Gluten:["hafer","g-vollkorntoast","brot","g-vollkornnudeln-gekocht"], Nüsse:["g-walnusse","mandeln","g-cashewkerne"],
-  Fisch:["lachs"], Krebstiere:["g-garnelen"], Fleisch:["huhn","g-rindersteak","rind","g-hahnchenschenkel"], Rot:["g-rindersteak","rind"], Honig:["g-honig"] };
+  Fisch:["lachs"], Krebstiere:["g-garnelen"], Soja:["tofu"], Sesam:["g-hummus"], Fleisch:["huhn","g-rindersteak","rind","g-hahnchenschenkel"], Rot:["g-rindersteak","rind"], Honig:["g-honig"] };
 const rzHas=(r,k)=>r.z.some(x=>RZ_IN[k].includes(x[0]));
 function rzOk(r,d){
   d=d||dietCtx();
   if(d.veg&&["Fleisch","Fisch","Krebstiere"].some(k=>rzHas(r,k))) return false;
   if(d.vegan&&["Milch","Ei","Honig"].some(k=>rzHas(r,k))) return false;
-  if(d.noRed&&rzHas(r,"Rot")||d.noMilk&&rzHas(r,"Milch")||d.noNuts&&rzHas(r,"Nüsse")||d.noGluten&&rzHas(r,"Gluten")||d.noSugar&&rzHas(r,"Honig")) return false;
+  if(d.noRed&&rzHas(r,"Rot")||d.noMilk&&rzHas(r,"Milch")||d.noSoy&&rzHas(r,"Soja")||d.noNuts&&rzHas(r,"Nüsse")||d.noGluten&&rzHas(r,"Gluten")||d.noSugar&&rzHas(r,"Honig")) return false;
   return true;
 }
 // Gekocht gewogen → wie viel trocken? (Verhältnis der kcal-Werte roh/gekocht aus dem BLS)
@@ -115,7 +119,7 @@ function rzSheet(){
 }
 function rzDetail(id){
   const slot=ui.rzSlot||(ui.rzSlot=rzNextSlot()), x=rzList(slot).L.find(y=>y.r.id===id); if(!x) return rzSheet();
-  const r=x.r, N=ui.rzP||1, inn=["Milch","Ei","Gluten","Nüsse","Fisch","Krebstiere"].filter(k=>rzHas(r,k));
+  const r=x.r, N=ui.rzP||1, inn=["Milch","Ei","Gluten","Nüsse","Fisch","Krebstiere","Soja","Sesam"].filter(k=>rzHas(r,k));
   const amt=i=>{ const g=i.g*N; return i.u&&i.u!=="g"?amtTxt(i.f,{portion:g,u:i.u,q:i.q*N}):de(g)+(i.f.liquid||i.f.id==="g-vollmilch"?" ml":" g"); };
   return `<button class="link rz-back" data-act="open" data-type="rezepte" data-keep="1">‹ <span>Alle Ideen</span></button>
     ${rzImg(r,"rz-hero")}

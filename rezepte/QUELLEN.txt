@@ -23,3 +23,7 @@ quark.jpg	https://www.pexels.com/photo/4006362/
 joghurt.jpg	https://www.pexels.com/photo/5620413/
 apfel.jpg	https://www.pexels.com/photo/29581263/
 obst.jpg	https://www.pexels.com/photo/4736358/
+beerenbowl.jpg	https://www.pexels.com/photo/7937002/
+hummus.jpg	https://www.pexels.com/photo/34644302/
+tofupfanne.jpg	https://www.pexels.com/photo/37297770/
+tofubowl.jpg	https://www.pexels.com/photo/34227771/
