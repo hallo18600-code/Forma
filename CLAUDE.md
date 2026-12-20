@@ -45,6 +45,7 @@ Server im Projektordner starten: `python3 -m http.server 8766`, dann `export APP
 - Studio: Brokkoli, Matcha, Orangensaft, Red-Flag-Format, „Average man“, Top-3-Ranking, „Tag 1 → Tag 90“
 - Studio-Formate: „What the Spartans ate“, „10/10 foods“, „500 calories“, „100 years of breakfast“
 - Studio-Formate: keine Meme-Sprüche (born to/forced to, canon event, moment of silence, „I got so mad“, Suchleiste usw.), zu cringe. Seriös und hochwertig
+- Studio-Slides: keine Warnungen oder Mengen-Grenzen zu Steak/frischem Fleisch (Thema weglassen, aber auch nicht behaupten, beliebig viel sei belegt gesund)
 - Studio-Hashtags: kein #lifemaxxing, keine allgemeinen Tags wie #nutrition oder #healthtips. Immer #primal + Nischenwörter passend zu Essen und Format (Milch → #rawmilk)
 
 Macht Claude etwas falsch oder wird etwas abgelehnt: hier eine kurze Zeile ergänzen.

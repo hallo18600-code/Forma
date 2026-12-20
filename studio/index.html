@@ -2474,6 +2474,10 @@ function restoreFeed() {
         figure: sl.figure ? byId(sl.figure) : null, figure2: sl.figure2 ? byId(sl.figure2) : null, figure3: sl.figure3 ? byId(sl.figure3) : null, love: sl.love || null,
         variant: sl.variant || null,
         items: sl.items.map(it => ({ src: it.src, food: FOODS[it.food] || FOODS.other, id: it.id, demo: it.demo, cut: it.cut, role: it.role })) })) }));
+    feed.forEach(d => d.series === 'tierx' && d.slides.forEach(sl => {   // alte Entwürfe: aktuelle Texte
+      const src = sl.items[0] && sl.items[0].src, i = src && TIERX.flatMap(t => t.items).find(x => 'tier/' + x.img === src);
+      if (i) sl.t = { x: i.tier, title: i.title, p1: i.p1, p2: i.p2 };
+    }));
     feed.forEach(d => { if (d.desc.includes('#lifemaxxing')) d.desc = descFor(d.series, d.slides); });   // alte Entwürfe: neue Hashtags
     renderFeed(); pump(); return true;
   } catch (e) { console.error(e); feed = []; return false; }
@@ -2772,7 +2776,7 @@ function bindSettings() {
 }
 
 // Version: bei jeder Änderung hochzählen. Ist online eine neuere Version, lädt das Studio sie automatisch (Browser-Speicher umgehen).
-const BUILD = '2026-12-20 b';
+const BUILD = '2026-12-20 c';
 async function checkUpdate() {
   try {
     const t = await (await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' })).text();
