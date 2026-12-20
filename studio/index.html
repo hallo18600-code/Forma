@@ -15,6 +15,9 @@
 <style>
 /* TikTok Sans (TikToks eigene Schrift, Open Font License) – liegt im Ordner fonts/ */
 /* Alle Schriften lokal (keine Verbindung zu Google) */
+@font-face { font-family: 'Playfair Display'; font-weight: 500; font-display: swap; src: url(fonts/playfair-display-latin-500-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Playfair Display'; font-weight: 700; font-display: swap; src: url(fonts/playfair-display-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Playfair Display'; font-weight: 800; font-display: swap; src: url(fonts/playfair-display-latin-800-normal.woff2) format('woff2'); }
 @font-face { font-family: 'Cinzel'; font-weight: 700; font-display: swap; src: url(fonts/cinzel-latin-700-normal.woff2) format('woff2'); }
 @font-face { font-family: 'Figtree'; font-weight: 400; font-display: swap; src: url(fonts/figtree-latin-400-normal.woff2) format('woff2'); }
 @font-face { font-family: 'Figtree'; font-weight: 500; font-display: swap; src: url(fonts/figtree-latin-500-normal.woff2) format('woff2'); }
@@ -107,6 +110,7 @@ summary .count { color: var(--muted); font-weight: 600; font-size: 13px; margin-
 .status.ok { color: var(--accent); }
 .status.err { color: var(--danger); }
 .opt { display: grid; gap: 6px; }
+.opt[hidden] { display: none; }
 .opt > span { font-size: 12px; font-weight: 600; color: var(--muted); }
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 3px; }
 .seg button { min-height: 38px; padding: 6px 4px; border: 0; background: transparent; color: var(--muted); border-radius: 8px; font-size: 14px; }
@@ -154,6 +158,7 @@ select.big { font: inherit; font-size: 15px; color: var(--fg); background: var(-
 
   <p class="label">Content-Art</p>
   <div class="types" id="types" role="group" aria-label="Content-Art"></div>
+  <label class="opt" id="topicRow" hidden><span>Thema</span><select class="big" id="sTopic"></select></label>
 
   <div class="feed" id="feed" aria-live="polite"></div>
   <p class="warnline" id="warn" hidden></p>
@@ -986,7 +991,7 @@ const ANIMAL = ['milk', 'cheese', 'yogurt', 'butter', 'steak', 'beef', 'lamb', '
 // Immer 5 (TikTok-Maximum): #primal · Thema/Format · 2× gezeigtes Essen · Rest aus der Bubble. Nie #lifemaxxing.
 function tagsFor(series, slides) {
   const shown = [...new Set(slides.flatMap(sl => sl.items).filter(it => it.role !== 'x' && !isJunk(it.food) && !isFake(it.food)).map(it => it.food.id))];
-  const topic = ((SERIES[series] || {}).niche || (slides.find(sl => sl.niche) || {}).niche || []).filter(t => t !== '#realfood').slice(0, 1);
+  const topic = ((SERIES[series] || {}).niche || (slides.find(sl => sl.niche) || {}).niche || []).filter(t => t !== '#realfood').slice(0, series === 'tierx' ? 2 : 1);
   const uniq = a => [...new Set(a)];
   const food = uniq(shuffle(shown).map(id => FOODTAG[id]).filter(Boolean))
     .sort((a, b) => (b === '#rawmilk') - (a === '#rawmilk') || (a === '#fruit') - (b === '#fruit'));   // Rohmilch zuerst, Obst zuletzt
@@ -994,7 +999,14 @@ function tagsFor(series, slides) {
   return uniq(['#primal', ...topic, ...food.filter(t => !topic.includes(t)).slice(0, 2), ...bubble]).slice(0, 5);
 }
 const descFor = (series, slides) => `Follow for better Looks/Health 🤝\n\n${tagsFor(series, slides).join(' ')}`;
+// „Tier List“ mit Erklärung: Deckblatt, dann je Slide ein Punkt von F bis S (Titel, warum, Foto). Immer Englisch.
+// Inhalte mit Quellen: tier/tier.json. Reihenfolge hier = Reihenfolge in der Themen-Auswahl.
+let TIERX = [];
+const TIERX_FIGS = ['david', 'koenig', 'hoplit', 'ruecken'];   // nur Statuen ohne seitliche Schnittkante
+const TIERX_PLAN = ['F', 'D', 'C', 'B', 'A', 'A', 'S'];
+const TIERX_COL = { F: '#c0392b', D: '#d9722e', C: '#d9a21b', B: '#93a832', A: '#3f9b4f', S: '#0b8043' };
 const SERIES = {
+  tierx: { label: 'Tier List mit Erklärung', ex: 'Sleep, Testosterone, Biceps … · F bis S · immer 8 Slides', w: 5, niche: null },
   metoo: { label: '„I love food“ – „Me too“', ex: 'Zeichnung + Slop · Chad + echtes Essen · immer 2 Slides', w: 3, niche: ['#seedoils'] },
   one: { label: 'Ein-Satz-Collage', ex: 'Fixes 100% of your problems btw · immer 1 Slide', w: 3, niche: ['#animalbased'] },
   freq: { label: 'Everyday / Never', ex: 'Everyday · 3-4 times a week · Never', w: 4, niche: ['#animalbased'], min: 2 },
@@ -1398,6 +1410,77 @@ function renderDuel(ctx, sl) {
 const LION_SLOTS = [[.17, .24, .31, .18], [.5, .24, .31, .18], [.83, .24, .31, .18],
   [.155, .5, .29, .17], [.845, .5, .29, .17],
   [.17, .76, .31, .18], [.5, .76, .31, .18], [.83, .76, .31, .18]];
+const playfair = (w, s) => `${w} ${s}px "Playfair Display", Georgia, serif`;
+// Absatz mittig umbrechen; letzte Zeile nie nur ein kurzes Wort
+function balanced(ctx, text, max) {
+  text = text.replace(/(\d) (g|mg|ml|kg|kilo|percent|hours?|minutes|weeks?|days|°C)\b/g, '$1~$2').replace(/\b(about|under|over) (?=\d)/g, '$1~');   // Zahl und Einheit nie trennen
+  let ls = wrapAt(ctx, text, max);
+  if (ls.length > 1) { for (let m = max * .98; m > max * .6; m *= .98) { const t = wrapAt(ctx, text, m); if (t.length > ls.length) break; ls = t; if (ctx.measureText(t[t.length - 1]).width > max * .45) break; } }
+  return ls.map(l => l.replace(/~/g, ' '));
+}
+function renderTierX(ctx, sl) {
+  const t = sl.t || {}, INK = '#111';
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = INK;
+  if (t.cover) {
+    let size = W * .15; ctx.font = playfair(700, size);
+    const ls = () => wrapAt(ctx, t.title, W * .86);
+    while ((ls().length > 2 || ls().some(l => ctx.measureText(l).width > W * .86)) && size > W * .07) { size *= .96; ctx.font = playfair(700, size); }
+    const rows = ls(), lh = size * 1.1, y0 = H * .155 - (rows.length - 1) * lh / 2;
+    ctx.fillStyle = TIERX_COL.S; rows.forEach((l, i) => ctx.fillText(l, W / 2, y0 + i * lh));
+    const y1 = y0 + (rows.length - 1) * lh;
+    ctx.fillStyle = INK; ctx.font = playfair(500, W * .125); ctx.fillText('Tier List', W / 2, y1 + size * .55 + W * .085);
+    ctx.font = playfair(500, W * .046); ctx.fillText('(backed by research)', W / 2, y1 + size * .55 + W * .2);
+    const q = W * .085, g = W * .016, x0 = W / 2 - (q * 6 + g * 5) / 2, yq = y1 + size * .55 + W * .265;
+    ['F', 'D', 'C', 'B', 'A', 'S'].forEach((k, i) => {
+      const x = x0 + i * (q + g);
+      ctx.fillStyle = TIERX_COL[k]; ctx.beginPath(); ctx.roundRect(x, yq, q, q, q * .16); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = playfair(700, q * .6); ctx.fillText(k, x + q / 2, yq + q * .5);
+    });
+    const fy = yq + q + W * .07;
+    if (sl.figure) drawFigureBox(ctx, sl.figure, W * .14, fy, W * .72, H - fy);
+    ctx.restore(); return;
+  }
+  const it = sl.items[0], im = it && it.img, maxT = W * .88, maxP = W * .82;
+  const pS = W * .0435, pL = pS * 1.42, tierS = W * .145;
+  let ts = W * .08; ctx.font = playfair(700, ts);
+  while (wrapAt(ctx, t.title, maxT).length > 2 && ts > W * .05) { ts *= .96; ctx.font = playfair(700, ts); }
+  let tl = wrapAt(ctx, t.title, maxT); if (tl.length > 1) tl = balanced(ctx, t.title, maxT);
+  ctx.font = playfair(700, pS);
+  const a = balanced(ctx, t.p1, maxP), b = balanced(ctx, t.p2, maxP);
+  const pw = W * .72, ph = im ? pw * .75 : 0;
+  const gTT = W * .025, gTP = W * .035, gPP = W * .042, gPI = W * .05;
+  const hgt = tierS * 1.1 + gTT + tl.length * ts * 1.16 + gTP + (a.length + b.length) * pL + gPP + (im ? gPI + ph : 0);
+  // Überschrift auf jeder Slide an derselben Stelle (ruhiges Wischen); nur sehr lange Texte rutschen höher
+  let y = Math.max(H * .05, Math.min(H * .108, H * .9 - hgt));
+  const half = ctx.measureText.bind(ctx);
+  // „A TIER“: Buchstabe in der Tier-Farbe
+  ctx.font = playfair(800, tierS); ctx.textAlign = 'left';
+  const lw = half(t.x).width, full = half(t.x + ' TIER').width, x = W / 2 - full / 2, cy = y + tierS * .55;
+  ctx.fillStyle = TIERX_COL[t.x]; ctx.fillText(t.x, x, cy); ctx.fillStyle = INK; ctx.fillText(' TIER', x + lw, cy);
+  ctx.textAlign = 'center'; y += tierS * 1.1 + gTT;
+  ctx.font = playfair(700, ts); tl.forEach(l => { ctx.fillText(l, W / 2, y + ts * .58); y += ts * 1.16; }); y += gTP;
+  ctx.font = playfair(700, pS); ctx.fillStyle = '#1c1c1c';
+  a.forEach(l => { ctx.fillText(l, W / 2, y + pL / 2); y += pL; }); y += gPP;
+  b.forEach(l => { ctx.fillText(l, W / 2, y + pL / 2); y += pL; }); y += gPI;
+  if (im) { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, W / 2 - pw / 2, y, pw, ph); }
+  ctx.restore();
+}
+// Thema und Punkte wählen: Themen als Kartenstapel, je Tier der am längsten nicht gezeigte Punkt
+let tierxMem = load('hm2-tierx', { deck: [], use: {} });
+function planTierX() {
+  const ids = TIERX.map(t => t.id), mem = tierxMem;
+  let id = ids.includes(S.topic) ? S.topic : null;
+  if (!id) { mem.deck = mem.deck.filter(x => ids.includes(x)); if (!mem.deck.length) { mem.deck = shuffle(ids); if (mem.deck.length > 1 && mem.deck[0] === mem.last) mem.deck.push(mem.deck.shift()); } id = mem.deck.shift(); }
+  mem.last = id;
+  const tp = TIERX.find(t => t.id === id), taken = new Set();
+  const list = TIERX_PLAN.map(x => {
+    const c = shuffle(tp.items.filter(i => i.tier === x && !taken.has(i))).sort((p, q) => (mem.use[p.img] || 0) - (mem.use[q.img] || 0))[0];
+    if (c) { taken.add(c); mem.use[c.img] = Date.now() + Math.random(); } return c;
+  }).filter(Boolean);
+  save('hm2-tierx', mem);
+  return { tp, list };
+}
 const YEAR_SLOTS = [[.19, .265, .3, .155], [.5, .265, .3, .155], [.81, .265, .3, .155],
   [.145, .47, .25, .15], [.855, .47, .25, .15], [.145, .67, .25, .15], [.855, .67, .25, .15]];
 function renderYear(ctx, sl) {
@@ -1767,6 +1850,7 @@ function renderGrid(ctx, sl) {
   if (sl.layout === 'collage') return KINGDRAW[sl.variant] ? KINGDRAW[sl.variant](ctx, sl) : renderCollage(ctx, sl);
   if (sl.layout === 'fg') return renderFeel(ctx, sl);
   if (sl.layout === 'hero') return renderHero(ctx, sl);
+  if (sl.layout === 'tierx') return renderTierX(ctx, sl);
   if (sl.layout === 'year') return renderYear(ctx, sl);
   if (sl.layout === 'lion') return renderLion(ctx, sl);
   if (sl.layout === 'cmp') return renderCmp(ctx, sl);
@@ -2142,6 +2226,11 @@ function planSlides(series, n, lang) {
     const order = ['kid', 'year', 'now'];   // immer genau 3 Slides: als Kind → vor 1 Jahr → heute
     order.forEach((k, i) => { const d = DREAM[k]; specs.push({ layout: 'quad', slots: d.slots, hook: d[lang], mood: d.mood, key: i === 0 ? 'dream' : undefined }); });
   }
+  if (series === 'tierx') {
+    const { tp, list } = planTierX();
+    specs.push({ layout: 'tierx', t: { cover: 1, title: tp.title }, mood: 'strong', hook: tp.title + ' Tier List', key: 'tierx' + tp.id, niche: tp.tags });
+    list.forEach(i => specs.push({ layout: 'tierx', t: { x: i.tier, title: i.title, p1: i.p1, p2: i.p2 }, pic: 'tier/' + i.img, mood: 'none', hook: i.title }));
+  }
   if (series === 'year') YEAR.years().forEach((y, i) => specs.push({ layout: 'year', good: i === 1, mood: i ? 'strong' : 'sad', hook: String(y), key: i ? undefined : 'year' }));
   if (series === 'lion') {   // immer genau 2 Slides: Buzzcut-Löwe + Slop, dann Mähnen-Löwe + Primal
     const cnt = 2;
@@ -2157,9 +2246,9 @@ const SHORT = ['fix'];   // Arten mit nur 2 Slides – bei Zufall nicht nehmen
 // So doppelt sich keine Art, bis alle durch sind – auch über mehrere „Neue Entwürfe“ hinweg.
 let deck = load('hm2-deck', []);
 function pickSeries(n) {
-  if (S.series !== 'random' && SERIES[S.series]) return S.series;   // gelöschte Arten → Zufall
+  if (S.series !== 'random' && SERIES[S.series] && (S.series !== 'tierx' || TIERX.length)) return S.series;   // gelöschte Arten → Zufall
   const cutsOk = Object.keys(CUTS).length > 20;   // Collagen nur, wenn die freigestellten Bilder geladen sind
-  const ok = Object.entries(SERIES).filter(([id, s]) => (n < 3 || !SHORT.includes(id)) && (!s.min || n >= s.min) && (cutsOk || !['king', 'feel', 'dad', 'diet', 'one', 'metoo', 'mog', 'freq', 'love', 'lion', 'year'].includes(id)) && (id !== 'year' || YEAR.season())).map(([id]) => id);
+  const ok = Object.entries(SERIES).filter(([id, s]) => (n < 3 || !SHORT.includes(id)) && (!s.min || n >= s.min) && (cutsOk || !['king', 'feel', 'dad', 'diet', 'one', 'metoo', 'mog', 'freq', 'love', 'lion', 'year'].includes(id)) && (id !== 'year' || YEAR.season()) && (id !== 'tierx' || TIERX.length)).map(([id]) => id);
   deck = deck.filter(id => ok.includes(id));
   if (!deck.length) {
     const inFeed = new Set([...feed.map(d => d.series), ...recent.series]);   // was gerade dran war, kommt ans Ende
@@ -2186,6 +2275,7 @@ function planPost(series, n, lang) {
     : ['dad', 'diet'].includes(series) ? (f => !f.edge) : null;   // Figur schwebt mittig: keine mit seitlicher Schnittkante
   const fig = { strong: needStrong && (kind || series === 'king') ? nextFigure('strong', duel || series === 'king' || specs.some(s => s.big), kind, only) : null,
     sad: needSad && (kind || series === 'king') ? nextFigure('sad', false, kind, only) : null };
+  if (series === 'tierx') fig.strong = nextFigure('strong', false, null, f => TIERX_FIGS.includes(f.id));
   if (series === 'year') {
     fig.sad = nextFigure('sad', false, null, f => YEAR.figs.sad.includes(f.id)); fig.strong = nextFigure('strong', false, null, f => YEAR.figs.strong.includes(f.id));
   }
@@ -2204,6 +2294,7 @@ function planPost(series, n, lang) {
         duelFoods.add(b.food.id); duelFoods.add(g.food.id);
         return [b, g, chooseOne(f => sp.bad.includes(f.id) && f.id !== b.food.id, used), chooseOne(f => sp.good.includes(f.id) && f.id !== g.food.id, used)]; })()
     : sp.layout === 'hero' ? [chooseHero(sp.one, used)]
+    : sp.layout === 'tierx' ? (sp.pic ? [{ src: sp.pic, id: sp.pic, food: FOODS.other, cut: true }] : [])
     : sp.layout === 'year' ? (sp.good ? shuffle([...chooseCuts(['steak', 'beef', 'lamb'], used, 1), ...chooseCuts(['milk', 'eggs'], used, 1), ...chooseCuts(YEAR.meat.filter(id => !['steak', 'beef', 'lamb', 'milk', 'eggs'].includes(id)), used, 3), ...chooseCuts(YEAR.fruit, used, 2)]) : chooseCuts(YEAR.bad, used, 7))
     : sp.layout === 'lion' ? (sp.good ? shuffle([...chooseCuts(LION.meat, used, 6), ...chooseCuts(LION.fruit, used, 2)]) : chooseCuts(LION.bad, used, 8))
     : sp.layout === 'collage' && sp.variant === 'split' ? [...chooseCuts(sp.pool, used, 6), ...chooseCuts(sp.bad, used, 6).map(it => ({ ...it, role: 'x' }))]
@@ -2637,6 +2728,13 @@ async function removeFigure(f) {
 function syncTypes(shown) {
   document.querySelectorAll('#types .type').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === S.series)));
 }
+// Themen-Auswahl, nur sichtbar bei „Tier List mit Erklärung“
+function syncTopics() {
+  const el = $('#topicRow'), sel = $('#sTopic'); if (!el) return;
+  el.hidden = S.series !== 'tierx' || !TIERX.length;
+  sel.innerHTML = '<option value="random">Zufall (jedes Thema einmal)</option>' + TIERX.map(t => `<option value="${t.id}">${esc(t.title)}</option>`).join('');
+  sel.value = TIERX.some(t => t.id === S.topic) ? S.topic : 'random';
+}
 function bindSettings() {
   if (S.series !== 'random' && !SERIES[S.series]) { S.series = 'random'; save('hm2-settings', S); }
   const persist = () => save('hm2-settings', S);
@@ -2644,7 +2742,8 @@ function bindSettings() {
   $('#types').innerHTML = types.map(([id, l, ex]) => `<button type="button" class="type" data-v="${id}">${esc(l)}<small>${esc(ex)}</small></button>`).join('');
   $('#types').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.series = b.dataset.v;
     if (['lion', 'year'].includes(S.series)) { S.count = '2'; $('#sCount').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === '2'))); }   // Löwe: 2 Slides voreinstellen
-    persist(); syncTypes(); newFeed(); });
+    persist(); syncTypes(); syncTopics(); newFeed(); });
+  $('#sTopic').addEventListener('change', e => { S.topic = e.target.value; persist(); newFeed(); });
   syncTypes();
   const seg = (id, key) => {
     const el = $(id), sync = () => el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === S[key])));
@@ -2673,7 +2772,7 @@ function bindSettings() {
 }
 
 // Version: bei jeder Änderung hochzählen. Ist online eine neuere Version, lädt das Studio sie automatisch (Browser-Speicher umgehen).
-const BUILD = '2026-12-20';
+const BUILD = '2026-12-20 b';
 async function checkUpdate() {
   try {
     const t = await (await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' })).text();
@@ -2689,7 +2788,7 @@ async function init() {
   syncAr(); bindSettings();
   await Promise.all([
     ...BUILTIN_FIGS.map(f => addFigure({ ...f, builtin: true })),
-    document.fonts ? Promise.all(['800 40px Figtree', '700 40px Figtree', '700 40px Cinzel', '800 40px "TikTok Sans"', '700 40px "TikTok Sans"', '400 40px "DM Serif Display"'].map(f => document.fonts.load(f).catch(() => {}))) : null,
+    document.fonts ? Promise.all(['800 40px Figtree', '700 40px Figtree', '700 40px Cinzel', '800 40px "TikTok Sans"', '700 40px "TikTok Sans"', '400 40px "DM Serif Display"', '500 40px "Playfair Display"', '700 40px "Playfair Display"', '800 40px "Playfair Display"'].map(f => document.fonts.load(f).catch(() => {}))) : null,
   ]);
   figures.sort((a, b) => BUILTIN_FIGS.findIndex(x => x.id === a.id) - BUILTIN_FIGS.findIndex(x => x.id === b.id));
   try {
@@ -2699,6 +2798,8 @@ async function init() {
   } catch (e) { library = []; }
   try { sizes = await (await fetch('lib/sizes.json')).json(); } catch (e) { sizes = {}; }
   try { CUTS = await (await fetch('cut/cut.json')).json(); } catch (e) { CUTS = {}; }
+  try { TIERX = await (await fetch('tier/tier.json')).json(); } catch (e) { TIERX = []; }
+  syncTopics();
   try { FOCUS = await (await fetch('lib/focus.json')).json(); } catch (e) { FOCUS = {}; }
   await loadLocal();
   renderFigGrid(); renderPhotoGrid();

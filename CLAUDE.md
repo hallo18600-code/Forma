@@ -32,6 +32,7 @@ Server im Projektordner starten: `python3 -m http.server 8766`, dann `export APP
 - Keine fremden Markenlogos, keine Bilder ohne Rechte, Marken nicht angreifen.
 - App-Texte sachlich, kurz, ohne Umgangssprache. Wenig Text pro Bildschirm.
 - App und TikTok-Inhalte (Ordner `studio/`) strikt trennen.
+- Studio „Tier List mit Erklärung“ (`studio/tier/`): immer Englisch, Texte kurz und belegt (Quellen in `studio/tier/QUELLEN.txt`), nur Pexels-Fotos, keine Marken oder App-Werbung im Text, primale Richtung ohne falsche Behauptungen.
 - Zufall im Studio muss wirklich zufällig sein, keine Art doppelt. Ausschnitte müssen absolut sauber sein.
 
 ## Abgelehnt – nicht wieder einbauen
@@ -42,6 +43,7 @@ Server im Projektordner starten: `python3 -m http.server 8766`, dann `export APP
 - bunte Startseite, andere Navigation
 - TikTok-Auswertung, automatische wöchentliche Kontrolle
 - Studio: Brokkoli, Matcha, Orangensaft, Red-Flag-Format, „Average man“, Top-3-Ranking, „Tag 1 → Tag 90“
+- Studio-Formate: „What the Spartans ate“, „10/10 foods“, „500 calories“, „100 years of breakfast“
 - Studio-Formate: keine Meme-Sprüche (born to/forced to, canon event, moment of silence, „I got so mad“, Suchleiste usw.), zu cringe. Seriös und hochwertig
 - Studio-Hashtags: kein #lifemaxxing, keine allgemeinen Tags wie #nutrition oder #healthtips. Immer #primal + Nischenwörter passend zu Essen und Format (Milch → #rawmilk)
 
