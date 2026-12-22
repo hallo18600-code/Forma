@@ -100,7 +100,7 @@ function renderMealPage(){
   const tot=items.reduce((a,{m,p})=>{ const l=line(p,m.portion); a.kcal+=l.kcal; a.protein+=l.protein; a.carbs+=l.carbs; a.fat+=l.fat; return a; },{kcal:0,protein:0,carbs:0,fat:0});
   const f=v=>numIn(Math.round(v*10)/10)+" g";
   const marks={breakfast:"☕",lunch:"🍝",dinner:"🥗",snack:"🍎"};
-  return `<div class="calhead"><button class="navd" data-act="dash-close" aria-label="Zurück">‹</button><b>${slot.name}</b></div>
+  return `<div class="calhead"><button class="navd" data-act="dash-close" aria-label="Zurück">‹</button><b>${slot.name}${dayTag()}</b></div>
     <div class="mealhero s-${slot.id}"><span>${marks[slot.id]}</span></div>
     <div class="mgrid${showKcal()?"":" three"}">${showKcal()?`<div><b>${tot.kcal.toLocaleString(LOC)} kcal</b><span>Kalorien</span></div>`:""}<div><b>${f(tot.carbs)}</b><span>Kohlenhydrate</span></div><div><b>${f(tot.protein)}</b><span>Eiweiß</span></div><div><b>${f(tot.fat)}</b><span>Fett</span></div></div>
     ${items.map(({m,p})=>`<button class="mrow" data-act="meal-edit" data-uid="${m.uid}"><div class="grow"><b>${esc(p.name)}</b><div class="sub">${p.brand?esc(p.brand)+", ":""}<span class="notr">${esc(amtTxt(p,m))}</span>${typeof rImplausible==="function"&&rImplausible(p).length?` · <span class="t-bad">⚠️ Werte prüfen</span>`:""}</div></div>${showKcal()?`<span>${line(p,m.portion).kcal} kcal</span>`:""}<i>›</i></button>`).join("")||`<p class="sub li">Noch nichts eingetragen.</p>`}
@@ -198,7 +198,7 @@ function foodSheet(it,sc){
   const intol=((state.coach.answers.gesundheit||{}).intol||[]).some(x=>x!=="Nein, alles okay");
   const list=(arr,cls)=>arr.map(t=>`<li class="${cls}">${esc(t)}</li>`).join("");
   const fav=favOn(it.id);
-  return `<div class="yhead"><button class="yback" aria-label="Zurück" data-act="${ui.altBack?"alt-back":ui.editUid?"close":ui.from&&ui.from.type==="scan"?"back-scan":"back-from"}">‹</button><b>${slot?slot.name:"Lebensmittel"}</b><button class="yfav ${fav?"on":""}" data-act="fav" data-id="${it.id}" aria-pressed="${fav}" aria-label="${fav?"Aus den Favoriten":"Zu den Favoriten"}">${fav?"★":"☆"}</button></div>
+  return `<div class="yhead"><button class="yback" aria-label="Zurück" data-act="${ui.altBack?"alt-back":ui.editUid?"close":ui.from&&ui.from.type==="scan"?"back-scan":"back-from"}">‹</button><b>${slot?slot.name+dayTag():"Lebensmittel"}</b><button class="yfav ${fav?"on":""}" data-act="fav" data-id="${it.id}" aria-pressed="${fav}" aria-label="${fav?"Aus den Favoriten":"Zu den Favoriten"}">${fav?"★":"☆"}</button></div>
     ${ui.editUid?slotSeg():""}
     <div class="fhead"><span class="femo">${esc(it.emoji||"🍽️")}</span><div class="grow"><h2>${esc(it.name)}</h2>${it.brand?`<div class="sub">${esc(it.brand)}</div>`:""}</div></div>
     ${rateRing(sc.score,(sc.implaus||[]).length?"Werte unstimmig":"")}

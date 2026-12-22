@@ -19,8 +19,11 @@ function labelDate(s){
   const t=todayIso();
   if(s===t) return "Heute";
   if(s===addDays(t,-1)) return "Gestern";
-  return fmtD(parseIso(s),{weekday:"short", day:"numeric", month:"short"});
+  // Fast ein Jahr oder länger her: mit Jahr, sonst sehen zwei Einträge gleich aus
+  return fmtD(parseIso(s),s<addDays(t,-300)?{day:"numeric", month:"short", year:"numeric"}:{weekday:"short", day:"numeric", month:"short"});
 }
+// Zusatz für Überschriften, wenn gerade nicht „Heute“ offen ist (damit nichts am falschen Tag landet)
+function dayTag(){ return state.date===todayIso()?"":" · "+labelDate(state.date); }
 function uid(){ return Math.random().toString(36).slice(2,9); }
 function blankDay(){ return { meals:[], water:0, checks:{}, taken:{}, routine:{} }; }
 function fresh(){
@@ -30,6 +33,7 @@ function fresh(){
     days:{}, weights:[], workouts:[], routines:defaultRoutines(), measures:[], stack:["crea","d3"], customs:[], customEx:[], exNotes:{}, skin:{}, hautPlan:false, coach:{answers:{}, routine:[], skipped:[]}, ob:{}
   };
 }
+const MAX_G=10000;   // mehr als 10 kg auf einmal ist ein Tippfehler
 var loadBroken=false;
 let state = load();
 slimRoutine();
@@ -92,9 +96,13 @@ function normalize(s){
     if(s.adapt!=null&&(typeof s.adapt!=="object"||s.adapt.ratio==null||s.adapt.ratio===""||!Number.isFinite(+s.adapt.ratio))) delete s.adapt;
     // Eigene Lebensmittel aus älteren Versionen: Zucker wurde nie abgefragt, „0“ war nur ein Platzhalter → als unbekannt führen (kein geschätzter Score)
     s.customs=s.customs.filter(c=>c&&typeof c==="object"&&c.id!=null);
+    s.customs.forEach(c=>{ if(!c.type) c.type="custom"; c.name=String(c.name||"Lebensmittel"); ["kcal","protein","carbs","fat"].forEach(k=>{ c[k]=Number.isFinite(+c[k])?Math.max(0,+c[k]):0; }); ["sugar","fiber","salt","sat"].forEach(k=>{ if(c[k]!=null&&!Number.isFinite(+c[k])) delete c[k]; }); });
     s.customs.forEach(c=>{ if(c.type==="custom"&&!c.src&&!c.v&&c.sugar===0&&c.salt===undefined&&/^(c|q)-/.test(String(c.id))) delete c.sugar; });
     // Kaputte Tagebuch-Einträge (z. B. aus einer fremden Datei) entfernen, sonst stürzen Rechnungen ab
-    Object.keys(s.days).forEach(k=>{ const d=s.days[k]; if(!d||typeof d!=="object"){ delete s.days[k]; return; } d.meals=Array.isArray(d.meals)?d.meals.filter(m=>m&&typeof m==="object"&&m.id!=null):[];
+    Object.keys(s.days).forEach(k=>{ const d=s.days[k]; if(!d||typeof d!=="object"){ delete s.days[k]; return; } d.meals=Array.isArray(d.meals)?d.meals.filter(m=>m&&typeof m==="object"&&m.id!=null&&Number.isFinite(+m.portion)&&+m.portion>0):[];
+      // Ohne Menge entstünde „NaN“, ohne Kennung ließe sich der Eintrag nicht bearbeiten, ohne Mahlzeit wäre er unsichtbar
+      d.meals.forEach(m=>{ m.portion=Math.min(MAX_G,+m.portion); if(!m.uid) m.uid=uid(); if(!SLOTS.some(x=>x.id===m.slot)) m.slot="snack"; });
+      ["steps","sleep","skin"].forEach(x=>{ if(d[x]!=null&&(typeof d[x]==="object"||!Number.isFinite(+d[x]))) delete d[x]; else if(typeof d[x]==="string") d[x]=+d[x]; });
       ["checks","taken","routine"].forEach(x=>{ if(!d[x]||typeof d[x]!=="object"||Array.isArray(d[x])) d[x]={}; }); if(!Number.isFinite(+d.water)||d.water<0) d.water=0; else d.water=+d.water; });
     return s;
 }
@@ -127,7 +135,6 @@ function implBlock(it){
   if(!it||typeof rImplausible!=="function"||!rImplausible(it).length) return false;
   openModal("product",it.id); toast("Bitte zuerst die Werte prüfen"); return true;
 }
-const MAX_G=10000;   // mehr als 10 kg auf einmal ist ein Tippfehler
 // Menge für einen Tagebuch-Eintrag: Gramm plus (falls gewählt) Einheit und Anzahl
 // 0 oder leer eingegeben → null (nicht still 100 g eintragen)
 function amtEntry(){
@@ -1383,11 +1390,15 @@ function dayRoll(back){
   const t=todayIso(); if(t===shownToday) return;
   // Zurück in der App nach Mitternacht: offenes Fenster schließen, sonst landet der Eintrag beim Vortag
   if(back===true&&ui.modal&&state.date===shownToday) closeModal();
-  if(state.date===shownToday){ if(ui.modal) return; state.date=t; render(); }   // offenes Fenster: später erneut versuchen
+  // Am nächsten Tag zurück in der App: immer bei „Heute“ beginnen, auch wenn zuletzt ein älterer Tag offen war (sonst landet das Frühstück dort)
+  if(state.date===shownToday||(back===true&&!ui.modal)){ if(ui.modal) return; state.date=t; render(); }   // offenes Fenster: später erneut versuchen
+  else if(!ui.modal&&!/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||"")) render();   // „Gestern“ stimmt sonst nicht mehr
   shownToday=t;
 }
 setInterval(()=>dayRoll(),60000);
-document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") dayRoll(true); });
+let awayDay=null;   // Tag, an dem die App in den Hintergrund ging
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState!=="visible"){ awayDay=todayIso(); return; }
+  dayRoll(true); const t=todayIso(); if(awayDay&&awayDay!==t&&state.date!==t&&!ui.modal){ state.date=t; render(); } awayDay=null; });
 // Zweites Fenster/zweiter Tab hat gespeichert: dessen Stand übernehmen, sonst überschreiben sich beide
 addEventListener("storage",e=>{ if(e.key!==KEY||!e.newValue) return;
   try{ const n=normalize(JSON.parse(e.newValue)); n.date=state.date; n.tab=state.tab; n.step=state.step; state=n; }catch(_){ return; }

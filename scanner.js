@@ -206,7 +206,7 @@ function scanSheet(){
   if(v==="quick") return quickView();
   if(v==="newfood") return newFoodView();
   const q=ui.query.trim().toLowerCase(), mode="text";
-  return `${yHead(title)}
+  return `${yHead(title+dayTag())}
     <div class="ytiles"><button class="ytile" data-act="scan-view" data-v="barcode"><i>${BC_ICON}</i>Barcode</button><button class="ytile" data-act="scan-view" data-v="ai"><i>💬</i>Sprache/Text</button><button class="ytile" data-act="scan-view" data-v="more"><i>⋯</i>Mehr</button></div>
     <div class="field ysearch"><input value="${esc(ui.query)}" data-act="query" placeholder="${slot?"Was hattest du zum "+slot.name+"?":"Suchen"}"></div>
     <div id="scan-tabs">${q?"":scanTabs()}</div>
