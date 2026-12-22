@@ -2349,15 +2349,17 @@ async function renderBlobs(slides, fig) {
   try { return await drawSlides(slides, used2); }
   finally { used2.forEach(f => figBusy.set(f, figBusy.get(f) - 1)); }
 }
+// Slide für Slide: laden, zeichnen, freigeben – so liegen nie alle Fotos eines Posts gleichzeitig im Handyspeicher
 async function drawSlides(slides, used2) {
   await Promise.all(used2.map(f => ensureFig(f).catch(() => {})));
   slides.forEach(sl => { if (sl.figure && !sl.figure.img) sl.figure = null; if (sl.figure2 && !sl.figure2.img) sl.figure2 = null;
     if (sl.layout === 'duel' && sl.figure && sl.figure2) sl.items = sl.items.slice(0, 2); });  // Reserve-Fotos nur ohne Statuen laden
   const tryLoad = async src => { for (let k = 0; k < 2; k++) { try { return await loadImg(src); } catch (e) { await new Promise(r => setTimeout(r, 300)); } } return null; };
-  await Promise.all(slides.flatMap(sl => sl.items).map(async it => { if (it.src) it.img = await tryLoad(it.src); }));
-  // Ein Foto lädt nicht? Erst ein anderes Foto desselben Essens, dann ein anderes passendes Essen.
   const bad = new Set();
-  for (const sl of slides) for (const it of sl.items) {
+  const loadSlide = async sl => {
+  await Promise.all(sl.items.map(async it => { if (it.src) it.img = await tryLoad(it.src); }));
+  // Ein Foto lädt nicht? Erst ein anderes Foto desselben Essens, dann ein anderes passendes Essen.
+  for (const it of sl.items) {
     if (it.img || !it.src || it.cut) continue;   // fehlender Ausschnitt: einfach weglassen, nie ein falsches Foto
     bad.add(it.src);
     const inSlide = new Set(sl.items.filter(x => x !== it).map(x => x.food.id));
@@ -2371,21 +2373,28 @@ async function drawSlides(slides, used2) {
     }
     if (!it.img) it.demo = true;
   }
+  };
   const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d');
   const blobs = [];
   for (const sl of slides) {
+    await loadSlide(sl);
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
     renderGrid(ctx, sl);
     let blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', .96));
     if (!blob) {  // manche Handys schaffen große Bilder nicht: als Datenbild versuchen
       const d = atob(canvas.toDataURL('image/jpeg', .95).split(',')[1]), u8 = new Uint8Array(d.length); for (let k = 0; k < d.length; k++) u8[k] = d.charCodeAt(k); blob = new Blob([u8], { type: 'image/jpeg' });
     }
+    if (sl === slides[0]) {   // kleine Vorschau für die Galerie (die Kacheln zeigen nie das volle 4K-Bild)
+      const t = document.createElement('canvas'); t.width = 540; t.height = Math.round(540 * H / W);
+      const tx = t.getContext('2d'); tx.imageSmoothingQuality = 'high'; tx.drawImage(canvas, 0, 0, t.width, t.height);
+      blobs.thumb = await new Promise(r => t.toBlob(r, 'image/jpeg', .85)); t.width = t.height = 1;
+    }
+    sl.items.forEach(it => { if (it.img) it.img.removeAttribute('src'); it.img = null; });
     blobs.push(blob);
     await new Promise(r => setTimeout(r, 0));
   }
   canvas.width = canvas.height = 1;
-  slides.forEach(sl => sl.items.forEach(it => { it.img = null; }));
   return blobs;
 }
 
@@ -2406,6 +2415,8 @@ function newFeed() {
   addDrafts(FEED_N);
 }
 // Arbeitet nacheinander: erst alle Vorschaubilder, dann die übrigen Slides. Ein geöffneter Entwurf kommt vor.
+// Ganz fertig gezeichnet werden nur die ersten zwei ungesicherten Entwürfe, geöffnete und der jeweils nächste – spart Datenvolumen, Speicher und Akku
+const ahead = d => d.want || feed.filter(x => !x.saved).slice(0, 2).includes(d);
 async function pump() {
   if (working) return; working = true;
   try {
@@ -2413,15 +2424,18 @@ async function pump() {
       const gen = feedGen;
       let d = priority && feed.includes(priority) && !isFull(priority) ? priority : null, cover = false;
       if (!d) { d = feed.find(x => !x.blobs[0]); cover = !!d; }
-      if (!d) d = feed.find(x => !isFull(x));
+      if (!d) d = feed.find(x => !isFull(x) && ahead(x));
       if (!d) break;
       const from = d.blobs.length, to = cover ? 1 : d.slides.length;
       [W, H] = [d.W, d.H];
       const keepGray = S.gray; S.gray = d.gray;
       let bl;
-      try { bl = await renderBlobs(d.slides.slice(from, to), d.fig); } finally { S.gray = keepGray; }
+      try { bl = await renderBlobs(d.slides.slice(from, to), d.fig); }
+      catch (e) { d.fails = (d.fails || 0) + 1; if (d.fails > 1) throw e; console.warn(e); await new Promise(r => setTimeout(r, 500)); continue; }   // einmal neu versuchen
+      finally { S.gray = keepGray; }
       if (gen !== feedGen || !feed.includes(d)) continue;   // inzwischen neue Entwürfe angefordert
-      bl.forEach((b, k) => { d.blobs[from + k] = b; d.urls[from + k] = URL.createObjectURL(b); });
+      bl.forEach((b, k) => { d.blobs[from + k] = b; });
+      if (!from) d.urls[0] = URL.createObjectURL(bl.thumb || bl[0]);
       if (isFull(d)) { const base = `hm-${d.series}-${d.id}`; d.files = d.blobs.map((b, i) => new File([b], `${base}-${i + 1}.jpg`, { type: 'image/jpeg' })); }
       updateTile(d); updateMissing();
       if (openDraft === d) fillViewer(d);
@@ -2472,17 +2486,23 @@ function restoreFeed() {
   if (p.drafts.some(d => d.H !== slideSize().H || d.W !== slideSize().W)) return false;   // anderes Format → neu erstellen
   try {
     const byId = id => figures.find(f => f.id === id) || null;
-    feed = p.drafts.map(d => ({ ...d, blobs: [], urls: [], files: null,
+    // Bild gibt es nicht mehr oder ist ein eigenes Foto (neue Adresse nach jedem Start): passendes Bild suchen
+    const known = new Set([...library.map(x => x.src), ...Object.values(CUTS).flat().map(c => c.f)]);
+    const srcOf = it => { if (it.src && (known.has(it.src) || it.src.startsWith('tier/'))) return it.src;
+      const own = photos.find(x => x.id === it.id); if (own) return own.src;
+      const c = it.cut ? pick((CUTS[it.food] || []).map(x => x.f)) : pick(library.filter(x => x.food === it.food).map(x => x.src)); return c || null; };
+    feed = p.drafts.filter(d => SERIES[d.series]).map(d => ({ ...d, blobs: [], urls: [], files: null,
       fig: { strong: byId(d.fig.strong), sad: byId(d.fig.sad) },
       slides: d.slides.map(sl => ({ kind: 'grid', lang: d.lang, layout: sl.layout || 'grid', t: sl.t || null, labels: sl.labels, flags: sl.flags, hook: sl.hook, hook2: sl.hook2, mood: sl.mood, flag: sl.flag, big: sl.big, style: sl.style, niche: sl.niche,
         figure: sl.figure ? byId(sl.figure) : null, figure2: sl.figure2 ? byId(sl.figure2) : null, figure3: sl.figure3 ? byId(sl.figure3) : null, love: sl.love || null,
         variant: sl.variant || null,
-        items: sl.items.map(it => ({ src: it.src, food: FOODS[it.food] || FOODS.other, id: it.id, demo: it.demo, cut: it.cut, role: it.role })) })) }));
+        items: sl.items.map(it => ({ src: srcOf(it), food: FOODS[it.food] || FOODS.other, id: it.id, demo: it.demo, cut: it.cut, role: it.role })) })) }));
     feed.forEach(d => d.series === 'tierx' && d.slides.forEach(sl => {   // alte Entwürfe: aktuelle Texte
       const src = sl.items[0] && sl.items[0].src, i = src && TIERX.flatMap(t => t.items).find(x => 'tier/' + x.img === src);
       if (i) sl.t = { x: i.tier, title: i.title, p1: i.p1, p2: i.p2 };
     }));
     feed.forEach(d => { if (d.desc.includes('#lifemaxxing')) d.desc = descFor(d.series, d.slides); });   // alte Entwürfe: neue Hashtags
+    if (!feed.length) return false;
     renderFeed(); pump(); return true;
   } catch (e) { console.error(e); feed = []; return false; }
 }
@@ -2534,11 +2554,13 @@ function saveAllPhotos() {
 const toData = b => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); });
 function openViewer(d) {
   if (!d) return;
-  openDraft = d; priority = d; pump();
+  const i = feed.indexOf(d);
+  openDraft = d; priority = d; d.want = true; if (feed[i + 1]) feed[i + 1].want = true;
+  $('#ovList').replaceChildren(); pump();
   $('#ovTitle').textContent = `${SERIES[d.series].label} · ${d.slides.length} Slides`;
   $('#desc').textContent = d.desc;
   setStatus($('#saveStatus'), '');
-  const i = feed.indexOf(d); $('#btnNext').disabled = i < 0 || i >= feed.length - 1;
+  $('#btnNext').disabled = i < 0 || i >= feed.length - 1;
   $('#ov').hidden = false; document.body.style.overflow = 'hidden'; $('#ov').scrollTop = 0;
   fillViewer(d);
 }
@@ -2546,8 +2568,9 @@ let fillToken = 0;
 async function fillViewer(d) {
   const tok = ++fillToken, list = $('#ovList');
   $('#btnSaveAll').disabled = !d.files; $('#btnSaveAll').textContent = saveLabel(d);
-  const items = [];
+  const items = [], old = list.children;   // schon gezeigte Bilder stehen lassen (nicht jedes Mal neu umwandeln)
   for (let i = 0; i < d.slides.length; i++) {
+    if (old[i * 2 + 1] && old[i * 2 + 1].tagName === 'IMG') { items.push(old[i * 2], old[i * 2 + 1]); continue; }
     const l = document.createElement('div'); l.className = 'lbl'; l.textContent = `Bild ${i + 1} von ${d.slides.length}`;
     let el;
     if (d.blobs[i]) { el = document.createElement('img'); el.alt = `Slide ${i + 1}`; el.src = await toData(d.blobs[i]); }   // Datenbild: lange drücken → „Zu Fotos“ klappt
@@ -2557,7 +2580,7 @@ async function fillViewer(d) {
   }
   list.replaceChildren(...items);
 }
-function closeViewer() { $('#ov').hidden = true; document.body.style.overflow = ''; $('#ovList').replaceChildren(); openDraft = null; fillToken++; }
+function closeViewer() { if (updTo && !$('#ov').hidden) return applyUpdate(); $('#ov').hidden = true; document.body.style.overflow = ''; $('#ovList').replaceChildren(); openDraft = null; fillToken++; }
 
 /* ---------- Fotos & Statuen ---------- */
 function grayCanvas(img) {
@@ -2781,18 +2804,21 @@ function bindSettings() {
 
 // Version: bei jeder Änderung hochzählen. Ist online eine neuere Version, lädt das Studio sie automatisch (Browser-Speicher umgehen).
 const BUILD = '2026-12-20 c';
+let updTo = null, updAt = 0;
+function applyUpdate() { sessionStorage.setItem('hm2-upd', updTo); location.replace(location.pathname + '?v=' + Date.now()); }
 async function checkUpdate() {
+  if (Date.now() - updAt < 60e3) return; updAt = Date.now();
   try {
     const t = await (await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' })).text();
     const m = t.match(/const BUILD = '([^']+)'/);
-    if (m && m[1] !== BUILD && sessionStorage.getItem('hm2-upd') !== m[1]) { sessionStorage.setItem('hm2-upd', m[1]); location.replace(location.pathname + '?v=' + Date.now()); }
+    if (m && m[1] !== BUILD && sessionStorage.getItem('hm2-upd') !== m[1]) { updTo = m[1]; if ($('#ov').hidden) applyUpdate(); }   // offener Entwurf: erst beim Schließen neu laden, nie mitten im Sichern
   } catch (e) {}
 }
 async function init() {
   $('#ver').textContent = 'Version ' + BUILD; checkUpdate();
   // Home-Bildschirm-App wird oft nur aus dem Hintergrund geholt, nicht neu gestartet: dann auch prüfen
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
-  setInterval(checkUpdate, 5 * 60 * 1000);
+  setInterval(checkUpdate, 10 * 60 * 1000);
   syncAr(); bindSettings();
   await Promise.all([
     ...BUILTIN_FIGS.map(f => addFigure({ ...f, builtin: true })),
