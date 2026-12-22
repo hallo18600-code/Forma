@@ -391,7 +391,7 @@ p { margin:var(--s-2) 0; }
 .tabs {
   position:absolute; z-index:8;
   left:calc(var(--s-3) + var(--safe-l)); right:calc(var(--s-3) + var(--safe-r)); bottom:max(var(--s-3), var(--safe-b));
-  display:grid; grid-template-columns:repeat(5,1fr); padding:var(--s-1) 0;
+  display:grid; grid-template-columns:repeat(5,auto); padding:var(--s-1) 0;   /* auto: „Entraînement“ bekommt mehr Platz als „Profil“ */
   background:var(--bar-bg); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px);
   border:1px solid var(--bar-border); border-radius:var(--r-xl); box-shadow:var(--shadow-2);
 }
@@ -760,7 +760,7 @@ p { margin:var(--s-2) 0; }
 .calnav { display:flex; align-items:center; justify-content:space-between; gap:var(--s-2); }
 .calnav .navd[disabled] { opacity:.35; }
 .ymon { text-align:left; width:100%; align-self:start; }
-.calnav { margin-top:var(--s-3); } .calnav .month-h { margin:0; }
+.calnav { margin:var(--s-3) 0 var(--s-2); } .calnav .month-h { margin:0; }
 .gi-unit { width:min(220px,100%); margin:var(--s-2) auto 0; }
 .wo-ex { margin:var(--s-4) 0 var(--s-5); }
 .ex-tools { display:flex; flex-wrap:wrap; gap:var(--s-2); margin-top:var(--s-2); }
@@ -1319,3 +1319,26 @@ details.tip[open] .chev { transform:rotate(90deg); }
 .rz-back { margin-top:calc(var(--s-2) * -1); } .rz-back + .rz-hero { margin-top:0; }
 /* Rückblick-Hinweis nie über einem offenen Fenster */
 #app:has(> .sheet) > .wr-banner { display:none; }
+
+/* ---------- Feinschliff: kleine Handys und große Systemschrift ---------- */
+.scroll > .yfertig { position:static; }                       /* Mahlzeit-Seite: Knopf liegt nie über den Einträgen */
+.tab { font-size:min(var(--fs-s),3.6vw,15px); }               /* Beschriftungen stoßen auch bei großer Schrift nicht aneinander */
+.ring .mid b { font-size:26px; } .ring .mid span { font-size:12px; }   /* Ring hat feste Größe, Zahl bleibt innerhalb */
+.mac b, .mac span { font-size:min(var(--fs-s),3.7vw); white-space:nowrap; }
+.dsrow .sub:only-of-type { white-space:normal; }
+.rest > span, .rest button { white-space:nowrap; }
+.plan-ex .row > .sub { white-space:nowrap; }
+.vbars i.null { background:var(--track); }
+.psug > .row:first-child, .plan-day > .row:first-child { margin:calc(-1 * var(--s-2)) calc(-1 * var(--s-2)) 0 0; }
+.avatar svg { width:26px; height:26px; }
+.ob-body > .sub.mt-3 { margin-top:var(--s-4); font-size:var(--fs-s); } .ob-body > .sub.obp-note { margin:var(--s-4) var(--s-1); font-size:var(--fs-s); }
+.terms-li { padding:0; }
+.wring .mid .sub { font-size:12px; line-height:1.25; white-space:nowrap; }
+.wo-head > h1 { font-size:var(--fs-m); font-weight:700; letter-spacing:0; }
+@media (max-width:360px) {
+  .rest { padding-left:var(--s-3); } .rest > span { font-size:var(--fs-s); } .rest button { padding:0 var(--s-2); font-size:var(--fs-s); }
+  .rd { width:32px; height:32px; }
+  .wgrid { grid-template-columns:60px minmax(0,1fr) 60px; } .wside .sub { font-size:11px; }
+  .amt-compact { padding-left:var(--s-2); gap:var(--s-1); } .amt-main { gap:var(--s-2); } .amt-in input { width:60px; } .amt-seg button { padding:0 var(--s-2); } .amt-compact .amt-ci { display:none; }
+  .plan-ex .inp-s { max-width:60px; padding:0 var(--s-1); text-align:center; }
+}

@@ -525,8 +525,9 @@ function dashSheet(id){ return ""; }
 function resetSheet(){
   const ok=resetOk(ui.resetTxt);
   return `<h2>Wirklich alles löschen?</h2>
-    <p class="sub">Alle Daten auf diesem Gerät werden <b>unwiderruflich</b> gelöscht: ${state.weights.length} Wiegepunkte, ${state.workouts.length} Trainings, ${Object.keys(state.days).length} Tage mit Einträgen, dein Profil, deine Pläne und alle Fortschrittsfotos. Es gibt keinen Server und keine Kopie – das lässt sich nicht rückgängig machen.</p>
-    <div class="gap"></div>
+    <p class="sub">Das wird gelöscht und lässt sich nicht rückgängig machen:</p>
+    <p><b>${state.weights.length} Wiegepunkte</b> · <b>${state.workouts.length} Trainings</b> · <b>${(n=>n+(n===1?" Tag":" Tage")+" mit Einträgen")(Object.keys(state.days).length)}</b></p>
+    <p class="sub">Dazu dein Profil, deine Pläne und alle Fortschrittsfotos. Es gibt keine Kopie.</p>
     <p class="sub"><b>Tipp:</b> Sichere deine Daten vorher als Datei. Fotos sind nicht in der Datensicherung.</p>
     <button class="pill ghost w-full" data-act="backup">⬇️ Erst Daten sichern</button>
     <div class="gap"></div>
@@ -693,7 +694,7 @@ function renderModal(){
   if(type==="rezepte") inner=rzSheet();
   if(type==="rezept") inner=rzDetail(payload);
   if(type==="dish-save") inner=dishSaveSheet();
-  if(type==="broken") inner=`<h2>Daten nicht lesbar</h2><p class="sub">Deine gespeicherten Daten ließen sich nicht öffnen. Die App hat eine Kopie aufgehoben. Sichere sie als Datei und schick sie an ${ANBIETER.mail}, dann können wir helfen. Achtung: Darin stehen deine Einträge.</p><div class="gap"></div><button class="pill primary" data-act="broken-save">Kopie sichern</button><div class="gap"></div><button class="pill ghost w-full" data-act="close">Später</button>`;
+  if(type==="broken") inner=`<h2>Daten nicht lesbar</h2><p class="sub">Deine gespeicherten Daten ließen sich nicht öffnen. Die App hat eine Kopie aufgehoben.</p><p class="sub">Sichere sie als Datei und schick sie an diese Adresse, dann können wir helfen: <b class="notr nw">${ANBIETER.mail}</b></p><p class="sub">Achtung: Darin stehen deine Einträge.</p><div class="gap"></div><button class="pill primary" data-act="broken-save">Kopie sichern</button><div class="gap"></div><button class="pill ghost w-full" data-act="close">Später</button>`;
   if(type==="micok") inner=`<h2>Spracheingabe</h2><p class="sub">Das Gesprochene verarbeitet die Spracherkennung deines Geräts oder Browsers, z. B. Apple oder Google, eventuell auch in den USA. Daraus können Angaben zu deiner Ernährung hervorgehen. Die App selbst speichert keine Aufnahme.</p><p class="sub">Freiwillig. Widerrufen kannst du jederzeit unter Profil → Datenschutz.</p><div class="gap"></div><button class="pill primary" data-act="mic-ok">Einverstanden</button><div class="gap"></div><button class="pill ghost w-full" data-act="mic-no">Lieber tippen</button>`;
   return `<div class="sheet ${type==="ex-map"?"top":""}" data-act="close"><div class="sheet-card" role="dialog" aria-modal="true" tabindex="-1" data-act="stop"><div class="grab"></div>${type==="scan"||type==="product"&&inner.includes('class="yhead"')?"":`<div class="sheet-xw"><button class="sheet-x" data-act="close" aria-label="Schließen">✕</button></div>`}${inner}</div></div>`;
 }

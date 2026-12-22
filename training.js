@@ -113,7 +113,7 @@ const PLAN_SHORT={gk:"Ganzkörper", tl:"Torso / Limbs", ppl:"Push / Pull / Legs"
 function planSuggest(){
   if(state.planPicked) return "";
   const rec=suggestPlanId(), pid=ui.planPrev||rec;
-  const dots=w=>`<div class="pdots">${[0,1,2,3,4,5,6].map(i=>new Date(2024,0,1+i).toLocaleDateString(LOC,{weekday:"narrow"})).map((d,i)=>`<span class="${w[i]?"on":""}"><i></i>${d}</span>`).join("")}</div>`;
+  const dots=w=>`<div class="pdots">${[0,1,2,3,4,5,6].map(i=>fmtD(new Date(2024,0,1+i),{weekday:"narrow"})).map((d,i)=>`<span class="${w[i]?"on":""}"><i></i>${d}</span>`).join("")}</div>`;
   return `<div class="card psug">
     <div class="row space"><b>Dein Trainingsplan</b><button class="x" data-act="plan-skip" aria-label="Vorschlag ausblenden">✕</button></div>
     <div class="pcards">${Object.keys(PLAN_INFO).map(id=>{ const P=PLAN_INFO[id];
@@ -404,7 +404,7 @@ function renderCalendar(){
   } else {
     const years=[now.getFullYear(), now.getFullYear()-1].filter((y,i)=>!i||state.workouts.some(w=>w.date.startsWith(y+"-")));   // Vorjahr nur mit Trainings
     // Jedes Jahr in zwei Hälften (Jan–Jun, Jul–Dez): größere Kästchen, passt ohne Scrollen auf den Bildschirm
-    const M=["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"];
+    const M=Array.from({length:12},(_,m)=>LANG==="de"?["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"][m]:fmtD(new Date(2024,m,1),{month:"short"}));
     const half=(y,h)=>{
       const start=new Date(y,h*6,1), days=[];
       for(let i=0;i<(start.getDay()+6)%7;i++) days.push("");
@@ -444,8 +444,8 @@ function renderStats(){
     <div class="card">
       <div class="row space"><b>Volumen</b><span class="sub">7 Tage ${de(Math.round(vol(week)))} kg</span></div>
       <div class="sub">Vorwoche ${de(Math.round(vol(prev)))} kg</div>
-      <div class="vbars">${bars.map(v=>`<i style="height:${Math.max(4,v/max*72)}px"></i>`).join("")}</div>
-      <div class="sub mt-2">8 Wochen, kg × Wiederholungen</div>
+      ${bars.some(v=>v)?`<div class="vbars">${bars.map(v=>`<i class="${v?"":"null"}" style="height:${Math.max(4,v/max*72)}px"></i>`).join("")}</div>
+      <div class="sub mt-2">8 Wochen, kg × Wiederholungen</div>`:`<div class="leer">Noch kein gespeichertes Training.</div>`}
     </div>`;
 }
 function renderExercises(){

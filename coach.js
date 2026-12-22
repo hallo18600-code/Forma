@@ -1233,7 +1233,7 @@ function supsSheet(){
       <div class="thumb">${esc(p.emoji)}</div><div class="grow"><b>${p.name}</b><div class="sub">${r.why}</div></div>
       <div class="score ${scoreClass(r.score)}">${r.score}</div></button>`; }).join("")}
     <div class="gap"></div><button class="pill primary" data-act="apply-stack">Vorschlag übernehmen</button>
-    <div class="section"><h2>Rest</h2></div>
+    <div class="section"><h2>Weitere</h2></div>
     ${rest.map(p=>{ const r=supScore(p.id); return `<button class="food" data-act="open" data-type="product" data-id="${p.id}"><div class="thumb">${esc(p.emoji)}</div><div class="grow"><b>${p.name}</b><div class="sub">${esc(r.why)}</div></div><div class="score ${scoreClass(r.score)}">${r.score}</div></button>`; }).join("")}<p class="sub mt-3">Mengen laut Packung. Kein ärztlicher Rat. Bei Erkrankungen, Medikamenten oder Schwangerschaft vorher ärztlich abklären.</p>`;
 }
 function skinSheet(){

@@ -24,6 +24,14 @@ let TR_W=null;
 function trWild(D){ if(!TR_W) TR_W=Object.keys(D).filter(k=>k.includes("{*}")).map(k=>[new RegExp("^"+k.replace(/[.*+?^$()|[\]\\]/g,"\\$&").replace("\\{\\*\\}","(.+)").replace("{\\*}","(.+)")+"$"),D[k]]); return TR_W; }
 // Nur nachschlagen (ohne weiteres Zerlegen): ganzer Text oder mit Zahlen-Platzhaltern
 function trLook(D,x){ if(D[x]!=null) return D[x]; const [k,nums]=trNorm(x); return D[k]!=null?trFill(D[k],nums):null; }
+// Aufzählung („Eier, Rindfleisch und Fisch“): Wort für Wort übersetzen – nur wenn alle Wörter bekannt sind
+const TR_UND={en:["and","or"],fr:["et","ou"],es:["y","o"],it:["e","o"],nl:["en","of"]};
+function trList(D,x){
+  const m=x.match(/^([^.:·]+) (und|oder) ([^,.:·]+)$/); if(!m) return null;
+  const P=m[1].split(", ").concat(m[3]).map(w=>trLook(D,w)); if(P.length>6||P.some(p=>p==null)) return null;
+  const low=P.map((p,i)=>i&&!/\d/.test(p)?p[0].toLowerCase()+p.slice(1):p), last=low.pop();
+  return low.join(", ")+" "+TR_UND[LANG][m[2]==="und"?0:1]+" "+last;
+}
 function tr(s){
   if(LANG==="de"||!s) return s;
   const D=I18N[LANG]; if(!D) return s;
@@ -39,7 +47,8 @@ function tr(s){
       const [k,nums]=trNorm(core);
       const w=!D[k]&&trWild(D).find(([re])=>re.test(core));
       if(D[k]!=null) out=trFill(D[k],nums);
-      else if(w){ const m=core.match(w[0]); out=w[1].replace("{*}",tr(m[1])); }
+      else if(w){ const m=core.match(w[0]), t=tr(m[1]); out=w[1].replace("{*}",w[1].startsWith("{*}")&&t!==m[1]?t[0].toUpperCase()+t.slice(1):t); }
+      else if(trList(D,core)!=null) out=trList(D,core);
       else {
         // Klein geschriebener Satzanfang („nach 8 Wochen …“): groß nachschlagen, klein zurückgeben
         const up=core[0].toUpperCase()+core.slice(1), ku=trNorm(up)[0];

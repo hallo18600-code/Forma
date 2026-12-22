@@ -3,21 +3,24 @@ function webOk(){ return location.protocol.startsWith("http")||!!(window.Capacit
 // Life Maxxing – Lebensmittel-Datenbank und Suche (die Texterkennung steht in texterkennung.js)
 const BC_ICON=`<svg width="34" height="34" viewBox="0 0 34 34"><g fill="currentColor"><rect x="4" y="7" width="2" height="16"/><rect x="8" y="7" width="3" height="16"/><rect x="13" y="7" width="1.5" height="16"/><rect x="17" y="7" width="3" height="16"/><rect x="22" y="7" width="2" height="16"/><rect x="26" y="7" width="3" height="16"/></g><rect x="3" y="15" width="28" height="2" fill="#e5483a"/></svg>`;  // Balken in Textfarbe, Laser-Strich rot
 const FOODDB={rows:[],nm:[],lc:[],by:new Map(),ok:false};
+// Große Datei in Häppchen lesen und aufbereiten: zwischendurch darf das Handy zeichnen und auf Tippen reagieren.
+// Am Stück gelesen (JSON.parse über 9 MB) stand die App auf einfachen Handys beim Start etwa eine Sekunde still.
+async function jsonRows(t,each){
+  let a=t.indexOf('"rows":['), n=0; const z=t.lastIndexOf("]");
+  try{ if(a<0) throw 0; a+=8;
+    while(a<z){ let e=a+250000<z?t.indexOf('],["',a+250000):-1; e=e<0?z:e+1; const L=JSON.parse("["+t.slice(a,e)+"]"); each(L); n+=L.length; a=e+1; await new Promise(r=>setTimeout(r,0)); }
+  }catch(e){ if(n) throw e; each(JSON.parse(t).rows||[]); }   // andere Schreibweise der Datei: am Stück lesen
+}
 async function loadFoodDb(){
   if(!webOk()) return;
   try{ const r=await fetch("foods.json"); if(!r.ok) return;
     // Erster Besuch (noch ohne Service Worker): Datei gleich für offline speichern, sonst fehlt sie beim ersten Offline-Start
     if(window.caches&&!(navigator.serviceWorker&&navigator.serviceWorker.controller)){ const cp=r.clone(); caches.open("forma-data").then(c=>c.put("foods.json",cp)).catch(()=>{}); }
-    const j=await r.json();
     // Fehlen Protein, Kohlenhydrate oder Fett, müsste die App 0 g anzeigen – solche Zeilen fliegen raus (auch aus einer alten gespeicherten Datei)
-    const rows=(j.rows||[]).filter(x=>x&&x[3]!=null&&x[4]!=null&&x[5]!=null&&x[6]!=null), nm=new Array(rows.length), lc=new Array(rows.length), bn=new Map();
-    // Suchtexte in Häppchen vorbereiten: zwischendurch darf das Handy zeichnen und auf Tippen reagieren (kein Ruckeln beim Start)
-    for(let i=0;i<rows.length;i++){
-      const x=rows[i], n=NORM(x[1]); let b=bn.get(x[2]); if(b===undefined){ b=NORM(x[2]||""); bn.set(x[2],b); }
-      nm[i]=n; lc[i]=n+" "+b;
-      if(i%4000===3999) await new Promise(res=>setTimeout(res,0));
-    }
-    const by=new Map(); rows.forEach((x,i)=>by.set(x[0],i));
+    const rows=[], nm=[], lc=[], bn=new Map(), by=new Map();
+    await jsonRows(await r.text(),L=>{ for(const x of L){ if(!x||x[3]==null||x[4]==null||x[5]==null||x[6]==null) continue;
+      const n=NORM(x[1]); let b=bn.get(x[2]); if(b===undefined){ b=NORM(x[2]||""); bn.set(x[2],b); }
+      by.set(x[0],rows.length); rows.push(x); nm.push(n); lc.push(n+" "+b); } });
     Object.assign(FOODDB,{rows,nm,lc,by,ok:rows.length>0}); dbLast=null;
     if(!FOODDB.ok) return;
     dbRefresh();
@@ -33,8 +36,9 @@ async function loadFoodDb(){
 const BLSDB={rows:[],nm:[],by:new Map(),ok:false};
 async function loadBls(){
   if(!webOk()) return;
-  try{ const r=await fetch("bls.json"); if(!r.ok) return; const rows=((await r.json()).rows||[]).filter(x=>Array.isArray(x)&&x.length>=12);
-    Object.assign(BLSDB,{rows,nm:rows.map(x=>" "+NORM(x[1]).replace(/[^a-z0-9%]+/g," ").trim()+" "),by:new Map(rows.map((x,i)=>[x[0],i])),ok:rows.length>0});
+  try{ const r=await fetch("bls.json"); if(!r.ok) return; const rows=[], nm=[], by=new Map();
+    await jsonRows(await r.text(),L=>L.forEach(x=>{ if(!Array.isArray(x)||x.length<12) return; by.set(x[0],rows.length); rows.push(x); nm.push(" "+NORM(x[1]).replace(/[^a-z0-9%]+/g," ").trim()+" "); }));
+    Object.assign(BLSDB,{rows,nm,by,ok:rows.length>0});
     const box=document.getElementById("scan-results"); if(box&&ui.query.trim().length>=2) box.innerHTML=scanResults();
   }catch(e){}
 }
