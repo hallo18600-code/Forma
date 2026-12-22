@@ -1,10 +1,13 @@
 // Satz als Text: „60 kg×8“ bzw. bei Zeit-Sätzen (z. B. Plank, Laufen aus einer anderen App) „60 s“ / „30 min“
 // Zeit-Übung (Plank, Zeit-Sätze aus anderer App): Eingabe in Sekunden statt Wiederholungen
-function isTimed(e){ return (EX[e.id]||{}).pattern==="plank"&&!(e.sets||[]).some(s=>s.reps>0)||(e.sets||[]).some(s=>s.sec>0&&!(s.reps>0)); }
+function isTimed(e){ return (EX[e.id]||{}).pattern==="plank"&&!(e.sets||[]).some(s=>s.reps>0)||(e.sets||[]).some(s=>s.sec!=null&&!(s.reps>0)); }   // auch bei geleertem Feld (0 s) eine Zeit-Übung bleiben
 function setTxt(s){
   if(s.sec>0&&!(s.reps>0)){ const t=s.sec>=120?Math.round(s.sec/60)+" min":Math.round(s.sec)+" s"; return (+s.kg>0?kgTxt(+s.kg)+" kg · ":"")+t; }
   return kgTxt(+s.kg||0)+"×"+s.reps;
 }
+// Unterstützte Übungen (Klimmzug/Dips mit Gegengewicht): Das Gewicht hilft. Weniger ist schwerer, und es zählt nicht als bewegtes Gewicht.
+const exAssist=id=>/_assist$/.test(id);
+const setVol=(id,s)=>exAssist(id)?0:(+s.kg||0)*(+s.reps||0);
 // Life Maxxing – Training: Übungen, Pläne, Live-Training, Kalender, Statistik
 
 // Wählbare Pausenzeiten in Sekunden (Auswahl liegt in state.profile.restSec)
@@ -16,15 +19,8 @@ function exName(id){
   return c ? esc(c.name) : "Übung";   // eigener Name: als Text ausgeben, nie als HTML
 }
 function lastSet(id){
-  const past = [...state.workouts].reverse();
-  for(const w of past){
-    const hit = (w.exercises||[]).find(e=>e.id===id);
-    if(hit && hit.sets && hit.sets.length){
-      const s = [...hit.sets].reverse().find(x=>x.done) || hit.sets[hit.sets.length-1];
-      return s.sec&&!s.reps?setTxt(s):kgTxt(+s.kg||0)+" kg × "+s.reps;
-    }
-  }
-  return "–";
+  const l=lastDone(id), s=l&&l.sets[l.sets.length-1];   // nur abgehakte Sätze: ein ausgelassener Satz ist kein „Zuletzt“
+  return setLast(s);
 }
 // Startwerte für eine neu hinzugefügte Übung: die abgehakten Sätze vom letzten Mal,
 // sonst n Sätze mit 20 kg × 6 (wenn es noch keinen Verlauf gibt).
@@ -38,6 +34,9 @@ function startSets(id, n){
   const x=EX[id], bw=x&&x.eq==="Körpergewicht";
   return Array.from({length:n||1},()=>x&&x.pattern==="plank"?{kg:0, reps:0, sec:30}:{kg:bw?0:20, reps:6});
 }
+const setLast=s=>s?s.sec&&!s.reps?setTxt(s):kgTxt(+s.kg||0)+" kg × "+s.reps:"–";
+// Letzter abgehakter Satz jeder Übung in einem Durchgang (für lange Listen, auch mit Jahren an übernommenen Trainings schnell)
+function lastSets(){ const m=new Map(); for(let i=state.workouts.length-1;i>=0;i--) (state.workouts[i].exercises||[]).forEach(e=>{ if(m.has(e.id)) return; const L=(e.sets||[]).filter(s=>s.done&&(s.reps>0||s.sec>0)); if(L.length) m.set(e.id,L[L.length-1]); }); return m; }
 // Abgehakte Sätze vom letzten Training mit dieser Übung (mit Datum), sonst null
 function lastDone(id){
   for(const w of [...state.workouts].reverse()){
@@ -59,14 +58,34 @@ function nextStep(id){
   const l=lastDone(id); if(!l) return null;
   if(l.sets.some(s=>s.sec>0&&!(s.reps>0))) return (EX[id]||{}).pattern==="plank"?l.sets.map(s=>({kg:+s.kg||0,reps:0,sec:Math.min(180,(s.sec||30)+5)})):null;
   const top=Math.max(...l.sets.map(s=>+s.kg||0)), low=Math.min(...l.sets.map(s=>s.reps)), inc=top<10?1:2.5;
+  if(exAssist(id)) return l.sets.map(s=>{ const k=+s.kg||0; return low>=10&&k>0?{kg:Math.max(0,k-inc), reps:Math.max(5,s.reps-3)}:{kg:k, reps:s.reps+1}; });   // Steigern heißt hier: weniger Unterstützung
   if(top>0&&low>=(top<20?12:10)) return l.sets.map(s=>{ const k=+s.kg||0, n=k?k+inc:0; return {kg:n, reps:n?Math.max(5,Math.min(s.reps,Math.floor(30*(k*(1+s.reps/30)/n-1)+.01))):s.reps}; });
   return l.sets.map(s=>({kg:+s.kg||0, reps:s.reps+1}));
 }
 // Knopf „Steigern“ im Live-Training: solange noch kein Satz abgehakt und der Schritt nicht schon eingetragen ist
 function stepChip(e,ei){
-  if(e.sets.some(s=>s.done)) return "";
-  const n=nextStep(e.id); if(!n||e.sets.every((s,i)=>{ const x=n[i]||n[n.length-1]; return (+s.kg||0)===x.kg&&(x.sec?s.sec===x.sec:s.reps===x.reps); })) return "";
+  const L=workSets(e); if(L.some(s=>s.done)) return "";
+  const n=nextStep(e.id); if(!n||L.every((s,i)=>{ const x=n[i]||n[n.length-1]; return (+s.kg||0)===x.kg&&(x.sec?s.sec===x.sec:s.reps===x.reps); })) return "";
   return `<button class="ex-chip" data-act="step-up" data-e="${ei}">📈 Steigern: ${n[0].kg||n[0].sec?setTxt(n[0]):n[0].reps+" Wdh"}</button>`;
+}
+// Aufwärmsätze (w:1) stehen nur während des Trainings bei den Sätzen. Beim Speichern kommen sie nach e.warm:
+// So zählen sie nirgends mit – nicht beim Volumen, bei Rekorden, bei „Zuletzt“ und auch nicht beim nächsten Start.
+const workSets=e=>(e.sets||[]).filter(s=>!s.w);
+const liveVol=w=>w.exercises.reduce((n,e)=>n+workSets(e).filter(s=>s.done).reduce((a,s)=>a+setVol(e.id,s),0),0);
+function addWarm(e){ const L=workSets(e), f=L[0]||{kg:0,reps:6}, k=(+f.kg||0)/2; e.sets.splice(e.sets.length-L.length,0,Object.assign({kg:k<10?Math.round(k):Math.round(k/2.5)*2.5, reps:f.reps||0, done:false, w:1},f.sec>0&&!(f.reps>0)?{sec:Math.round(f.sec/2)}:{})); }
+// n Sätze für eine Übung: Werte vom letzten Mal, sonst Startwerte
+function freshSets(id,n){ return planSets({id, sets:Array.from({length:Math.max(1,n||1)},()=>startSets(id,1)[0])}); }
+// Live-Training speichern (nur abgehakte Sätze). Zählt für den Tag, an dem es begonnen hat; wer „Fertig“ vergisst, bekommt keine 9-Stunden-Einheit.
+// Gibt die id zurück, null = kein Satz erledigt oder Speicher voll
+function woStore(w){
+  const exercises=w.exercises.map(e=>{ const warm=e.sets.filter(s=>s.w&&s.done).map(setCopy); return Object.assign({id:e.id, sets:workSets(e).filter(s=>s.done)},warm.length?{warm}:{}); }).filter(e=>e.sets.length);
+  const sets=exercises.reduce((n,e)=>n+e.sets.length,0); if(!sets) return null;
+  const now=Date.now(), end=w.tl&&now-w.tl>45*60e3?w.tl:now, t=iso(new Date(w.t0)), wid=uid(), chk=state.days[t]&&state.days[t].checks.sport;
+  state.workouts.push({ id:wid, date:t, name:w.name, min:Math.max(1,Math.floor((end-w.t0)/60000)), seconds:Math.floor((end-w.t0)/1000), volume:Math.round(liveVol(w)), sets, exercises });
+  state.workouts.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+  day(t).checks.sport=1;
+  if(!save()){ state.workouts=state.workouts.filter(x=>x.id!==wid); day(t).checks.sport=chk; return null; }
+  return wid;
 }
 function clock(t0){
   const s=Math.max(0, Math.floor((Date.now()-t0)/1000));
@@ -136,13 +155,13 @@ function renderSport(){
         <div class="grow"><div class="meal-name">${esc(d.name)}</div><div class="sub">${(d.exercises||[]).map(e=>(EX[e.id]&&EX[e.id].base)||exName(e.id)).slice(0,3).join(", ")||"Leer"}</div></div>
         <button class="plus dark" data-act="start-wo" data-rid="${r.id}" data-did="${d.id}" aria-label="${esc(d.name)} starten">›</button>
       </div>`).join("")}
-    </div>`).join("")}
+    </div>`).join("")||`<div class="card sub mb-3">Noch keine Routine</div>`}
     <button class="pill ghost w-full" data-act="start-empty">Leeres Training</button>
     <div class="section"><h2>Dashboard</h2></div>
     <div class="dash">
       ${[["stats","Statistiken"],["exercises","Übungen"],["measures","Messungen"],["calendar","Kalender"]].map(([id,label])=>`<button data-act="dash" data-id="${id}"><span class="bubble">${marks[id]}</span>${label}</button>`).join("")}
     </div>
-    <div class="section"><h2>Workouts</h2></div>
+    <div class="section"><h2>Workouts</h2>${state.workouts.length>list.length?`<button class="link" data-act="dash" data-id="calendar">Alle (${state.workouts.length}) ›</button>`:""}</div>
     <div class="card meals">${list.length?list.map(w=>`<button class="meal-row" data-act="open" data-type="wo-detail" data-id="${w.id}">
       <div class="bubble">✅</div>
       <div class="grow"><div class="meal-name">${esc(w.name)}</div><div class="sub">${labelDate(w.date)}${w.min>0?` · ${w.min} min`:""} · ${w.sets} ${w.sets===1?"Satz":"Sätze"}</div></div>
@@ -162,23 +181,22 @@ function renderPlan(){
       ${plan.days.map((d,di)=>`<div class="card plan-day">
         <div class="row space"><input class="input-plain grow" data-act="day-name" data-d="${di}" value="${esc(d.name)}" aria-label="Name des Trainingstags"><button class="x" data-act="del-day" data-d="${di}" aria-label="Trainingstag löschen">✕</button></div>
         ${(d.exercises||[]).map((e,ei)=>`<div class="plan-ex">
-          <div class="row space"><button class="ex-open" data-act="exi-open" data-id="${e.id}">${exThumb(e.id)}<b>${exName(e.id)}</b></button><button class="x" data-act="plan-del-ex" data-d="${di}" data-e="${ei}" aria-label="Übung entfernen">✕</button></div>
-          <div class="sub">${e.sets.map(s=>setTxt(s)).join(" · ")}</div>
+          <div class="row space"><button class="ex-open" data-act="exi-open" data-id="${e.id}">${exThumb(e.id)}<b>${exName(e.id)}</b></button><button class="x" data-act="ex-menu" data-d="${di}" data-e="${ei}" aria-label="${esc(T("Übung bearbeiten"))}: ${esc(exName(e.id))}">⋯</button></div>
+          <div class="sub">${planSets(e).map(s=>setTxt(s)).join(" · ")}</div>
         </div>`).join("")}
         <button class="pill ghost w-full mt-2" data-act="open-day-ex" data-d="${di}">+ Übung</button>
       </div>`).join("")}
       <div class="gap"></div>
       <button class="pill ghost w-full" data-act="add-day">+ Trainingstag</button>
-      ${plan.id?`<div class="gap"></div><button class="pill ghost w-full" data-act="del-plan">Routine löschen</button>`:""}
+      ${plan.id?`<div class="gap"></div><button class="pill ${ui.planDel?"danger":"ghost"} w-full" data-act="del-plan">${ui.planDel?"Wirklich löschen?":"Routine löschen"}</button>`:""}
     </div>
   </div>`;
 }
 function renderLive(){
   const w=ui.workout;
-  const sets=w.exercises.reduce((n,e)=>n+e.sets.length,0);
-  const done=w.exercises.reduce((n,e)=>n+e.sets.filter(s=>s.done).length,0);
-  const vol=w.exercises.reduce((n,e)=>n+e.sets.filter(s=>s.done).reduce((a,s)=>a+s.kg*s.reps,0),0);
-  const min=Math.max(1, Math.floor((Date.now()-w.t0)/60000));
+  const sets=w.exercises.reduce((n,e)=>n+workSets(e).length,0);
+  const done=w.exercises.reduce((n,e)=>n+workSets(e).filter(s=>s.done).length,0);
+  const vol=liveVol(w);
   return `<div class="screen plain">
     <div class="scroll full">
       <div class="wo-head">
@@ -198,22 +216,16 @@ function renderLive(){
       ${w.exercises.map((e,ei)=>{
         let n=0;
         return `<div class="wo-ex">
-          <div class="row space"><button class="ex-open" data-act="exi-open" data-id="${e.id}">${exThumb(e.id)}<span><span class="ex-name">${exName(e.id)}</span><span class="sub">Zuletzt ${lastSet(e.id)}</span></span></button><button class="x" data-act="del-ex" data-e="${ei}" aria-label="Übung entfernen">✕</button></div>
+          <div class="row space"><button class="ex-open" data-act="exi-open" data-id="${e.id}">${exThumb(e.id)}<span><span class="ex-name">${exName(e.id)}</span><span class="sub">Zuletzt ${lastSet(e.id)}</span></span></button><button class="x" data-act="ex-menu" data-e="${ei}" aria-label="${esc(T("Übung bearbeiten"))}: ${esc(exName(e.id))}">⋯</button></div>
           ${exNoteBlock(e.id,stepChip(e,ei))}
           <table class="sets"><tr><th>SATZ</th><th>ZUVOR</th><th>KG</th><th>${isTimed(e)?"SEK":"WDH"}</th><th></th></tr>
-            ${e.sets.map((s,si)=>isTimed(e)?`<tr class="${s.done?"done":""}">
-              <td>${++n}</td>
-              <td class="muted">${prevSet(e.id, si)}</td>
+            ${e.sets.map((s,si)=>{ const wi=s.w?0:n++, sec=isTimed(e); return `<tr class="${s.done?"done":""}">
+              <td>${s.w?`<span class="warm" role="img" aria-label="Aufwärmsatz">W</span>`:n}</td>
+              <td class="muted">${s.w?"–":prevSet(e.id, wi)}</td>
               <td><input inputmode="decimal" data-act="set-kg" data-e="${ei}" data-s="${si}" value="${numIn(s.kg)}" aria-label="kg"></td>
-              <td><input inputmode="numeric" data-act="set-reps" data-e="${ei}" data-s="${si}" value="${s.sec||0}" aria-label="Sekunden"></td>
-              <td><button class="chk ${s.done?"on":""}" data-act="toggle-set" data-e="${ei}" data-s="${si}" aria-pressed="${s.done?"true":"false"}" aria-label="${esc(T("Satz "+(si+1)+" erledigt"))}">${s.done?"✓":""}</button></td>
-            </tr>`:`<tr class="${s.done?"done":""}">
-              <td>${++n}</td>
-              <td class="muted">${prevSet(e.id, si)}</td>
-              <td><input inputmode="decimal" data-act="set-kg" data-e="${ei}" data-s="${si}" value="${numIn(s.kg)}" aria-label="kg"></td>
-              <td><input inputmode="numeric" data-act="set-reps" data-e="${ei}" data-s="${si}" value="${s.reps}" aria-label="Wiederholungen"></td>
-              <td><button class="chk ${s.done?"on":""}" data-act="toggle-set" data-e="${ei}" data-s="${si}" aria-pressed="${s.done?"true":"false"}" aria-label="${esc(T("Satz "+(si+1)+" erledigt"))}">${s.done?"✓":""}</button></td>
-            </tr>`).join("")}
+              <td><input inputmode="numeric" data-act="set-reps" data-e="${ei}" data-s="${si}" ${sec?`data-sec="1" value="${s.sec||0}" aria-label="Sekunden"`:`value="${s.reps}" aria-label="Wiederholungen"`}></td>
+              <td><button class="chk ${s.done?"on":""}" data-act="toggle-set" data-e="${ei}" data-s="${si}" aria-pressed="${s.done?"true":"false"}" aria-label="${esc(T(s.w?"Aufwärmsatz":"Satz "+n+" erledigt"))}">${s.done?"✓":""}</button></td>
+            </tr>`; }).join("")}
           </table>
           <button class="pill ghost w-full mt-2" data-act="add-set" data-e="${ei}">+ Satz</button>
         </div>`;
@@ -232,8 +244,22 @@ function exNoteBlock(id,chip){
 }
 // Textfeld wächst mit dem Text mit
 function noteGrow(t){ t.style.height="auto"; t.style.height=t.scrollHeight+"px"; }
+// Menü ⋯ einer Übung, im Training (d=null) und in der Routine (d=Tag): tauschen, verschieben, Sätze, entfernen
+function exMenuList(m){ return m.d!=null?((ui.plan&&ui.plan.days[m.d]||{}).exercises||[]):(ui.workout||{}).exercises||[]; }
+function exMenuSheet(m){
+  const L=exMenuList(m), e=L[m.e]; if(!e) return "";
+  const at=`${m.d!=null?`data-d="${m.d}" `:""}data-e="${m.e}"`, row=(act,ico,txt,cls)=>`<button class="g-row ${cls||""}" data-act="${act}" ${at}><span class="exm-i" aria-hidden="true">${ico}</span><div class="grow"><b>${txt}</b></div></button>`;
+  let top="", mid="";
+  if(m.d!=null){ const S=planSets(e), f=S[0]||{kg:0,reps:6}, sec=isTimed({id:e.id,sets:S});
+    const st=(l,k,v,d)=>`<div class="field"><label>${l}</label><div class="stepper"><button class="plus" data-act="plan-set" data-k="${k}" data-v="-${d}" ${at} aria-label="Weniger">−</button><b>${v}</b><button class="plus" data-act="plan-set" data-k="${k}" data-v="${d}" ${at} aria-label="Mehr">+</button></div></div>`;
+    top=st("Sätze","n",S.length,1)+(sec?st("Sekunden","sec",f.sec||0,5):st("Wiederholungen","reps",f.reps,1))+`<div class="field"><label for="pl-kg">Gewicht in kg</label><input id="pl-kg" inputmode="decimal" autocomplete="off" data-act="plan-kg" ${at} value="${numIn(f.kg)}"></div>`;
+  } else mid=row("ex-warm","🔥","Aufwärmsatz hinzufügen")+(e.sets.some(s=>s.w)?row("ex-warm-del","−","Aufwärmsatz entfernen"):"")+(workSets(e).length>1?row("ex-set-del","−","Letzten Satz entfernen"):"");
+  return `<h2>${exName(e.id)}</h2>${top}
+    <div class="group mt-3">${row("ex-swap-open","🔄","Übung tauschen")}${m.e>0?row("ex-up","↑","Nach oben"):""}${m.e<L.length-1?row("ex-down","↓","Nach unten"):""}${mid}${row(m.d!=null?"plan-del-ex":"del-ex","✕","Übung entfernen","t-bad")}</div>
+    <div class="gap"></div><button class="pill primary" data-act="close">Fertig</button>`;
+}
 function exPicker(mode){
-  return `<h2>Übung hinzufügen</h2>
+  return `<h2>${mode==="swap"?"Übung tauschen":"Übung hinzufügen"}</h2>
     ${exFilterBar(mode)}
     <div class="excustom"><input id="custom-ex" placeholder="Eigene Übung anlegen" aria-label="Eigene Übung"><button class="plus" data-act="add-custom-ex" data-mode="${mode}" aria-label="Eigene Übung anlegen">+</button></div>
     <div id="exl-list">${exLibList(mode)}</div>`;
@@ -243,9 +269,9 @@ function exPicker(mode){
 function woRecords(id){
   const i=state.workouts.findIndex(w=>w.id===id); if(i<0) return [];
   const best=(ws,ex)=>{ let b=null; ws.forEach(w=>(w.exercises||[]).forEach(e=>{ if(e.id===ex) (e.sets||[]).forEach(s=>{ if(!s.done||!(s.reps>0||s.sec>0)) return;
-    const k=+s.kg||0, n=s.reps>0?+s.reps:+s.sec; if(!b||k>b.k||(k===b.k&&n>b.n)) b={k,n,s,t:!(s.reps>0)}; }); })); return b; };
+    const k=+s.kg||0, n=s.reps>0?+s.reps:+s.sec; if(!b||(as(ex)?k<b.k:k>b.k)||(k===b.k&&n>b.n)) b={k,n,s,t:!(s.reps>0)}; }); })); return b; }, as=exAssist;
   return [...new Set((state.workouts[i].exercises||[]).map(e=>e.id))].map(ex=>{ const a=best([state.workouts[i]],ex), b=best(state.workouts.slice(0,i),ex);
-    return a&&b&&a.t===b.t&&(a.k>b.k||(a.k===b.k&&a.n>b.n))?{id:ex,now:a.s,old:b.s}:null; }).filter(Boolean);
+    return a&&b&&a.t===b.t&&((as(ex)?a.k<b.k:a.k>b.k)||(a.k===b.k&&a.n>b.n))?{id:ex,now:a.s,old:b.s}:null; }).filter(Boolean);
 }
 function woDoneSheet(id){
   const w=state.workouts.find(x=>x.id===id), R=woRecords(id); if(!w) return "";
@@ -260,7 +286,7 @@ function woDetail(id){
   if(!w) return "<p>Nicht gefunden.</p>";
   const rec=new Set(woRecords(id).map(r=>r.id));
   return `<h2>${esc(w.name)}</h2><p class="sub">${labelDate(w.date)}${w.min>0?` · ${w.min} min`:""} · ${de(w.volume||0)} kg</p>
-    ${(w.exercises||[]).map(e=>`<div class="li"><b>${exName(e.id)}</b>${rec.has(e.id)?` <span role="img" aria-label="Neuer Rekord">🏆</span>`:""}<div class="sub">${(e.sets||[]).filter(s=>s.done).map(s=>setTxt(s)).join(" · ")||"keine Sätze"}</div></div>`).join("")}
+    ${(w.exercises||[]).map(e=>`<div class="li"><b>${exName(e.id)}</b>${rec.has(e.id)?` <span role="img" aria-label="Neuer Rekord">🏆</span>`:""}<div class="sub">${(e.sets||[]).filter(s=>s.done).map(s=>setTxt(s)).join(" · ")||"keine Sätze"}</div>${Array.isArray(e.warm)&&e.warm.length?`<div class="sub"><span>Aufwärmen</span>: ${e.warm.map(s=>esc(setTxt(s))).join(" · ")}</div>`:""}</div>`).join("")}
     <div class="gap"></div><button class="pill primary" data-act="close">OK</button>
     <div class="gap"></div><div class="row"><button class="pill ghost grow" data-act="wo-edit" data-id="${w.id}">Bearbeiten</button><button class="pill ghost grow t-bad" data-act="wo-del-ask" data-id="${w.id}">Löschen</button></div>`;
 }
@@ -268,20 +294,47 @@ function woDetail(id){
 function woEditSheet(){
   const w=ui.woEdit; if(!w) return "";
   const inp='class="inp-s"';
-  return `<h2>Training bearbeiten</h2>
+  return `<h2>${w.id==null?"Training nachtragen":"Training bearbeiten"}</h2>
     <div class="field"><label for="wo-name">Name</label><input id="wo-name" data-act="wo-f" data-k="name" value="${esc(w.name)}"></div>
     <div class="field"><label for="wo-date">Datum</label><input id="wo-date" type="date" data-act="wo-f" data-k="date" max="${todayIso()}" value="${w.date}"></div>
-    <div class="field"><label for="wo-min">Dauer in Minuten</label><input id="wo-min" type="number" inputmode="numeric" min="1" data-act="wo-f" data-k="min" value="${w.min}"></div>
+    <div class="field"><label for="wo-min">Dauer in Minuten</label><input id="wo-min" type="number" inputmode="numeric" min="0" data-act="wo-f" data-k="min" value="${w.min>0?w.min:""}"></div>
     ${w.exercises.map((e,ei)=>`<div class="plan-ex">
       <b>${exName(e.id)}</b>
       ${e.sets.map((st,si)=>`<div class="row mt-2"><span class="sub set-lbl">Satz ${si+1}</span>
         <input ${inp} type="text" inputmode="decimal" data-act="wo-set" data-f="kg" data-e="${ei}" data-s="${si}" value="${numIn(st.kg)}" aria-label="kg"><span class="sub">kg ×</span>
-        ${st.sec>0&&!(st.reps>0)?`<input ${inp} type="number" inputmode="numeric" data-act="wo-set" data-f="sec" data-e="${ei}" data-s="${si}" value="${st.sec}" aria-label="Sekunden"><span class="sub">Sek.</span>`:`<input ${inp} type="number" inputmode="numeric" data-act="wo-set" data-f="reps" data-e="${ei}" data-s="${si}" value="${st.reps}" aria-label="Wiederholungen"><span class="sub">Wdh.</span>`}
+        ${st.sec!=null&&!(st.reps>0)?`<input ${inp} type="number" inputmode="numeric" data-act="wo-set" data-f="sec" data-e="${ei}" data-s="${si}" value="${st.sec}" aria-label="Sekunden"><span class="sub">Sek.</span>`:`<input ${inp} type="number" inputmode="numeric" data-act="wo-set" data-f="reps" data-e="${ei}" data-s="${si}" value="${st.reps}" aria-label="Wiederholungen"><span class="sub">Wdh.</span>`}
         <button class="x" data-act="wo-del-set" data-e="${ei}" data-s="${si}" aria-label="Satz entfernen">✕</button></div>`).join("")}
+      <button class="link" data-act="wo-add-set" data-e="${ei}">+ Satz</button>
     </div>`).join("")}
+    <div class="gap"></div><button class="pill ghost w-full" data-act="wo-add-open">+ Übung</button>
     <div class="gap"></div><button class="pill primary" data-act="wo-save">Speichern</button>
     <div class="gap"></div><button class="pill ghost w-full" data-act="close">Abbrechen</button>`;
 }
+// Tag im Kalender: mehrere Trainings zur Auswahl, sonst eins nachtragen (leer oder mit den Übungen eines Trainingstags)
+function woDaySheet(date){
+  const hits=workoutOn(date), row=(act,at,ico,t,sub)=>`<button class="g-row" data-act="${act}" ${at}><span class="bubble">${ico}</span><div class="grow"><b>${t}</b>${sub?`<div class="sub">${sub}</div>`:""}</div><span class="chev">›</span></button>`;
+  if(hits.length) return `<h2>${labelDate(date)}</h2><div class="group mt-3">${hits.map(w=>row("open",`data-type="wo-detail" data-id="${w.id}"`,"✅",esc(w.name),`${w.min>0?w.min+" min · ":""}${w.sets} ${w.sets===1?"Satz":"Sätze"}`)).join("")}</div>
+    <div class="gap"></div><button class="pill ghost w-full" data-act="close">Schließen</button>`;
+  return `<h2>Training nachtragen</h2><p class="sub">${labelDate(date)}</p>
+    <div class="group mt-3">${(state.routines||[]).flatMap(r=>(r.days||[]).map(d=>row("wo-late",`data-v="${date}" data-rid="${r.id}" data-did="${d.id}"`,"🏋️",esc(d.name),esc(r.name)))).join("")}${row("wo-late",`data-v="${date}"`,"➕","Leeres Training")}</div>
+    <div class="gap"></div><button class="pill ghost w-full" data-act="close">Abbrechen</button>`;
+}
+// Übung tauschen: Schon erledigte Sätze der alten Übung bleiben, die offenen macht man mit der neuen
+function exSwap(id){
+  const m=ui.swap, L=m?exMenuList(m):[], e=L[m&&m.e]; ui.swap=null; ui.modal=null; if(!e) return;
+  if(m.d!=null){ L[m.e]={id, sets:freshSets(id,e.sets.length).map(setCopy)}; return; }
+  const done=workSets(e).filter(s=>s.done).length, nu={id, sets:freshSets(id,workSets(e).length-done)};
+  if(done){ e.sets=e.sets.filter(s=>s.done); L.splice(m.e+1,0,nu); } else L[m.e]=nu;
+}
+// Sätze einer Übung in der Routine ändern. Andere Wdh/Gewichte gelten ab dem nächsten Training (e.ed); nur mehr oder weniger Sätze: Werte vom letzten Mal bleiben
+function planSetEdit(d,ei,k,v){
+  const e=((ui.plan&&ui.plan.days[+d]||{}).exercises||[])[+ei]; if(!e||!k||!isFinite(v)) return;
+  let S=planSets(e).map(setCopy); const f=S[0]||{kg:0,reps:6};
+  if(k==="n"){ const n=Math.max(1,Math.min(10,S.length+v)); while(S.length<n) S.push({...S[S.length-1]}); S.length=n; }
+  else { const x=k==="kg"?v:Math.max(k==="sec"?5:1,Math.min(k==="sec"?3600:100,(f[k]||0)+v)); S.forEach(s=>{ s[k]=x; }); e.ed=todayIso(); }
+  e.sets=S;
+}
+function woAddEx(id){ if(!ui.woEdit){ ui.modal=null; return; } ui.woEdit.exercises.push({id, sets:freshSets(id,2).map(s=>({...s,done:true}))}); ui.modal={type:"wo-edit"}; }
 function woDelSheet(id){
   const w=state.workouts.find(x=>x.id===id); if(!w) return "";
   return `<h2>Training löschen?</h2>
@@ -298,11 +351,10 @@ function workoutOn(date){
 }
 // Serie in Wochen: Die laufende Woche bricht sie noch nicht ab, solange sie nicht vorbei ist.
 function weekStreak(){
+  const W=new Set(state.workouts.map(w=>weekStart(w.date)));
   let n=0, cursor=weekStart(todayIso());
-  if(!state.workouts.some(w=>w.date>=cursor && w.date<addDays(cursor,7))) cursor=addDays(cursor,-7);
-  while(state.workouts.some(w=>w.date>=cursor && w.date<addDays(cursor,7))){
-    n++; cursor=addDays(cursor,-7); if(n>80) break;
-  }
+  if(!W.has(cursor)) cursor=addDays(cursor,-7);
+  while(W.has(cursor)){ n++; cursor=addDays(cursor,-7); }
   return n;
 }
 function restDays(){
@@ -315,7 +367,7 @@ function restDays(){
   }
   return n;
 }
-function monthBlock(year, month){
+function monthBlock(year, month, nav){
   const first=new Date(year, month, 1);
   const label=fmtD(first,{month:"long", year:"numeric"});
   const pad=(first.getDay()+6)%7;
@@ -328,25 +380,28 @@ function monthBlock(year, month){
     const name=hits[0]?hits[0].name.split("·").pop().trim():"";
     cells+=`<button class="calcell" aria-label="${fmtD(parseIso(s),{weekday:"long",day:"numeric",month:"long"})}" data-act="cal-day" data-v="${s}"><div class="cdot ${hits.length?"on":""} ${s===todayIso()?"today":""}">${d}</div><div class="cname">${esc(name)}</div></button>`;
   }
-  return `<h2 class="month-h">${label}</h2><div class="calgrid">${heads}${cells}</div>`;
+  return `${nav?`<div class="calnav">${nav[0]}<h2 class="month-h">${label}</h2>${nav[1]}</div>`:`<h2 class="month-h">${label}</h2>`}<div class="calgrid">${heads}${cells}</div>`;
 }
 function renderCalendar(){
   const now=new Date();
   const modes=[["month","Monat"],["year","Jahr"],["multi","Verlauf"]];
   let body="";
+  const on=new Set(state.workouts.map(w=>w.date)), y0=Math.min(now.getFullYear(), ...state.workouts.map(w=>+w.date.slice(0,4))), allY=Array.from({length:now.getFullYear()-y0+1},(_,i)=>now.getFullYear()-i);
   if(ui.cal==="month"){
-    body=monthBlock(now.getFullYear(), now.getMonth())+monthBlock(now.getFullYear(), now.getMonth()-1);
+    // ‹ › blättert, damit auch ältere Trainings erreichbar sind; „Jahr“ springt direkt in einen Monat
+    const m=new Date(now.getFullYear(), now.getMonth()-(ui.calOff||0), 1), btn=(d,l,off)=>`<button class="navd" data-act="cal-shift" data-v="${d}" aria-label="${l}" ${off?"disabled":""}>${d>0?"‹":"›"}</button>`;
+    body=monthBlock(m.getFullYear(), m.getMonth(), [btn(1,"Früherer Monat"), btn(-1,"Späterer Monat",!(ui.calOff>0))])+monthBlock(m.getFullYear(), m.getMonth()-1);
   } else if(ui.cal==="year"){
-    const y=now.getFullYear();
-    body=`<h2>${y}</h2><div class="yeargrid">${Array.from({length:12},(_,m)=>{
+    body=allY.filter((y,i)=>!i||state.workouts.some(w=>w.date.startsWith(y+"-"))).map(y=>`<h2 class="month-h">${y}</h2><div class="yeargrid">${Array.from({length:12},(_,m)=>{
       const first=new Date(y,m,1), pad=(first.getDay()+6)%7, count=new Date(y,m+1,0).getDate();
       let cells=Array.from({length:pad},()=>`<i class="sq empty"></i>`).join("");
       for(let d=1;d<=count;d++){
         const s=iso(new Date(y,m,d));
-        cells+=`<i class="sq ${workoutOn(s).length?"on":""}"></i>`;
+        cells+=`<i class="sq ${on.has(s)?"on":""}"></i>`;
       }
-      return `<div><div class="sub mb-1">${fmtD(first,{month:"short"})}</div><div class="mini">${cells}</div></div>`;
-    }).join("")}</div>`;
+      const off=(now.getFullYear()-y)*12+now.getMonth()-m;
+      return `<button class="ymon" data-act="cal-jump" data-v="${off}" ${off<0?"disabled":""}><div class="sub mb-1">${fmtD(first,{month:"short"})}</div><div class="mini">${cells}</div></button>`;
+    }).join("")}</div>`).join("");
   } else {
     const years=[now.getFullYear(), now.getFullYear()-1].filter((y,i)=>!i||state.workouts.some(w=>w.date.startsWith(y+"-")));   // Vorjahr nur mit Trainings
     // Jedes Jahr in zwei Hälften (Jan–Jun, Jul–Dez): größere Kästchen, passt ohne Scrollen auf den Bildschirm
@@ -356,7 +411,7 @@ function renderCalendar(){
       for(let i=0;i<(start.getDay()+6)%7;i++) days.push("");
       for(let d=new Date(start); d.getFullYear()===y&&d.getMonth()<h*6+6; d.setDate(d.getDate()+1)) days.push(iso(new Date(d)));
       return `<div class="sub months">${M.slice(h*6,h*6+6).map(m=>`<span>${m}</span>`).join("")}</div>
-        <div class="heat">${days.map(s=>`<i class="${s&&workoutOn(s).length?"on":""}"></i>`).join("")}</div>`;
+        <div class="heat">${days.map(s=>`<i class="${s&&on.has(s)?"on":""}"></i>`).join("")}</div>`;
     };
     body=years.map(y=>`<h2>${y}</h2>${half(y,0)}${half(y,1)}`).join("");
   }
@@ -417,7 +472,7 @@ function startTick(){
     const was=ui.rest>0; if(ui.rest>0) ui.rest=ui.restEnd?Math.max(0,Math.ceil((ui.restEnd-Date.now())/1000)):ui.rest-1;   // nach der Uhr, damit die Pause auch bei gesperrtem Handy weiterläuft
     if(!ui.workout) return;
     const c=document.querySelector(".clock"); if(c&&ui.workout) c.textContent=clock(ui.workout.t0);
-    if(was&&ui.rest===0){ const r=document.querySelector(".rest"); if(r) r.remove(); const pb0=document.querySelector(".t-rest"); if(pb0) pb0.textContent="0s"; if(navigator.vibrate) try{ navigator.vibrate(200); }catch(e){} restBeep(); return; }
+    if(was&&ui.rest===0){ const r=document.querySelector(".rest"); if(r) r.remove(); const pb0=document.querySelector(".t-rest"); if(pb0) pb0.textContent="0s"; if(Date.now()-(ui.restEnd||0)<5000){ if(navigator.vibrate) try{ navigator.vibrate(200); }catch(e){} restBeep(); } return; }   // Pause längst vorbei (Handy war gesperrt): kein verspäteter Ton
     const pb=document.querySelector(".t-rest"); if(pb) pb.textContent=(ui.rest||0)+"s";
     const rb=document.querySelector(".rest span"); if(rb) rb.textContent="Pause "+ui.rest+"s";
   }, 1000);

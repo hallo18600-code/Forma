@@ -3,41 +3,51 @@
 function daysBetween(a,b){ const t=x=>Date.UTC(+x.slice(0,4),+x.slice(5,7)-1,+x.slice(8,10)); return Math.round((t(b)-t(a))/864e5); }
 function weightView(){
   const all = state.weights.slice().sort((a,b)=>a.date<b.date?-1:1);
-  const days = ui.wrange==="7"?7:ui.wrange==="30"?30:ui.wrange==="90"?90:ui.wrange==="365"?365:9999;
+  const days = ui.wrange==="7"?7:ui.wrange==="30"?30:ui.wrange==="90"?90:9999;   // „Jahre“ = alle Einträge
   const from = addDays(todayIso(), -days+1);
   const ws = days>3000 ? all : all.filter(w=>w.date>=from);
   const last = lastWeight();
-  const start = all[0] ? all[0].kg : last;
-  const startDate = all[0] ? all[0].date : todayIso();
-  const goal = +state.profile.target;
+  const goal = +state.profile.target, pg = state.profile.goal;
+  let from0 = all[0] || {kg:last, date:todayIso()}, dir = goal>=from0.kg ? 1 : -1;
+  // Neues Ziel in die andere Richtung (z. B. früher zugenommen, jetzt abnehmen): ab dem Wendepunkt rechnen, sonst stünde dort sofort „100 %“
+  const want = pg==="lose"?-1:pg==="muscle"?1:0;
+  if(want&&want!==dir&&(want<0?last>goal:last<goal)){ dir=want; from0=all.reduce((a,w)=>(want<0?w.kg>=a.kg:w.kg<=a.kg)?w:a,from0); }
+  const start = from0.kg, startDate = from0.date;
   const span = Math.abs(goal-start) || 1;
-  const moved = start<=goal ? Math.max(0, last-start) : Math.max(0, start-last);
-  const pct = Math.max(0, Math.min(1, moved/span));
-  const dir = goal>=start ? 1 : -1;
+  const moved = Math.max(0, dir*(last-start));
   // Zwischenziel nie hinter dem Ziel; Ziel erreicht → Ziel selbst
   const reached = dir>0 ? last>=goal : last<=goal;
+  const pct = reached ? 1 : Math.min(1, moved/span);
   const next = reached ? goal : +(dir>0 ? Math.min(goal,last+0.5) : Math.max(goal,last-0.5)).toFixed(1);
   const avg = ws.length ? ws.reduce((n,w)=>n+w.kg,0)/ws.length : last;
   const C = 2*Math.PI*70;
   const off = C*(1-pct);
   const vals = (ws.length?ws:[{kg:last}]).map(w=>w.kg);
-  const min = Math.min(...vals, goal)-0.8, max = Math.max(...vals, goal)+0.8;
-  const W=320,H=120,pad=8;
+  // Ziel nur mit im Bild, wenn es in der Nähe liegt – sonst wäre der Verlauf nur ein flacher Strich
+  const lo=Math.min(...vals), hi=Math.max(...vals), showGoal=goal>0&&(goal<lo?lo-goal:goal>hi?goal-hi:0)<=Math.max(8,(hi-lo)*2);
+  const min = Math.min(lo, showGoal?goal:lo)-0.8, max = Math.max(hi, showGoal?goal:hi)+0.8;
+  const W=320,H=140,pad=8,pl=34,pb=22;
   // x nach Datum (nicht nach Eintrags-Nummer), sonst sähe eine Lücke von 2 Monaten aus wie ein Tag
   const dts=(ws.length?ws:[{date:todayIso()}]).map(w=>w.date), t0=dts[0], tSpan=Math.max(1,daysBetween(t0,dts[dts.length-1]));
+  const Y = v => H-pb - ((v-min)/(max-min))*(H-pb-pad);
+  const step = Math.max(1,niceStep((max-min)/3)), ticks=[]; for(let v=Math.ceil(min/step)*step; v<=max; v+=step) ticks.push(v);
+  const dLab = s => tSpan>330 ? fmtD(parseIso(s),{month:"short",year:"2-digit"}) : dShort(s);
+  const grid = ticks.map(v=>`<line x1="${pl}" x2="${W-pad}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="${tc("line")}"/><text x="${pl-6}" y="${(Y(v)+4).toFixed(1)}" text-anchor="end" font-size="12" fill="${tc("ink-2")}">${de(v,0)}</text>`).join("")
+    + (!ws.length?"":vals.length===1||dts[0]===dts[dts.length-1] ? `<text x="${pl+(W-pl-pad)/2}" y="${H-4}" text-anchor="middle" font-size="12" fill="${tc("ink-2")}">${dLab(dts[0])}</text>`
+      : `<text x="${pl}" y="${H-4}" font-size="12" fill="${tc("ink-2")}">${dLab(dts[0])}</text><text x="${W-pad}" y="${H-4}" text-anchor="end" font-size="12" fill="${tc("ink-2")}">${dLab(dts[dts.length-1])}</text>`);
   const pts = vals.map((v,i)=>{
-    const x = pad + (vals.length===1? W/2 : daysBetween(t0,dts[i])/tSpan*(W-2*pad));
-    const y = H-pad - ((v-min)/(max-min))*(H-2*pad);
+    const x = pl + (vals.length===1? (W-pl-pad)/2 : daysBetween(t0,dts[i])/tSpan*(W-pl-pad));
+    const y = Y(v);
     return [x,y];
   });
   const line = pts.map(p=>p.join(",")).join(" ");
   const sel = ui.wpick ? ws.findIndex(w=>w.date===ui.wpick) : -1;
   const selW = sel>=0 ? ws[sel] : null;
   const hits = ws.length ? pts.map((p,i)=>{ const x0 = i===0 ? 0 : (pts[i-1][0]+p[0])/2; const x1 = i===pts.length-1 ? W : (p[0]+pts[i+1][0])/2; return `<rect aria-hidden="true" x="${x0}" y="0" width="${Math.max(1,x1-x0)}" height="${H}" fill="transparent" data-act="w-pick" data-v="${ws[i].date}"/>`; }).join("") : "";
-  const dots = pts.map((p,i)=>i===sel ? "" : `<circle cx="${p[0]}" cy="${p[1]}" r="2.2" fill="${tc("accent")}"/>`).join("");
+  const dots = !ws.length||pts.length>80 ? "" : pts.map((p,i)=>i===sel ? "" : `<circle cx="${p[0]}" cy="${p[1]}" r="2.2" fill="${tc("accent")}"/>`).join("");
   // Ausgewählter Eintrag: senkrechte Linie + hohler Punkt (wie ein "Fadenkreuz")
-  const selMark = (selW && pts[sel]) ? `<line x1="${pts[sel][0]}" y1="0" x2="${pts[sel][0]}" y2="${H}" stroke="${tc("accent")}" stroke-width="1.5"/><circle cx="${pts[sel][0]}" cy="${pts[sel][1]}" r="6" fill="${tc("surface")}" stroke="${tc("accent")}" stroke-width="3"/>` : "";
-  const dirTxt = (d,label)=>{ if(d===null) return `<div class="wdelta"><b>–</b><span class="sub">${label.replace(" X","")}</span></div>`; const s=d>0?"+":""; const w=d>0.05?"zugenommen":d<-0.05?"abgenommen":"unverändert"; return `<div class="wdelta"><b>${s}${de(d,1)} kg</b><span class="sub">${label.replace("X",w)}</span></div>`; };
+  const selMark = (selW && pts[sel]) ? `<line x1="${pts[sel][0]}" y1="0" x2="${pts[sel][0]}" y2="${H-pb}" stroke="${tc("accent")}" stroke-width="1.5"/><circle cx="${pts[sel][0]}" cy="${pts[sel][1]}" r="6" fill="${tc("surface")}" stroke="${tc("accent")}" stroke-width="3"/>` : "";
+  const dirTxt = (d,label)=>{ if(d===null) return `<div class="wdelta"><b>–</b><span class="sub">${label.replace(" X","")}</span></div>`; const w=d>0.05?"zugenommen":d<-0.05?"abgenommen":"unverändert"; return `<div class="wdelta"><b>${rbSigned(d,1)} kg</b><span class="sub">${label.replace("X",w)}</span></div>`; };
   // Vergleichswert von vor n Tagen: nur ein Eintrag, der auch ungefähr so alt ist (nicht ein halbes Jahr alter Wert als „vor 30 Tagen“).
   // Gibt es keinen, aber der erste Eintrag ist schon ≥ 60 % so alt, zählt der – mit der echten Tageszahl.
   const back = (n,tol) => { const T=todayIso(), dd=addDays(T,-n); const c=all.filter(w=>w.date<=dd&&w.date>=addDays(dd,-tol));
@@ -50,8 +60,7 @@ function weightView(){
   const head = selW
     ? `<div class="row baseline"><b class="t-l">${de(selW.kg,1)} kg</b><span class="sub">BMI ${de(selW.kg/(hm*hm),1)} · <b style="color:var(--accent)">${selW.date.split("-").reverse().join(".")}</b></span></div>`
     : `<div class="row baseline"><b class="t-l">${de(avg,1)} kg</b><span class="sub">BMI ${de(avg/(hm*hm),1)} · Schnitt</span></div>`;
-  const area = pts.length ? `M${pts[0][0]},${H-pad} L${line.replace(/ /g," L")} L${pts[pts.length-1][0]},${H-pad} Z` : "";
-  const gy = H-pad - ((goal-min)/(max-min))*(H-2*pad);
+  const area = pts.length>1 ? `M${pts[0][0]},${H-pb} L${line.replace(/ /g," L")} L${pts[pts.length-1][0]},${H-pb} Z` : "";
   return `<div class="card">
     <div class="row space"><div class="bubble">⚖️</div><b>Gewicht</b><button class="link" data-act="open" data-type="entries">Einträge</button></div>
     <div class="wgrid">
@@ -74,14 +83,15 @@ function weightView(){
   </div>
   <div class="gap"></div>
   <div class="card">
-    <div class="row space"><h2>Gewichtsfortschritt</h2><span class="sub">${(last-start>=0?"+":"")+de(last-start,1)} kg</span></div>
+    <div class="row space"><h2>Gewichtsfortschritt</h2><span class="sub">${rbSigned(+(last-start).toFixed(1),1)} kg</span></div>
     <div class="seg my-3">
       ${[["7","Tage"],["30","Wochen"],["90","Monate"],["365","Jahre"]].map(([id,l])=>`<button class="${ui.wrange===id?"on":""}" data-act="wrange" data-v="${id}">${l}</button>`).join("")}
     </div>
     ${head}
     <svg class="spark tall" viewBox="0 0 ${W} ${H}">
+      ${grid}
       <path d="${area}" fill="${tc("accent")}" opacity=".12"/>
-      <line x1="8" y1="${gy}" x2="312" y2="${gy}" stroke="${tc("accent")}" stroke-dasharray="4 4" stroke-width="1"/>
+      ${showGoal?`<line x1="${pl}" y1="${Y(goal).toFixed(1)}" x2="${W-pad}" y2="${Y(goal).toFixed(1)}" stroke="${tc("accent")}" stroke-dasharray="4 4" stroke-width="1"/><text x="${Math.abs(vals[0]-goal)>Math.abs(vals[vals.length-1]-goal)?pl+4:W-pad}" y="${(Y(goal)-4).toFixed(1)}" text-anchor="${Math.abs(vals[0]-goal)>Math.abs(vals[vals.length-1]-goal)?"start":"end"}" font-size="12" fill="${tc("ink-2")}">Ziel ${de(goal,goal%1?1:0)}</text>`:""}
       <polyline fill="none" stroke="${tc("accent")}" stroke-width="3" points="${line}"/>
       ${dots}${selMark}${hits}
     </svg>

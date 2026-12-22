@@ -45,8 +45,8 @@ function wrData(m){
   let bestDay=null; sc.forEach(x=>{ if(!bestDay||x.v>bestDay.v) bestDay=x; });
   const pm=iso(new Date(+m.slice(0,4),+m.slice(5,7)-2,1)).slice(0,7), pd=wrMonthDays(pm).filter(wrHasMeals).map(s=>dayScore(s)).filter(r=>r&&Number.isFinite(r.score)).map(r=>r.score);
   const prevScore=pd.length?Math.round(avg(pd)):null;
-  // Top-Lebensmittel (Einträge zählen, gleiche Lebensmittel zusammen)
-  const cnt=new Map(); logged.forEach(s=>state.days[s].meals.forEach(x=>{ if(!x||!(x.portion>0)) return; const f=F.get(x.id); if(!f) return; const e=cnt.get(x.id)||{f,n:0}; e.n++; cnt.set(x.id,e); }));
+  // Top-Lebensmittel (Einträge zählen, gleiche Lebensmittel zusammen; „Schnell hinzugefügt“ ist kein Lebensmittel)
+  const cnt=new Map(); logged.forEach(s=>state.days[s].meals.forEach(x=>{ if(!x||!(x.portion>0)) return; const f=F.get(x.id); if(!f||f.hidden) return; const e=cnt.get(x.id)||{f,n:0}; e.n++; cnt.set(x.id,e); }));
   const top=[...cnt.values()].sort((a,b)=>b.n-a.n||String(a.f.name).localeCompare(String(b.f.name))).slice(0,5).map(e=>{ let s=null; try{ s=scored(e.f).score; }catch(_){} return {name:e.f.name, n:e.n, s:Number.isFinite(s)?s:null}; });
   // Training
   const wos=state.workouts.filter(w=>w&&w.date>=first&&w.date<=last).sort((a,b)=>a.date<b.date?-1:1);
@@ -54,10 +54,10 @@ function wrData(m){
   const setsBy=new Map(), firstMax=new Map(), lastMax=new Map();
   wos.forEach(w=>(w.exercises||[]).forEach(e=>{ if(!e||e.id==null) return; const done=(e.sets||[]).filter(x=>x&&x.done!==false&&(+x.reps>0||+x.sec>0));
     if(!done.length) return; setsBy.set(e.id,(setsBy.get(e.id)||0)+done.length);
-    const mx=Math.max(...done.map(x=>+x.kg||0)); if(mx>0){ if(!firstMax.has(e.id)) firstMax.set(e.id,mx); lastMax.set(e.id,mx); } }));
+    const mx=Math.max(...done.map(x=>+x.kg||0)); if(mx>0&&!exAssist(e.id)){ if(!firstMax.has(e.id)) firstMax.set(e.id,mx); lastMax.set(e.id,mx); } }));
   let fav=null; setsBy.forEach((n,id)=>{ if(!fav||n>fav.n) fav={id,n}; });
   let jump=null; lastMax.forEach((v,id)=>{ const j=Math.round((v-firstMax.get(id))*10)/10; if(j>0&&(!jump||j>jump.kg)) jump={id,kg:j}; });
-  const exN=id=>{ try{ const n=exName(id); return n&&n!=="Übung"?String(n).replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,"&"):null; }catch(_){ return null; } };
+  const exN=id=>{ try{ const n=EX[id]?T(EX[id].base):exName(id); return n&&n!=="Übung"?String(n).replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,"&"):null; }catch(_){ return null; } };
   // Gewicht: Tag 1 bis Monatsende
   const ws=state.weights.filter(w=>w&&w.date<=last&&Number.isFinite(+w.kg)).slice().sort((a,b)=>a.date<b.date?-1:1);
   const weight=ws.length>=2&&ws[ws.length-1].date>=first?{from:ws[0], to:ws[ws.length-1], pts:ws.map(w=>({d:w.date,kg:+w.kg})), delta:Math.round((ws[ws.length-1].kg-ws[0].kg)*10)/10}:null;
@@ -71,8 +71,8 @@ function wrData(m){
   return { m, label:wrMonthLabel(m), name:wrMonthName(m), d1, sinceDays:sinceAll.length,
     days:days.length, monthDays:all.length, cal:all.map(s=>s<d1?0:wrHasMeals(s)?2:1),
     logged:logged.length, sinceLogged:sinceAll.filter(wrHasMeals).length, streak:best,
-    score, bestDay:bestDay&&{s:bestDay.s,v:bestDay.v}, prevScore, top,
-    wo:wos.length, vol:Math.round(vol), mins, fav:fav&&exN(fav.id), jump:jump&&exN(jump.id)?{name:exN(jump.id),kg:jump.kg}:null,
+    score, scoreN:sc.length, bestDay:bestDay&&{s:bestDay.s,v:bestDay.v}, prevScore, top,
+    wo:wos.length, vol:Math.round(vol), mins, fav:fav&&exN(fav.id), favN:fav?fav.n:0, jump:jump&&exN(jump.id)?{name:exN(jump.id),kg:jump.kg}:null,
     weight, goal:state.profile.goal, under:!!weight&&weight.to.kg/((+state.profile.height||175)/100)**2<18.5,   // Abnehmen ins Untergewicht nicht loben
     sleep:sl.length>=3?{avg:Math.round(avg(sl)*10)/10, by:sleepBy}:null, steps:steps>0?steps:null,
     skin:skinN>=4&&wkHas.length>=2?{wk, a:wkHas[0], b:wkHas[wkHas.length-1], tip}:null };
@@ -112,9 +112,10 @@ function wrPen(g,dry,x0,w){
   return P;
 }
 function wrRR(g,x,y,w,h,r){ const K=WR_K; g.beginPath(); if(g.roundRect) g.roundRect(x*K,y*K,w*K,h*K,r*K); else g.rect(x*K,y*K,w*K,h*K); }
-function wrTile(P,x,y,w,h,label,val,col,vsz){ const g=P.g, K=WR_K; g.fillStyle=WR.TILE; wrRR(g,x,y,w,h,18); g.fill();
+function wrTile(P,x,y,w,h,label,val,col,vsz,sub){ const g=P.g, K=WR_K; g.fillStyle=WR.TILE; wrRR(g,x,y,w,h,18); g.fill();
   P.font(13,500); g.fillStyle=WR.INK2; g.textAlign="left"; g.fillText(T(label),(x+14)*K,(y+26)*K);
-  P.font(vsz||19,800); g.fillStyle=col||WR.INK; let v=T(val); while(g.measureText(v).width>(w-28)*K&&v.length>4) v=v.slice(0,-2)+"…"; g.fillText(v,(x+14)*K,(y+54)*K); }
+  P.font(vsz||19,800); g.fillStyle=col||WR.INK; let v=T(val); while(g.measureText(v).width>(w-28)*K&&v.length>4) v=v.slice(0,-2)+"…"; g.fillText(v,(x+14)*K,(y+54)*K);
+  if(sub){ P.font(13,500); g.fillStyle=WR.INK2; let t=T(sub); while(g.measureText(t).width>(w-28)*K&&t.length>4) t=t.slice(0,-2)+"…"; g.fillText(t,(x+14)*K,(y+76)*K); } }
 function wrLogo(g,x,y,s,col){ const K=WR_K; g.save(); g.strokeStyle=col; g.lineWidth=2.6*s/24*K; g.lineCap="round"; g.lineJoin="round";
   [[13,7],[19,13]].forEach(([a,b])=>{ g.beginPath(); g.moveTo((x+5*s/24)*K,(y+a*s/24)*K); g.lineTo((x+12*s/24)*K,(y+(a-6)*s/24)*K); g.lineTo((x+19*s/24)*K,(y+a*s/24)*K); g.stroke(); }); g.restore(); }
 
@@ -148,7 +149,7 @@ function wrDraw(kind,D,P,col){
     const dS=D.prevScore!=null?D.score-D.prevScore:null, pmn=wrMonthName(iso(new Date(+D.m.slice(0,4),+D.m.slice(5,7)-2,1)).slice(0,7));
     P.box(72,y=>{ wrTile(P,X,y,tw,72,"Bester Tag",dLab,ink,17);
       if(dS!=null) wrTile(P,X+tw+10,y,tw,72,T("Zum "+pmn),dS===0?T("gleich"):T(wrSigned(dS)+(Math.abs(dS)===1?" Punkt":" Punkte")),dS>0?WR.G:dS<0?WR.MID:ink,17);
-      else wrTile(P,X+tw+10,y,tw,72,"Tage mit Score",T(D.logged+(D.logged===1?" Tag":" Tage")),ink,17); });
+      else wrTile(P,X+tw+10,y,tw,72,"Tage mit Score",T(D.scoreN+(D.scoreN===1?" Tag":" Tage")),ink,17); });
   }
   if(kind==="top"){
     P.text(T(D.top.length===1?"Dein Top-Lebensmittel":"Deine Top "+D.top.length),40,900,ink,{lh:1.05}).gap(8);
@@ -166,9 +167,9 @@ function wrDraw(kind,D,P,col){
     if(D.vol>0){ P.text(T("Insgesamt bewegt"),16,600,sub).gap(6); P.text(de(D.vol)+" kg",56,900,ink,{lh:1});
       const cars=Math.round(D.vol/1400); if(cars>=1) P.gap(8).text(T(cars===1?"Etwa so schwer wie ein Auto.":"Etwa so schwer wie "+de(cars)+" Autos."),18,700,WR.G); }
     else { P.text(T("Trainingszeit"),16,600,sub).gap(6); P.text(de(D.mins)+" min",56,900,ink,{lh:1}); }
-    const t=[]; if(D.fav) t.push(["Meiste Sätze",D.fav]); if(D.jump) t.push(["Größter Sprung",D.jump.name+" +"+de(D.jump.kg,1)+" kg"]);
+    const t=[]; if(D.fav) t.push(["Meiste Sätze",D.fav,D.favN+(D.favN===1?" Satz":" Sätze")]); if(D.jump) t.push(["Größter Sprung","+"+de(D.jump.kg,D.jump.kg%1?1:0)+" kg",D.jump.name]);
     if(D.vol>0&&D.mins>0&&t.length<2) t.push(["Trainingszeit",de(D.mins)+" min"]);
-    if(t.length){ P.gap(26); const tw=(W-10)/2; P.box(72,y=>t.slice(0,2).forEach((x,i)=>wrTile(P,X+i*(tw+10),y,t.length===1?W:tw,72,x[0],x[1],ink,16))); }
+    if(t.length){ P.gap(26); const tw=(W-10)/2; const th=t.some(x=>x[2])?90:72; P.box(th,y=>t.slice(0,2).forEach((x,i)=>wrTile(P,X+i*(tw+10),y,t.length===1?W:tw,th,x[0],x[1],ink,17,x[2]))); }
   }
   if(kind==="body"){
     const w=D.weight, dl=w.delta, good=(D.goal==="muscle"&&dl>0)||(D.goal==="lose"&&dl<0&&!D.under);
@@ -209,7 +210,7 @@ function wrDraw(kind,D,P,col){
   }
   if(kind==="sum"){
     const tiles=[]; if(D.score!=null) tiles.push(["Ø Tages-Score",String(D.score)]); if(D.logged) tiles.push(["Längste Serie",D.streak+(D.streak===1?" Tag":" Tage")]);
-    if(D.wo) tiles.push([D.wo===1?"Training":"Trainings",String(D.wo)]); if(D.weight) tiles.push(["Gewicht",wrSigned(D.weight.delta,1)+" kg"]);
+    if(D.wo) tiles.push([D.wo===1?"Training":"Trainings",String(D.wo)]); if(D.weight) tiles.push(["Gewicht seit Tag 1",wrSigned(D.weight.delta,1)+" kg"]);
     if(D.sleep) tiles.push(["Ø Schlaf",de(D.sleep.avg,1)+" h"]); if(D.skin) tiles.push(["Hautbild",de(D.skin.b.v,1)+" / 10"]);
     if(D.steps&&tiles.length<6) tiles.push(["Schritte",de(D.steps)]);
     const tl=tiles.slice(0,6), rows=Math.ceil(tl.length/2), topTxt=D.top.length?T("Top-Lebensmittel")+": "+D.top.slice(0,3).map(f=>f.name).join(" · "):"";
@@ -257,7 +258,7 @@ function wrOpenBanner(m,demo){
   let D=null; try{ D=demo?wrDemo(m):wrData(m); }catch(e){}
   if(!D){ if(demo||new URLSearchParams(location.search).get("wrapped")) toast("Zu wenig Einträge im Vormonat für einen Rückblick"); return; }
   ui.wrBanner={m, demo, D, t0:Date.now()}; render();
-  clearTimeout(ui.wrT); ui.wrT=setTimeout(()=>{ if(!ui.wrBanner) return; ui.wrBanner=null; const n=document.querySelector("#app > .wr-banner"); if(n){ n.classList.add("out"); setTimeout(()=>n.remove(),200); } },WR_SHOW_MS);
+  clearTimeout(ui.wrT); ui.wrT=setTimeout(()=>{ if(!ui.wrBanner) return; ui.wrLast=ui.wrBanner; ui.wrBanner=null; const n=document.querySelector("#app > .wr-banner"); if(n){ n.classList.add("out"); setTimeout(()=>n.remove(),200); } },WR_SHOW_MS);
 }
 function wrDone(m){ const st=state.wrap||(state.wrap={}); st.done=m; save(); }
 function wrLayer(){
@@ -280,7 +281,7 @@ const WR_LOGO='<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true
 
 // Klicks (aus dem zentralen Klick-Verteiler in app.js); true = erledigt
 function wrAct(act,el){
-  if(act==="wr-open"){ const b=ui.wrBanner; if(!b) return true; clearTimeout(ui.wrT); ui.wrBanner=null; if(!b.demo) wrDone(b.m);
+  if(act==="wr-open"){ const b=ui.wrBanner||ui.wrLast; ui.wrLast=null; if(!b) return true; clearTimeout(ui.wrT); ui.wrBanner=null; if(!b.demo) wrDone(b.m);
     ui.wr={m:b.m, D:b.D, slides:wrSlides(b.D), i:0, img:[]}; render(); return true; }
   if(act==="wr-dismiss"){ const b=ui.wrBanner; clearTimeout(ui.wrT); ui.wrBanner=null; if(b&&!b.demo) wrDone(b.m); render(); return true; }
   if(act==="wr-close"){ ui.wr=null; render(); return true; }
@@ -313,7 +314,7 @@ function wrDemo(m){
     if(i%2) d.skin=Math.min(10,Math.max(1,5+Math.round(i/8)+(i%3===0?-1:0)));
     S.days[s]=d;
     if(i%3===0) S.weights.push({date:s,kg:+(78+i*0.04).toFixed(1)});
-    if(i%2===0) S.workouts.push({id:"w"+i,date:s,name:"Training",min:45+(i%3)*5,volume:4200+i*40,sets:12,exercises:[{id:"bankdruecken",sets:[{kg:60+Math.floor(i/6)*2.5,reps:6,done:true},{kg:60+Math.floor(i/6)*2.5,reps:6,done:true}]}]});
+    if(i%2===0) S.workouts.push({id:"w"+i,date:s,name:"Training",min:45+(i%3)*5,volume:4200+i*40,sets:12,exercises:[{id:"bp",sets:[{kg:60+Math.floor(i/6)*2.5,reps:6,done:true},{kg:60+Math.floor(i/6)*2.5,reps:6,done:true}]}]});
   }
   state=S; try{ return wrData(m); } finally { state=real; }
 }
