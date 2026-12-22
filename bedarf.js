@@ -22,8 +22,10 @@ function tdeeFormula(p){
 // Faktor, mit dem targets() rechnet. 1 = reine Formel.
 function adaptRatio(){
   if(state.profile.adaptive===false) return 1;
-  const a=state.adapt, r=a&&+a.ratio;
-  return Number.isFinite(r)&&r>=AD_LO&&r<=AD_HI?r:1;
+  const a=state.adapt, r=a&&+a.ratio, v=Number.isFinite(r)&&r>=AD_LO&&r<=AD_HI?r:1;
+  // Untergewicht: nie unter die Formel (vergessene Einträge würden sonst wie ein Defizit wirken)
+  const p=state.profile, m=(+p.height||175)/100;
+  return v<1&&(+p.weight||70)/(m*m)<18.5?1:v;
 }
 
 // Kalorien eines Tages, ohne leere Tage anzulegen (day() würde sie anlegen)

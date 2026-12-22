@@ -410,7 +410,8 @@ const OLD_PLAN_SIG={
   home:'{"id":"home","name":"Zuhause Ganzkörper","days":[{"id":"hoa","name":"Zuhause A","exercises":[{"id":"pushup","sets":[{"kg":0,"reps":6},{"kg":0,"reps":6}]},{"id":"bench_dip","sets":[{"kg":0,"reps":6},{"kg":0,"reps":6}]},{"id":"sq_bw","sets":[{"kg":0,"reps":6},{"kg":0,"reps":6}]},{"id":"bulgarian","sets":[{"kg":0,"reps":6},{"kg":0,"reps":6}]},{"id":"bridge","sets":[{"kg":0,"reps":6},{"kg":0,"reps":6}]},{"id":"back_ext","sets":[{"kg":0,"reps":6},{"kg":0,"reps":6}]},{"id":"plank","sets":[{"kg":0,"reps":30},{"kg":0,"reps":30}]}]},{"id":"hob","name":"Zuhause B","exercises":[{"id":"pushup","sets":[{"kg":0,"reps":6},{"kg":0,"reps":6}]},{"id":"bench_dip","sets":[{"kg":0,"reps":6},{"kg":0,"reps":6}]},{"id":"lunge_bw","sets":[{"kg":0,"reps":6},{"kg":0,"reps":6}]},{"id":"stepup","sets":[{"kg":0,"reps":6},{"kg":0,"reps":6}]},{"id":"bridge","sets":[{"kg":0,"reps":6},{"kg":0,"reps":6}]},{"id":"back_ext","sets":[{"kg":0,"reps":6},{"kg":0,"reps":6}]},{"id":"plank","sets":[{"kg":0,"reps":30},{"kg":0,"reps":30}]}]}]}'
 };
 function normalizeRoutines(list,sex){
-  if(!list || !list.length) return defaultRoutines();
+  if(!Array.isArray(list)) return defaultRoutines();
+  if(!list.length) return [];   // alle Routinen gelöscht: bleibt so (sonst käme der gelöschte Plan beim nächsten Start zurück)
   if(list[0].days){
     // Alter Zuhause-Plan (vor Nov 2026), nie verändert → neuer Zuhause-Plan passend zum Geschlecht
     if(typeof coachPlan==="function") list=list.map(r=>JSON.stringify(r)===OLD_PLAN_SIG.home?coachPlan("home",sex==null?"":sex):r);

@@ -18,6 +18,8 @@ VIEWS += [(m + a, f"ui.dash=null;openModal('{m}'{','+repr(a) if a else ''})") fo
     ("rueckblick", ""), ("pref", "gesundheit:stil"), ("goal", ""), ("body", ""), ("weigh", ""), ("stack", ""), ("custom", ""), ("steps", ""), ("entries", ""), ("gym", ""), ("reset", ""), ("privacy", ""),
     ("impressum", ""), ("quellen", ""), ("lang", ""), ("micok", ""), ("dish-save", ""), ("area", "haut"), ("area", "schlaf"), ("area", "haare"), ("area", "aussehen"), ("area", "gesundheit"), ("ph-add", ""), ("rezepte", "")]]
 VIEWS += [("rezept", "ui.dash=null;openModal('rezepte');ui.rzSlot='dinner';openModal('rezept',rzList('dinner').L[0].r.id)")]
+VIEWS += [("live", "ui.dash=null;ui.modal=null;ui.workout={name:'T',t0:Date.now(),exercises:[{id:'bp',sets:[{kg:60,reps:6,done:true},{kg:60,reps:6,done:false}]},{id:'plank',sets:[{kg:0,reps:0,sec:30,done:false}]}]};addWarm(ui.workout.exercises[0]);ui.rest=60;render()"), ("uebungsmenue", "openModal('ex-menu',{d:null,e:0})"), ("tauschen", "ui.swap={d:null,e:0};openModal('ex-swap')"),
+    ("planmenue", "ui.workout=null;ui.rest=0;ui.swap=null;ui.plan=JSON.parse(JSON.stringify(defaultRoutines()[0]));openModal('ex-menu',{d:0,e:1})"), ("kalender", "ui.plan=null;ui.modal=null;ui.dash='calendar';ui.cal='month';render()"), ("kalender-jahr", "ui.cal='year';render()"), ("nachtragen", "ui.cal='month';openModal('wo-day','2026-01-05')")]
 LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.stringify(state);
  const back=()=>{ state=normalize(JSON.parse(keep)); state.date=todayIso(); ui.modal=null; ui.dash=null; R_SC.clear(); };
  // Makros passen immer zu den Kalorien, auch mit eigenem Richtwert
@@ -40,6 +42,24 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
  // Rekorde: mehr Gewicht zählt, das erste Mal nicht.
  { const W=state.workouts, mk=(id,d,kg,reps)=>({id,date:addDays(todayIso(),d),exercises:[{id:"bp",sets:[{kg,reps,done:true}]}]});
    state.workouts=[mk("a",-9,40,8),mk("b",-6,42.5,6),mk("c",-3,42.5,5)]; ok("Rekorde",woRecords("a").length===0&&woRecords("b").length===1&&woRecords("c").length===0); state.workouts=W; }
+ // Training speichern: nur erledigte Sätze, Aufwärmsätze zählen nirgends mit, unterstützte Übungen: weniger Hilfe = Rekord
+ { const W=state.workouts, D=state.days; state.workouts=[]; state.days={}; const w={name:"T",t0:Date.now()-6e5,exercises:[{id:"bp",sets:[{kg:60,reps:6,done:true},{kg:60,reps:6,done:false}]},{id:"sq",sets:[{kg:80,reps:6,done:false}]},{id:"pull_assist",sets:[{kg:20,reps:8,done:true}]}]};
+   addWarm(w.exercises[0]); w.exercises[0].sets[0].done=true; woStore(w); const x=state.workouts[0]; ok("Training speichern",x&&x.sets===2&&x.volume===360&&x.exercises.length===2&&x.exercises[0].warm.length===1&&x.exercises[0].warm[0].kg===30&&lastSet("sq")==="–"&&lastDone("bp").sets.length===1);
+   const mk=(d,kg)=>({id:"a"+d,date:addDays(todayIso(),d),exercises:[{id:"pull_assist",sets:[{kg,reps:10,done:true}]}]}); state.workouts=[mk(-9,30),mk(-6,25),mk(-3,40)]; ok("Unterstützung: weniger ist besser",woRecords("a-6").length===1&&!woRecords("a-3").length&&nextStep("pull_assist")[0].kg===37.5&&exSessions("pull_assist")[0].vol===0);
+   ok("Gelöschte Routinen bleiben gelöscht",normalizeRoutines([]).length===0&&normalizeRoutines(undefined).length===1); state.workouts=W; state.days=D; }
+ // Gym-Import: Datum in allen App-Sprachen, lbs je Zeile, Dauer nur wenn sie dasteht, kaputte Zeilen gezählt, ähnliche Namen nicht falsch zugeordnet
+ { const H='"title","start_time","end_time","exercise_title","set_type","weight_kg","reps"\n', h=d=>{ const r=gymParse(H+`"X","${d}","${d}","Bench Press (Barbell)","normal",80,5\n`); return r&&r.workouts[0]&&r.workouts[0].date; };
+   for(const [t,d] of [["26 März 2025, 18:05","2025-03-26"],["21 août 2024, 18:00","2024-08-21"],["3 juil. 2024, 18:00","2024-07-03"],["3 juin 2024, 18:00","2024-06-03"],["3 ene 2024, 18:00","2024-01-03"],["3 giu 2024, 18:00","2024-06-03"],["3 mrt. 2024, 18:00","2024-03-03"],["Mar 28, 2025, 5:29 PM","2025-03-28"]]) ok("Hevy-Datum "+t,h(t)===d);
+   const f=gymParse("Date,Exercise,Category,Weight,Weight Unit,Reps,Distance,Distance Unit,Time\n2023-05-02,Bench Press,Chest,135.0,lbs,8,,,\n2023-05-02,Step Ups 16\" Box,Legs,20,kgs,8,,,\n2023-05-02,Squat,Legs,-5,kgs,8,,,\n"), L=f&&f.workouts[0]&&[...f.workouts[0].ex.values()]; ok("FitNotes lbs",L&&L.length===2&&L[0][0].kg===61.23&&f.workouts[0].min===0&&f.bad===1);
+   const o=gymParse('Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Seconds\n2020-12-30 18:51:52,"E",1h 5m,"Squat (Barbell)",1,100,5,0\n'); ok("Strong ohne Einheit",o.unit===false&&o.workouts[0].min===65&&[...gymLbs(o).workouts[0].ex.values()][0][0].kg===45.36);
+   for(const [n,id] of [["Incline Dumbbell Bench Press","bp_inc_db"],["Barbell Row","row"],["Machine Fly","pecdeck"],["Walking",null],["Pistol Squat",null],["Upright Row (Dumbbell)",null],["Side Plank",null],["Seated Machine Curl","preacher_machine"],["Calf Press on Leg Press","calf"],["Stiff Leg Deadlift (Barbell)","rdl"],["Chin Up (Weighted)","chin"]]) ok("Zuordnung "+n+" → "+gymMatch(n),gymMatch(n)===id); }
+ // Gewichtsziel nach einem Richtungswechsel: Fortschritt ab dem Wendepunkt, nicht sofort 100 %
+ { const T=todayIso(), g=(goal,target,L)=>{ state.profile.goal=goal; state.profile.target=target; state.weights=L.map(([d,kg])=>({date:addDays(T,d),kg})); return +(weightView().match(/Fortschritt (\d+) %/)||[])[1]; };
+   ok("Fortschritt Wende",g("lose",75,[[-300,70],[-100,90],[0,84]])===40&&g("muscle",82,[[-300,84],[-100,78],[0,79]])===25&&g("lose",78,[[-60,86],[0,77.5]])===100&&g("muscle",80,[[-60,70],[0,73]])===30); back(); }
+ // Monats-Story: „Schnell hinzugefügt“ ist kein Top-Lebensmittel, „Tage mit Score“ zählt nur Tage mit Score
+ { const m=wrPrevMonth(), L=wrMonthDays(m); state.days={}; state.weights=[]; state.workouts=[]; state.customs=[{id:"q-1",type:"custom",hidden:true,name:"Schnell",v:2,kcal:100,protein:1,carbs:1,fat:1}];
+   L.slice(0,5).forEach((s,i)=>{ state.days[s]=Object.assign(blankDay(),{meals:[{uid:uid(),id:"q-1",slot:"lunch",portion:100}].concat(i<3?[{uid:uid(),id:"skyr",slot:"lunch",portion:200}]:[])}); });
+   const x=wrData(m); ok("Monats-Story",x&&x.logged===5&&x.scoreN===3&&x.top.length===1&&x.top[0].n===3&&x.streak===5); back(); }
  // Süße Gerichte zählen als Süßes, ungesüßtes Obst als Obst, Eintöpfe nicht als Fast Food
  for(const [n,c] of [["Himbeereis","sweets"],["Zabaione (mit Alkohol)","sweets"],["Karamellsauce","sweets"],["Rhabarberkompott mit Süßstoff","fruit"],["Apfelmus ungesüßt","fruit"],["Spinatauflauf/Spinatpudding","mixedmeal"],["Porridge gesüßt, mit Wasser","mixedmeal"],["Cheeseburger","fastfood"],["Kartoffelchips/Stapelchips, diverse Sorten","chips"],["Cappuccino Instantpulver, gesüßt","sweets"],["Hamburger National (Steckrüben-Kartoffel-Eintopf mit Poularde)","mixedmeal"]]){ const r=BLSDB.rows.find(x=>x[1]===n); ok(`${n} nicht als ${c} erkannt`,r&&rClassify(blsItem(r)).cat.id===c); }
  // Bundeslebensmittelschlüssel
@@ -48,6 +68,22 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
  // Datensicherung: hin und zurück gleich, kaputte Einträge fliegen raus, Export eines alten Tages
  const b=checkImport(JSON.stringify({app:"Life Maxxing",data:state})); ok("Sicherung",b&&b.weights.length===state.weights.length&&Object.keys(b.days).length===Object.keys(state.days).length);
  const k=checkImport(JSON.stringify({profile:{adult:true},workouts:[null,{},{date:"x"}],weights:[{date:"2026-99-99",kg:5}],measures:[null]})); ok("Kaputte Einträge",k&&!k.workouts.length&&!k.weights.length&&!k.measures.length);
+ // Fremde Datei: Grenzen wie bei der Eingabe (Mindest-Kalorien, Untergewicht, Alter), kein HTML über Zahlenfelder, keine fremden Freigaben
+ { const I=(p,x)=>checkImport(JSON.stringify({app:"Life Maxxing",data:Object.assign({profile:Object.assign({adult:true,age:30,sex:"w",height:170,weight:60,target:40,goal:"lose"},p)},x)}));
+   let d=I({kcalOwn:300,lang:"constructor",hsync:true,micOk:"2026-01-01"},{weights:[{date:"2026-12-02",kg:50},{date:"2026-12-01",kg:60},{date:"2026-12-03",kg:5}],measures:[{date:"2026-12-01",chest:'9" autofocus x="'}]});
+   ok("Import: Grenzen",d.profile.target>=18.5*1.7*1.7&&d.profile.kcalOwn===1200&&d.profile.weight===50&&d.weights.length===2&&d.profile.lang===undefined); ok("Import: Freigaben übernommen",!d.profile.hsync&&!d.profile.micOk); ok("Import: Text im Zahlenfeld",d.measures[0].chest===0);
+   ok("Import: unter 18",!I({age:15}).profile.adult&&!I({adult:"ja"}).profile.adult); ok("Import: __proto__",checkImport('{"profile":{"adult":true,"__proto__":{"termsOk":9}}}').profile.termsOk===undefined); }
+ // Untergewicht: weder gelernter Bedarf noch eigener Wert liegen unter dem Bedarf laut Formel; Story lobt kein Abnehmen ins Untergewicht
+ for(const goal of ["lose","skin","energy","muscle"]) for(const own of [false,true]){ Object.assign(state.profile,{sex:"m",height:180,weight:55,target:60,goal,kcalOwnOn:own,kcalOwn:1500}); state.adapt={ratio:.85}; ok("Untergewicht unter Bedarf: "+goal,targets().kcal>=tdeeFormula()-6); }
+ { const m=wrPrevMonth(), ds=wrMonthDays(m); Object.assign(state.profile,{height:180,goal:"lose"}); state.days={}; ds.slice(0,9).forEach(s=>state.days[s]=Object.assign(blankDay(),{sleep:7})); state.weights=[{date:ds[0],kg:62},{date:ds[8],kg:56}]; ok("Story lobt Untergewicht",wrData(m).under===true); state.weights=[{date:ds[0],kg:90},{date:ds[8],kg:88}]; ok("Story: normales Abnehmen",wrData(m).under===false); } back();
+ // „Unter 18“ im erneuten Fragebogen: kein Weg zurück in die App
+ { state.onboarded=false; state.obRedo=true; state.step=0; state.profile.adult=false; render(); ok("Altersfrage mit Schließen",!document.querySelector('[data-act="ob-close"]')); obBack(); ok("Altersfrage umgangen",!state.onboarded); } back();
+ // Übungsnamen wie __proto__ in Gym-Dateien
+ { state.workouts=[]; state.customEx=[]; gymApply(gymParse('title,start_time,exercise_title,set_type,weight_kg,reps\nA,2026-12-01 10:00,__proto__,normal,50,5')); ok("Gym-Import __proto__",typeof state.workouts[0].exercises[0].id==="string"); } back();
+ // Import passt nicht in den Speicher: alte Daten bleiben. Alles löschen: auch die aufgehobene Kopie ist weg
+ { const old=state, n=state.weights.length, press=a=>{ const x=document.createElement("button"); x.dataset.act=a; document.getElementById("app").append(x); x.click(); }, st=Storage.prototype.setItem;
+   ui.importData=checkImport(JSON.stringify({profile:{adult:true}})); let k=0; Storage.prototype.setItem=function(a,b){ if(a===KEY&&!k++) throw new Error("voll"); return st.call(this,a,b); }; press("import-go"); Storage.prototype.setItem=st; ok("Import bei vollem Speicher",state===old&&state.weights.length===n);
+   localStorage.setItem(KEY+"-kaputt","{}"); localStorage.setItem(LIVE_KEY,"{}"); ui.resetTxt="LÖSCHEN"; press("reset-go"); await new Promise(r=>setTimeout(r,200)); ok("Alles löschen lässt Reste",localStorage.getItem(KEY+"-kaputt")===null&&localStorage.getItem(LIVE_KEY)===null&&JSON.parse(localStorage.getItem(KEY)||'{"weights":[]}').weights.length===0); } back();
  // Speicher voll: Training bleibt offen
  back(); const si=Storage.prototype.setItem; ui.workout={name:"T",t0:Date.now()-6e5,exercises:[{id:"plank",sets:[{kg:0,reps:0,sec:30,done:true}]}]}; render(); Storage.prototype.setItem=function(){ throw new Error("voll"); };
  const x=document.createElement("button"); x.dataset.act="finish-wo"; document.getElementById("app").append(x); x.click(); ok("Training bei vollem Speicher verloren",ui.workout&&!state.workouts.length); Storage.prototype.setItem=si; ui.workout=null; stopTick();
@@ -58,6 +94,11 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
   for(const s of ["breakfast","lunch","dinner","snack"]){ const {z,L}=rzList(s); ok(`Rezepte leer: ${stil} ${intol} ${s} ${z.T}`,L.length);
    L.forEach(x=>{ ok("Rezept zu groß: "+x.r.id,x.s.kcal-z.T<=Math.max(40,z.T*.1)+1); ok("Rezept passt nicht zur Ernährung: "+x.r.id,rzOk(x.r,D)&&!(stil==="Vegan"&&x.L.some(i=>["ei","lachs","huhn","rind","quark","skyr"].includes(i.f.id)))); }); } }
  back(); { ui.rzSlot="dinner"; const x=rzList("dinner").L[0], k=totals().kcal, n=day().meals.length, u=rzAdd(x.r.id); ok("Rezept-Summe im Tagebuch",Math.abs(totals().kcal-k-x.s.kcal)<1&&day().meals.length===n+u.length); ui.rzSlot=null; } back();
+ // Bildschirm bleibt im Training und beim Rezept an, danach wieder aus (mit nachgestellter Schnittstelle)
+ { let on=0; const old=Object.getOwnPropertyDescriptor(navigator,"wakeLock"), wt=()=>new Promise(r=>setTimeout(r,60)); Object.defineProperty(navigator,"wakeLock",{configurable:true,value:{request:async()=>{ on++; let f=[]; return {addEventListener:(_,x)=>f.push(x),release:async()=>{ on--; f.forEach(x=>x()); }}; }}});
+   ui.workout={name:"T",t0:Date.now(),exercises:[]}; render(); render(); await wt(); ok("Bildschirm-an im Training",on===1); ui.workout.t0-=2e7; render(); await wt(); ok("Bildschirm-an endet bei vergessenem Training",on===0); ui.workout=null; stopTick();
+   openModal("rezept",RZ[0].id); await wt(); ok("Bildschirm-an beim Rezept",on===1); ui.modal=null; render(); await wt(); ok("Bildschirm wieder aus",on===0);
+   if(old) Object.defineProperty(navigator,"wakeLock",old); else delete navigator.wakeLock; }
  ok("Plank zählt Sekunden",isTimed({id:"plank",sets:[{kg:0,reps:0,sec:0}]}));
  back(); save(); render(); return F.slice(0,12); }"""
 

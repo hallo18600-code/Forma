@@ -166,24 +166,34 @@ function exSessions(id){
     if(e.id!==id) return;
     const sets=(e.sets||[]).filter(s=>s.done);
     if(!sets.length) return;
-    let kg=0, reps=0, vol=0, orm=0, best=sets[0];
+    const as=exAssist(id); let kg=as?Infinity:0, reps=0, vol=0, orm=0, sec=0, best=sets[0];
     sets.forEach(s=>{
       const k=+s.kg||0, r=+s.reps||0;
-      kg=Math.max(kg,k); reps=Math.max(reps,r); vol+=k*r;
-      orm=Math.max(orm, r<=1?k:k*(1+r/30));
+      kg=as?Math.min(kg,k):Math.max(kg,k); reps=Math.max(reps,r); vol+=setVol(id,s); if(!r) sec=Math.max(sec,+s.sec||0);
+      if(r&&!as) orm=Math.max(orm, r<=1?k:k*(1+r/30));
       if(k>best.kg||(k===+best.kg&&r>best.reps)) best=s;
     });
-    out.push({ date:w.date, kg, reps, vol:Math.round(vol), orm:Math.round(orm*2)/2, best, sets });
+    out.push({ date:w.date, kg, reps, sec, vol:Math.round(vol), orm:Math.round(orm*2)/2, best, sets });
   }));
   return out.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
 }
-const kgTxt=v=>de(v, v%1?1:0);
+const kgTxt=v=>de(v, v%1?(v*4%1?1:v*2%1?2:1):0);   // 61,25 bleibt 61,25 (kleine Scheiben), krumme lbs-Werte auf eine Stelle
+const secTxt=v=>v>=120?de(v/60,v%60?1:0)+" min":Math.round(v)+" s";
+function dYear(s){ return s.slice(0,4)===todayIso().slice(0,4)?dShort(s):fmtD(parseIso(s),{day:"numeric",month:"short",year:"numeric"}); }   // Vorjahre mit Jahreszahl
+// Sehr viele Trainings (z. B. 5 Jahre aus einer anderen App): je Zeitabschnitt nur das beste zeigen, sonst ist die Linie nicht lesbar
+function exThin(L,m,low){
+  if(L.length<=60) return L;
+  const t=s=>parseIso(s.date).getTime(), a=t(L[0]), w=(t(L[L.length-1])-a)/50||1, B=new Map();
+  L.forEach(s=>{ const k=Math.min(49,Math.floor((t(s)-a)/w)), o=B.get(k); if(!o||(low&&m==="kg"?s[m]<=o[m]:s[m]>=o[m])) B.set(k,s); });
+  return [...B.values()];
+}
 function dShort(s){ return fmtD(parseIso(s),{day:"numeric", month:"short"}); }
 
 // ---------- Liste (Dashboard, Auswahl im Training, Routine) ----------
 function exAllIds(){
   return [...Object.keys(EX), ...(state.customEx||[]).map(c=>c.id)];
 }
+const EX_ADD={plan:"plan-add-ex", swap:"ex-swap", edit:"wo-add-ex"};
 function exLibList(mode){
   const q=(ui.exQuery||"").trim().toLowerCase();
   const g=ui.exGroup||"Alle";
@@ -194,9 +204,9 @@ function exLibList(mode){
     return (x.name+" "+x.group+" "+musLabel(x.primary)+" "+musLabel(x.secondary)).toLowerCase().includes(q);
   });
   if(!ids.length) return `<div class="sub li">Keine Übung gefunden. Du kannst sie oben als eigene Übung anlegen.</div>`;
-  const add=mode==="plan"?"plan-add-ex":"add-ex";
-  const row=id=>{
-    const x=exInfoOf(id), last=lastSet(id);
+  const add=EX_ADD[mode]||"add-ex";
+  const lastBy=lastSets(), row=id=>{
+    const x=exInfoOf(id), last=setLast(lastBy.get(id));
     const sub=[musLabel(x.primary)||x.group, last!=="–"?"Zuletzt "+last:""].filter(Boolean).join(" · ");
     if(mode==="dash") return `<button class="exrow" data-act="exi-open" data-id="${id}">${exThumb(id)}<span class="grow"><b>${esc(x.name)}</b><span class="sub">${esc(sub)}</span></span><span class="exrow-go">›</span></button>`;
     return `<div class="exrow"><button class="exrow-main" data-act="${add}" data-id="${id}">${exThumb(id)}<span class="grow"><b>${esc(x.name)}</b><span class="sub">${esc(sub)}</span></span></button><button class="exi-btn" data-act="exi-open" data-id="${id}" data-mode="${mode}" aria-label="Details zu ${esc(x.name)}">i</button></div>`;
@@ -204,7 +214,10 @@ function exLibList(mode){
   // Ohne Suche: zuerst die zuletzt trainierten, dann nach Muskelgruppe
   if(!q && g==="Alle"){
     const recent=[...new Set([...state.workouts].reverse().flatMap(w=>(w.exercises||[]).filter(e=>(e.sets||[]).some(s=>s.done)).map(e=>e.id)))].filter(id=>exInfoOf(id)).slice(0,6);
-    let html=recent.length?`<div class="exhead">Zuletzt trainiert</div>${recent.map(row).join("")}`:"";
+    // Beim Tauschen zuerst Übungen für denselben Muskel (Gerät besetzt)
+    const old=mode==="swap"&&ui.swap&&(exMenuList(ui.swap)[ui.swap.e]||{}).id, om=old&&(exInfoOf(old)||{primary:[]}).primary[0];
+    const same=om?ids.filter(id=>id!==old&&exInfoOf(id).primary[0]===om):[];
+    let html=same.length?`<div class="exhead">Gleicher Muskel</div>${same.map(row).join("")}`:recent.length?`<div class="exhead">Zuletzt trainiert</div>${recent.map(row).join("")}`:"";
     [...EX_GROUPS,"Eigene"].forEach(grp=>{
       const list=ids.filter(id=>exInfoOf(id).group===grp);
       if(list.length) html+=`<div class="exhead">${grp}</div>${list.map(row).join("")}`;
@@ -224,13 +237,13 @@ function exFilterBar(mode){
 function exChart(id){
   const all=exSessions(id);
   if(!all.length) return `<div class="exc empty"><div class="exc-ghost">${[22,30,28,40,38,52].map(h=>`<i style="height:${h}%"></i>`).join("")}</div><b>Noch keine Daten</b><div class="sub">Hake Sätze im Training ab – dann siehst du hier, wie dein Gewicht steigt.</div></div>`;
-  const hasKg=all.some(s=>s.kg>0);
-  const metrics=hasKg?[["kg","Schwerstes Gewicht"],["orm","1RM geschätzt"],["vol","Volumen"]]:[["reps","Meiste Wdh."],["vol","Volumen"]];
+  const hasKg=all.some(s=>s.kg>0), timed=all.some(s=>s.sec>0)&&!all.some(s=>s.reps>0);   // Plank, Laufen: Zeit statt Wiederholungen
+  const metrics=timed?[["sec","Längste Zeit"],...(hasKg?[["kg","Schwerstes Gewicht"]]:[])]:exAssist(id)?[["kg","Geringste Unterstützung"],["reps","Meiste Wdh."]]:hasKg?[["kg","Schwerstes Gewicht"],["orm","1RM geschätzt"],["vol","Volumen"]]:[["reps","Meiste Wdh."]];
   let m=ui.exiMetric; if(!metrics.some(x=>x[0]===m)) m=metrics[0][0];
   const range=ui.exiRange||"3m";
   const from=range==="3m"?addDays(todayIso(),-91):range==="1j"?addDays(todayIso(),-365):"0000";
-  const data=all.filter(s=>s.date>=from);
-  const unit=m==="reps"?"Wdh.":"kg";
+  const data=exThin(all.filter(s=>s.date>=from), m, exAssist(id));
+  const inMin=m==="sec"&&data.some(s=>s.sec>=120), unit=m==="reps"?"Wdh.":m==="sec"?(inMin?"min":"s"):"kg";
   const ranges=[["3m","3 Monate"],["1j","1 Jahr"],["all","Alles"]];
   const head=(v,d)=>`<div class="exc-top"><div><b class="exc-val">${v}</b> <span class="exc-date">${d}</span></div></div>`;
   let body;
@@ -238,28 +251,29 @@ function exChart(id){
     body=head("–","")+`<div class="sub t-c py-10">Kein Training in diesem Zeitraum.</div>`;
   } else {
     const W=330, H=176, pl=38, pr=12, pt=14, pb=24;
-    const vals=data.map(s=>s[m]);
+    const vals=data.map(s=>inMin?s.sec/60:s[m]);
     const max=Math.max(...vals,1);
     const step=niceStep(max/2.2);
     const top=Math.ceil(max/step)*step;
     const t0=parseIso(data[0].date).getTime(), t1=Math.max(parseIso(data[data.length-1].date).getTime(), t0+1);
     const xs=data.map((s,i)=>data.length===1?pl+(W-pl-pr)/2:pl+(parseIso(s.date).getTime()-t0)/(t1-t0)*(W-pl-pr));
-    // gleiche Tage leicht versetzen, damit Punkte nicht übereinander liegen
-    for(let i=1;i<xs.length;i++) if(xs[i]-xs[i-1]<4) xs[i]=Math.min(W-pr, xs[i-1]+4);
+    // Zwei Trainings am selben Tag leicht versetzen, damit die Punkte nicht übereinander liegen
+    for(let i=1;i<xs.length;i++) if(data[i].date===data[i-1].date) xs[i]=Math.min(W-pr, xs[i-1]+4);
     const ys=vals.map(v=>pt+(1-v/top)*(H-pt-pb));
     let sel=ui.exiPt; if(sel==null||sel>=data.length) sel=data.length-1;
     const ticks=[]; for(let v=0; v<=top+1e-9; v+=step) ticks.push(v);
-    const xl=data.length===1?[0]:[0, Math.round((data.length-1)/2), data.length-1];
+    const end=data.length-1, mid=Math.round(end/2), xl=[...new Set([0,...(xs[mid]-xs[0]>75&&xs[end]-xs[mid]>75?[mid]:[]),...(xs[end]-xs[0]>50||!end?[end]:[])])];   // Beschriftungen dürfen sich nicht überdecken
+    const dLab=s=>daysBetween(data[0].date,data[end].date)>330?fmtD(parseIso(s),{month:"short",year:"2-digit"}):dShort(s);   // über ein Jahr: Monat und Jahr
     const pts=xs.map((x,i)=>x.toFixed(1)+","+ys[i].toFixed(1)).join(" ");
     const area=`M${xs[0].toFixed(1)},${H-pb} L${pts.replace(/ /g," L")} L${xs[xs.length-1].toFixed(1)},${H-pb} Z`;
-    body=head(`${kgTxt(vals[sel])} ${unit}`, dShort(data[sel].date))+
+    body=head(`${kgTxt(vals[sel])} ${unit}`, dYear(data[sel].date))+
     `<svg class="exc-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Verlauf ${unit}">
       <defs><linearGradient id="excg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${tc("accent")}" stop-opacity=".18"/><stop offset="1" stop-color="${tc("accent")}" stop-opacity="0"/></linearGradient></defs>
       ${ticks.map(v=>{ const y=pt+(1-v/top)*(H-pt-pb); return `<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="${tc("line")}"/><text x="${pl-6}" y="${y+4}" text-anchor="end" class="exc-ax">${kgTxt(v)}</text>`; }).join("")}
-      ${xl.map(i=>`<text x="${xs[i]}" y="${H-6}" text-anchor="${i===0&&data.length>1?"start":i===data.length-1&&data.length>1?"end":"middle"}" class="exc-ax">${dShort(data[i].date)}</text>`).join("")}
+      ${xl.map(i=>`<text x="${xs[i]}" y="${H-6}" text-anchor="${i===0&&data.length>1?"start":i===data.length-1&&data.length>1?"end":"middle"}" class="exc-ax">${dLab(data[i].date)}</text>`).join("")}
       ${data.length>1?`<path d="${area}" fill="url(#excg)"/><polyline points="${pts}" fill="none" stroke="${tc("accent")}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`:""}
       <line x1="${xs[sel]}" x2="${xs[sel]}" y1="${pt-4}" y2="${H-pb}" stroke="${tc("accent")}" stroke-opacity=".35" stroke-dasharray="3 3"/>
-      ${xs.map((x,i)=>`<circle cx="${x}" cy="${ys[i]}" r="${i===sel?5.5:3.2}" fill="${i===sel?tc("surface"):tc("accent")}" stroke="${tc("accent")}" stroke-width="${i===sel?3:0}"/>`).join("")}
+      ${xs.map((x,i)=>`<circle cx="${x}" cy="${ys[i]}" r="${i===sel?5.5:data.length>30?2:3.2}" fill="${i===sel?tc("surface"):tc("accent")}" stroke="${tc("accent")}" stroke-width="${i===sel?3:0}"/>`).join("")}
       ${xs.map((x,i)=>{ const x0=i?(xs[i-1]+x)/2:0, x1=i<xs.length-1?(x+xs[i+1])/2:W; return `<rect x="${x0.toFixed(1)}" y="0" width="${Math.max(1,x1-x0).toFixed(1)}" height="${H}" fill="transparent" data-act="exi-pt" data-i="${i}" class="hit"/>`; }).join("")}
     </svg>`;
   }
@@ -282,8 +296,15 @@ function exRecords(id){
   const orm=Math.max(...all.map(s=>s.orm));
   const vol=Math.max(...all.map(s=>s.vol));
   const reps=Math.max(...all.map(s=>s.reps));
-  const tiles=hasKg?[
-    ["Schwerstes Gewicht", kgTxt(bestKg.kg)+" kg", dShort(bestKg.date)],
+  const timed=all.some(s=>s.sec>0)&&!all.some(s=>s.reps>0), low=all.reduce((a,s)=>s.kg<a.kg?s:a, all[0]);
+  const tiles=timed?[
+    ["Längste Zeit", secTxt(Math.max(...all.map(s=>s.sec))), "in einem Satz"],
+    ["Trainings", all.length+"", "mit dieser Übung"]
+  ]:exAssist(id)?[
+    ["Geringste Unterstützung", kgTxt(low.kg)+" kg", dYear(low.date)],
+    ["Meiste Wdh.", reps+"", "in einem Satz"]
+  ]:hasKg?[
+    ["Schwerstes Gewicht", kgTxt(bestKg.kg)+" kg", dYear(bestKg.date)],
     ["Bester Satz", kgTxt(+bestSet.kg)+" kg × "+bestSet.reps, "Gewicht × Wdh."],
     ["1RM geschätzt", kgTxt(orm)+" kg", "Formel, kein Test"],
     ["Bestes Volumen", de(vol)+" kg", "in einem Training"]
@@ -323,7 +344,7 @@ function renderExInfo(){
         ${hist.length?`<h2 class="exi-h">Verlauf</h2><div class="exhist">${hist.map(s=>`<div><b>${labelDate(s.date)}</b><span>${s.sets.map(t=>setTxt(t)).join(" · ")}</span></div>`).join("")}</div>`:""}
       </div>
     </div>
-    ${mode?`<div class="exi-foot"><button class="pill primary" data-act="${mode==="plan"?"plan-add-ex":"add-ex"}" data-id="${id}">Zum ${mode==="plan"?"Trainingstag":"Training"} hinzufügen</button></div>`:""}
+    ${mode?`<div class="exi-foot"><button class="pill primary" data-act="${EX_ADD[mode]||"add-ex"}" data-id="${id}">${mode==="swap"?"Übung tauschen":`Zum ${mode==="plan"?"Trainingstag":"Training"} hinzufügen`}</button></div>`:""}
   </div>`;
 }
 
@@ -381,7 +402,7 @@ document.getElementById("app").addEventListener("click", e=>{
     ui.modal=null; ui.exMapQ=""; save(); toast("Zugeordnet: "+EX[to].name);
   }
   else if(act==="exl-group"){ ui.exGroup=el.dataset.v; }
-  else if((act==="add-ex"||act==="plan-add-ex") && ui.exInfo){ ui.exInfo=null; }
+  else if((act==="add-ex"||act==="plan-add-ex"||act==="ex-swap"||act==="wo-add-ex") && ui.exInfo){ ui.exInfo=null; }
   else if(act==="dash" && el.dataset.id==="exercises"){ ui.exQuery=""; ui.exGroup="Alle"; }
   else if(act==="open-day-ex" || (act==="open" && el.dataset.type==="ex")){ ui.exQuery=""; ui.exGroup="Alle"; }
 });

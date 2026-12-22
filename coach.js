@@ -514,7 +514,7 @@ function haareAdvice(a){
   } else if(st==="Schuppen"){
     if(a.schuppen==="Klein, weiß, trocken"){
       tips=[tip("Mildes Shampoo","Mildes Shampoo ohne Duft","Starke Reinigungsstoffe trocknen die Kopfhaut aus.",{product:"shampoo"}),
-        tip("Kopfhaut-Serum","Kopfhaut-Serum mit Urea/Panthenol","Spendet Feuchtigkeit, kann Jucken lindern."),
+        tip("Kopfhaut-Serum","Kopfhaut-Serum mit Urea/Panthenol","Spendet Feuchtigkeit und beruhigt die Kopfhaut."),
         tip(null,"Lauwarm waschen, kühl föhnen","Hitze trocknet die Kopfhaut aus.")];
     } else {
       tips=[tip("Anti-Schuppen-Shampoo","Anti-Schuppen-Shampoo mit Piroctone Olamine, 2–3×/Woche","Wird es nach 4 Wochen nicht besser: Hautarzt."),
@@ -766,7 +766,7 @@ function aussehenAdvice(a){
 function gesundheitAdvice(a){
   const glasses=state.profile.waterTarget||8, intol=(a.intol||[]).filter(x=>x!=="Nein, alles okay"), g=[];
   let note="";
-  if(a.stil==="Vegan") g.push([tip("B12","Vitamin B12 täglich","Steckt fast nur in tierischen Lebensmitteln. Wichtig für Blut und Nerven.",{product:"b12",sup:"b12"}),
+  if(a.stil==="Vegan") g.push([tip("B12","Vitamin B12 täglich","Steckt fast nur in tierischen Lebensmitteln. Trägt zu normaler Blutbildung und einem normalen Nervensystem bei.",{product:"b12",sup:"b12"}),
     tip("Jodsalz","Mit Jodsalz kochen","Bei veganer Ernährung fehlt oft Jod.")]);
   const dc=dietCtx();
   if(a.energie==="Ständig müde") g.push([tip(null,"Blutwerte ärztlich prüfen lassen","Z. B. Ferritin, B12, Vitamin D und Schilddrüse – häufige Ursachen für dauerhafte Müdigkeit.",{must:1}),
@@ -812,7 +812,7 @@ function gesundheitAdvice(a){
   }
   const d=dietCtx();
   // Fisch selten: Omega-3 (nicht bei vegetarisch, das deckt omegaTip mit Pflanzen/Algen ab)
-  if(d.fishRare) g.push([omegaTip(d,"Omega-3-Fette sind wichtig für Herz, Gehirn und Augen.")]);
+  if(d.fishRare) g.push([omegaTip(d,"EPA und DHA tragen zu einer normalen Herzfunktion bei (ab 250 mg täglich).")]);
   if(d.primal||(a.meiden||[]).includes("Fertigprodukte")) g.push([
     (()=>{ const c=coachData(); return c.protein&&c.protein.v>=targets().protein*0.9; })()?null:tip("Protein zuerst","Jede Mahlzeit um "+proteinFoodTxt(d)+" bauen","Eiweiß sättigt am stärksten. So bleibt weniger Hunger auf Snacks.",{e:"🍳"}),
     tip("Echte Lebensmittel","Einkaufen: wenige Zutaten, kaum Verpackung","In einer Studie aßen Teilnehmer mit stark verarbeitetem Essen rund 500 kcal mehr pro Tag, ohne es zu merken.",{e:"🥩"})]);
@@ -908,7 +908,7 @@ function foodTips(id,a){
       if(!(dsA>=75)) out.push(tip("Echtes Essen",d.noProc?"Selbst kochen, aus wenigen Zutaten":"Hochverarbeitetes durch echte Lebensmittel ersetzen","In einer Studie aßen Teilnehmer mit stark verarbeitetem Essen rund 500 kcal mehr pro Tag, ohne es zu merken.",{e:"🥩"}));
     }
     const cdA=coachData(), dA=cdA.diet;
-    if(z.includes("Frischer wirken")&&!(dA&&dA.soft===0&&dA.sweet<dA.n*0.3)&&!(cdA.water&&cdA.water.v>=(state.profile.waterTarget||8)&&!dA)) out.push(dA&&dA.soft===0?tip("Obst statt Süßes","Obst statt Süßes",`Süßes an ${dA.sweet} von ${dA.n} eingetragenen Tagen. Zucker sieht man schnell an der Haut.`,{data:1}):tip("Wasser & Obst","Wasser statt Softdrinks, Obst statt Süßes","Zucker und zu wenig Flüssigkeit sieht man schnell an Haut und Augen.",{e:"💧"}));
+    if(z.includes("Frischer wirken")&&!(dA&&dA.soft===0&&dA.sweet<dA.n*0.3)&&!(cdA.water&&cdA.water.v>=(state.profile.waterTarget||8)&&!dA)) out.push(dA&&dA.soft===0?tip("Obst statt Süßes","Obst statt Süßes",`Süßes an ${dA.sweet} von ${dA.n} eingetragenen Tagen. Viel Zucker kann Unreinheiten fördern.`,{data:1}):tip("Wasser & Obst","Wasser statt Softdrinks, Obst statt Süßes","Viel Zucker kann Unreinheiten fördern, zu wenig Trinken kann müde machen.",{e:"💧"}));
   }
   return out.slice(0,2);
 }
