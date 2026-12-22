@@ -235,9 +235,9 @@ function coachData0(){
   // Protein an Trainingstagen vs. Ruhetagen (je mind. 3 volle Tage)
   if(full.length>=CF_MIN){ const wd=new Set(state.workouts.map(w=>w.date)), tr=full.filter(s=>wd.has(s)), rs=full.filter(s=>!wd.has(s));
     if(tr.length>=3&&rs.length>=3) o.protTrain={train:Math.round(avg(tr.map(s=>totals(s).protein))), rest:Math.round(avg(rs.map(s=>totals(s).protein))), n:tr.length}; }
-  // Kurze Nacht → Essen am selben Tag (Tages-Score, Snack-Kalorien); je mind. 4 volle Tage
-  if(full.length>=8){ try{ const sh=[], ok=[]; full.forEach(s=>{ const sl=g(s).sleep; if(sl==null) return; const x=skinDayInfo(s); if(!x||x.score==null) return; (sl<6.5?sh:sl>=7?ok:[]).push(x.score); });
-    if(sh.length>=4&&ok.length>=4){ const a=Math.round(avg(sh)), b=Math.round(avg(ok)); if(b-a>=10) o.sleepFood={short:a, ok:b, n:sh.length}; } }catch(e){} }
+  // Protein: Wochentage vs. Wochenende (mind. 5 bzw. 3 volle Tage)
+  if(full.length>=8){ const we=s=>{ const x=parseIso(s).getDay(); return x===0||x===6; }, a=full.filter(s=>!we(s)), b=full.filter(we);
+    if(a.length>=5&&b.length>=3) o.protWk={wd:Math.round(avg(a.map(s=>totals(s).protein))), we:Math.round(avg(b.map(s=>totals(s).protein)))}; }
   // Was steht tatsächlich im Tagebuch? (nur volle Tage, ab 7) – damit der Coach nichts rät, was schon klappt,
   // und Probleme mit eigenen Zahlen belegt
   if(full.length>=7){ try{
@@ -271,6 +271,68 @@ function coachData0(){
   if(s1.length>=4&&s2.length>=4) o.skin={v:r1(avg(s1)), prev:r1(avg(s2)), n:s1.length};
   CF_MEMO.fp=fp; CF_MEMO.val=o; return o;
 }
+// ---------- Eigene Zusammenhänge (letzte 8 Wochen) ----------
+// „Nach Tagen mit Alkohol schläfst du kürzer“: nur wenige feste Fragen, und nur gezeigt, wenn der Unterschied in den eigenen
+// Einträgen groß genug UND stärker als 97,5 % von 300 Zufalls-Mischungen ist (gleiche Idee wie in hautcheck.js).
+// Wochenende (man schläft ohnehin anders) und langsames Auf und Ab werden vorher herausgerechnet. Es sind Auffälligkeiten, keine Ursachen.
+const CL_DAYS=56, CL_MIN=20, CL_GRP=5, CL_MEMO={fp:null,val:null};
+// rows: [{d:Tag-Nummer, z:Gruppe (0/1), y:Wert, x:{id:1|0|null}}], F: [{id,dir,eff}] → [{id,diff,n,t}]
+function linkTest(rows,F){
+  if(rows.length<CL_MIN) return [];
+  const g=skinAvg(rows.map(r=>r.y)), y=rows.map(r=>{ const l=rows.filter(q=>Math.abs(q.d-r.d)<=10).map(q=>q.y); return r.y-(l.length>=6?skinAvg(l):g); });
+  // x ohne Gruppen-Schnitt (Wochentag/Wochenende getrennt verglichen); einmal vorbereiten, y wird danach oft gemischt
+  const Q=F.map(f=>{ const K=[]; rows.forEach((r,k)=>{ if(r.x[f.id]!=null) K.push(k); });
+    const one=K.filter(k=>rows[k].x[f.id]===1).length; if(K.length<CL_MIN||one<CL_GRP||K.length-one<CL_GRP) return null;
+    const m=[0,1].map(z=>skinAvg(K.filter(k=>rows[k].z===z).map(k=>rows[k].x[f.id]))||0), xr=K.map(k=>rows[k].x[f.id]-m[rows[k].z]), sxx=xr.reduce((a,v)=>a+v*v,0);
+    return sxx<3?null:{f,K,xr,sxx,one}; }).filter(Boolean);
+  if(!Q.length) return [];
+  const fit=(q,v)=>{ const s=[0,0], n=[0,0]; q.K.forEach(k=>{ s[rows[k].z]+=v[k]; n[rows[k].z]++; }); let xy=0, yy=0;
+    q.K.forEach((k,i)=>{ const e=v[k]-s[rows[k].z]/n[rows[k].z]; xy+=q.xr[i]*e; yy+=e*e; });
+    const b=xy/q.sxx, se=Math.sqrt(Math.max((yy-b*xy)/(q.K.length-3),0.04)/q.sxx); return {b,t:b/se*q.f.dir}; };
+  const rnd=skinRng(rows.length*7919+Math.round(rows.reduce((a,r,i)=>a+r.y*(i+1)*31,0))), B=[], N=[];
+  for(let i=0;i<y.length;i+=SK_BLOCK) B.push(y.slice(i,i+SK_BLOCK));
+  for(let p=0;p<300;p++){ const c=B.slice(), off=Math.floor(rnd()*SK_BLOCK); for(let i=c.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [c[i],c[j]]=[c[j],c[i]]; }
+    const flat=[].concat(...c), v=flat.slice(off).concat(flat.slice(0,off)); N.push(Math.max(...Q.map(q=>fit(q,v).t))); }
+  N.sort((a,b)=>a-b); const T=Math.max(2.2,N[Math.floor(N.length*0.975)]);
+  return Q.map(q=>Object.assign({id:q.f.id,eff:q.f.eff,n:q.one},fit(q,y))).filter(q=>q.t>=T&&Math.abs(q.b)>=q.eff).sort((a,b)=>b.t-a.t).map(q=>({id:q.id,diff:q.b,n:q.n,t:q.t}));
+}
+function coachLinks(){
+  const t0=todayIso(), S=[]; for(let i=CL_DAYS;i>=0;i--) S.push(addDays(t0,-i));
+  const wd=new Set(state.workouts.map(w=>w.date));
+  const fp=t0+"|"+state.profile.goal+"|"+state.customs.length+"|"+S.map(s=>{ const d=state.days[s]; return d?(d.sleep??"")+":"+(d.steps||0)+":"+(wd.has(s)?1:0)+":"+(d.meals||[]).map(m=>m&&m.id+"*"+m.portion+m.slot).join(","):""; }).join(";");
+  if(CL_MEMO.fp===fp) return CL_MEMO.val;
+  const o={}, dn=s=>Math.round(parseIso(s).getTime()/864e5), num=s=>{ const v=(state.days[s]||{}).sleep; return v!=null&&+v>0?+v:null; };
+  try{
+    const FM=skFoodMap(), st=S.map(s=>(state.days[s]||{}).steps).filter(v=>v>0).sort((a,b)=>a-b), med=st.length>=CL_MIN?Math.round(st[st.length>>1]/500)*500:0;
+    // 1) Was kam am Tag davor vor? → Schlaf in der Nacht danach
+    const rows=S.slice(1).map(s=>{ const y=num(s); if(y==null) return null; const v=addDays(s,-1), d=state.days[v]||{}, w=parseIso(s).getDay();
+      const L=(d.meals||[]).map(m=>{ const p=m&&m.portion>0&&FM.get(m.id); return p&&p.type!=="sup"&&p.type!=="care"?{m,p,c:((!p.hidden&&skinCat(p))||{}).id}:null; }).filter(Boolean), log=L.length>=2;
+      const late=L.some(q=>(q.m.slot==="snack"||q.m.slot==="dinner")&&(["coffee","coffeemilk"].includes(q.c)&&!/entkoffein|koffeinfrei|decaf/i.test(q.p.name)||/energy ?drink/i.test(q.p.name)||q.p.id==="energy"));
+      return {d:dn(s), z:w===0||w===6?1:0, y, x:{coffee:log?+late:null, alc:log?+L.some(q=>q.c==="alcohol"&&q.m.portion>=150):null, steps:med&&d.steps>0?+(d.steps>=med):null, train:wd.size?+wd.has(v):null}}; }).filter(Boolean);
+    linkTest(rows,[{id:"coffee",dir:-1,eff:0.5},{id:"alc",dir:-1,eff:0.5},{id:"steps",dir:1,eff:0.4},{id:"train",dir:1,eff:0.4}]).forEach(r=>{ o[r.id]={h:Math.round(Math.abs(r.diff)*10)/10, n:r.n}; if(r.id==="steps") o.steps.min=med; });
+    // 2) Kurze Nacht → Essen am selben Tag (Tages-Score)
+    const fr=S.slice(0,-1).map(s=>{ const sl=num(s); if(sl==null||!(sl<6.5||sl>=7)) return null; const x=skinDayInfo(s), w=parseIso(s).getDay(); return x&&x.score!=null?{d:dn(s), z:w===0||w===6?1:0, y:x.score, x:{short:+(sl<6.5)}}:null; }).filter(Boolean);
+    if(linkTest(fr,[{id:"short",dir:-1,eff:8}]).length){ const a=k=>Math.round(skinAvg(fr.filter(r=>r.x.short===k).map(r=>r.y))); if(a(0)-a(1)>=8) o.sleepFood={short:a(1), ok:a(0), n:fr.filter(r=>r.x.short).length}; }
+  }catch(e){}
+  CL_MEMO.fp=fp; CL_MEMO.val=o; return o;
+}
+// Ein Satz je Zusammenhang (für Schlaf-Tipps und „Tipp für heute“)
+function linkTxt(k){ const x=coachLinks()[k]; if(!x) return "";
+  return k==="coffee"?`Nach Kaffee als Snack oder am Abend hast du Ø ${de(x.h,1)} h kürzer geschlafen.`:k==="alc"?`Nach Tagen mit Alkohol hast du Ø ${de(x.h,1)} h kürzer geschlafen.`
+    :k==="steps"?`Nach Tagen ab ${de(x.min)} Schritten hast du Ø ${de(x.h,1)} h länger geschlafen.`:`Nach Trainingstagen hast du Ø ${de(x.h,1)} h länger geschlafen.`; }
+// Kraftverlauf: geschätzte Maximalkraft je Übung (Epley), letzte 3 Trainings gegen die 3 vor mindestens 4 Wochen.
+// Aussage nur mit mind. 2 vergleichbaren Übungen; „steht“, wenn die meisten davon unter 1 % zugelegt haben.
+function strengthTrend(){
+  const from=addDays(todayIso(),-70), H={};
+  state.workouts.forEach(w=>{ if(!(w.date>=from)) return; (w.exercises||[]).forEach(e=>{ const v=Math.max(0,...(e.sets||[]).filter(s=>s.done&&s.kg>0&&s.reps>0&&s.reps<=20).map(s=>s.kg*(1+s.reps/30))); if(v) (H[e.id]=H[e.id]||{})[w.date]=v; }); });
+  const L=[], mid=a=>a.slice().sort((x,y)=>x-y)[1];
+  Object.entries(H).forEach(([id,h])=>{ const D=Object.keys(h).sort(), l=D.slice(-3); if(D.length<6||l[0]<addDays(todayIso(),-28)) return;
+    const old=D.filter(d=>d<=addDays(l[1],-28)).slice(-3); if(old.length<3) return;
+    L.push({id, g:mid(l.map(d=>h[d]))/mid(old.map(d=>h[d]))-1, wk:Math.round((parseIso(l[1])-parseIso(old[1]))/6048e5)}); });
+  if(L.length<2) return null;
+  const flat=L.filter(x=>x.g<0.01); L.sort((a,b)=>b.g-a.g);
+  return {flat:flat.length>L.length/2?flat.slice(0,2):null, n:L.length, best:L[0].g>=0.03?L[0]:null};
+}
 // Routine-Treue je Thema: an wie vielen der letzten 14 Tage (seit Start, mind. 7) wurde der Punkt abgehakt?
 function rAdherence(id){
   const r=(state.coach.routine||[]).find(x=>x.topic===id); if(!r) return null;
@@ -281,14 +343,18 @@ function rAdherence(id){
 // Gewohnheiten, die laut Einträgen schon klappen (statt sie erneut zu raten) – je Thema
 function doneHabits(id){
   const c=coachData(), t=targets(), p=state.profile, out=[];
-  const sleepOk=c.sleep&&c.sleep.v>=7&&c.sleep.short<=2, waterOk=c.water&&c.water.v>=(p.waterTarget||8), protOk=c.protein&&c.protein.v>=t.protein*0.9;
+  const sleepOk=c.sleep&&c.sleep.v>=7&&c.sleep.short<=2, waterOk=c.water&&c.water.v>=(p.waterTarget||8), protOk=c.protein&&c.protein.v>=t.protein*0.9&&!protWeLow(c,t.protein);
   const d=c.diet;
   if(id==="schlaf"&&sleepOk) out.push("Schlaf");
   if((id==="gesundheit"||id==="aussehen")){ if(waterOk) out.push("Wasser"); if(protOk) out.push("Protein"); if(d&&d.veg>=d.n*0.7) out.push("Gemüse"); if(d&&d.soft===0) out.push("keine Softdrinks"); if(sleepOk) out.push("Schlaf"); }
+  if(id==="aussehen"&&c.steps&&c.steps.v>=Math.max(8000,p.stepGoal||8000)*0.97) out.unshift("Schritte");
   if(id==="haut"){ if(waterOk) out.push("Wasser"); if(sleepOk) out.push("Schlaf"); if(d&&d.ds!=null&&d.ds>=75) out.push("Ernährung"); }
   if(id==="haare"&&protOk) out.push("Protein");
   return out.slice(0,4);
 }
+// Unter der Woche passt das Protein, am Wochenende fehlt deutlich etwas
+function protWeLow(c,tp){ const w=c.protWk; return !!(w&&w.wd>=tp*0.9&&w.we<tp*0.8&&w.wd-w.we>=20); }
+const protWkTxt=c=>`Mo–Fr Ø ${c.protWk.wd} g, Sa–So Ø ${c.protWk.we} g. `;
 // Kalorien-Tipp Abnehmen: Wochenende hebt das Defizit auf? Deutlich über dem Richtwert? Sonst „bleiben“
 function loseCalTip(cd,t){
   // Zielgewicht erreicht: kein Defizit mehr empfehlen, sondern Halten
@@ -296,10 +362,10 @@ function loseCalTip(cd,t){
     return tip("Gewicht halten",`Bei ${de(t.kcal)} kcal bleiben`,(cd.kcal?`Dein Schnitt: ${de(cd.kcal.v)} kcal an ${cd.kcal.n} eingetragenen Tagen. `:"")+"Zielgewicht erreicht. Jetzt geht es ums Halten.",cd.kcal?{data:1}:{});
   // Kein Defizit möglich (Bedarf schon am Mindestwert): nicht von „Defizit“ sprechen
   if(tdeeFormula()*adaptRatio()-t.kcal<50) return tip("Gewicht halten",`Bei ${de(t.kcal)} kcal bleiben`,"Ein größeres Defizit ist bei deinen Werten nicht sinnvoll. Mehr Schritte und Krafttraining helfen mehr.",{});
-  const wk=cd.kcalWk, lt=loseTrend();
+  const wk=cd.kcalWk, lt=loseTrend(cd.kcal&&cd.kcal.v>t.kcal*1.1);
   if(wk&&wk.we-wk.wd>=500) return tip("Wochenende im Blick","Wochenende im Blick",`Mo–Fr Ø ${de(wk.wd)} kcal, Sa–So Ø ${de(wk.we)}. Das Wochenende hebt dein Defizit auf.`,{data:1});
   if(cd.kcal&&cd.kcal.v>t.kcal*1.1) return tip("Defizit",`Auf ${de(t.kcal)} kcal kommen`,`Ø ${de(cd.kcal.v)} kcal, ${de(cd.kcal.v-t.kcal)} über deinem Richtwert. `+lt,{data:1});
-  return tip("Defizit halten",`Bei ${de(t.kcal)} kcal bleiben`,(cd.kcal?`Dein Schnitt: ${de(cd.kcal.v)} kcal an ${cd.kcal.n} eingetragenen Tagen. `:"")+lt+"So verlierst du Fett und behältst deine Muskeln.",lt?{data:1}:{});
+  return tip("Defizit halten",`Bei ${de(t.kcal)} kcal bleiben`,(cd.kcal&&!/ kcal/.test(lt)?`Dein Schnitt: ${de(cd.kcal.v)} kcal an ${cd.kcal.n} eingetragenen Tagen. `:"")+(lt||"So verlierst du Fett und behältst deine Muskeln."),lt?{data:1}:{});
 }
 // Muskelaufbau: wächst das Gewicht? (gleiche Datengrenzen wie der mitlernende Bedarf)
 function gainTrend(){
@@ -308,26 +374,30 @@ function gainTrend(){
   const p=state.profile, w=+lastWeight()||70, kw=an.kgWeek, min=p.sex==="w"?0.05:0.1;
   if(kw<min){ const tk=targets().kcal, gap=tk-an.intake;
     // Liegt der Schnitt schon deutlich unter dem Richtwert, ist das Ziel der Richtwert – nicht pauschal „+300“
-    if(gap>350) return {t:`Auf ${de(tk)} kcal kommen`, d:`Ø ${de(an.intake)} kcal, ${de(gap)} unter deinem Richtwert. Dein Gewicht steigt kaum (${de(kw,2)} kg pro Woche). Ohne leichtes Plus wächst kaum Muskel.`};
-    return {t:"Etwa 300 kcal mehr am Tag", d:`Dein Gewicht steigt kaum (${de(kw,2)} kg pro Woche) bei Ø ${de(an.intake)} kcal. Ohne leichtes Plus wächst kaum Muskel.`}; }
+    if(gap>350) return {t:`Auf ${de(tk)} kcal kommen`, d:`Ø ${de(an.intake)} kcal, ${de(gap)} unter deinem Richtwert. Dein Gewicht steigt kaum (${kgS(kw,2)} kg pro Woche). Ohne leichtes Plus wächst kaum Muskel.`};
+    return {t:"Etwa 300 kcal mehr am Tag", d:`Dein Gewicht steigt kaum (${kgS(kw,2)} kg pro Woche) bei Ø ${de(an.intake)} kcal. Ohne leichtes Plus wächst kaum Muskel.`}; }
   if(kw>w*0.005) return {t:"Etwa 200 kcal weniger am Tag", d:`Du nimmst ${de(kw,1)} kg pro Woche zu. Langsamer bedeutet mehr Muskel und weniger Fett.`};
   return null;
 }
+// Zahl mit echtem Minuszeichen (−0,3)
+const kgS=(v,d)=>de(v,d).replace(/^-/,"−").replace(/^−(0(?:[.,]0+)?)$/,"$1");
 // Gewichtsverlauf beim Abnehmen mit den Einträgen verbinden (nur mit genug Wiegen/Tagen, siehe adaptAnalyze)
-function loseTrend(){
+function loseTrend(over){
   let an=null; try{ an=typeof adaptAnalyze==="function"?adaptAnalyze():null; }catch(e){}
   if(!an||!an.ok) return "";
   const w=+lastWeight()||70, kw=an.kgWeek;
-  if(an.unsure&&an.raw<0.8) return `Dein Gewicht blieb trotz Ø ${de(an.intake)} kcal fast gleich. Wahrscheinlich fehlen Einträge, z. B. Öl, Getränke oder Snacks. `;
-  if(kw< -w*0.01) return `Du nimmst schneller ab als geplant (${de(kw,1)} kg pro Woche). Etwas mehr essen schützt die Muskeln. `;
-  if(kw<=-0.15){ const left=w-(+state.profile.target||w), wk=left>0?Math.ceil(left/-kw):0; return `Zuletzt ${de(kw,1)} kg pro Woche${wk?`, bei diesem Tempo noch etwa ${wk} Wochen bis ${de(+state.profile.target,1)} kg`:""}. `; }
+  if(an.unsure&&an.raw<0.8) return kw>-0.15?`Dein Gewicht sinkt trotz Ø ${de(an.intake)} kcal nicht. Wahrscheinlich fehlen Einträge, z. B. Öl, Getränke oder Snacks. `:"";
+  if(kw< -w*0.01) return `Du nimmst schneller ab als geplant (${kgS(kw,1)} kg pro Woche). Etwas mehr essen schützt die Muskeln. `;
+  if(kw<=-0.15){ const left=w-(+state.profile.target||w), wk=left>0?Math.ceil(left/-kw):0; return `Zuletzt ${kgS(kw,1)} kg pro Woche${wk?`, bei diesem Tempo noch etwa ${wk} Wochen bis ${de(+state.profile.target,1)} kg`:""}. `; }
+  // Deutlich über dem Richtwert gegessen und Gewicht gleich: passt zusammen, da fehlt kein Eintrag
+  if(over) return kw>=0.1?`Dein Gewicht steigt damit um ${de(kw,1)} kg pro Woche. `:"Damit verändert sich dein Gewicht kaum. ";
   if(Math.abs(kw)<0.1){ const kw2=coachData().kcalWk; return kw2&&kw2.we-kw2.wd>=500?"":"Dein Gewicht ist zuletzt gleich geblieben. Prüfe, ob wirklich alles eingetragen ist, z. B. Getränke und Öl. "; }
   return "";
 }
 // Bis zu 3 Zahlen je Thema für die Kacheln oben im Coach-Thema
 function coachFacts(id){
   const c=coachData(), p=state.profile, t=targets(), out=[];
-  if(id==="schlaf"&&c.sleep){ out.push(["Ø Schlaf",de(c.sleep.v,1)+" h"],["Unter 7 h",c.sleep.short+" von "+c.sleep.n]); if(c.sleepFood) out.push(["Tages-Score nach kurzer Nacht",c.sleepFood.short+" statt "+c.sleepFood.ok]); }
+  if(id==="schlaf"&&c.sleep){ out.push(["Ø Schlaf",de(c.sleep.v,1)+" h"],["Unter 7 h",c.sleep.short+" von "+c.sleep.n]); { const f=coachLinks().sleepFood; if(f) out.push(["Tages-Score nach kurzer Nacht",f.short+" statt "+f.ok]); } }
   if(id==="gesundheit"){ if(c.water) out.push(["Ø Wasser",de(c.water.v,1)+" / "+(p.waterTarget||8)]); if(c.protein) out.push(["Ø Protein",c.protein.v+" / "+t.protein+" g"]); }
   if(id==="aussehen"){ if(c.train) out.push(["Training / Woche",de(c.train.v,1)+"×"]); if(c.steps) out.push(["Ø Schritte",de(c.steps.v)]); if(c.kcal) out.push(["Ø Kalorien",de(c.kcal.v)]); }
   if(id==="haut"&&c.skin){ out.push(["Hautbild 7 Tage",de(c.skin.v,1)],["7 Tage davor",de(c.skin.prev,1)]); }
@@ -504,7 +574,7 @@ function haareAdvice(a){
   const st=a.stoert||"Nichts Konkretes", heat=a.hitze&&a.hitze!=="Selten", curly=a.typ==="Lockig"||a.typ==="Kraus / Afro", w=state.profile.sex==="w";
   let tips=[], note="";
   if(st==="Fettiger Ansatz"){
-    tips=[tip("Waschen nach Bedarf","Waschen, wenn die Haare fettig sind – auch täglich","Seltener waschen macht die Kopfhaut nicht weniger fettig."),
+    tips=[tip("Waschen nach Bedarf",a.wasch==="Täglich"?"Täglich waschen ist in Ordnung":"Waschen, wenn die Haare fettig sind – auch täglich","Seltener waschen macht die Kopfhaut nicht weniger fettig."),
       tip("Shampoo nur am Ansatz","Shampoo oben, Conditioner nur unten","Conditioner am Ansatz lässt die Haare schneller fettig wirken."),
       tip(null,"Trockenshampoo für Tag 2","Nimmt Fett am Ansatz auf. Abends gründlich ausbürsten.")];
   } else if(st==="Trocken / Spliss"){
@@ -542,8 +612,11 @@ function haareAdvice(a){
     if(a.wasch==="Täglich") tips.push(tip("Ein Waschtag weniger","Ein Waschtag weniger pro Woche","Schont die Längen."));
     tips.push(tip("Conditioner","Conditioner nach jeder Wäsche","Nur in die Längen geben. Schützt vor Haarbruch."));
   }
+  if(a.wasch==="Täglich"&&(st==="Trocken / Spliss"||a.schuppen==="Klein, weiß, trocken"&&st==="Schuppen")) tips.unshift(tip("Ein Waschtag weniger","Ein Waschtag weniger pro Woche","Schont die Längen."));
   if(heat) tips.push(tip("Hitzeschutz","Hitzeschutz, max. 180 °C","Höhere Temperaturen schädigen das Haar."));
   if(curly) tips.push(tip("Locken","Nur nass entwirren, T-Shirt statt Handtuch","So bleiben die Locken in Form."));
+  // Protein-Ziel laut Einträgen erreicht (steht unter „✓ Läuft schon“): nicht noch einmal raten
+  { const c=coachData(), pt=targets().protein; if(c.protein&&c.protein.v>=pt*0.9&&!protWeLow(c,pt)) tips=tips.filter(x=>x.k!=="Protein"); }
   // Hitzeschutz bei häufigem Föhnen/Glätten nie wegschneiden (sonst fällt er bei Schnitt-Tipps oft raus)
   const cut=haarSchnitt(a), n=cut.length?2:3, hz=tips.find(x=>x.title==="Hitzeschutz, max. 180 °C"||x.name==="Hitzeschutz");
   let pick=tips.slice(0,n); if(hz&&!pick.includes(hz)) pick=pick.slice(0,n-1).concat(hz);
@@ -607,28 +680,36 @@ function schlafAdvice(a){
   const dAl=(coachData().diet)||null, alk=((state.coach.answers||{}).gesundheit||{}).alk==="Mehrmals pro Woche"||!!(dAl&&dAl.alc>=Math.max(3,dAl.n*0.25));
   const g=[];
   // Eingetragener Schlaf (mind. 5 Nächte) geht vor der Angabe aus dem Fragebogen
-  const cdS=coachData(), ms=cdS.sleep, sw=cdS.sleepWk, sv=cdS.sleepVar;
+  const cdS=coachData(), ms=cdS.sleep, sw=cdS.sleepWk, sv=cdS.sleepVar, LK=coachLinks(), old65=(+state.profile.age||0)>=65;
   // Kurz = Schnitt unter 7 h ODER die meisten Nächte unter 7 h (Wochenend-Nachschlafen versteckt das sonst)
   const enough=ms?(ms.v>=7&&ms.short<=ms.n*0.4):(a.stunden==="7–8"||a.stunden==="Über 8"), short=ms?(ms.v<7||ms.short>=ms.n*0.5):(a.stunden==="Unter 6"||a.stunden==="6–7");
   const wkDebt=sw&&sw.wd<7&&sw.we-sw.wd>=1.5;
-  if(sv&&(sv.sd>=1.5||sv.max-sv.min>=4)) g.push([tip("Feste Schlafzeiten",`Schlaf schwankt stark (${de(sv.min,1)}–${de(sv.max,1)} h)`,cdS.sleepFood?`Nach kurzen Nächten Tages-Score Ø ${cdS.sleepFood.short} statt ${cdS.sleepFood.ok}. Snacks vorher planen: ${foodList([["Eier",!dietCtx().vegan],["Obst",true],["Nüsse",!dietCtx().noNuts],["Hummus",dietCtx().vegan]],3)}.`:"Möglichst gleiche Zeiten helfen der inneren Uhr, auch bei wechselnden Diensten.",{data:1})]);
+  const sway=!!(sv&&(sv.sd>=1.5||sv.max-sv.min>=4));
+  if(sway) g.push([tip("Feste Schlafzeiten",`Schlaf schwankt stark (${de(sv.min,1)}–${de(sv.max,1)} h)`,LK.sleepFood?`Nach kurzen Nächten Tages-Score Ø ${LK.sleepFood.short} statt ${LK.sleepFood.ok}. Snacks vorher planen: ${foodList([["Eier",!dietCtx().vegan],["Obst",true],["Nüsse",!dietCtx().noNuts],["Hummus",dietCtx().vegan]],3)}.`:"Möglichst gleiche Zeiten helfen der inneren Uhr, auch bei wechselnden Diensten.",{data:1})]);
   if(wkDebt) g.push([tip("Unter der Woche früher",`Unter der Woche Ø ${de(sw.wd,1)} h`,`Am Wochenende Ø ${de(sw.we,1)} h. 30 Min früher ins Bett statt nachschlafen.`,{data:1})]);
   if(a.morgen==="Gerädert"&&enough)
     g.push([tip(null,"Schnarchen? Ärztlich abklären","Wer trotz genug Schlaf müde ist, hat manchmal nächtliche Atemaussetzer.",{must:1})]);
   // Zusammenhang aus der Hautanalyse (statistisch geprüft): nach kurzen Nächten schlechteres Hautbild
-  let skSl=""; try{ const si=(typeof skinInsights==="function"?skinInsights():null)||[]; const f=(Array.isArray(si)?si:[]).find(x=>/sleep/.test((x.f&&x.f.id)||"")); if(f) skSl=`Nach kurzen Nächten war dein Hautbild Ø ${de(Math.abs(f.diff),1)} Punkte niedriger. `; }catch(e){}
-  const sf=coachData().sleepFood, sfT=sf?`Nach kurzen Nächten lag dein Tages-Score bei Ø ${sf.short} statt ${sf.ok}. `:"";
+  let skSl=""; try{ const si=(typeof skinInsights==="function"?skinInsights():null)||[]; const f=(Array.isArray(si)?si:[]).find(x=>/sleep/.test((x.f&&x.f.id)||"")); if(f) skSl=`Nach kurzen Nächten war dein Hautbild Ø ${de(Math.abs(skinDiff(f)),1)} Punkte niedriger. `; }catch(e){}
+  const sf=LK.sleepFood, sfT=sf?`Nach kurzen Nächten lag dein Tages-Score bei Ø ${sf.short} statt ${sf.ok}. `:"";
   if(short)
-    g.push([tip(`Bett ${hm(bed)}`,`Um ${hm(bed)} ins Bett`,(ms?`Dein Schnitt: ${de(ms.v,1)} h, ${ms.short} von ${ms.n} Nächten unter 7 h. `:"")+(skSl||sfT)+"Ziel sind 7–9 Stunden. Jede Woche 15 Minuten früher.",Object.assign({s:"Früher ins Bett"},ms?{data:1}:{}))]);
+    g.push([tip(`Bett ${hm(bed)}`,`Um ${hm(bed)} ins Bett`,(ms?`Dein Schnitt: ${de(ms.v,1)} h, ${ms.short} von ${ms.n} Nächten unter 7 h. `:"")+(skSl||sfT)+(old65?"Ziel sind 7–8 Stunden. ":"Ziel sind 7–9 Stunden. ")+"Jede Woche 15 Minuten früher.",Object.assign({s:"Früher ins Bett"},ms?{data:1}:{}))]);
+  // Im Schnitt genug Schlaf, aber die kurzen Nächte zeigen sich in Haut oder Essen
+  else if(!sway&&!wkDebt&&(skSl||sfT)&&ms) g.push([tip(null,"Möglichst jede Nacht 7 Stunden",(skSl||sfT)+`${ms.short} von ${ms.n} Nächten lagen unter 7 h.`,{data:1,s:"Kurze Nächte vermeiden",e:"🛏️"})]);
+  // Eigene, statistisch geprüfte Zusammenhänge mit dem Tag davor (stärkster zuerst)
+  const cofT=linkTxt("coffee"), alcT=linkTxt("alc"), movT=linkTxt("steps")||linkTxt("train");
+  if(cofT) g.push([tip(`Kaffee bis ${hm(caf)}`,`Letzter Kaffee bis ${hm(caf)}`,cofT,{data:1})]);
+  if(alcT) g.push([tip("Kein Alkohol abends","3 h vorm Bett kein Alkohol",alcT,{data:1})]);
+  if(movT) g.push([tip(null,LK.steps?`Ab ${de(LK.steps.min)} Schritten schläfst du länger`:"Training hilft deinem Schlaf",movT,{data:1,e:LK.steps?"🚶":"🏋️",s:"Bewegung & Schlaf"})]);
   if(a.ein==="Dauert") g.push([tip("Morgenlicht","10 Min Tageslicht nach dem Aufstehen","Stellt die innere Uhr auf Tag ein."),
     tip("20-Min-Regel","Nach 20 Min wach: kurz aufstehen","So verbindet dein Kopf das Bett mit Schlaf statt mit Grübeln.")]);
   if(a.ein==="Wach in der Nacht") g.push([tip("16–19 °C","Schlafzimmer auf 16–19 °C","In einem kühlen Raum schläft man besser durch."),
     alk?tip("Kein Alkohol abends","3 h vorm Bett kein Alkohol","Alkohol macht den Schlaf in der zweiten Nachthälfte unruhig."):tip(null,"Nachts nicht auf die Uhr schauen","Wer die Stunden zählt, wird wacher.")]);
-  if(a.kaffee==="Oft"&&!avoidsCaffeine()) g.push([tip(`Kaffee bis ${hm(caf)}`,`Letzter Kaffee bis ${hm(caf)}`,"Nach 5 Stunden ist noch etwa die Hälfte des Koffeins im Körper.")]);
+  if(a.kaffee==="Oft"&&!avoidsCaffeine()&&!cofT) g.push([tip(`Kaffee bis ${hm(caf)}`,`Letzter Kaffee bis ${hm(caf)}`,"Nach 5 Stunden ist noch etwa die Hälfte des Koffeins im Körper.")]);
   if(a.vorher==="Handy / Serie im Bett") g.push([tip("Handy weglegen","Handy 30 Min vorher weg","Videos und Nachrichten halten den Kopf wach.")]);
   if(a.vorher==="Arbeit / Lernen") g.push([tip("To-do notieren","5 Min To-dos für morgen notieren","Der Kopf kommt schneller zur Ruhe.")]);
   if(a.vorher==="Sport") g.push([tip("Sport früher","Harten Sport 1–2 h vorm Bett beenden","Sonst sind Puls und Körpertemperatur noch zu hoch.")]);
-  if(a.auf==="Wechselt stark") g.push([tip("Feste Weckzeit",`Wochenende spätestens ${hm(wake+60)} aufstehen`,"Stark wechselnde Zeiten bringen die innere Uhr durcheinander.")]);
+  if(a.auf==="Wechselt stark"&&!sway) g.push([tip("Feste Weckzeit",`Wochenende spätestens ${hm(wake+60)} aufstehen`,"Stark wechselnde Zeiten bringen die innere Uhr durcheinander.")]);
   let items=pickTips(g,3);
   if(!items.length) items=[tip(null,"Dein Schlaf passt","Behalte deine Zeiten bei.")];
   const routine=sumRoutine("Schlaf",items,"",null);
@@ -701,17 +782,21 @@ function muskelTips(a,lvl,g,fatGoal,prot,lifts){
   const cd=coachData();
   // Nicht gleichzeitig „mehr essen“ und „Kalorien senken“ raten (hoher KFA) und kein Plus ab BMI 30
   const bmiM=(+state.profile.weight||70)/Math.pow(state.profile.height/100,2), gT=g==="muscle"&&lvl<3&&(bmiM<30||leanStated())?gainTrend():null;
+  const st=strengthTrend(), pw=protWeLow(cd,prot);
+  // Kraft steht: der Tipp nennt die Übungen und – wenn die eigenen Zahlen es hergeben – den wahrscheinlichsten Bremser
+  const stT=st&&st.flat?`${st.flat.map(x=>exName(x.id)).join(", ")}: seit ${st.flat[0].wk} Wochen kaum Steigerung. `+(cd.sleep&&cd.sleep.v<6.8?`Ein möglicher Grund: Ø ${de(cd.sleep.v,1)} h Schlaf.`:cd.protein&&cd.protein.v<prot*0.8?`Ein möglicher Grund: Ø ${cd.protein.v} g Protein.`:"Eine Woche mit halbem Umfang, dann neu steigern.")
+    :st&&st.best?`${exName(st.best.id)}: etwa ${de(st.best.g*100)} % stärker als vor ${st.best.wk} Wochen. Weiter so.`:"";
   const surplus=lvl<=1&&g!=="muscle"&&g!=="lose"&&!fatGoal&&((+state.profile.weight||70)/Math.pow(state.profile.height/100,2)<30||leanStated()), G={grp:"Training"};
   return [
     tip("Training nach Plan",`${P.name}, ${P.freq}`,P.why+(cd.train?` Bei dir zuletzt: ${de(cd.train.v,1)}× pro Woche.`:""),Object.assign({s:P.name,e:"🏋️",once:1},G,have?{act:"tab",v:"sport",label:"Zum Training"}:{act:"coach-plan",v:pid,label:"Plan übernehmen"})),
-    tip("Progressive Overload","Progressive Overload",gym==="Zuhause"?"Jede Woche mehr Wiederholungen oder eine schwerere Variante.":beginner?"Erst saubere Technik, dann jede Woche eine Wiederholung mehr.":"Jede Woche +1 Wiederholung oder +2,5 kg.",Object.assign({e:"📈",once:1},G)),
-    tip("Protein",`${prot} g Protein am Tag`,surplus?`Dazu ${de(kcalFor("muscle"))} kcal (+${kcalFor("muscle")-targets(true).kcal}): Muskeln statt Fett.`:(cd.protTrain&&cd.protTrain.train<prot*0.85&&cd.protTrain.train<cd.protTrain.rest-8?`An Trainingstagen Ø ${cd.protTrain.train} g, sonst Ø ${cd.protTrain.rest} g. `:cd.protein?`Dein Schnitt: ${cd.protein.v} g an ${cd.protein.n} eingetragenen Tagen. `:"")+((+state.profile.weight||70)>25*Math.pow(state.profile.height/100,2)&&!leanStated()?"1,6–2,2 g pro kg gelten als ideal – bei höherem Gewicht bezogen auf das Normalgewicht.":"1,6–2,2 g pro kg Körpergewicht gelten als ideal.")+` Am einfachsten über ${proteinFoodTxt(dietCtx())}.`,Object.assign({s:`${prot} g Protein`,e:"🍗"},G,surplus?{act:"coach-goal",v:"muscle",label:"Kalorienziel anpassen"}:{})),
+    tip("Progressive Overload",st&&st.flat?"Kraft steht gerade":"Progressive Overload",stT||(gym==="Zuhause"?"Jede Woche mehr Wiederholungen oder eine schwerere Variante.":beginner?"Erst saubere Technik, dann jede Woche eine Wiederholung mehr.":"Jede Woche +1 Wiederholung oder +2,5 kg."),Object.assign({e:"📈",once:1},stT?{data:1}:{},G)),
+    tip("Protein",pw&&!surplus?`Auch am Wochenende ${prot} g Protein`:`${prot} g Protein am Tag`,surplus?`Dazu ${de(kcalFor("muscle"))} kcal (+${kcalFor("muscle")-targets(true).kcal}): Muskeln statt Fett.`:(pw?protWkTxt(cd):cd.protTrain&&cd.protTrain.train<prot*0.85&&cd.protTrain.train<cd.protTrain.rest-8?`An Trainingstagen Ø ${cd.protTrain.train} g, sonst Ø ${cd.protTrain.rest} g. `:cd.protein?`Dein Schnitt: ${cd.protein.v} g an ${cd.protein.n} eingetragenen Tagen. `:"")+((+state.profile.weight||70)>25*Math.pow(state.profile.height/100,2)&&!leanStated()?"1,6–2,2 g pro kg gelten als ideal – bei höherem Gewicht bezogen auf das Normalgewicht.":"1,6–2,2 g pro kg Körpergewicht gelten als ideal.")+` Am einfachsten über ${proteinFoodTxt(dietCtx())}.`,Object.assign({s:`${prot} g Protein`,e:"🍗"},G,surplus?{act:"coach-goal",v:"muscle",label:"Kalorienziel anpassen"}:{})),
     gT?tip("Kalorien fürs Wachstum",gT.t,gT.d,Object.assign({e:"🍽️",data:1},G)):null,
     tip("Kohlenhydrate vorm Training","Schnelle Kohlenhydrate 30–60 Min. vorher",dietCtx().noSugar?"Reiswaffeln oder eine Banane.":vegan?"Reiswaffeln mit Marmelade oder eine Banane.":"Reiswaffeln mit Honig oder eine Banane.",Object.assign({e:"🍌"},G)),
     tip("Kreatin","3–5 g Kreatin täglich","Kreatin erhöht die körperliche Leistung bei Schnellkrafttraining im Rahmen kurzzeitiger intensiver Betätigung."+(cd.protein&&cd.protein.v>=prot*0.9?"":" Fehlt Protein im Essen, hilft "+(noWhey?"pflanzliches Proteinpulver.":"Whey.")),Object.assign({e:"💊",sup:"crea"},G,{act:"coach-sups",v:"",label:"Zum Stack"}))
   ].filter(Boolean)
    // Protein-Ziel im Schnitt schon erreicht (steht unter „✓ Läuft schon“) und kein Loch an Trainingstagen: keinen Protein-Tipp mehr
-   .filter(x=>!(x.k==="Protein"&&!surplus&&cd.protein&&cd.protein.v>=prot*0.9&&!(cd.protTrain&&cd.protTrain.train<prot*0.85&&cd.protTrain.train<cd.protTrain.rest-8)));
+   .filter(x=>!(x.k==="Protein"&&!surplus&&!pw&&cd.protein&&cd.protein.v>=prot*0.9&&!(cd.protTrain&&cd.protTrain.train<prot*0.85&&cd.protTrain.train<cd.protTrain.rest-8)));
 }
 function aussehenAdvice(a){
   const ziel=a.ziel||[], lvl=kfaLevel(a), g=state.profile.goal, t=targets(), p=state.profile, cd=coachData();
@@ -726,11 +811,11 @@ function aussehenAdvice(a){
     cal = g==="lose" ? loseCalTip(cd,t)
       : kcalFor("lose")>=t.kcal-50 ? null : tip("Leichtes Defizit",`Kalorien auf ${de(kcalFor("lose"))} senken`,"Bauch und Gesicht werden erst schlanker, wenn der Körperfettanteil sinkt.",{act:"coach-goal",v:"lose",label:"Kalorienziel senken",once:1});
   // Hoher BMI zählt nicht als „zu viel Fett“, wenn der KFA selbst als niedrig angegeben ist (muskulös)
-  const lean = g==="lose"&&(under||(lvl===0&&(bmiNow<30||kfaStated()!==null))) ? tip("Muskeln aufbauen","Nicht weiter abnehmen","Du bist schon schlank. Mehr Muskeln geben dir jetzt mehr Form.",{act:"coach-goal",v:"muscle",label:"Auf Muskelaufbau stellen",once:1}) : null;
+  const lean = g==="lose"&&(under||(lvl===0&&(bmiNow<30||kfaStated()!==null))) ? tip("Muskeln aufbauen","Nicht weiter abnehmen",under?`Dein BMI liegt im Untergewicht (${de(bmiNow,1)}). Besprich dein Ziel bitte mit Ärzt:in.`:"Du bist schon schlank. Mehr Muskeln geben dir jetzt mehr Form.",{act:"coach-goal",v:"muscle",label:"Auf Muskelaufbau stellen",once:1}) : null;
   const sit = (a.sitzen||knownSitzen())==="Über 8" ? tip("Stündlich aufstehen","Jede Stunde 2 Min aufstehen","Das entlastet den Rücken und regt den Kreislauf an.") : null;
   const G={
     // Schon schlank: keine Abnehm-Tipps neben „Nicht weiter abnehmen“
-    "Weniger Bauchfett":lean?[]:[cal, tip(`${de(Math.max(8000,p.stepGoal||8000))} Schritte`,`${de(Math.max(8000,p.stepGoal||8000))}+ Schritte am Tag`,(cd.steps?`Dein Schnitt: ${de(cd.steps.v)} Schritte an ${cd.steps.n} Tagen. `:"")+"Verbraucht Energie, ohne viel Hunger zu machen."),
+    "Weniger Bauchfett":lean?[]:[cal, cd.steps&&cd.steps.v>=Math.max(8000,p.stepGoal||8000)*0.97?null:tip(`${de(Math.max(8000,p.stepGoal||8000))} Schritte`,`${de(Math.max(8000,p.stepGoal||8000))}+ Schritte am Tag`,(cd.steps?`Dein Schnitt: ${de(cd.steps.v)} Schritte an ${cd.steps.n} Tagen. `:"")+"Verbraucht Energie, ohne viel Hunger zu machen."),
       tip(null,"Bauchübungen allein reichen nicht","Fett lässt sich nicht gezielt an einer Stelle abbauen.")],
     "Gesicht definierter":[lvl>=2?cal:null, tip("Mewing","Mewing: Zunge an den Gaumen, Lippen zu","Achte auf Nasenatmung und eine aufrechte Kopfhaltung. Dass sich die Kieferform dadurch ändert, ist nicht belegt.")],
     "Bessere Haltung":[tip("Rudern & Face Pulls","Mehr ziehen als drücken","Rudern und Face Pulls ziehen die Schultern nach hinten.",{once:1}),
@@ -789,20 +874,24 @@ function gesundheitAdvice(a){
   if(lowW) g.push([tip("Wasser zu jeder Mahlzeit","Ein Glas Wasser zu jeder Mahlzeit",(cd.water?`Dein Schnitt: ${de(cd.water.v,1)} von ${glasses} Gläsern. `:"")+"Schon leichter Flüssigkeitsmangel kann müde machen.",cd.water?{data:1}:{})]);
   const tp=targets().protein;
   const pt=cd.protTrain, ptLow=pt&&pt.train<tp*0.85&&pt.train<pt.rest-8;
-  if(cd.protein&&(cd.protein.v<tp*0.8||ptLow))
-    g.push([tip("Protein",`${tp} g Protein am Tag`,(ptLow?`An Trainingstagen Ø ${pt.train} g, sonst Ø ${pt.rest} g. `:`Dein Schnitt: ${cd.protein.v} g an ${cd.protein.n} eingetragenen Tagen. `)+((+state.profile.age||0)>=50?"Ab 50 braucht der Körper mehr Protein pro Mahlzeit, ideal 25–30 g. ":"")+`Am einfachsten über ${proteinFoodTxt(dc)}.`,{e:"🍗",data:1})]);
+  const pwLow=protWeLow(cd,tp);
+  if(pwLow||cd.protein&&(cd.protein.v<tp*0.8||ptLow))
+    g.push([tip("Protein",pwLow?`Auch am Wochenende ${tp} g Protein`:`${tp} g Protein am Tag`,(pwLow?protWkTxt(cd):ptLow?`An Trainingstagen Ø ${pt.train} g, sonst Ø ${pt.rest} g. `:`Dein Schnitt: ${cd.protein.v} g an ${cd.protein.n} eingetragenen Tagen. `)+((+state.profile.age||0)>=50?"Ab 50 braucht der Körper mehr Protein pro Mahlzeit, ideal 25–30 g. ":"")+`Am einfachsten über ${proteinFoodTxt(dc)}.`,{e:"🍗",data:1})]);
+  // Ungewollte Abnahme bei normalem oder niedrigem Gewicht (Ziel ist nicht Abnehmen): ansprechen statt übergehen
+  { let an=null; try{ an=adaptAnalyze(); }catch(e){} const w=+lastWeight()||70, bm=w/Math.pow(state.profile.height/100,2);
+    if(an&&an.ok&&!["lose","muscle"].includes(state.profile.goal)&&bm<25&&an.kgWeek<=-w*0.004) g.push([tip("Genug essen",`Auf ${de(targets().kcal)} kcal kommen`,`Zuletzt ${kgS(an.kgWeek,1)} kg pro Woche, obwohl Abnehmen nicht dein Ziel ist. Hält das an, lass es ärztlich abklären.`,{e:"⚖️",data:1,must:1})]); }
   // Wasser an Trainingstagen
   const wt=cd.waterTrain; if(wt&&wt.train<=wt.rest-2) g.push([tip("Wasser beim Training",`An Trainingstagen Ø ${de(wt.train,1)} Gläser`,`An Ruhetagen ${de(wt.rest,1)}. Eine 0,5-l-Flasche zum Training mitnehmen.`,{e:"💧",data:1})]);
   // Alkohol und Süßes aus dem Tagebuch
   const dg=cd.diet;
-  if(dg&&dg.alc>=Math.max(3,dg.n*0.25)) g.push([tip("Alkohol seltener",`Alkohol an ${dg.alc} von ${dg.n} Tagen`,`Ø ${de(dg.alcKc)} kcal pro Abend. Alkohol stört den Tiefschlaf.`,{e:"🍺",data:1})]);
+  if(dg&&dg.alc>=Math.max(3,dg.n*0.25)) g.push([tip("Alkohol seltener",`Alkohol an ${dg.alc} von ${dg.n} Tagen`,`Ø ${de(dg.alcKc)} kcal pro Abend. `+(linkTxt("alc")||"Alkohol stört den Tiefschlaf."),{e:"🍺",data:1})]);
   if(dg&&dg.sweet>=dg.n*0.5) g.push([tip("Süßes ersetzen",`Süßes an ${dg.sweet} von ${dg.n} Tagen${dg.sweetLate>=dg.sweet*0.6?", meist abends":""}`,dc.noMilk||dc.vegan?(dc.noNuts?"Statt Schokolade: Beeren oder Datteln.":"Statt Schokolade: Beeren mit Nüssen oder Datteln."):"Statt Schokolade: Beeren mit Skyr.",{e:"🍫",data:1})]);
   // Bei Blähungen kein Sprudel empfehlen (dort steht „testweise ohne Kohlensäure“)
   const bloat=a.bauch==="Oft"||a.bauch==="Manchmal";
   const colaT=dt&&dt.softSu>=6?`Das entspricht etwa ${Math.round(dt.softSu/3)} Stück Würfelzucker.`:"0,5 l Cola enthalten rund 53 g Zucker.";
   const softT=dt?`Softdrinks an ${dt.soft} von ${dt.n} eingetragenen Tagen, Ø ${dt.softSu} g Zucker. `:"";
   if(dt?dt.soft>=Math.max(2,dt.n*0.3):a.trink==="Täglich") g.push([bloat?tip("Wasser statt Softdrink","Softdrink gegen stilles Wasser tauschen",softT+colaT,dt?{data:1}:{}):tip("Sprudel statt Softdrink","Softdrink gegen Sprudel tauschen",softT+colaT,dt?{data:1}:{})]);
-  if(a.alk==="Mehrmals pro Woche") g.push([tip("Mo–Do alkoholfrei","Montag bis Donnerstag alkoholfrei","Gut für Schlaf, Leber und Regeneration.")]);
+  if(a.alk==="Mehrmals pro Woche"&&!(dg&&(dg.alc>=Math.max(3,dg.n*0.25)||!dg.alc))) g.push([tip("Mo–Do alkoholfrei","Montag bis Donnerstag alkoholfrei","Gut für Schlaf, Leber und Regeneration.")]);
   if(intol.includes("Gluten")) g.push([tip(null,"Vor glutenfrei: Zöliakie-Test","Ohne Gluten ist der Test sonst nicht aussagekräftig.",{must:1})]);
   if(a.stil==="Vegetarisch"){
     const noMilk=intol.includes("Laktose")||(a.meiden||[]).includes("Milchprodukte");
@@ -814,7 +903,7 @@ function gesundheitAdvice(a){
   // Fisch selten: Omega-3 (nicht bei vegetarisch, das deckt omegaTip mit Pflanzen/Algen ab)
   if(d.fishRare) g.push([omegaTip(d,"EPA und DHA tragen zu einer normalen Herzfunktion bei (ab 250 mg täglich).")]);
   if(d.primal||(a.meiden||[]).includes("Fertigprodukte")) g.push([
-    (()=>{ const c=coachData(); return c.protein&&c.protein.v>=targets().protein*0.9; })()?null:tip("Protein zuerst","Jede Mahlzeit um "+proteinFoodTxt(d)+" bauen","Eiweiß sättigt am stärksten. So bleibt weniger Hunger auf Snacks.",{e:"🍳"}),
+    (()=>{ const c=coachData(); return pwLow||c.protein&&c.protein.v>=targets().protein*0.9; })()?null:tip("Protein zuerst","Jede Mahlzeit um "+proteinFoodTxt(d)+" bauen","Eiweiß sättigt am stärksten. So bleibt weniger Hunger auf Snacks.",{e:"🍳"}),
     tip("Echte Lebensmittel","Einkaufen: wenige Zutaten, kaum Verpackung","In einer Studie aßen Teilnehmer mit stark verarbeitetem Essen rund 500 kcal mehr pro Tag, ohne es zu merken.",{e:"🥩"})]);
   if(d.primal&&!d.veg&&!d.noMilk) g.push([tip("Echte Fette","Butter, Olivenöl, Eier statt Light-Produkte","Natürliche Fette machen satt und liefern fettlösliche Vitamine (A, D, E, K).",{e:"🧈"})]);
   let items=pickTips(g,4);
@@ -959,6 +1048,9 @@ function coachToday(){
   if(isToday&&new Date().getHours()>=14&&d.water<state.profile.waterTarget/2) hints.push({e:"💧",t:`Erst ${d.water} von ${state.profile.waterTarget} Gläsern`,d:"Jetzt ein Glas trinken",bar:d.water/state.profile.waterTarget,go:"heute"});
   // Lückenhaftes Tagebuch: freundlich und als letzter Hinweis (nicht als „Tipp für heute“ ganz oben)
   try{ const cd=coachData(); if(hints.length<3&&cd.logged&&cd.logged.any>=7&&cd.logged.full<5) hints.push({e:"📝",t:"Tage vollständig eintragen",d:`Bisher ${cd.logged.full} von 14 Tagen vollständig. Dann passen die Tipps genau zu dir`,go:"heute"}); }catch(e){}
+  // Nichts offen: ein eigener, geprüfter Zusammenhang statt gar kein Tipp
+  if(!hints.length&&isToday){ const L=coachLinks(), k=["coffee","alc","steps","train"].filter(x=>L[x]).sort((a,b)=>L[b].h-L[a].h)[0];
+    if(k) hints.push({e:{coffee:"☕",alc:"🍺",steps:"🚶",train:"🏋️"}[k],t:{coffee:"Heute kein später Kaffee",alc:"Heute ohne Alkohol",steps:"Heute viel gehen",train:"Training hilft deinem Schlaf"}[k],d:linkTxt(k),area:"schlaf"}); }
   return hints.slice(0,3);
 }
 // Themen, die im Fragebogen als wichtig gewählt wurden, zuerst
@@ -970,7 +1062,7 @@ function renderCoach(){
   const tip = coachToday()[0];
   return `<div class="scroll pad">
     <div class="topbar"><div><h1>Coach</h1><div class="sub">Ein paar Fragen, dann ein einfacher Plan</div></div></div>
-    ${tip?`<button class="card tipcard" data-act="tab" data-v="${tip.go}"><span class="tip-ico">${tip.e}</span><span class="grow"><span class="tipk">Tipp für heute</span><b>${tip.t}</b>${tip.bar!=null?`<span class="tip-bar"><i style="width:${Math.round(tip.bar*100)}%"></i></span>`:""}<span class="sub">${tip.d}</span></span><span class="chev">›</span></button>`:""}
+    ${tip?`<button class="card tipcard" ${tip.area?`data-act="open" data-type="area" data-id="${tip.area}"`:`data-act="tab" data-v="${tip.go}"`}><span class="tip-ico">${tip.e}</span><span class="grow"><span class="tipk">Tipp für heute</span><b>${tip.t}</b>${tip.bar!=null?`<span class="tip-bar"><i style="width:${Math.round(tip.bar*100)}%"></i></span>`:""}<span class="sub">${tip.d}</span></span><span class="chev">›</span></button>`:""}
     <div class="section"><h2>Deine Themen</h2></div>
     <div class="card meals">
     ${coachTopics().sort((a,b)=>coachPrio(b.id)-coachPrio(a.id)).map(t=>{
@@ -1167,11 +1259,11 @@ function areaSheet(id){
   if(!topic) return "<p>Kein Thema.</p>";
   const quiz=coachQuiz(id);
   const answers=state.coach.answers[id]||{};
-  const ready=quizDone(id);
-  if(!ready){
+  const ready=quizDone(id), edit=ui.quizEdit&&ui.quizEdit.id===id;
+  if(!ready||edit){
     return `<h2>${topic.title}</h2><p class="sub">${topic.ask}</p>
       ${quiz.filter(item=>qNeeded(item,answers)).map(item=>`<div class="q"><b>${item.q}</b>${item.multi?`<span class="sub"> · ${item.pick?"bis zu "+item.pick:"mehrere möglich"}</span>`:""}<div class="opts">${item.opts.map(o=>`<button class="chip ${(item.multi?(answers[item.k]||[]).includes(o):answers[item.k]===o)?"on":""}" data-act="coach-answer" data-topic="${id}" data-k="${item.k}" data-v="${o}">${o}</button>`).join("")}</div></div>`).join("")}
-      <div class="gap"></div><p class="sub t-c">${(()=>{ const open=quiz.filter(item=>qNeeded(item,answers)&&!hasVal(answers[item.k])).length; return open===1?"Noch 1 Frage, dann kommt dein Vorschlag":`Noch ${open} Fragen, dann kommt dein Vorschlag`; })()}</p>`;
+      <div class="gap"></div>${ready?`<button class="pill primary" data-act="coach-ready">Fertig</button>`:""}<p class="sub t-c">${ready?"":(()=>{ const open=quiz.filter(item=>qNeeded(item,answers)&&!hasVal(answers[item.k])).length; return open===1?"Noch 1 Frage, dann kommt dein Vorschlag":`Noch ${open} Fragen, dann kommt dein Vorschlag`; })()}</p>`;
   }
   const advice=coachAdvice(id);
   const r=advice.routine, inRt=(state.coach.routine||[]).some(x=>x.topic===id);

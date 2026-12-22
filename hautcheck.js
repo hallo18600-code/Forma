@@ -32,6 +32,7 @@ const SK_T=2.2, SK_EFF=0.8, SK_GRP=3, SK_MAXF=3;
 const SK_NATURAL=new Set(["fruit","berries","banana","vitc","veg","skinveg","sweetpotato","avocado","legume","potato","driedfruit"]);
 const SK_MILKY=new Set(["dairy","kefir","protdairy"]);
 const SK_MILK=100;          // ab so viel Milchprodukt (g, Käse ×3) zählt ein Tag als „Milchprodukte“
+const SK_DRIFT=8;           // langsame Schwankungen (Zyklus, Jahreszeit, neue Pflege): jeder Tag wird mit seinem eigenen Umfeld (± so viele Tage) verglichen
 const SK_BLOCK=3;           // Zufallsvergleich in 3-Tages-Blöcken (Haut und Gewohnheiten ändern sich nicht täglich neu)
 function skinDayInfo(s){
   const d=state.days[s]; if(!d||!Array.isArray(d.meals)) return null;
@@ -107,6 +108,10 @@ function skinInsights(){
   try{ if(typeof coachData==="function"){ coachData(); CF_MEMO.lock=true; } }catch(e){}   // Coach-Daten einmal rechnen, in der Schleife nur wiederverwenden
   let rows; try{ rows=all.map(s=>({s, y:skinVal(s), prev:skinDayInfo(addDays(s,-1)), sleep:(()=>{ const v=(state.days[s]||{}).sleep; return v==null?null:+v; })()})); } finally { SK_FM=null; if(typeof CF_MEMO!=="undefined") CF_MEMO.lock=false; }
   const ys=rows.map(r=>r.y); if(Math.max(...ys)-Math.min(...ys)<2){ SK_MEMO.fp=fp; SK_MEMO.key=null; SK_MEMO.val=[]; SK_MEMO.info={flat:true}; return []; }   // Haut immer (fast) gleich bewertet → nichts zu erkennen
+  // Langsame Auf und Abs herausrechnen (ab 21 Bewertungen): sonst sähe eine Gewohnheit „schuldig“ aus, nur weil sie in dieselbe Phase fiel
+  const raw=ys.slice();
+  if(ys.length>=21){ const D=rows.map(r=>Date.parse(r.s)/864e5), g=skinAvg(raw);
+    D.forEach((d,i)=>{ let a=0,n=0; for(let j=0;j<D.length;j++) if(Math.abs(D[j]-d)<=SK_DRIFT){ a+=raw[j]; n++; } if(n>=SK_DRIFT/2+1) ys[i]=raw[i]-a/n+g; }); }
   const F=skinFeatures(rows), X=F.map(f=>rows.map(r=>f.x(r)));
   const key=JSON.stringify([ys,X,F.map(f=>f.sub)]); if(SK_MEMO.key===key){ SK_MEMO.fp=fp; return SK_MEMO.val; }
   const idx=f=>F.indexOf(f);
@@ -164,12 +169,17 @@ function skinInsights(){
     // (Sonst bekäme z. B. Milch die Schuld, nur weil sie oft zusammen mit Zucker gegessen wird.)
     cand.sort((a,c)=>Math.abs(c.t)-Math.abs(a.t));
     const k=chosen.length+1;
-    best=cand.find(c=>F.every(g=>{
+    const holds=(c,mirror)=>F.every(g=>{
+      if(mirror&&g.id==="high") return true;
       if(g===c.f||chosen.includes(g)||(c.f.combo&&c.f.combo.includes(g.id))||(g.combo&&(g.combo.includes(c.f.id)||c.f.combo))) return true;
       const m2=fit([...chosen,c.f,g],ys); if(!m2) return true;
       const b2=m2.o.beta[k], t2=tOf(m2,k);
       return Math.sign(b2)===c.f.dir&&Math.abs(b2)>=SK_EFF*0.7&&Math.abs(t2)>=1.8;
-    }));
+    });
+    best=cand.find(c=>holds(c));
+    // „Sehr gute Ernährung“ ist oft nur das Spiegelbild einer einzelnen Gewohnheit (z. B. Milch senkt den Tages-Score).
+    // Erklärt eine konkrete Gewohnheit fast genauso viel, wird sie genannt – damit kann man etwas anfangen.
+    if(best&&best.f.id==="high"){ const sp=cand.find(c=>["sugar","fast","dairy"].includes(c.f.id)&&Math.abs(c.t)>=Math.abs(best.t)*0.8&&holds(c,true)); if(sp) best=sp; }
     if(!best) break;
     chosen.push(best.f);
   }
@@ -181,8 +191,8 @@ function skinInsights(){
       .sort((a,b)=>(a.diff<0?0:1)-(b.diff<0?0:1)||Math.abs(b.diff)-Math.abs(a.diff));
     // Bei genau einer Auffälligkeit zusätzlich die beiden echten Durchschnitte (bei mehreren wären sie nicht mehr sauber trennbar)
     if(res.length===1){ const f=res[0].f, m1=fit([f],ys);
-      if(m1){ const a=m1.R.filter(k=>X[idx(f)][k]===1).map(k=>ys[k]), b=m1.R.filter(k=>X[idx(f)][k]===0).map(k=>ys[k]);
-        if(a.length&&b.length){ res[0].m1=Math.round(skinAvg(a)*10)/10; res[0].m0=Math.round(skinAvg(b)*10)/10; } } }
+      if(m1){ const a=m1.R.filter(k=>X[idx(f)][k]===1).map(k=>raw[k]), b=m1.R.filter(k=>X[idx(f)][k]===0).map(k=>raw[k]);
+        if(a.length&&b.length&&(skinAvg(a)-skinAvg(b))*f.dir>=SK_EFF){ res[0].m1=Math.round(skinAvg(a)*10)/10; res[0].m0=Math.round(skinAvg(b)*10)/10; res[0].diff=skinDiff(res[0]); } } }
   }
   SK_MEMO.key=key; SK_MEMO.fp=fp; SK_MEMO.val=res; SK_MEMO.info={cov}; return res;
 }

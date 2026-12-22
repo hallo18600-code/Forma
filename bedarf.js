@@ -8,10 +8,12 @@
 // Sicherheit:
 //  - erst ab genug Daten: mind. 10 vollständig eingetragene Tage und 6 Wiegungen über mind. 14 Tage (letzte 4 Wochen)
 //  - Tage mit sehr wenig (unter 50 % der Formel) oder unrealistisch viel (über 250 %) Essen zählen nicht – meist vergessen
+//  - halb eingetragene Tage (unter 65 % des eigenen üblichen Tages) zählen ebenfalls nicht
+//  - gerechnet wird über bis zu 8 Wochen, damit Wasser, Zyklus und einzelne Ausreißer kaum ins Gewicht fallen
 //  - Faktor bleibt zwischen 0,85 und 1,15, ändert sich pro Woche um höchstens 0,05
 //  - alle bisherigen Regeln (Mindest-Kalorien, kein Defizit bei Untergewicht …) gelten danach unverändert in targets()
 
-const AD_WIN=28, AD_MIN_DAYS=10, AD_MIN_WEIGHS=6, AD_MIN_SPAN=14, AD_LO=0.85, AD_HI=1.15, AD_STEP=0.05, KCAL_PER_KG=7700;
+const AD_WIN=28, AD_LONG=56, AD_PART=0.65, AD_MIN_DAYS=10, AD_MIN_WEIGHS=6, AD_MIN_SPAN=14, AD_LO=0.85, AD_HI=1.15, AD_STEP=0.05, KCAL_PER_KG=7700;
 
 // Verbrauch nach Formel (ohne Ziel-Plus/-Minus) – gleiche Rechnung wie in targets()
 function tdeeFormula(p){
@@ -42,34 +44,41 @@ function adSlope(pts){
   return s.length%2?s[m]:(s[m-1]+s[m])/2;
 }
 
-// Rechnet aus den letzten 4 Wochen (bis gestern, heute ist noch nicht fertig). Ändert nichts am Zustand.
+// Ändert nichts am Zustand. Heute zählt nicht mit (noch nicht fertig).
 function adaptAnalyze(today){
   today=today||todayIso();
-  const from=addDays(today,-AD_WIN), to=addDays(today,-1), formula=tdeeFormula();
-  const map=new Map(foods().map(f=>[f.id,f]));
-  const kc=[];
-  for(let s=from;s<=to;s=addDays(s,1)){ const k=adDayKcal(state.days[s],map); if(k>=formula*0.5&&k<=formula*2.5) kc.push(k); }
+  const to=addDays(today,-1), formula=tdeeFormula(), map=new Map(foods().map(f=>[f.id,f]));
   // Mehrere Wiegungen am selben Tag: die letzte zählt
-  const byDay={}; (state.weights||[]).forEach(w=>{ if(w&&w.date>=from&&w.date<=today&&Number.isFinite(+w.kg)&&w.kg>0) byDay[w.date]=+w.kg; });
-  const dates=Object.keys(byDay).sort(), t0=dates.length?parseIso(dates[0]).getTime():0;
-  const pts=dates.map(d=>({x:(parseIso(d).getTime()-t0)/864e5, y:byDay[d]}));
-  const span=pts.length?pts[pts.length-1].x:0;
-  const res={ formula:Math.round(formula), days:kc.length, weighs:pts.length, span:Math.round(span) };
-  if(kc.length<AD_MIN_DAYS||pts.length<AD_MIN_WEIGHS||span<AD_MIN_SPAN) return Object.assign(res,{ok:false});
-  const intake=kc.reduce((a,b)=>a+b,0)/kc.length, slope=adSlope(pts), obs=intake-slope*KCAL_PER_KG;
+  const byDay={}; (state.weights||[]).forEach(w=>{ if(w&&w.date>=addDays(today,-AD_LONG)&&w.date<=today&&Number.isFinite(+w.kg)&&w.kg>0) byDay[w.date]=+w.kg; });
+  const look=win=>{
+    const from=addDays(today,-win), K={};
+    for(let s=from;s<=to;s=addDays(s,1)){ const k=adDayKcal(state.days[s],map); if(k>=formula*0.5&&k<=formula*2.5) K[s]=k; }
+    // Halb eingetragene Tage: deutlich unter dem eigenen üblichen Tag (unter 65 % des Medians) zählt nicht
+    const so=Object.values(K).sort((a,b)=>a-b), med=so.length?so[so.length>>1]:0; Object.keys(K).forEach(s=>{ if(K[s]<med*AD_PART) delete K[s]; });
+    const kc=Object.values(K), avg=kc.length?kc.reduce((a,b)=>a+b,0)/kc.length:0;
+    const dates=Object.keys(byDay).filter(d=>d>=from).sort(), t0=dates.length?parseIso(dates[0]).getTime():0;
+    // y = Gewicht, z = Gewicht ohne das, was das Essen bis dahin erklärt (fehlende Tage = eigener Schnitt). Aus z folgt direkt der Verbrauch.
+    let cum=0, s=dates[0]; const pts=dates.map(d=>{ for(;s<d;s=addDays(s,1)) cum+=K[s]||avg; return {x:Math.round((parseIso(d).getTime()-t0)/864e5), y:byDay[d], z:byDay[d]-cum/KCAL_PER_KG}; });
+    return {kc,avg,pts,span:pts.length?pts[pts.length-1].x:0};
+  };
+  const a=look(AD_WIN), res={ formula:Math.round(formula), days:a.kc.length, weighs:a.pts.length, span:Math.round(a.span) };
+  if(a.kc.length<AD_MIN_DAYS||a.pts.length<AD_MIN_WEIGHS||a.span<AD_MIN_SPAN) return Object.assign(res,{ok:false});
+  // Der Verbrauch kommt aus bis zu 8 Wochen (Wasser und Zyklus mitteln sich dann heraus), Schnitt und Gewicht pro Woche aus den letzten 4
+  const l=look(AD_LONG), u=l.span>a.span+6?l:a;
+  const obs=-adSlope(u.pts.map(q=>({x:q.x,y:q.z})))*KCAL_PER_KG;
   if(!Number.isFinite(obs)||obs<=0) return Object.assign(res,{ok:false});
   // Über 20 % unter bzw. 25 % über der Formel ist selten echt – meist fehlen Einträge (oder es wurde doppelt eingetragen).
   // Dann bleibt der Faktor, wie er ist, und die App zeigt einen Hinweis.
   const raw=obs/formula, unsure=raw<0.8||raw>1.25;
-  return Object.assign(res,{ ok:true, unsure, intake:Math.round(intake), kgWeek:+(slope*7).toFixed(2), obs:Math.round(obs), raw });
+  // Vertrauen: mehr Tage, mehr Wiegungen und vor allem ein längerer Zeitraum (kurze Zeiträume: Wasser täuscht)
+  return Object.assign(res,{ ok:true, unsure, intake:Math.round(a.avg), kgWeek:+(adSlope(a.pts)*7).toFixed(2), obs:Math.round(obs), raw, conf:Math.min(1,u.kc.length/21)*Math.min(1,u.pts.length/10)*u.span**2/(u.span**2+200) });
 }
 
 // Neuer Faktor aus der Analyse: vorsichtig – je mehr Daten, desto mehr Vertrauen, pro Woche höchstens ±5 %
 function adaptNext(prev,an){
   if(!an.ok||an.unsure) return prev;
   const raw=Math.min(AD_HI,Math.max(AD_LO,an.raw));
-  const conf=Math.min(1,an.days/21)*Math.min(1,an.weighs/10);
-  const want=1+conf*(raw-1);
+  const want=1+an.conf*(raw-1);
   const r=prev+Math.max(-AD_STEP,Math.min(AD_STEP,want-prev));
   return Math.round(Math.min(AD_HI,Math.max(AD_LO,r))*1000)/1000;
 }
@@ -91,7 +100,7 @@ function adaptStatus(){
   const p=state.profile, a=state.adapt||{}, r=adaptRatio(), base=Math.round(tdeeFormula()), diff=Math.round(base*r)-base;
   // short = Text, delta = Änderung in kcal (wird getrennt angezeigt, damit + und − beim Übersetzen nicht stören)
   if(p.adaptive===false) return { k:"off", short:"Aus – fester Wert aus dem Fragebogen" };
-  if(r!==1||(a.ok&&a.obs)) return { k:"on", short:r===1?"Aktiv – Formel passt zu dir":"Aktiv – angepasst um", delta:r===1?null:diff, obs:a.ok?a.obs:null, base, kgWeek:a.ok?a.kgWeek:null };
+  if(r!==1||(a.ok&&a.obs)) return { k:"on", short:r===1?(a.unsure?"Aktiv – Einträge passen noch nicht":"Aktiv – Formel passt zu dir"):"Aktiv – angepasst um", delta:r===1?null:diff, obs:a.ok?a.obs:null, base, kgWeek:a.ok?a.kgWeek:null };
   return { k:"learn", short:"Lernt noch – braucht mehr Einträge" };
 }
 // Zahl mit Vorzeichen, z. B. „+140 kcal“ / „−0,21 kg“ (nicht übersetzt)
