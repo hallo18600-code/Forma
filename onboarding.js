@@ -226,7 +226,7 @@ function renderOnboard(){
     <div class="ob-top">
       <button class="ob-back" data-act="ob-back" aria-label="Zurück">‹</button>
       <div class="ob-prog" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.max(3,pct)}%"></i></div>
-      ${state.obRedo?`<button class="link" data-act="ob-close">Schließen</button>`:""}
+      ${state.obRedo&&p.adult?`<button class="link" data-act="ob-close">Schließen</button>`:""}
     </div>
     <div class="scroll ob-body">
       ${st.kind==="plan"?"":`<div class="ob-sec">${st.sec}${secSteps.length>1?` · Frage ${secPos} von ${secSteps.length}`:""}</div>`}
@@ -356,6 +356,7 @@ function obBack(){
   const st=obSteps()[state.step];
   if(st&&st.kind==="num"&&!obNumBad(st.k)) obClampNum(st.k);
   // Fragebogen neu gemacht: am Anfang „Zurück“ schließt ihn (nicht zur Startseite mit „Beispieldaten“ – die würden alles ersetzen)
+  if(!state.step&&state.obRedo&&!state.profile.adult) return;   // „unter 18“ angegeben: nicht zurück in die App
   if(!state.step&&state.obRedo){ state.obRedo=false; state.onboarded=true; state.step=null; }
   else if(!state.step){ state.step=null; state.demoNext=false; } else obGo(-1);
   save();

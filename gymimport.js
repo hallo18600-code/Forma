@@ -248,7 +248,7 @@ function gymParse(text){
 function gymApply(res){
   const have=new Set(state.workouts.map(w=>w.imp).filter(Boolean));
   state.customEx=state.customEx||[];
-  const idOf={}; let newEx=0;
+  const idOf=Object.create(null); let newEx=0;
   res.names.forEach(n=>{
     let id=gymMatch(n);
     if(!id){
@@ -283,7 +283,9 @@ function gymPickFile(){
     r.onload=()=>{
       const res=gymParse(r.result);
       if(!res||!res.workouts.length){ ui.gymErr=true; ui.gymRes=null; render(); return; }
-      ui.gymErr=false; ui.gymRes=gymApply(res); save(); render();
+      const keep=JSON.stringify(state), done=gymApply(res);
+      if(!save()){ state=normalize(JSON.parse(keep)); save(); toast("Die Datei ist zu groß für den Speicher. Deine bisherigen Daten bleiben."); return; }
+      ui.gymErr=false; ui.gymRes=done; render();
     };
     r.onerror=()=>toast("Datei konnte nicht gelesen werden");
     r.readAsText(f);

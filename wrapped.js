@@ -73,7 +73,7 @@ function wrData(m){
     logged:logged.length, sinceLogged:sinceAll.filter(wrHasMeals).length, streak:best,
     score, bestDay:bestDay&&{s:bestDay.s,v:bestDay.v}, prevScore, top,
     wo:wos.length, vol:Math.round(vol), mins, fav:fav&&exN(fav.id), jump:jump&&exN(jump.id)?{name:exN(jump.id),kg:jump.kg}:null,
-    weight, goal:state.profile.goal,
+    weight, goal:state.profile.goal, under:!!weight&&weight.to.kg/((+state.profile.height||175)/100)**2<18.5,   // Abnehmen ins Untergewicht nicht loben
     sleep:sl.length>=3?{avg:Math.round(avg(sl)*10)/10, by:sleepBy}:null, steps:steps>0?steps:null,
     skin:skinN>=4&&wkHas.length>=2?{wk, a:wkHas[0], b:wkHas[wkHas.length-1], tip}:null };
 }
@@ -171,7 +171,7 @@ function wrDraw(kind,D,P,col){
     if(t.length){ P.gap(26); const tw=(W-10)/2; P.box(72,y=>t.slice(0,2).forEach((x,i)=>wrTile(P,X+i*(tw+10),y,t.length===1?W:tw,72,x[0],x[1],ink,16))); }
   }
   if(kind==="body"){
-    const w=D.weight, dl=w.delta, good=(D.goal==="muscle"&&dl>0)||(D.goal==="lose"&&dl<0);
+    const w=D.weight, dl=w.delta, good=(D.goal==="muscle"&&dl>0)||(D.goal==="lose"&&dl<0&&!D.under);
     P.text(T("Gewicht seit Tag 1"),16,600,sub); P.text(wrSigned(dl,1),96,900,good?WR.G:ink,{lh:1}).gap(4);
     P.text(T(good?(D.goal==="muscle"?"Kilo – auf Kurs Richtung Muskelaufbau":"Kilo – auf Kurs Richtung Wunschgewicht"):"Kilo"),22,700,ink,{lh:1.3}).gap(30);
     P.box(150,y=>{ const pts=w.pts, t0=parseIso(pts[0].d).getTime(), t1=Math.max(t0+1,parseIso(pts[pts.length-1].d).getTime());

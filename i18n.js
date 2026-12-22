@@ -5,7 +5,7 @@
 const LANGS = { de:"Deutsch", en:"English", fr:"Français", es:"Español", it:"Italiano", nl:"Nederlands" };
 const LOCALES = { de:"de-DE", en:"en-GB", fr:"fr-FR", es:"es-ES", it:"it-IT", nl:"nl-NL" };
 function langPick(p){
-  if(p && LANGS[p]) return p;
+  if(p && Object.prototype.hasOwnProperty.call(LANGS,p)) return p;
   const n=((navigator.languages&&navigator.languages[0])||navigator.language||"de").slice(0,2).toLowerCase();
   return LANGS[n]?n:"en";
 }
