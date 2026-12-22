@@ -441,11 +441,11 @@ function icon(n){
   const d={
     heute:"M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z",
     coach:"M5 7h14M5 12h14M5 17h10",
-    sport:"M6 9h3v6H6zM15 9h3v6h-3zM9 11h6v2H9z",
+    sport:"M6.5 6v12M17.5 6v12M3 9v6M21 9v6M6.5 12h11",
     verlauf:"M5 16l4-4 3 3 7-8",
     profil:"M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4zM4 20a8 8 0 0 1 16 0"
   };
-  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d[n]}"/></svg>`;
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d[n]}"/></svg>`;
 }
 function tog(on){ return `<span class="tog ${on?"on":""}"><i></i></span>`; }
 function mealGlyph(id, color){
@@ -625,7 +625,7 @@ function renderModal(){
   if(type==="pref") inner=prefSheet(payload);
   if(type==="goal") inner=`<h2>Ziel</h2>${GOALS.map(g=>`<button class="choice ${state.profile.goal===g.id?"on":""}" data-act="set" data-k="goal" data-v="${g.id}"><b>${g.name}</b></button>`).join("")}<button class="pill primary" data-act="close">Fertig</button>`;
   if(type==="body") inner=`<h2>Körperdaten</h2>
-    ${[["age","Alter",state.profile.age,18,90,1],["height","Größe cm",state.profile.height,140,220,1],["target","Zielgewicht",state.profile.target,obMinTarget(),200,0.5],["waterTarget","Wassergläser",state.profile.waterTarget,4,14,1]].map(([k,l,v,min,max,step])=>`<div class="field"><label>${l}</label><div class="stepper"><button class="plus" aria-label="Weniger" data-act="nudge" data-k="${k}" data-d="-${step}" data-min="${min}" data-max="${max}">−</button><b>${v}</b><button class="plus" aria-label="Mehr" data-act="nudge" data-k="${k}" data-d="${step}" data-min="${min}" data-max="${max}">+</button></div></div>`).join("")}
+    ${[["age","Alter",state.profile.age,18,90,1],["height","Größe cm",state.profile.height,140,220,1],["target","Zielgewicht",state.profile.target,obMinTarget(),200,0.5],["waterTarget","Wassergläser",state.profile.waterTarget,4,14,1]].map(([k,l,v,min,max,step])=>`<div class="field"><label>${l}</label><div class="stepper"><button class="plus" aria-label="${l}: weniger" data-act="nudge" data-k="${k}" data-d="-${step}" data-min="${min}" data-max="${max}">−</button><b>${v}</b><button class="plus" aria-label="${l}: mehr" data-act="nudge" data-k="${k}" data-d="${step}" data-min="${min}" data-max="${max}">+</button></div></div>`).join("")}
     <div class="field"><label>Training pro Woche</label></div>
     <div class="opts">${[["Gar nicht","Gar nicht"],["1–2× pro Woche","1–2×"],["3–4× pro Woche","3–4×"],["5× oder öfter","5× +"]].map(([v,l])=>`<button class="chip ${state.profile.trainFreq===v?"on":""}" data-act="set" data-k="trainFreq" data-v="${v}">${l}</button>`).join("")}</div>
     <div class="field"><label>Fisch</label></div>
@@ -658,7 +658,18 @@ function renderModal(){
   if(type==="dish-save") inner=dishSaveSheet();
   if(type==="broken") inner=`<h2>Daten nicht lesbar</h2><p class="sub">Deine gespeicherten Daten ließen sich nicht öffnen. Die App hat eine Kopie aufgehoben. Sichere sie als Datei und schick sie an ${ANBIETER.mail}, dann können wir helfen. Achtung: Darin stehen deine Einträge.</p><div class="gap"></div><button class="pill primary" data-act="broken-save">Kopie sichern</button><div class="gap"></div><button class="pill ghost w-full" data-act="close">Später</button>`;
   if(type==="micok") inner=`<h2>Spracheingabe</h2><p class="sub">Das Gesprochene verarbeitet die Spracherkennung deines Geräts oder Browsers, z. B. Apple oder Google, eventuell auch in den USA. Daraus können Angaben zu deiner Ernährung hervorgehen. Die App selbst speichert keine Aufnahme.</p><div class="gap"></div><button class="pill primary" data-act="mic-ok">Einverstanden</button><div class="gap"></div><button class="pill ghost w-full" data-act="mic-no">Lieber tippen</button>`;
-  return `<div class="sheet ${type==="ex-map"?"top":""}" data-act="close"><div class="sheet-card" role="dialog" aria-modal="true" tabindex="-1" data-act="stop"><div class="grab"></div>${["dish-save","dish","lang","entries","steps","weigh","stack","ex","plan-ex","custom","ph-add"].includes(type)?`<button class="sheet-x" data-act="close" aria-label="Schließen">✕</button>`:""}${inner}</div></div>`;
+  return `<div class="sheet ${type==="ex-map"?"top":""}" data-act="close"><div class="sheet-card" role="dialog" aria-modal="true" tabindex="-1" data-act="stop"><div class="grab"></div>${type==="scan"||type==="product"&&inner.includes('class="yhead"')?"":`<div class="sheet-xw"><button class="sheet-x" data-act="close" aria-label="Schließen">✕</button></div>`}${inner}</div></div>`;
+}
+// „Weniger Bewegung“ im System eingestellt?
+function calm(){ return !!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches); }
+// Beschriftungen für Screenreader an einer Stelle ergänzen: Auswahl-Knöpfe sagen, ob sie gewählt sind, Schalter sagen an/aus,
+// reine Schmuck-Zeichen werden übersprungen, und unter einem offenen Fenster ist die Seite dahinter nicht erreichbar.
+function a11y(root){
+  root.querySelectorAll("button.chip[data-act],.seg button,button.choice,.pcard,.amt-seg button,.unit").forEach(b=>{ if(!b.hasAttribute("role")&&!b.hasAttribute("aria-pressed")) b.setAttribute("aria-pressed",b.classList.contains("on")?"true":"false"); });
+  root.querySelectorAll(".tog").forEach(t=>{ const b=t.closest("button"); if(b&&!b.hasAttribute("role")){ b.setAttribute("role","switch"); b.setAttribute("aria-checked",t.classList.contains("on")?"true":"false"); } });
+  root.querySelectorAll(".bubble,.chev,.grab,.rt-ico,.tip-ico,.falt-emo,.falt-go,.exrow-go").forEach(x=>x.setAttribute("aria-hidden","true"));
+  const sh=root.querySelector(":scope > .sheet"), ex=root.querySelector(":scope > .exi"), top=sh&&sh.classList.contains("top")?sh:ex||sh;
+  if(top) [root.querySelector(":scope > .screen"),sh,ex].forEach(n=>{ if(n&&n!==top) n.inert=true; });
 }
 function render(){ try{ ensureRoutine(); }catch(e){} try{ adaptCheck(); }catch(e){} liveSave();
   const root=document.getElementById("app");
@@ -673,14 +684,26 @@ function render(){ try{ ensureRoutine(); }catch(e){} try{ adaptCheck(); }catch(e
   const SCR=[".scroll",".sheet-card",".exi-scroll",".units"];
   const keep=SCR.map(q=>[...root.querySelectorAll(q)].map(n=>[n.scrollTop,n.scrollLeft]));
   const view=!state.onboarded?"ob:"+state.step:ui.workout?"w":ui.plan?"p":ui.dash?"d:"+ui.dash:"t:"+state.tab;
-  const same=ui._view===view, exSame=ui._exi===(ui.exInfo&&ui.exInfo.id), mSame=ui._modal===(ui.modal&&ui.modal.type);
+  const was=ui._view, had=!!ui._modal, same=was===view, exSame=ui._exi===(ui.exInfo&&ui.exInfo.id), mSame=ui._modal===(ui.modal&&ui.modal.type);
+  // Rollposition einer Seite merken: Wer aus einer Unterseite (Mahlzeit, Kalender, Training …) zurückkommt, steht wieder an derselben Stelle
+  ui._pos=ui._pos||{}; if(was&&!same) ui._pos[was]=keep[0][0]?keep[0][0][0]:0;
+  // Fenster schließt: altes Fenster kurz behalten und nach unten hinausschieben (statt abrupt zu verschwinden)
+  const gone=had&&!ui.modal&&!ui._noOut&&!calm()?root.querySelector(":scope > .sheet:not(.out)"):null, goneTop=gone?gone.firstElementChild.scrollTop:0; ui._noOut=false;
   ui._view=view; ui._exi=ui.exInfo&&ui.exInfo.id; ui._modal=ui.modal&&ui.modal.type;
   // Einblend-Animationen nur beim ersten Öffnen, nicht bei jedem Neuaufbau
   const seen=new Set([...root.querySelectorAll("[data-once]")].map(n=>n.dataset.once));
   // Fokus merken (Tastatur/Screenreader): nach dem Neuaufbau wieder auf denselben Knopf
   const fa=document.activeElement, fk=fa&&root.contains(fa)&&fa.dataset&&fa.dataset.act&&fa.tagName==="BUTTON"?JSON.stringify(fa.dataset):null, fi=fk?[...root.querySelectorAll("button[data-act]")].filter(n=>JSON.stringify(n.dataset)===fk).indexOf(fa):-1;
+  if(gone) gone.remove();
   root.innerHTML = html;
+  a11y(root);
+  if(was&&!same){ const n=root.querySelector(".scroll"); if(n){ const y=/^(d:|w$|p$)/.test(was)&&view.startsWith("t:")?ui._pos[view]:0; if(y) n.scrollTop=y; else n.classList.add("enter"); } }
+  if(ui.modal&&!had){ const s=root.querySelector(":scope > .sheet"); if(s) s.classList.add("in"); ui._opener=fk; }
+  if(ui.toast&&ui.toast!==ui._toast){ const t=root.querySelector(":scope > .toast"); if(t) t.classList.add("in"); } ui._toast=ui.toast;
+  if(gone){ gone.classList.remove("in"); gone.classList.add("out"); gone.inert=true; gone.setAttribute("aria-hidden","true"); root.append(gone); if(goneTop) gone.firstElementChild.scrollTop=goneTop; setTimeout(()=>gone.remove(),200); }
   if(fk){ const n=[...root.querySelectorAll("button[data-act]")].filter(x=>JSON.stringify(x.dataset)===fk)[Math.max(0,fi)]; if(n) try{ n.focus({preventScroll:true}); }catch(e){} }
+  // Fenster zu: Fokus zurück auf den Knopf, der es geöffnet hat (Tastatur/Screenreader)
+  if(had&&!ui.modal){ const o=ui._opener; ui._opener=null; if(o&&document.activeElement===document.body){ const n=[...root.querySelectorAll("button[data-act]")].find(x=>!x.closest(".sheet")&&JSON.stringify(x.dataset)===o); if(n) try{ n.focus({preventScroll:true}); }catch(e){} } }
   root.querySelectorAll("[data-once]").forEach(n=>{ if(seen.has(n.dataset.once)) n.style.animation="none"; });
   root.querySelectorAll('textarea[data-act="ex-note"]').forEach(noteGrow);   // Übungs-Notizen in voller Länge zeigen
   SCR.forEach((q,k)=>{
@@ -708,7 +731,7 @@ function histSync(){
     else if(histOpen&&!histT) histT=setTimeout(()=>{ histT=0; if(histWant()||!histOpen) return; histOpen=false; histIgnore=true; try{ history.back(); }catch(e){ histIgnore=false; } },500);
   }catch(e){}
 }
-document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&ui.modal&&!ui.exInfo) closeModal(); });
+document.addEventListener("keydown",e=>{ if(e.key!=="Escape") return; if(ui.exInfo&&!(ui.modal&&ui.modal.type==="ex-map")){ ui.exInfo=null; render(); } else if(ui.modal) closeModal(); });
 window.addEventListener("popstate",()=>{
   if(histIgnore){ histIgnore=false; histSync(); return; }   // inzwischen wieder etwas offen? Dann neuen Eintrag anlegen
   if(!histOpen) return; histOpen=false;
@@ -783,7 +806,10 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="nudge"){ if(el.dataset.k==="waterTarget") p.waterManual=true; p[el.dataset.k]=Math.min(+el.dataset.max, Math.max(+el.dataset.min, +(p[el.dataset.k]+ +el.dataset.d).toFixed(1)));
     if(el.dataset.k==="height") p.target=Math.max(obMinTarget(),+p.target);   // größer → Zielgewicht nicht im Untergewicht lassen
     save(); }
-  else if(act==="tab"){ state.tab=el.dataset.v; ui.modal=null; save(); }
+  else if(act==="tab"){
+    // Aktiven Tab nochmal antippen: nach oben scrollen (wie in iOS-Apps)
+    if(state.tab===el.dataset.v&&!ui.modal){ const s=document.querySelector("#app .scroll"); if(s&&s.scrollTop>0){ s.scrollTo({top:0,behavior:calm()?"auto":"smooth"}); return; } }
+    state.tab=el.dataset.v; ui.modal=null; save(); }
   else if(act==="shift"){ const next=addDays(state.date, +el.dataset.d); if(next<=todayIso()){ state.date=next; save(); } }
   else if(act==="today"){ state.date=todayIso(); save(); }
   else if(act==="pick-day"){ const v=el.dataset.v; if(/^\d{4}-\d{2}-\d{2}$/.test(v||"")&&v<=todayIso()){ state.date=v; save(); } }
@@ -1370,6 +1396,24 @@ document.getElementById("app").addEventListener("touchend",e=>{
   if(swipeY==null) return; const dy=e.changedTouches[0].clientY-swipeY; swipeY=null;
   if(dy>50){ const a=document.querySelector(".amt"); if(a){ a.classList.remove("open"); ui.amtOpen=false; const i=document.getElementById("portion"); if(i) i.blur(); } }
 },{passive:true});
+// Fenster nach unten wischen schließt es (nur wenn der Inhalt ganz oben steht). Folgt dem Finger, zu kurz gewischt = springt zurück.
+let sw=null;
+(()=>{ const root=document.getElementById("app");
+  root.addEventListener("touchstart",e=>{ sw=null; if(e.touches.length!==1) return; const c=e.target.closest(".sheet:not(.out) > .sheet-card"); if(!c||c.scrollTop>0||e.target.closest(".amt,input,textarea,select,.units,.exchips,video")) return;
+    sw={c,x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now(),d:0,on:false}; },{passive:true});
+  root.addEventListener("touchmove",e=>{ if(!sw) return; const x=e.touches[0].clientX-sw.x, y=e.touches[0].clientY-sw.y;
+    if(!sw.on){ if(Math.abs(x)>10&&Math.abs(x)>Math.abs(y)||y<-6||sw.c.scrollTop>0){ sw=null; return; } if(y<10) return; sw.on=true; sw.y+=10; sw.c.style.animation="none"; sw.c.style.transition="none"; }
+    sw.d=Math.max(0,e.touches[0].clientY-sw.y); sw.c.style.transform=`translateY(${sw.d}px)`; },{passive:true});
+  const end=e=>{ const s=sw; sw=null; if(!s||!s.on||!s.c.isConnected) return;
+    const fast=s.d/Math.max(1,Date.now()-s.t)>.6, go=e.type==="touchend"&&(s.d>Math.min(140,s.c.offsetHeight*.35)||s.d>40&&fast);
+    // Halb ausgefülltes Formular nicht mit einem Wisch verlieren
+    const dirty=[...s.c.querySelectorAll("input,textarea")].some(i=>!i.closest(".amt")&&!["query","ex-query"].includes(i.dataset.act)&&!["checkbox","radio"].includes(i.type)&&i.value!==i.defaultValue);
+    s.c.style.transition=calm()?"none":"transform .2s cubic-bezier(.3,.7,.3,1)";
+    if(!go||dirty){ s.c.style.transform=""; return; }
+    s.c.style.transform="translateY(100%)"; s.c.parentElement.style.transition="background .2s"; s.c.parentElement.style.background="transparent";
+    setTimeout(()=>{ if(ui.modal&&s.c.isConnected){ ui._noOut=true; closeModal(); } },calm()?0:180); };
+  root.addEventListener("touchend",end,{passive:true}); root.addEventListener("touchcancel",end,{passive:true});
+})();
 loadBls(); loadFoodDb();
 try{ healthAuto(); }catch(e){}
 if(loadBroken) openModal("broken");

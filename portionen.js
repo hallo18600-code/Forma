@@ -282,7 +282,7 @@ function amtBody(it,pop){
 function amtRefresh(it,pop){
   const b=document.getElementById("amt-body"); if(b){ const sx=(b.querySelector(".units")||{}).scrollLeft||0; b.innerHTML=amtBody(it,pop); const un=b.querySelector(".units"); if(un) un.scrollLeft=sx; trDom(b); }
   const c=document.getElementById("amt-compact"); if(c){ c.innerHTML=amtCompact(it); trDom(c); }
-  amtSync(it);
+  amtSync(it); a11y(document.getElementById("app"));
 }
 // Nur Zahlen nachziehen (das Feld, in dem gerade getippt wird, bleibt unangetastet)
 function amtSync(it){

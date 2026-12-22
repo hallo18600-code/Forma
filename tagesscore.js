@@ -27,7 +27,7 @@ function dsLabel(n){ return n>=85?"Sehr gut":n>=75?"Gut":n>=50?"Okay":n>=30?"Mä
 // Schmale Zeile unter der Kalorien-Karte
 function dayScoreRow(){
   const ds=dayScore(state.date); if(!ds) return "";
-  return `<button class="dsrow" data-act="open" data-type="dayscore"><div class="score ${scoreClass(ds.score)}">${ds.score}</div><div class="grow"><b>Tages-Score · ${dsLabel(ds.score)}</b><div class="sub">Top: <span>${esc(ds.best.p.name)}</span>${ds.worst?` · Schwächste: <span>${esc(ds.worst.p.name)}</span>`:""}</div></div><span class="chev">›</span></button>`;
+  return `<button class="dsrow" data-act="open" data-type="dayscore"><div class="score ${scoreClass(ds.score)}">${ds.score}</div><div class="grow"><b>Tages-Score · ${dsLabel(ds.score)}</b><div class="sub">Top: <span>${esc(ds.best.p.name)}</span></div>${ds.worst?`<div class="sub">Schwächste: <span>${esc(ds.worst.p.name)}</span></div>`:""}</div><span class="chev">›</span></button>`;
 }
 // Blatt: Ring + alle Lebensmittel des Tages mit ihrem Score
 function dayScoreSheet(){

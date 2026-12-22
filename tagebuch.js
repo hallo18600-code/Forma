@@ -100,11 +100,15 @@ function renderMealPage(){
   const tot=items.reduce((a,{m,p})=>{ const l=line(p,m.portion); a.kcal+=l.kcal; a.protein+=l.protein; a.carbs+=l.carbs; a.fat+=l.fat; return a; },{kcal:0,protein:0,carbs:0,fat:0});
   const f=v=>numIn(Math.round(v*10)/10)+" g";
   const marks={breakfast:"☕",lunch:"🍝",dinner:"🥗",snack:"🍎"};
-  return `<div class="calhead"><button class="navd" data-act="dash-close" aria-label="Zurück">‹</button><b>${slot.name}</b></div>
-    <div class="mealhero s-${slot.id}"><span>${marks[slot.id]}</span></div>
-    <div class="mgrid${showKcal()?"":" three"}">${showKcal()?`<div><b>${tot.kcal.toLocaleString(LOC)} kcal</b><span>Kalorien</span></div>`:""}<div><b>${f(tot.carbs)}</b><span>Kohlenhydrate</span></div><div><b>${f(tot.protein)}</b><span>Eiweiß</span></div><div><b>${f(tot.fat)}</b><span>Fett</span></div></div>
-    ${items.map(({m,p})=>`<button class="mrow" data-act="meal-edit" data-uid="${m.uid}"><div class="grow"><b>${esc(p.name)}</b><div class="sub">${p.brand?esc(p.brand)+", ":""}<span class="notr">${esc(amtTxt(p,m))}</span>${typeof rImplausible==="function"&&rImplausible(p).length?` · <span class="t-bad">⚠️ Werte prüfen</span>`:""}</div></div>${showKcal()?`<span>${line(p,m.portion).kcal} kcal</span>`:""}<i>›</i></button>`).join("")||`<p class="sub li">Noch nichts eingetragen.</p>`}
-    <button class="yfertig" data-act="open" data-type="scan" data-slot="${slot.id}">Mehr hinzufügen</button>
+  const goal=Math.round(targets().kcal*slot.share);
+  return `<div class="calhead"><button class="navd" data-act="dash-close" aria-label="Zurück">‹</button><h1>${slot.name}</h1><span class="tap-sp"></span></div>
+    <div class="card mhead">
+      <div class="row gap-3"><span class="bubble mbig s-${slot.id}">${marks[slot.id]}</span>
+        <div class="grow">${showKcal()?`<div><b class="t-xl">${tot.kcal.toLocaleString(LOC)}</b> <span class="sub">/ ${goal.toLocaleString(LOC)} kcal</span></div><div class="mbar"><i style="width:${Math.min(100,goal?tot.kcal/goal*100:0)}%"></i></div>`:`<b class="t-l">${items.length+(items.length===1?" Eintrag":" Einträge")}</b>`}</div></div>
+      <div class="m3"><div><b>${f(tot.protein)}</b><span>Eiweiß</span></div><div><b>${f(tot.carbs)}</b><span>Kohlenhydrate</span></div><div><b>${f(tot.fat)}</b><span>Fett</span></div></div>
+    </div>
+    <div class="card meals mt-3">${items.map(({m,p})=>`<button class="mrow" data-act="meal-edit" data-uid="${m.uid}"><div class="grow"><b>${esc(p.name)}</b><div class="sub">${p.brand?esc(p.brand)+", ":""}<span class="notr">${esc(amtTxt(p,m))}</span>${typeof rImplausible==="function"&&rImplausible(p).length?` · <span class="t-bad">⚠️ Werte prüfen</span>`:""}</div></div>${showKcal()?`<span>${line(p,m.portion).kcal} kcal</span>`:""}<i aria-hidden="true">›</i></button>`).join("")||`<div class="leer">Noch nichts eingetragen.</div>`}</div>
+    <button class="yfertig" data-act="open" data-type="scan" data-slot="${slot.id}">${items.length?"Mehr hinzufügen":"Essen hinzufügen"}</button>
     ${items.filter(x=>!x.p.hidden).length>=2?`<button class="pill ghost w-full mt-3" data-act="open" data-type="dish-save">Als Mahlzeit speichern</button>`:""}`;
 }
 // Felder für ein eigenes Lebensmittel: Werte pro 100 g von der Packung, nichts ist vorausgefüllt (keine erfundenen Zahlen).
