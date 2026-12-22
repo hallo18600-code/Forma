@@ -40,20 +40,23 @@ try{ if(gymRemap()) save(); }catch(e){}   // früher importierte Übungen nachtr
 
 // Laufendes Training übersteht Neuladen und Schließen (Handys beenden Apps im Hintergrund oft von selbst).
 // Es liegt getrennt vom übrigen Speicher und ist nicht in der Datensicherung.
-const LIVE_KEY="forma-live-v1"; let liveLast=null;
+const LIVE_KEY="forma-live-v1"; let liveLast=null, liveSaved=0;
 function liveSave(){
-  try{ const s=ui.workout?JSON.stringify(ui.workout):null; if(s===liveLast) return; liveLast=s;
+  try{ const s=ui.workout?JSON.stringify(Object.assign({},ui.workout,{rest:ui.rest>0&&ui.restEnd||0})):null; if(s===liveLast) return; liveLast=s;
     if(s) localStorage.setItem(LIVE_KEY,s); else localStorage.removeItem(LIVE_KEY); }catch(e){}
 }
 function liveRestore(){
   try{
     const raw=localStorage.getItem(LIVE_KEY); if(!raw) return;
     const w=JSON.parse(raw), now=Date.now();
-    // Nur ein Training von heute (höchstens 12 Stunden alt) wird fortgesetzt, alles andere verworfen
-    if(!state.onboarded||!w||typeof w!=="object"||!Array.isArray(w.exercises)||!Number.isFinite(w.t0)||w.t0>now||now-w.t0>12*3600e3){ localStorage.removeItem(LIVE_KEY); return; }
+    if(!state.onboarded||!w||typeof w!=="object"||!Array.isArray(w.exercises)||!Number.isFinite(w.t0)||w.t0>now){ localStorage.removeItem(LIVE_KEY); return; }
     const c=x=>String(x==null?"":x).replace(/[^\w-]/g,""), num=(v,max)=>{ v=+v; return Number.isFinite(v)?Math.max(0,Math.min(max,v)):0; };
-    ui.workout={ name:String(w.name||"Training").replace(/[<>]/g,"").slice(0,80), t0:w.t0, routineId:w.routineId?c(w.routineId):null, dayId:w.dayId?c(w.dayId):undefined,
-      exercises:w.exercises.filter(e=>e&&typeof e==="object"&&e.id!=null).map(e=>({id:c(e.id), sets:(Array.isArray(e.sets)?e.sets:[]).filter(s=>s&&typeof s==="object").map(s=>Object.assign({kg:num(s.kg,1000), reps:Math.round(num(s.reps,1000)), done:!!s.done},num(s.sec,86400)>0?{sec:Math.round(num(s.sec,86400))}:{}))})) };
+    const x={ name:String(w.name||"Training").replace(/[<>]/g,"").slice(0,80), t0:w.t0, routineId:w.routineId?c(w.routineId):null, dayId:w.dayId?c(w.dayId):undefined,
+      exercises:w.exercises.filter(e=>e&&typeof e==="object"&&e.id!=null).map(e=>({id:c(e.id), sets:(Array.isArray(e.sets)?e.sets:[]).filter(s=>s&&typeof s==="object").map(s=>Object.assign({kg:num(s.kg,1000), reps:Math.round(num(s.reps,1000)), done:!!s.done},s.sec!=null?{sec:Math.round(num(s.sec,86400))}:{},s.w?{w:1}:{}))})) };
+    if(Number.isFinite(w.tl)&&w.tl>=w.t0&&w.tl<=now) x.tl=w.tl;
+    // Höchstens 12 Stunden alt: weitermachen. Älter: „Fertig“ wurde vergessen – erledigte Sätze speichern statt still verwerfen
+    if(now-w.t0>12*3600e3){ x.tl=x.tl||x.t0+36e5; if(woStore(x)) liveSaved=x.t0; localStorage.removeItem(LIVE_KEY); return; }
+    ui.workout=x; if(w.rest>now&&w.rest-now<=600e3){ ui.restEnd=w.rest; ui.rest=Math.ceil((w.rest-now)/1000); }
     startTick();
   }catch(e){ try{ localStorage.removeItem(LIVE_KEY); }catch(_){} }
 }
@@ -128,7 +131,9 @@ function amtEntry(){
   const g=Math.max(1,Math.round(+ui.portion||100));
   return ui.unit&&ui.unit!=="g"?{portion:g,u:ui.unit,q:ui.qty||1}:{portion:g};
 }
-function closeModal(){ stopCam(); if(ui.modal&&ui.modal.type==="ph-date") phPendingCancel(); ui.modal=null; ui.altBack=null; ui.fillFor=null; render(); }
+function closeModal(){ stopCam();
+  if(ui.modal&&ui.modal.type==="wo-add"&&ui.woEdit){ ui.modal={type:"wo-edit"}; render(); return; }   // Übungsauswahl zu: zurück zum Bearbeiten
+  if(ui.modal&&ui.modal.type==="ph-date") phPendingCancel(); ui.modal=null; ui.altBack=null; ui.fillFor=null; render(); }
 
 // Richtwerte aus dem Fragebogen. Grundumsatz nach Mifflin-St Jeor, Alltag (ohne Sport) + Training getrennt.
 // Gespeichert ist die Alltags-Stufe (1.3/1.4/1.55/1.7), gerechnet wird mit dem Faktor ohne Sport.
@@ -638,6 +643,9 @@ function renderModal(){
   if(type==="stack") inner=stackSheet();
   if(type==="custom") inner=customSheet();
   if(type==="ex"||type==="plan-ex") inner=exPicker(type==="plan-ex"?"plan":"live");
+  if(type==="ex-swap"||type==="wo-add") inner=exPicker(type==="ex-swap"?"swap":"edit");
+  if(type==="ex-menu") inner=exMenuSheet(payload);
+  if(type==="wo-day") inner=woDaySheet(payload);
   if(type==="ex-hist") inner=exHist(payload);
   if(type==="wo-detail") inner=woDetail(payload);
   if(type==="wo-done") inner=woDoneSheet(payload);
@@ -658,7 +666,7 @@ function renderModal(){
   if(type==="dish-save") inner=dishSaveSheet();
   if(type==="broken") inner=`<h2>Daten nicht lesbar</h2><p class="sub">Deine gespeicherten Daten ließen sich nicht öffnen. Die App hat eine Kopie aufgehoben. Sichere sie als Datei und schick sie an ${ANBIETER.mail}, dann können wir helfen. Achtung: Darin stehen deine Einträge.</p><div class="gap"></div><button class="pill primary" data-act="broken-save">Kopie sichern</button><div class="gap"></div><button class="pill ghost w-full" data-act="close">Später</button>`;
   if(type==="micok") inner=`<h2>Spracheingabe</h2><p class="sub">Das Gesprochene verarbeitet die Spracherkennung deines Geräts oder Browsers, z. B. Apple oder Google, eventuell auch in den USA. Daraus können Angaben zu deiner Ernährung hervorgehen. Die App selbst speichert keine Aufnahme.</p><div class="gap"></div><button class="pill primary" data-act="mic-ok">Einverstanden</button><div class="gap"></div><button class="pill ghost w-full" data-act="mic-no">Lieber tippen</button>`;
-  return `<div class="sheet ${type==="ex-map"?"top":""}" data-act="close"><div class="sheet-card" role="dialog" aria-modal="true" tabindex="-1" data-act="stop"><div class="grab"></div>${["dish-save","dish","lang","entries","steps","weigh","stack","ex","plan-ex","custom","ph-add"].includes(type)?`<button class="sheet-x" data-act="close" aria-label="Schließen">✕</button>`:""}${inner}</div></div>`;
+  return `<div class="sheet ${type==="ex-map"?"top":""}" data-act="close"><div class="sheet-card" role="dialog" aria-modal="true" tabindex="-1" data-act="stop"><div class="grab"></div>${["dish-save","dish","lang","entries","steps","weigh","stack","ex","plan-ex","ex-swap","wo-add","custom","ph-add"].includes(type)?`<button class="sheet-x" data-act="close" aria-label="Schließen">✕</button>`:""}${inner}</div></div>`;
 }
 function render(){ try{ ensureRoutine(); }catch(e){} try{ adaptCheck(); }catch(e){} liveSave();
   const root=document.getElementById("app");
@@ -768,6 +776,7 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="ob-back"){ obBack(); }
   else if(act==="ob-skip"){ obSkip(); }
   else if(act==="gym-pick"){ gymPickFile(); return; }
+  else if(act==="gym-unit"){ const v=el.dataset.v==="1"; if(ui.gymRaw&&ui.gymRes&&!!ui.gymRes.lbs!==v) gymTake(ui.gymRaw,v); return; }
   else if(act==="gym-app"){ ui.gymRes=null; ui.gymErr=false; openModal("gym", el.dataset.v); return; }
   else if(act==="ob-nudge"){ obNudge(+el.dataset.d); }
   else if(act==="ob-finish"){ obFinish(); }
@@ -1100,20 +1109,19 @@ document.getElementById("app").addEventListener("click", e=>{
     ui.workout={ name:r.name+" · "+d.name, routineId:r.id, dayId:d.id, t0:Date.now(), exercises:(d.exercises||[]).map(e=>({id:e.id, sets:planSets(e)})) };
     ui.modal=null; startTick();
   }
-  else if(act==="new-plan"){ ui.plan={ id:null, name:"", days:[{id:uid(), name:"Tag 1", exercises:[]}] }; ui.modal=null; }
+  else if(act==="new-plan"){ ui.plan={ id:null, name:"", days:[{id:uid(), name:"Tag 1", exercises:[]}] }; ui.planWas=JSON.stringify(ui.plan); ui.planDel=false; ui.modal=null; }
   else if(act==="edit-plan"){
     const r=(state.routines||[]).find(x=>x.id===el.dataset.id);
     if(!r) return;
-    ui.plan=JSON.parse(JSON.stringify(r));
+    ui.plan=JSON.parse(JSON.stringify(r)); ui.planWas=JSON.stringify(r); ui.planDel=false;
   }
-  else if(act==="cancel-plan") ui.plan=null;
+  else if(act==="cancel-plan"){
+    if(ui.planWas&&ui.planWas!==JSON.stringify(ui.plan)&&!ui.planArm){ ui.planArm=true; setTimeout(()=>{ ui.planArm=false; },3000); toast("Nochmal tippen, um die Änderungen zu verwerfen"); return; }
+    ui.plan=null; }
   else if(act==="save-plan"){
     const name=(ui.plan.name||"").trim()||"Plan";
     ui.plan.name=name;
     if(ui.plan.id){
-      // Gewicht/Wdh im Plan geändert? Merken, damit beim nächsten Training der Plan gilt und nicht „letztes Mal“
-      const old={}; ((state.routines.find(r=>r.id===ui.plan.id)||{}).days||[]).forEach(d=>(d.exercises||[]).forEach(e=>{ old[d.id+"|"+e.id]=JSON.stringify(e.sets); }));
-      (ui.plan.days||[]).forEach(d=>(d.exercises||[]).forEach(e=>{ const o=old[d.id+"|"+e.id]; if(o!==undefined&&o!==JSON.stringify(e.sets)) e.ed=todayIso(); }));
       state.routines=state.routines.map(r=>r.id===ui.plan.id?ui.plan:r);
     } else {
       ui.plan.id=uid();
@@ -1122,6 +1130,7 @@ document.getElementById("app").addEventListener("click", e=>{
     ui.plan=null; save(); toast("Plan gespeichert");
   }
   else if(act==="del-plan"){
+    if(!ui.planDel){ ui.planDel=true; render(); return; }
     state.routines=state.routines.filter(r=>r.id!==ui.plan.id);
     ui.plan=null; save(); toast("Plan gelöscht");
   }
@@ -1138,7 +1147,16 @@ document.getElementById("app").addEventListener("click", e=>{
     pd.exercises.push({id, sets:[0,1].map(i=>{ const s=last[i]||last[last.length-1]; return {kg:bw?0:s.kg, ...(hold?{reps:0,sec:s.sec||30}:{reps:6})}; })});
     ui.modal=null;
   }
-  else if(act==="plan-del-ex"){ ui.plan.days[+el.dataset.d].exercises.splice(+el.dataset.e,1); }
+  else if(act==="plan-del-ex"){ ui.plan.days[+el.dataset.d].exercises.splice(+el.dataset.e,1); ui.modal=null; }
+  // Menü ⋯ einer Übung (Training und Routine)
+  else if(act==="ex-menu"){ openModal("ex-menu",{d:el.dataset.d!=null?+el.dataset.d:null, e:+el.dataset.e}); return; }
+  else if(act==="ex-up"||act==="ex-down"){ const m={d:el.dataset.d!=null?+el.dataset.d:null, e:+el.dataset.e}, L=exMenuList(m), j=m.e+(act==="ex-up"?-1:1); if(L[m.e]&&L[j]){ [L[m.e],L[j]]=[L[j],L[m.e]]; ui.modal={type:"ex-menu",payload:{d:m.d,e:j}}; } }
+  else if(act==="ex-warm"){ const x=ui.workout&&ui.workout.exercises[+el.dataset.e]; if(x) addWarm(x); ui.modal=null; }
+  else if(act==="ex-warm-del"){ const x=ui.workout&&ui.workout.exercises[+el.dataset.e], i=x?x.sets.map(s=>!!s.w).lastIndexOf(true):-1; if(i>=0) x.sets.splice(i,1); ui.modal=null; }
+  else if(act==="ex-set-del"){ const x=ui.workout&&ui.workout.exercises[+el.dataset.e]; if(x&&workSets(x).length>1) x.sets.pop(); ui.modal=null; }
+  else if(act==="ex-swap-open"){ ui.swap={d:el.dataset.d!=null?+el.dataset.d:null, e:+el.dataset.e}; ui.exQuery=""; ui.exGroup="Alle"; openModal("ex-swap"); return; }
+  else if(act==="ex-swap"){ exSwap(el.dataset.id); }
+  else if(act==="plan-set"){ planSetEdit(el.dataset.d,el.dataset.e,el.dataset.k,+el.dataset.v); }
   else if(act==="add-custom-ex"){
     const input=document.getElementById("custom-ex");
     const name=(input&&input.value||"").trim();
@@ -1146,7 +1164,9 @@ document.getElementById("app").addEventListener("click", e=>{
     const id="x-"+uid();
     state.customEx=state.customEx||[];
     state.customEx.push({id, name});
-    if(el.dataset.mode==="plan" && ui.plan){ if(!ui.plan.days.length) ui.plan.days.push({id:uid(), name:"Tag 1", exercises:[]}); const pd=ui.plan.days[ui.planDay]||ui.plan.days[0]; pd.exercises.push({id, sets:[{kg:20,reps:6},{kg:20,reps:6}]}); }
+    if(el.dataset.mode==="swap"){ exSwap(id); save(); }
+    else if(el.dataset.mode==="edit"){ woAddEx(id); save(); render(); return; }
+    else if(el.dataset.mode==="plan" && ui.plan){ if(!ui.plan.days.length) ui.plan.days.push({id:uid(), name:"Tag 1", exercises:[]}); const pd=ui.plan.days[ui.planDay]||ui.plan.days[0]; pd.exercises.push({id, sets:[{kg:20,reps:6},{kg:20,reps:6}]}); }
     else if(ui.workout) ui.workout.exercises.push({id, sets:[{kg:20,reps:6,done:false}]});
     ui.modal=null; save();
   }
@@ -1156,32 +1176,28 @@ document.getElementById("app").addEventListener("click", e=>{
     if(done&&!ui.woCancelArm){ ui.woCancelArm=true; clearTimeout(ui.woCancelT); ui.woCancelT=setTimeout(()=>{ ui.woCancelArm=false; },3000); toast("Nochmal tippen, um das Training zu verwerfen"); return; }
     ui.woCancelArm=false; ui.workout=null; ui.rest=0; ui.restEnd=0; stopTick(); if(done) toast("Training verworfen"); }
   else if(act==="finish-wo"){
-    const w=ui.workout;
-    const sets=w.exercises.reduce((n,e)=>n+e.sets.filter(s=>s.done).length,0);
-    const vol=w.exercises.reduce((n,e)=>n+e.sets.filter(s=>s.done).reduce((a,s)=>a+s.kg*s.reps,0),0);
-    if(!sets){ toast("Mindestens einen Satz abhaken"); return; }
-    // Ein Live-Training findet jetzt statt: Es zählt für heute, auch wenn im Tagebuch gerade ein anderer Tag offen ist
-    const t=todayIso();
-    const wid=uid();
-    state.workouts.push({ id:wid, date:t, name:w.name, min:Math.max(1,Math.floor((Date.now()-w.t0)/60000)), seconds:Math.floor((Date.now()-w.t0)/1000), volume:Math.round(vol), sets, exercises:w.exercises });
-    state.workouts.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
-    day(t).checks.sport=1;
-    if(!save()){ state.workouts=state.workouts.filter(x=>x.id!==wid); return; }   // Speicher voll: Training offen lassen statt verlieren
+    const w=ui.workout, L=w.exercises.flatMap(workSets), open=L.filter(x=>!x.done).length;
+    if(open===L.length){ toast("Mindestens einen Satz abhaken"); return; }
+    // Noch offene Sätze: erst nach zweitem Tippen beenden (ein gespeichertes Training lässt sich nicht fortsetzen)
+    if(open&&!ui.woFinArm){ ui.woFinArm=true; clearTimeout(ui.woFinT); ui.woFinT=setTimeout(()=>{ ui.woFinArm=false; },4000); toast(`Noch ${open} ${open===1?"Satz":"Sätze"} offen – zum Beenden nochmal tippen`); return; }
+    ui.woFinArm=false;
+    const wid=woStore(w); if(!wid) return;   // Speicher voll: Training offen lassen statt verlieren
     ui.workout=null; ui.rest=0; ui.restEnd=0; stopTick();
     if(woRecords(wid).length) openModal("wo-done",wid); else toast("Training gespeichert");
   }
   else if(act==="toggle-set"){
     const s=ui.workout&&((ui.workout.exercises[+el.dataset.e]||{}).sets||[])[+el.dataset.s]; if(!s) return;
+    if(!s.done&&!(s.reps>0||s.sec>0)){ toast(isTimed(ui.workout.exercises[+el.dataset.e])?"Erst Sekunden eintragen":"Erst Wiederholungen eintragen"); return; }
     s.done=!s.done;
-    if(s.done){ ui.rest=state.profile.restSec||90; ui.restEnd=Date.now()+ui.rest*1000; restAudio(); }
+    if(s.done){ ui.workout.tl=Date.now(); ui.rest=state.profile.restSec||90; ui.restEnd=Date.now()+ui.rest*1000; restAudio(); }
   }
   else if(act==="step-up"){   // Steigerung übernehmen: nur noch nicht abgehakte Sätze ändern
     const e=ui.workout&&ui.workout.exercises[+el.dataset.e], n=e&&nextStep(e.id); if(!n) return;
-    e.sets.forEach((s,i)=>{ if(!s.done) Object.assign(s,n[i]||n[n.length-1]); });
+    workSets(e).forEach((s,i)=>{ if(!s.done) Object.assign(s,n[i]||n[n.length-1]); });
   }
   else if(act==="rest-pick"){ const v=+el.dataset.v; if(REST_OPTS.includes(v)){ state.profile.restSec=v; save(); } }
   else if(act==="add-set"){ const sets=ui.workout.exercises[+el.dataset.e].sets; const last=sets[sets.length-1]||{kg:20,reps:6}; sets.push(Object.assign({kg:last.kg,reps:last.reps,done:false},last.sec>0?{sec:last.sec}:{})); }
-  else if(act==="del-ex"){ ui.workout.exercises.splice(+el.dataset.e,1); }
+  else if(act==="del-ex"){ ui.workout.exercises.splice(+el.dataset.e,1); ui.modal=null; }
   else if(act==="add-ex"){ if(!ui.workout){ ui.modal=null; render(); return; } ui.workout.exercises.push({id:el.dataset.id, sets:startSets(el.dataset.id, 1).map(s=>({...s, done:false}))}); ui.modal=null; }
   else if(act==="note-open"){
     ui.noteOpen=el.dataset.id; render();
@@ -1192,10 +1208,13 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="rest-adj"){ if(ui.rest>0){ ui.rest=Math.max(0,Math.min(600,ui.rest+(+el.dataset.v||0))); ui.restEnd=ui.rest?Date.now()+ui.rest*1000:0; restAudio(); } }
   else if(act==="rest-skip"){ ui.rest=0; ui.restEnd=0; }
   else if(act==="dash-close"){ ui.dash=null; ui.rEdit=false; }
-  else if(act==="cal-mode") ui.cal=el.dataset.v;
+  else if(act==="cal-mode"){ ui.cal=el.dataset.v; ui.calOff=0; }
+  else if(act==="cal-shift") ui.calOff=Math.max(0,(ui.calOff||0)+(+el.dataset.v));
+  else if(act==="cal-jump"){ ui.cal="month"; ui.calOff=Math.max(0,+el.dataset.v); }
   else if(act==="cal-day"){
     const hits=workoutOn(el.dataset.v);
-    if(hits[0]) openModal("wo-detail", hits[0].id);
+    if(hits.length===1) openModal("wo-detail", hits[0].id);
+    else if(hits.length||el.dataset.v<=todayIso()) openModal("wo-day", el.dataset.v);
     else toast("Kein Training an dem Tag");
     return;
   }
@@ -1245,21 +1264,31 @@ document.getElementById("app").addEventListener("click", e=>{
     c.exercises=(c.exercises||[]).map(e=>({...e, sets:(e.sets||[]).filter(s=>s.done)})).filter(e=>e.sets.length);
     ui.woEdit=c; openModal("wo-edit"); return;
   }
+  else if(act==="wo-late"){   // Training nachtragen: leer oder mit den Übungen eines Trainingstags
+    const r=(state.routines||[]).find(x=>x.id===el.dataset.rid), d=r&&(r.days||[]).find(x=>x.id===el.dataset.did);
+    ui.woEdit={ id:null, date:el.dataset.v, name:d?r.name+" · "+d.name:"Training", min:0, exercises:d?(d.exercises||[]).map(e=>({id:e.id, sets:planSets(e).map(s=>({...s,done:true}))})):[] };
+    openModal(d?"wo-edit":"wo-add"); return;
+  }
+  else if(act==="wo-add-open"){ ui.exQuery=""; ui.exGroup="Alle"; openModal("wo-add"); return; }
+  else if(act==="wo-add-ex"){ woAddEx(el.dataset.id); }
+  else if(act==="wo-add-set"){ const L=ui.woEdit.exercises[+el.dataset.e].sets; L.push({...L[L.length-1],done:true}); }
   else if(act==="wo-del-set"){ const e=ui.woEdit.exercises[+el.dataset.e]; e.sets.splice(+el.dataset.s,1); if(!e.sets.length) ui.woEdit.exercises.splice(+el.dataset.e,1); }
   else if(act==="wo-save"){
     const c=ui.woEdit; if(!c) return;
-    const orig=state.workouts.find(x=>x.id===c.id); if(!orig) return;
+    const orig=c.id==null?{exercises:[1]}:state.workouts.find(x=>x.id===c.id); if(!orig) return;
     if(!/^\d{4}-\d{2}-\d{2}$/.test(c.date||"")||c.date>todayIso()){ toast("Bitte ein gültiges Datum wählen"); return; }
     c.name=String(c.name||"").trim().slice(0,60)||"Training";
-    c.min=Math.max(1,Math.round(+c.min||orig.min||1)); c.seconds=c.min*60;
+    c.min=Math.max(0,Math.min(1440,Math.round(+c.min||0))); c.seconds=c.min*60;   // leer = unbekannt
+    c.exercises.forEach(e=>{ e.sets=e.sets.filter(s=>s.reps>0||s.sec>0); }); c.exercises=c.exercises.filter(e=>e.sets.length);
     if((orig.exercises||[]).length){
       c.sets=c.exercises.reduce((n,e)=>n+e.sets.length,0);
-      if(!c.sets){ toast("Kein Satz mehr übrig – lösch das Training stattdessen"); return; }
-      c.volume=Math.round(c.exercises.reduce((n,e)=>n+e.sets.reduce((a,s)=>a+s.kg*s.reps,0),0));
+      if(!c.sets){ toast(c.id==null?"Bitte mindestens eine Übung hinzufügen":"Kein Satz mehr übrig – lösch das Training stattdessen"); return; }
+      c.volume=Math.round(c.exercises.reduce((n,e)=>n+e.sets.reduce((a,s)=>a+setVol(e.id,s),0),0));
     }
     const oldDate=orig.date;
+    if(c.id==null){ c.id=uid(); state.workouts=state.workouts.concat(c); }
     state.workouts=state.workouts.map(x=>x.id===c.id?c:x).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
-    syncSport(oldDate); syncSport(c.date); if(!state.days[c.date]){ day(c.date); syncSport(c.date); }
+    if(oldDate) syncSport(oldDate); syncSport(c.date); if(!state.days[c.date]){ day(c.date); syncSport(c.date); }
     ui.woEdit=null; ui.modal={type:"wo-detail",payload:c.id}; save(); toast("Gespeichert");
   }
   else if(act==="wo-del-ask"){ openModal("wo-del", el.dataset.id); return; }
@@ -1314,12 +1343,13 @@ document.getElementById("app").addEventListener("input", e=>{
   if(el.dataset.act==="portion-in"){ ui.unit="g"; ui.qty=null; ui.portion=Math.max(0,+String(el.value).replace(DE_THOUS,x=>x.replace(/\./g,"")).replace(",",".")||0); const it=allItems().find(p=>p.id===el.dataset.id); if(it) amtSync(it); }
   if(el.dataset.act==="w-kg"){ const v=+String(el.value).replace(DE_THOUS,x=>x.replace(/\./g,"")).replace(",","."); if(v) ui.draftKg=v; }
   if(el.dataset.act==="wo-f"&&ui.woEdit){ ui.woEdit[el.dataset.k]=el.value; }
-  if(el.dataset.act==="wo-set"&&ui.woEdit){ const st=ui.woEdit.exercises[+el.dataset.e].sets[+el.dataset.s]; st[el.dataset.f]=Math.max(0,+String(el.value).replace(DE_THOUS,x=>x.replace(/\./g,"")).replace(",",".")||0); }
+  if(el.dataset.act==="wo-set"&&ui.woEdit){ const st=ui.woEdit.exercises[+el.dataset.e].sets[+el.dataset.s]; const v=Math.max(0,+String(el.value).replace(DE_THOUS,x=>x.replace(/\./g,"")).replace(",",".")||0); st[el.dataset.f]=el.dataset.f==="kg"?Math.min(1000,Math.round(v*100)/100):Math.min(el.dataset.f==="sec"?86400:1000,Math.round(v)); }
+  if(el.dataset.act==="plan-kg") planSetEdit(el.dataset.d,el.dataset.e,"kg",Math.max(0,Math.min(1000,Math.round((+String(el.value).replace(DE_THOUS,x=>x.replace(/\./g,"")).replace(",",".")||0)*100)/100)));
   if((el.dataset.act==="set-kg"||el.dataset.act==="set-reps")&&ui.workout){
     const st=((ui.workout.exercises[+el.dataset.e]||{}).sets||[])[+el.dataset.s]; if(!st) return;
     const v=parseFloat(String(el.value).replace(DE_THOUS,x=>x.replace(/\./g,"")).replace(",","."));
     if(el.dataset.act==="set-kg") st.kg=isFinite(v)?Math.max(0,Math.min(1000,Math.round(v*100)/100)):0;
-    else if(isTimed(ui.workout.exercises[+el.dataset.e])) st.sec=isFinite(v)?Math.max(0,Math.min(86400,Math.round(v))):0;
+    else if(el.dataset.sec) st.sec=isFinite(v)?Math.max(0,Math.min(86400,Math.round(v))):0;
     else st.reps=isFinite(v)?Math.max(0,Math.min(1000,Math.round(v))):0;
     liveSave();
   }
@@ -1339,6 +1369,8 @@ document.getElementById("app").addEventListener("input", e=>{
     if(n){ n.focus(); n.setSelectionRange(ui.exQuery.length, ui.exQuery.length); }
   }
 });
+// Gewicht/Wdh antippen: Zahl ist markiert und wird beim Tippen ersetzt (kein Löschen nötig)
+document.getElementById("app").addEventListener("focusin",e=>{ const t=e.target; if(t.matches&&t.matches("table.sets input,.inp-s,#pl-kg")) setTimeout(()=>{ try{ if(document.activeElement===t) t.select(); }catch(_){} },0); });
 applyTheme();
 render();
 // Tageswechsel: Wer gerade „Heute“ ansieht, landet nach Mitternacht automatisch beim neuen Tag
@@ -1349,6 +1381,8 @@ function dayRoll(back){
   // Zurück in der App nach Mitternacht: offenes Fenster schließen, sonst landet der Eintrag beim Vortag
   if(back===true&&ui.modal&&state.date===shownToday) closeModal();
   if(state.date===shownToday){ if(ui.modal) return; state.date=t; render(); }   // offenes Fenster: später erneut versuchen
+  // Neuer Monat, ohne dass die App neu gestartet wurde (Handys halten sie tagelang im Hintergrund): Hinweis auf die Monats-Story
+  if(back===true&&t.slice(0,7)!==shownToday.slice(0,7)) setTimeout(()=>{ if(!ui.workout&&!ui.plan&&!ui.modal&&!ui.wr&&!ui.wrBanner) wrStart(); },700);
   shownToday=t;
 }
 setInterval(()=>dayRoll(),60000);
@@ -1373,4 +1407,5 @@ document.getElementById("app").addEventListener("touchend",e=>{
 loadBls(); loadFoodDb();
 try{ healthAuto(); }catch(e){}
 if(loadBroken) openModal("broken");
+else if(liveSaved) toast("Gespeichert: "+T("Training")+" · "+labelDate(iso(new Date(liveSaved))));
 setTimeout(()=>{ try{ if(!ui.workout&&!ui.plan&&!ui.modal) wrStart(); }catch(e){} },700);   // Monats-Story (wrapped.js)
