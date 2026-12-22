@@ -11,12 +11,15 @@ function loadZXing(){
   return zxLoad;
 }
 function stopCam(){ if(cam.t){ clearInterval(cam.t); cam.t=null; } if(cam.r){ try{ cam.r.reset(); }catch(e){} cam.r=null; } if(cam.s){ cam.s.getTracks().forEach(t=>t.stop()); cam.s=null; } }
+// Kamera schon erlaubt? Dann beim Öffnen direkt starten (spart einen Tipp bei jedem Produkt)
+function camAuto(){ try{ navigator.permissions.query({name:"camera"}).then(s=>{ if(s.state==="granted"&&!cam.s&&!cam.r&&ui.modal&&ui.modal.type==="scan"&&ui.scanView==="barcode") startCam(); }).catch(()=>{}); }catch(e){} }
 async function startCam(){
-  ui.camMsg="";
+  stopCam(); ui.camMsg="";
   try{
     const v=document.getElementById("bc-video");
     if("BarcodeDetector" in window){
       const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});
+      if(!v.isConnected||cam.s){ st.getTracks().forEach(t=>t.stop()); return; }   // Fenster inzwischen zu: Kamera wieder aus
       cam.s=st; v.srcObject=st; await v.play();
       const det=new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e"]});
       cam.t=setInterval(async()=>{ try{ const r=await det.detect(v); if(r.length){ const c=r[0].rawValue; stopCam(); bcLookup(c); } }catch(e){} },400);
@@ -24,12 +27,13 @@ async function startCam(){
       const hints=new Map(); hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.EAN_8,ZXing.BarcodeFormat.UPC_A,ZXing.BarcodeFormat.UPC_E]);
       cam.r=new ZXing.BrowserMultiFormatReader(hints);
       await cam.r.decodeFromConstraints({video:{facingMode:"environment"}},v,res=>{ if(res){ const c=res.getText(); stopCam(); bcLookup(c); } });
+      if(!v.isConnected){ stopCam(); return; }
     } else throw new Error("nodet");
   }catch(e){ stopCam(); ui.camMsg=e&&e.message==="nodet"?"Scanner konnte nicht geladen werden. Gib den Code unten ein.":"Kein Kamerazugriff. Gib den Code unten ein."; render(); }
 }
-async function offLookup(code){
-  const r=await fetch("https://world.openfoodfacts.org/api/v2/product/"+code+".json?fields=product_name,brands,nutriments,nova_group,quantity,product_quantity_unit");
-  if(!r.ok) return null;
+async function offLookup(code,signal){
+  const r=await fetch("https://world.openfoodfacts.org/api/v2/product/"+code+".json?fields=product_name,brands,nutriments,nova_group,quantity,product_quantity_unit",{signal});
+  if(!r.ok){ if(r.status===404) return null; throw new Error("http"); }   // überlastet/gestört ist nicht „gibt es nicht“
   const j=await r.json(); if(j.status!==1||!j.product) return null;
   const n=j.product.nutriments||{};
   // Fehlende Angaben bleiben leer (nicht 0): sonst sähe z. B. ein Produkt ohne Zuckerangabe zuckerfrei aus
@@ -64,14 +68,23 @@ async function offLookup(code){
   it.emoji=(typeof supEmoji==="function"&&(supEmoji(it)||catEmoji(it)))||"📦";
   return it;
 }
+// Prüfziffer (EAN-8, UPC-A, EAN-13): erkennt Tippfehler beim Eingeben von Hand
+function bcOk(c){ if(![8,12,13].includes(c.length)) return true; let s=0; for(let i=c.length-2,w=3;i>=0;i--,w=4-w) s+=+c[i]*w; return (10-s%10)%10===+c[c.length-1]; }
+let bcRun=0;
 async function bcLookup(code){
-  code=String(code||"").replace(/\D/g,"");
+  code=String(code||"").replace(/\D/g,""); stopCam();
   if(code.length<8){ toast("Code zu kurz"); return; }
+  const run=++bcRun, here=()=>run===bcRun&&ui.modal&&ui.modal.type==="scan"&&ui.scanView==="barcode";
   let f=foods().find(x=>x.bc===code);
   if(!f){ const d=dbGet(code); if(d){ ensureDb(d.id); f=foods().find(x=>x.id===d.id); } }
   let netErr=false;
-  if(!f&&webOk()){ if(navigator.onLine===false) netErr=true; else { toast("Suche Produkt…"); try{ const it=await offLookup(code); if(it){ state.customs.push(it); save(); f=it; } }catch(e){ netErr=true; } } }
-  if(f){ ui.modal={type:"product",payload:f.id}; ui.amtFor=null; ui.altBack=null; ui.fillFor=null; render(); return; }
+  if(!f&&!bcOk(code)&&ui.bcWarn!==code){ ui.bcWarn=code; const i=document.getElementById("bc-input"); toast("Bitte Code prüfen, eine Ziffer stimmt nicht"); const n=document.getElementById("bc-input"); if(i&&n) n.value=code; return; }
+  if(!f&&webOk()){ if(navigator.onLine===false) netErr=true; else { toast("Suche Produkt…"); { const n=document.getElementById("bc-input"); if(n) n.value=code; }
+    // Höchstens 10 Sekunden warten (schlechter Empfang im Supermarkt). Fenster inzwischen zu oder neu gescannt: Ergebnis verwerfen
+    const ab=new AbortController(), tm=setTimeout(()=>ab.abort(),10000);
+    try{ const it=await offLookup(code,ab.signal); if(!here()) return; if(it){ f=foods().find(x=>x.id===it.id); if(!f){ state.customs.push(it); save(); f=it; } } }catch(e){ netErr=true; } finally{ clearTimeout(tm); }
+    if(!here()) return; } }
+  if(f){ openModal("product",f.id); ui.amtFor=null; render(); return; }
   ui.newBc=code; ui.newBack="barcode"; ui.fDraft=null; ui.scanView="newfood"; toast(netErr?"Offline – Produkt nicht gefunden. Leg es kurz an.":"Nicht gefunden, leg es kurz an"); render();
 }
 // Spracheingabe: Text wird angehängt und sofort erkannt. Zweites Tippen beendet das Zuhören.

@@ -263,7 +263,7 @@ function amtCompact(it){
   const us=unitsFor(it), u=amtUnit(it), g=Math.round(ui.portion||0), kc=Math.round((it.kcal||0)*g/100), gu=gName(us,null,true), isG=u.k==="g";
   const alt=isG?amtAlt(it):u;
   const main=isG
-    ? `<label class="amt-main"><i class="amt-ci">${pIcon(u.ic)}</i><span class="amt-txt"><span class="amt-in"><input id="portion-c" type="number" inputmode="decimal" value="${g}" data-act="portion-in" data-id="${it.id}" aria-label="Menge"><em class="notr">${gu}</em></span><span class="amt-sum notr" id="amt-sum">${kc} kcal</span></span></label>`
+    ? `<label class="amt-main"><i class="amt-ci">${pIcon(u.ic)}</i><span class="amt-txt"><span class="amt-in"><input id="portion-c" type="text" autocomplete="off" inputmode="decimal" value="${g}" data-act="portion-in" data-id="${it.id}" aria-label="Menge"><em class="notr">${gu}</em></span><span class="amt-sum notr" id="amt-sum">${kc} kcal</span></span></label>`
     : `<button class="amt-main" data-act="amt-open"><i class="amt-ci">${pIcon(u.ic)}</i><span class="amt-txt"><b id="amt-val" class="notr">${esc(qtyTxt(ui.qty||1)+" "+uName(u.k,ui.qty||1))}</b><span class="amt-sum notr" id="amt-sum">${g} ${gu} · ${kc} kcal</span></span></button>`;
   const seg=alt&&alt.k!=="g"?`<div class="amt-seg notr" role="group" aria-label="Einheit"><button class="${isG?"":"on"}" data-act="amt-mode" data-v="unit" data-id="${it.id}" aria-pressed="${!isG}">${esc(uName(alt.k,1,true))}</button><button class="${isG?"on":""}" data-act="amt-mode" data-v="g" data-id="${it.id}" aria-pressed="${isG}">${esc(gu)}</button></div>`:"";
   return `${main}${seg}<button class="amt-chev" data-act="amt-open" aria-label="Mehr Einheiten">${CHEV_DOWN}</button>`;
@@ -275,7 +275,7 @@ function amtBody(it,pop){
   const q=ui.qty||1;
   const pick=u.k==="g"
     ? `<div class="opts">${[50,100,150,200,250].map(n=>`<button class="chip ${g===n?"on":""}" data-act="portion-set" data-v="${n}">${n} ${gu}</button>`).join("")}</div>
-       <div class="famt"><input id="portion" type="number" inputmode="decimal" aria-label="Menge" value="${g}" data-act="portion-in" data-id="${it.id}"><span class="notr">${esc(gName(us))}</span></div>`
+       <div class="famt"><input id="portion" type="text" autocomplete="off" inputmode="decimal" aria-label="Menge" value="${g}" data-act="portion-in" data-id="${it.id}"><span class="notr">${esc(gName(us))}</span></div>`
     : `<div class="qty">
         <button class="qbtn" data-act="qty" data-v="-1" data-id="${it.id}" aria-label="Weniger" ${q<=.5?"disabled":""}>−</button>
         <div class="qmid ${pop?"pop":""}"><b>${qtyTxt(q)}</b><span class="notr">${esc(uName(u.k,q))}</span></div>
