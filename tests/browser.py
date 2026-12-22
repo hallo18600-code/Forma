@@ -67,6 +67,13 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
    const m=smartParse("morgens 2 Eier mittags Pizza abends Salat").items.map(i=>i.slot).join(); ok("Tageszeiten ohne Kommas: "+m,m==="breakfast,lunch,dinner"); }
  // Übliche Menge richtet sich nach dem Gericht, nicht nach der Soße im Namen (kein Esslöffel Pizza)
  for(const [n,g] of [["Pizza Hawaii (mit Tomatensauce, Mozzarella, Ananas, Schinken)",350],["Gurkensalat mit Essigmarinade",150],["Schweinebraten ohne Sauce",150],["Pommes frites mit Ketchup",150]]){ const r=BLSDB.rows.find(x=>x[1]===n), u=r&&unitsFor(blsItem(r)).find(x=>x.d); ok(`Übliche Menge ${n}: ${u&&u.g}`,u&&u.g===g); }
+ // „Rückgängig“ nimmt immer den letzten Eintrag zurück, nie einen früheren
+ { back(); const n=()=>day().meals.length, hit=(act,d)=>{ const x=document.createElement("button"); x.dataset.act=act; Object.assign(x.dataset,d||{}); document.getElementById("app").append(x); x.click(); };
+   state.tab="heute"; ui.rzSlot="dinner"; const n0=n(); hit("rz-add",{id:rzList("dinner").L[0].r.id}); const n1=n(); ui.addSlot="lunch"; hit("quick-add",{id:"banane"}); ok("Eintragen mit Rückgängig",n()===n1+1&&!!ui.undo); hit("undo-meal"); ok("Rückgängig trifft den letzten Eintrag",n()===n1&&n1>n0&&!day().meals.some(m=>m.id==="banane"&&m.slot==="lunch")); ui.toast=null; ui.rzSlot=null; back(); }
+ // Kaputte Tagebuch-Werte: ohne Menge weg, ohne Mahlzeit sichtbar machen, keine NaN
+ { const x=normalize({profile:{},days:{"2026-01-01":{meals:[{id:"ei"},{id:"ei",portion:"abc"},{id:"ei",portion:-5},{id:"ei",portion:"60"},{id:"ei",portion:1e9,slot:"lunch",uid:"a"}],steps:"viele",sleep:{}}},customs:[{id:"c-1",kcal:"viel"}]}), d=x.days["2026-01-01"];
+   ok("Tagebuch bereinigt",d.meals.length===2&&d.meals[0].portion===60&&d.meals[0].slot==="snack"&&!!d.meals[0].uid&&d.meals[1].portion===10000&&d.steps===undefined&&d.sleep===undefined&&x.customs[0].kcal===0); }
+ ok("Barcode-Prüfziffer",bcOk("4006381333931")&&!bcOk("4006381333932")&&bcOk("96385074")&&bcOk("036000291452"));
  ok("Plank zählt Sekunden",isTimed({id:"plank",sets:[{kg:0,reps:0,sec:0}]}));
  back(); save(); render(); return F.slice(0,12); }"""
 

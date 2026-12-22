@@ -198,6 +198,8 @@ function skinProgress(n){
 }
 
 // Verlauf: Karte „Haut“ mit Verlauf, Durchschnitt und Auffälligkeiten
+// Gibt es genug bewertete Tage mit eingetragenem Essen am Vortag? Hört auf, sobald es reicht (nicht jedes Mal alle Tage durchrechnen)
+function skinEnough(all){ let k=0; for(let i=all.length-1;i>=0&&k<SK_MIN;i--){ const x=skinDayInfo(addDays(all[i],-1)); if(x&&x.logged) k++; } return k>=SK_MIN; }
 function skinCard(){
   const cur=skinVal(state.date), all=skinDays(), n=all.length;
   const pts=Array.from({length:30},(_,i)=>addDays(state.date,i-29)).map((s,i)=>({s,i,v:skinVal(s)}));
@@ -219,7 +221,7 @@ function skinCard(){
     :ins.length?`<div class="skins">${ins.map(x=>`<div class="skin-row"><div class="bubble${x.f.combo?" duo":""}">${x.f.emo}</div><div class="grow"><b>${esc(x.f.t)}</b><div class="sub">${[x.f.sub,x.n+" "+(x.n===1?"Tag":"Tage")].filter(Boolean).join(" · ")}</div>${x.m1!=null?`<div class="sub">Ø ${de(x.m1,1)} danach · Ø ${de(x.m0,1)} an anderen Tagen</div>`:""}</div><span class="skdelta ${x.diff<0?"down":"up"}">${x.diff>0?"+":"−"}${de(Math.abs(skinDiff(x)),1)}</span></div>`).join("")}</div>
       <div class="sub mt-2">Hautbild am Tag danach, verglichen mit deinen anderen Tagen (Punkte). Zeigt Auffälligkeiten in deinen Einträgen, keine Ursachen.${fewTxt?" "+fewTxt:""}</div>`
     :info.flat?`<div class="skbox sub">Du hast dein Hautbild bisher fast immer gleich bewertet. Deshalb gibt es nichts zu vergleichen.</div>`
-    :all.filter(s=>{ const i=skinDayInfo(addDays(s,-1)); return i&&i.logged; }).length<SK_MIN
+    :!skinEnough(all)
       ?`<div class="skbox sub">Für die Analyse fehlen noch Tage mit vollständig eingetragenem Essen. Trag am Vortag möglichst alles ein, was du isst.</div>`
       :`<div class="skbox sub">${tested.length?`Kein klarer Unterschied bei: ${tested.join(", ")}.`:"Noch keine klaren Muster."} ${fewTxt||"Trag weiter Essen, Schlaf und Hautbild ein, dann wird es genauer."}</div>`;
   return `<div class="section"><h2>Hautanalyse</h2><span class="sub">Ø ${fmt(skinAvg(v30))} · 30 Tage</span></div>

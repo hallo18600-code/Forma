@@ -136,3 +136,7 @@ function rzAdd(id){
   const slot=ui.rzSlot||rzNextSlot(), x=rzList(slot).L.find(y=>y.r.id===id); if(!x) return null;
   const N=x.L.map(i=>Object.assign({uid:uid(),id:i.f.id,slot,portion:i.g},i.u&&i.u!=="g"?{u:i.u,q:i.q}:{})); day().meals.push(...N); return N.map(m=>m.uid);
 }
+// Fotos einmal im Hintergrund laden (zusammen ca. 1,6 MB), damit sie auch ohne Netz da sind. Fehlt doch eines: leere Fläche statt „kaputtes Bild“-Symbol.
+document.addEventListener("error",e=>{ const i=e.target; if(i&&i.tagName==="IMG"&&/^rz-/.test(i.className)) i.style.visibility="hidden"; },true);
+setTimeout(async()=>{ try{ if(!window.caches||!navigator.serviceWorker||!navigator.serviceWorker.controller||navigator.onLine===false||(navigator.connection||{}).saveData) return;
+  for(const r of RZ){ const u="rezepte/"+r.id+".jpg"; if(!await caches.match(u)) await fetch(u); } }catch(e){} },8000);
