@@ -59,6 +59,22 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
    L.forEach(x=>{ ok("Rezept zu groß: "+x.r.id,x.s.kcal-z.T<=Math.max(40,z.T*.1)+1); ok("Rezept passt nicht zur Ernährung: "+x.r.id,rzOk(x.r,D)&&!(stil==="Vegan"&&x.L.some(i=>["ei","lachs","huhn","rind","quark","skyr"].includes(i.f.id)))); }); } }
  back(); { ui.rzSlot="dinner"; const x=rzList("dinner").L[0], k=totals().kcal, n=day().meals.length, u=rzAdd(x.r.id); ok("Rezept-Summe im Tagebuch",Math.abs(totals().kcal-k-x.s.kcal)<1&&day().meals.length===n+u.length); ui.rzSlot=null; } back();
  ok("Plank zählt Sekunden",isTimed({id:"plank",sets:[{kg:0,reps:0,sec:0}]}));
+ // Coach: eigene Zusammenhänge – echter Unterschied wird erkannt, Zufall nicht; Protein-Loch am Wochenende; stehende Kraft
+ back(); { const T=todayIso(), h=i=>((i*7919+13)%101)/101, C=[{id:"coffee",dir:-1,eff:.5}], L=e=>Array.from({length:50},(_,i)=>{ const c=+(h(i)<.4); return {d:i,z:i%7>4?1:0,y:7.3-(e&&c?1.2:0)+(h(i*3+5)-.5)*1.2,x:{coffee:c}}; });
+   ok("Zusammenhang nicht erkannt",linkTest(L(1),C).length===1); ok("Zufall als Zusammenhang gezeigt",!linkTest(L(0),C).length);
+   state.days={}; state.workouts=[]; state.weights=[]; state.profile.goal="energy"; const tp=targets().protein, g=f=>Math.round(tp*f/.232);
+   for(let i=56;i>0;i--){ const s=addDays(T,-i), w=parseIso(s).getDay(), we=w===0||w===6, late=h(i)<.4, d=state.days[s]=blankDay(), prev=h(i+1)<.4; d.sleep=(prev?6:7.5)+(h(i*5)>.5?.5:0);
+     d.meals=[["huhn",g(we?.4:1.05),"lunch"],["reis",we?1500:1200,"dinner"],["apfel",100,"breakfast"]].concat(late?[["g-kaffee",200,"snack"]]:[]).map(x=>({uid:uid(),id:x[0],portion:x[1],slot:x[2]}));
+     if(i%3===0) state.workouts.push({id:"w"+i,date:s,exercises:["bp_inc_smith","legpress"].map(id=>({id,sets:[{kg:50,reps:8,done:true}]}))}); }
+   ok("Später Kaffee nicht im Schlaf-Tipp",coachAdvice("schlaf").items.some(x=>/^Nach Kaffee/.test(x.detail))); ok("Protein am Wochenende",protWeLow(coachData(),tp)&&!doneHabits("gesundheit").includes("Protein")); ok("Stehende Kraft",(strengthTrend()||{}).flat); }
+ // Kalorienbedarf: gleiches Essen, Gewicht sinkt gleichmäßig → echter Verbrauch auf 5 % genau, halbe Tage stören nicht
+ back(); { const T=todayIso(), f=tdeeFormula(), tr=f*1.08; state.days={}; state.weights=[]; for(let i=56;i>0;i--){ const s=addDays(T,-i), d=state.days[s]=blankDay(); d.meals=[{uid:uid(),id:"reis",slot:"lunch",portion:f*.9/1.17*(i%6?1:.6)}]; state.weights.push({date:s,kg:+(84+(f*.9-tr)/7700*(56-i)+(i%2?.4:-.4)).toFixed(1)}); }
+   const a=adaptAnalyze(); ok("Bedarf ungenau: "+a.obs+" statt "+Math.round(tr),a.ok&&Math.abs(a.obs-tr)/tr<.05); }
+ // Fragebogen: abbrechen mit unmöglicher Zahl, „Antworten ändern“ löscht nichts, „Gewohnheiten“ bewirkt etwas
+ back(); { const act=(a,o)=>{ const x=document.createElement("button"); x.dataset.act=a; Object.assign(x.dataset,o||{}); document.getElementById("app").append(x); x.click(); };
+   act("ob-redo"); state.profile.height=1.65; act("ob-close"); ok("Abgebrochener Fragebogen lässt kaputte Größe zurück",state.profile.height===180&&state.onboarded);
+   state.coach.answers={gesundheit:{stil:"Vegan",meiden:["Nichts"],energie:"Konstant",gemuese:"Selten",bauch:"Selten",intol:["Nüsse"],wasser:"1–2 Liter",trink:"Nie",alk:"Selten oder nie"}}; openModal("area","gesundheit"); act("coach-reset",{topic:"gesundheit"}); ok("Antworten ändern löscht Unverträglichkeiten",(state.coach.answers.gesundheit||{}).intol[0]==="Nüsse"&&document.querySelector('[data-act="coach-ready"]')); act("coach-ready"); ok("Fertig zeigt Vorschlag",!document.querySelector('[data-act="coach-answer"]'));
+   state.profile.areas=["Gewohnheiten"]; state.coach.answers={}; ok("Gewohnheiten ohne Wirkung",buildRoutine().some(r=>r.id==="ob-wasser")&&buildRoutine().some(r=>r.id==="ob-bewegen")); }
  back(); save(); render(); return F.slice(0,12); }"""
 
 def run():

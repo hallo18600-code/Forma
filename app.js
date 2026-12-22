@@ -115,7 +115,7 @@ function toast(m){
   ui.toast=m; render(); clearTimeout(ui.toastT);
   ui.toastT=setTimeout(()=>{ if(ui.toast!==m) return; ui.toast=null; const t=document.querySelector("#app > .toast"); if(t){ t.classList.add("out"); setTimeout(()=>t.remove(),180); } }, ui.undo?5000:1600);
 }
-function openModal(type, payload){ ui.modal={type, payload}; ui.amtOpen=false; ui.editUid=null; ui.amtFor=null; ui.altBack=null; ui.fillFor=null; ui.fixFor=null; ui.fixDraft=null; ui.fixWarn=null; render(); }
+function openModal(type, payload){ ui.modal={type, payload}; ui.quizEdit=null; ui.amtOpen=false; ui.editUid=null; ui.amtFor=null; ui.altBack=null; ui.fillFor=null; ui.fixFor=null; ui.fixDraft=null; ui.fixWarn=null; render(); }
 // Produkte mit unstimmigen Werten erst nach Prüfung eintragen: statt einzutragen die Produktseite öffnen
 function implBlock(it){
   if(!it||typeof rImplausible!=="function"||!rImplausible(it).length) return false;
@@ -197,8 +197,10 @@ const TRAIN_PER_WEEK={"Gar nicht":0,"1–2× pro Woche":1.5,"3–4× pro Woche":
 const TRAIN_MET={"Krafttraining":[5,1],"Ausdauer":[7,0.75],"Beides":[6,1]};
 // Mehrbedarf pro Tag durch Training, fest im Richtwert: (MET − 1, der Ruheumsatz ist schon drin) × kg × Stunden, auf 7 Tage verteilt
 function trainKcal(p){ p=p||state.profile; const [met,hrs]=TRAIN_MET[p.trainType]||[5.5,0.75]; return Math.round((TRAIN_PER_WEEK[p.trainFreq]||0)*(+p.weight||70)*(met-1)*hrs/7); }
-// Wasser (Gläser à 250 ml): ca. 28 ml je kg aus Getränken (der Rest kommt übers Essen) + ca. 0,5 l je Training
-function waterGoal(p){ p=p||state.profile; const ml=28*(+p.weight||70)+(TRAIN_PER_WEEK[p.trainFreq]||0)*500/7; return Math.max(6,Math.min(14,Math.round(ml/250))); }
+// Wasser (Gläser à 250 ml): ca. 28 ml je kg aus Getränken (der Rest kommt übers Essen) + ca. 0,5 l je Training.
+// Wie beim Protein zählt bei hohem BMI das Gewicht bei BMI 25: Fettgewebe braucht kaum Wasser, 130 kg ergäben sonst 3,5 Liter
+// (EFSA-Richtwert aus Getränken: rund 2,0 l Männer, 1,6 l Frauen).
+function waterGoal(p){ p=p||state.profile; const w=+p.weight||70, m=(+p.height||175)/100, ml=28*(leanStated()?w:Math.min(w,25*m*m))+(TRAIN_PER_WEEK[p.trainFreq]||0)*500/7; return Math.max(6,Math.min(14,Math.round(ml/250))); }
 // Schritte: nach Alltag, beim Abnehmen etwas mehr
 const STEPS_BY_ACT={1.3:7000,1.4:8000,1.55:10000,1.7:12000};
 function stepGoalFor(p){ p=p||state.profile; return Math.min(12000,(STEPS_BY_ACT[p.activity]||8000)+(p.goal==="lose"?2000:0)); }
@@ -771,8 +773,8 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="gym-app"){ ui.gymRes=null; ui.gymErr=false; openModal("gym", el.dataset.v); return; }
   else if(act==="ob-nudge"){ obNudge(+el.dataset.d); }
   else if(act==="ob-finish"){ obFinish(); }
-  else if(act==="ob-close"){ state.obRedo=false; state.onboarded=true; state.step=null; save(); }
-  else if(act==="ob-redo"){ state.ob=Object.assign({},state.ob,{sex:1,goal:1,activity:1,fish:1,sups:1,target:1,weight:1}); state.obRedo=true; state.onboarded=false; state.step=Math.max(1,obSteps().findIndex(x=>x.id==="name")); ui.modal=null; save(); }
+  else if(act==="ob-close"){ obRedoKeep(); state.obRedo=false; state.onboarded=true; state.step=null; save(); }
+  else if(act==="ob-redo"){ state.ob=Object.assign({},state.ob,{sex:1,goal:1,activity:1,fish:1,sups:1,target:1,weight:1}); state.obRedo=true; state.obPrev={age:p.age,height:p.height,weight:p.weight,target:p.target}; state.onboarded=false; state.step=Math.max(1,obSteps().findIndex(x=>x.id==="name")); ui.modal=null; save(); }
   else if(act==="set"){ p[el.dataset.k]=el.dataset.v;
     // Neues Ziel: passt das Wunschgewicht nicht mehr zur Richtung (z. B. Abnehmen, Ziel über dem Gewicht), neu vorschlagen
     if(el.dataset.k==="goal"){ const w=+lastWeight(), t=+p.target; if((p.goal==="lose"&&t>=w)||(p.goal==="muscle"&&t<=w)||!["lose","muscle"].includes(p.goal)){ p.weight=w; p.target=obDefaultTarget(); } }
@@ -1011,10 +1013,13 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="coach-answer"){
     const A=state.coach.answers[el.dataset.topic]=state.coach.answers[el.dataset.topic]||{};
     const qd=coachQuiz(el.dataset.topic).find(q=>q.k===el.dataset.k);
-    A[el.dataset.k]=qd&&qd.multi?toggleMulti(A[el.dataset.k],el.dataset.v,qd.none,qd.pick):el.dataset.v; save();
+    A[el.dataset.k]=qd&&qd.multi?toggleMulti(A[el.dataset.k],el.dataset.v,qd.none,qd.pick):el.dataset.v;
+    // Mehrfach-Auswahl: erst mit „Fertig“ weiter, sonst wäre nach der ersten Antwort Schluss
+    const id=el.dataset.topic, all=ui.quizEdit&&ui.quizEdit.all; if(!all) ui.quizEdit=qd&&qd.multi?{id}:null; save();
   }
-  else if(act==="coach-ready"){ save(); }
-  else if(act==="coach-reset"){ delete state.coach.answers[el.dataset.topic]; save(); }
+  else if(act==="coach-ready"){ ui.quizEdit=null; save(); }
+  // „Antworten ändern“: Fragen mit den bisherigen Antworten zeigen, nichts löschen (sonst fehlten z. B. Unverträglichkeiten in der Bewertung)
+  else if(act==="coach-reset"){ ui.quizEdit={id:el.dataset.topic,all:1}; save(); }
   else if(act==="coach-add"){
     const topic=el.dataset.topic;
     const advice=coachAdvice(topic);

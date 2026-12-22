@@ -192,7 +192,7 @@ function skinInsights(){
     // Bei genau einer Auffälligkeit zusätzlich die beiden echten Durchschnitte (bei mehreren wären sie nicht mehr sauber trennbar)
     if(res.length===1){ const f=res[0].f, m1=fit([f],ys);
       if(m1){ const a=m1.R.filter(k=>X[idx(f)][k]===1).map(k=>raw[k]), b=m1.R.filter(k=>X[idx(f)][k]===0).map(k=>raw[k]);
-        if(a.length&&b.length&&(skinAvg(a)-skinAvg(b))*f.dir>=SK_EFF){ res[0].m1=Math.round(skinAvg(a)*10)/10; res[0].m0=Math.round(skinAvg(b)*10)/10; } } }
+        if(a.length&&b.length&&(skinAvg(a)-skinAvg(b))*f.dir>=SK_EFF){ res[0].m1=Math.round(skinAvg(a)*10)/10; res[0].m0=Math.round(skinAvg(b)*10)/10; res[0].diff=skinDiff(res[0]); } } }
   }
   SK_MEMO.key=key; SK_MEMO.fp=fp; SK_MEMO.val=res; SK_MEMO.info={cov}; return res;
 }

@@ -264,9 +264,11 @@ function buildRoutine(){
     if(!Object.keys(A[t]||{}).length) return;
     const r=coachAdvice(t).routine; if(r) c.push({id:"ob-"+t, topic:t, title:r.title, detail:r.detail, product:null, area:area[t]});
   });
-  if(p.trainFreq==="Gar nicht") c.push({id:"ob-bewegen", topic:"eigen", title:"10 Minuten bewegen", detail:"", product:null, area:"Energie"});
+  // „Gewohnheiten“ gewählt: die beiden einfachen Alltagspunkte dazu (fallen weg, wenn ein Coach-Punkt sie schon abdeckt)
+  const hab=(p.areas||[]).includes("Gewohnheiten");
+  if(p.trainFreq==="Gar nicht"||hab) c.push({id:"ob-bewegen", topic:"eigen", title:"10 Minuten bewegen", detail:"", product:null, area:hab?"Gewohnheiten":"Energie"});
   // Gleiche Zahl wie oben im Plan (eigener Wert oder der berechnete)
-  if(!Object.keys(e).length) c.push({id:"ob-wasser", topic:"eigen", title:`${p.waterManual?p.waterTarget:waterGoal()} Gläser Wasser trinken`, detail:"", product:null, area:"Gewohnheiten"});
+  if(!Object.keys(e).length||hab) c.push({id:"ob-wasser", topic:"eigen", title:`${p.waterManual?p.waterTarget:waterGoal()} Gläser Wasser trinken`, detail:"", product:null, area:"Gewohnheiten"});
   // Gewählte Bereiche und das Hauptziel zuerst (Energie = Schlaf + Ernährung, Haut-Ziel = Haut)
   const areas=(p.areas||[]).flatMap(a=>({"Körperpflege":["Aussehen"],"Ernährung":["Gesundheit"],Energie:["Schlaf","Gesundheit"]}[a]||[a]))
     .concat({skin:["Haut"],energy:["Schlaf","Gesundheit"],lose:["Aussehen"],muscle:["Aussehen"]}[p.goal]||[]);
@@ -352,11 +354,20 @@ function obSkip(){
   let i=state.step; while(i<S.length-1&&S[i].sec===st.sec) i++;
   state.step=i; save();
 }
+// Fragebogen vorzeitig geschlossen: unfertige oder unmögliche Zahlen (z. B. „1,65“ statt 165 cm) zurücknehmen,
+// ein geändertes Gewicht wie eine Wiegung eintragen und die Ziele anpassen
+function obRedoKeep(){
+  const p=state.profile, o=state.obPrev||{};
+  OB_RANGE_KEYS.forEach(k=>{ if(obNumBad(k)&&+o[k]>0) p[k]=+o[k]; else p[k]=+p[k]; });
+  if(o.target!=null&&!(+p.target>=obMinTarget()&&+p.target<=200)) p.target=Math.max(obMinTarget(),+o.target||0);
+  if(o.weight!=null&&Math.abs(p.weight-o.weight)>0.05) state.weights=state.weights.filter(w=>w.date!==todayIso()).concat({date:todayIso(),kg:+p.weight}).sort((a,b)=>a.date<b.date?-1:1);
+  delete state.obPrev; if(typeof autoGoals==="function") autoGoals();
+}
 function obBack(){
   const st=obSteps()[state.step];
   if(st&&st.kind==="num"&&!obNumBad(st.k)) obClampNum(st.k);
   // Fragebogen neu gemacht: am Anfang „Zurück“ schließt ihn (nicht zur Startseite mit „Beispieldaten“ – die würden alles ersetzen)
-  if(!state.step&&state.obRedo){ state.obRedo=false; state.onboarded=true; state.step=null; }
+  if(!state.step&&state.obRedo){ obRedoKeep(); state.obRedo=false; state.onboarded=true; state.step=null; }
   else if(!state.step){ state.step=null; state.demoNext=false; } else obGo(-1);
   save();
 }
@@ -377,7 +388,7 @@ function obFinish(){
   if(obDefaultPlans()) state.routines=[coachPlan(suggestPlanId())];
   if(first&&!state.ob.sups) state.stack=[];
   state.coach.skipped=OB_TOPICS.map(x=>x[0]).filter(t=>!quizDone(t));
-  state.obDone=true; state.obRedo=false; state.obMinor=false;
+  state.obDone=true; state.obRedo=false; delete state.obPrev; state.obMinor=false;
   state.onboarded=true; state.step=null; state.date=todayIso(); state.tab="heute";
   save(); toast("Alles auf dich eingestellt");
 }
