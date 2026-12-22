@@ -32,7 +32,7 @@ function phSort(a){ return a.sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:(x.t||
 function phLoad(){
   return phTx("readonly",st=>st.getAll()).then(rows=>{
     (PH||[]).forEach(p=>{ try{ URL.revokeObjectURL(p.url); }catch(e){} });
-    PH=phSort((rows||[]).filter(r=>r&&r.id&&r.blob&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)).map(r=>({id:String(r.id),date:r.date,t:r.t||0,url:URL.createObjectURL(r.blob)})));
+    PH=phSort((rows||[]).filter(r=>r&&r.id&&(r.blob||r.buf)&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)).map(r=>({id:String(r.id),date:r.date,t:r.t||0,url:URL.createObjectURL(r.blob||new Blob([r.buf],{type:"image/jpeg"}))})));
     PH_ERR=false;
   }).catch(()=>{ PH=PH||[]; PH_ERR=true; });
 }
@@ -66,7 +66,8 @@ async function phExifDate(file){
 function phDateOk(d){ return typeof d==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&d>="2000-01-01"&&d<=todayIso()&&iso(parseIso(d))===d; }
 async function phSave(blob,date){
   const rec={id:"ph-"+Date.now().toString(36)+uid(), date, t:Date.now(), blob};
-  await phTx("readwrite",st=>st.put(rec));
+  try{ await phTx("readwrite",st=>st.put(rec)); }
+  catch(e){ rec.buf=await blob.arrayBuffer(); delete rec.blob; await phTx("readwrite",st=>st.put(rec)); }   // Safari (privater Modus) speichert keine Blobs, die reinen Bilddaten schon
   await phLoad(); render(); toast("Foto gespeichert");
 }
 // Foto hinzufügen: mode "cam" = direkt mit der Kamera (Datum heute, keine Frage), "lib" = aus Fotos (Datum fragen)
@@ -86,7 +87,7 @@ function phPick(mode){
       if(ui.phPending) try{ URL.revokeObjectURL(ui.phPending.url); }catch(e){}
       ui.phPending={blob,url:URL.createObjectURL(blob),date:d||todayIso()};
       openModal("ph-date");
-    }catch(e){ toast("Foto konnte nicht gespeichert werden"); }
+    }catch(e){ toast(/hei[cf]/i.test(f.type+" "+f.name)?"HEIC-Fotos kann dieser Browser nicht öffnen – bitte als JPG wählen":"Foto konnte nicht gespeichert werden"); }
   });
   document.body.appendChild(inp); inp.click();
 }
