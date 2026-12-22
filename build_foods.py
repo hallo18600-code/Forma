@@ -4,7 +4,7 @@ Es wird nichts geschätzt: fehlt ein Wert in Open Food Facts, bleibt er leer.
 Ausnahme ohne Schätzung: fehlt Salz, steht aber Natrium da, gilt Salz = Natrium × 2,5 (so ist „Salz“ in der LMIV definiert).
 Fehlen Protein, Kohlenhydrate oder Fett ganz, kommt das Produkt nicht in die Liste (sonst stünde dort fälschlich 0 g).
 Daten: Open Food Facts, (c) Open Food Facts-Mitwirkende, ODbL 1.0."""
-import json, os, re, shutil, sys, urllib.request, datetime
+import html, json, os, re, shutil, sys, urllib.request, datetime
 
 URL = "https://static.openfoodfacts.org/data/en.openfoodfacts.org.products.csv.gz"
 SRC = os.environ.get("OFF_CSV", "off.csv.gz")
@@ -37,7 +37,7 @@ LIMIT {LIMIT}
 # (Makros zusammen über 100 g, Kalorien passen klar nicht zu den Makros, Teilwerte größer als das Ganze,
 # unmögliche Salz-/Ballaststoffwerte, Nicht-Lebensmittel).
 # Alkohol (7 kcal/g) und Zuckeralkohole/Süßstoffe (Erythrit, Xylit, Allulose) haben andere Kalorien, die bleiben drin.
-SKIP = re.compile(r"(alkohol|bier|beer|wein|wine|sekt|prosecco|vodka|wodka|whisk|rum\b|gin\b|likör|likor|schnaps|spritz|cider|radler|champagne|lillet|aperol|bowle|pils|lager|kaugummi|gum|airwaves|wrigley|zuckerfrei|sugar ?free|xylit|erythrit|polyol|allulos|stevia|süßstoff|sweetener)", re.I)
+SKIP = re.compile(r"(alkohol|bier|beer|wein|wine|sekt|prosecco|vodka|wodka|whisk|rum\b|gin\b|likör|likor|schnaps|spritz|cider|radler|champagne|lillet|aperol|bowle|pils|lager|kaugummi|gum|airwaves|wrigley|orbit\b|extra professional|chicle|bubblemint|zuckerfrei|sugar ?free|xylit|erythrit|polyol|allulos|stevia|süßstoff|sweetener)", re.I)
 SALZIG = re.compile(r"(salz|\bsel\b|\bsal\b|\bsale\b|salt|zout|brühe|bouillon|stock|cube|würfel|fond|caldo|suppe|aromat|würz|gewürz|spice|seasoning|rub\b|bbq|topping|mix|mischung|garšviela|ételízesítő|gusto|backpulver|bakepulver|natron|soja|soy|miso|fisch|fish|maggi|ankerkraut|just spices|ostmann|fuchs|kotányi|santa maria|club house|süßstoff|süssstoff|elektrolyt|boillon)", re.I)
 FASER = re.compile(r"(flavour|flohsamen|psyllium|inulin|ballast|fiber|faser|kleie|chia|lein)", re.I)
 KEIN_ESSEN = re.compile(r"(kosmetiktüch|taschentüch|küchentüch|spülmittel|waschmittel|windeln|shampoo|duschgel|zahnpasta)", re.I)
@@ -87,6 +87,32 @@ def einheit(menge):
     if GR.search(m): return 4
     return 0
 
+# ---------- Namen aufräumen ----------
+# Nur Technik-Reste entfernen (HTML-Zeichen, doppelte Leerzeichen, Preisschilder) – es wird nichts dazugeschrieben.
+PREIS = re.compile(r"\s*(\bab\s*)?\d+[.,]\d{2}\s*(€|eur\b|euro\b).*$|\s+\d+\s+\d{2}\s*€.*$|\s*\bprodukt bewerten\b.*$", re.I)
+# Kein Produktname, sondern eine Notiz an andere Bearbeiter, ein Platzhalter, nur Ziffern oder ein einzelnes Zeichen: Man kann das
+# Produkt weder finden noch einordnen. Beim Scannen fragt die App dann direkt bei Open Food Facts nach.
+KEIN_NAME = re.compile(r"\b(do not|don't|stop) (add|adding|post|posting|put|change|translat\w*)\b|\bthis barcode\b|^(test|undefined|null|unbekannt|unknown( product)?|none|n/a|produkt|product|kein name|no name)$|^\W*$|^[\d\s./-]+$", re.I)
+def sauber(t):
+    t = t or ""
+    for _ in range(2): t = html.unescape(t)
+    t = re.sub(r"&(#?\w{0,6})?$", "", t) if re.search(r"&(#\d*|amp|quot|apos|lt|gt|nbsp|am|quo|qu)$", t) else t   # am Zeilenende abgeschnittenes HTML-Zeichen
+    t = re.sub(r"\\+", "", t)
+    return re.sub(r"\s+", " ", t).strip()
+def guter_name(name):
+    n = sauber(name); k = PREIS.sub("", n).strip(" -,|·(/")
+    return k if len(k) >= 3 else n
+def hat_namen(name):
+    # Mindestens zwei Buchstaben hintereinander (beliebige Schrift) oder bekannte Kurznamen wie „M&M's“, „A C E“
+    if KEIN_NAME.search(name): return False
+    return len(re.findall(r"[^\W\d_]", name)) >= 2
+
+# Ballaststoffe zählen auf EU-Packungen nicht zu den Kohlenhydraten. Sind alle Bestandteile zusammen mehr als 105 g pro 100 g,
+# ist die Angabe unmöglich (oder nach US-Art gezählt) → Ballaststoffe leer lassen statt loben. Minuswerte sind Tippfehler → leer.
+def ballast(p, c, f, fi, sa):
+    if fi is None or fi < 0: return None
+    return None if fi > 0 and p + c + f + fi + (sa or 0) > 105 else fi
+
 def fertig(rows):
     """Gemeinsamer letzter Schritt: nur echte Werte (alte Schätzungen weg), Spalte 12 nur wenn nicht 0."""
     for x in rows:
@@ -100,11 +126,13 @@ rows = []
 if NUR_PRUEFEN:
     alt = json.load(open("foods.json", encoding="utf-8"))
     for x in alt["rows"]:
+        x[1] = guter_name(x[1]); x[2] = sauber(x[2])
+        if None not in (x[4], x[5], x[6]): x[8] = ballast(x[4], x[5], x[6], x[8], x[9])
         bits = (x[12] if len(x) > 12 else 0) & 6          # Einheit behalten (kommt nur aus dem großen Build)
         del x[12:]
         x[3], warn = pruefe_kcal(x[1], x[2] or "", x[3], None, x[4], x[5], x[6], x[8])
         x.append(bits | (1 if warn else 0))
-    rows = [x for x in alt["rows"] if plausible(x[1], x[2] or "", x[3], x[4], x[5], x[6], x[7], x[8], x[9], x[10])]
+    rows = [x for x in alt["rows"] if hat_namen(x[1]) and plausible(x[1], x[2] or "", x[3], x[4], x[5], x[6], x[7], x[8], x[9], x[10])]
     for x in rows: x[7] = kuerze(x[7], x[5]); x[10] = kuerze(x[10], x[6])
     print(len(alt["rows"]) - len(rows), "fehlerhafte Einträge entfernt")
     fertig(rows)
@@ -113,11 +141,13 @@ if NUR_PRUEFEN:
     sys.exit(0)
 import duckdb
 for code, name, brands, kcal, kj, p, c, f, s, fi, sa, na, sf, nova, menge in duckdb.connect().execute(sql).fetchall():
+    name, marke = guter_name(name), sauber(brands).split(",")[0].strip()
+    if not hat_namen(name): continue
     # Salz fehlt, Natrium steht drauf: Salz = Natrium × 2,5 (gesetzliche Definition, LMIV Anhang I Nr. 11) – keine Schätzung
     kcal, warn = pruefe_kcal(name, brands or "", kcal, kj, p, c, f, fi)
     if sa is None and na is not None and na >= 0 and plausible(name, brands or "", kcal, p, c, f, s, fi, na * 2.5, sf): sa = na * 2.5
     if not plausible(name, brands or "", kcal, p, c, f, s, fi, sa, sf): continue
-    row = [code, name.strip()[:70], (brands or "").split(",")[0].strip()[:30], round(kcal), r(p), r(c), r(f), r(kuerze(s, c)), r(fi), r(sa), r(kuerze(sf, f)), nova if nova and 1 <= nova <= 4 else None]
+    row = [code, name[:70].strip(), marke[:30].strip(), round(kcal), r(p), r(c), r(f), r(kuerze(s, c)), r(ballast(p, c, f, fi, sa)), r(sa), r(kuerze(sf, f)), nova if nova and 1 <= nova <= 4 else None]
     row.append((1 if warn else 0) | einheit(menge))
     rows.append(row)
 fertig(rows)
