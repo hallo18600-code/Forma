@@ -58,6 +58,15 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
   for(const s of ["breakfast","lunch","dinner","snack"]){ const {z,L}=rzList(s); ok(`Rezepte leer: ${stil} ${intol} ${s} ${z.T}`,L.length);
    L.forEach(x=>{ ok("Rezept zu groß: "+x.r.id,x.s.kcal-z.T<=Math.max(40,z.T*.1)+1); ok("Rezept passt nicht zur Ernährung: "+x.r.id,rzOk(x.r,D)&&!(stil==="Vegan"&&x.L.some(i=>["ei","lachs","huhn","rind","quark","skyr"].includes(i.f.id)))); }); } }
  back(); { ui.rzSlot="dinner"; const x=rzList("dinner").L[0], k=totals().kcal, n=day().meals.length, u=rzAdd(x.r.id); ok("Rezept-Summe im Tagebuch",Math.abs(totals().kcal-k-x.s.kcal)<1&&day().meals.length===n+u.length); ui.rzSlot=null; } back();
+ // Texterkennung: Tausenderpunkt, Schokolade ist kein Kakao, Eier im Rührei nicht doppelt, Belag im Wort, roh ≠ gekocht, Diktat ohne Kommas, Liter
+ { const P=x=>smartParse(x).items.map(i=>[i.name.split(" ")[0],i.grams]), eq=(x,...w)=>ok("Text: "+x+" → "+JSON.stringify(P(x)),JSON.stringify(P(x))===JSON.stringify(w));
+   eq("1.000 g Quark",["Magerquark",1000]); eq("1,5 Liter Wasser",["Wasser",1500]); eq("2 x 0,5 l Bier",["Bier",1000]); eq("Bier 0,5",["Bier",500]); eq("1/2 Bier",["Bier",250]); eq("eine Tafel Schokolade",["Vollmilchschokolade",100]);
+   eq("Rührei aus 3 Eiern",["Rührei",165]); eq("zwei Käsebrote",["Mischbrot",90],["Emmentaler",50]); eq("Leberkässemmel",["Brötchen",60],["Leberkäse",100]); eq("halbe Pizza",["Pizza",150]);
+   eq("80 g Reis trocken",["Reis",80]); ok("Reis trocken mit Kalorien von gekochtem",smartParse("80 g Reis trocken").items[0].kcal>300); ok("Nudeln trocken",(smartParse("100 g Nudeln trocken").items[0]||{}).kcal>300);
+   eq("zwei Eier 200 g Skyr eine Banane",["Ei",120],["Skyr",200],["Banane",120]); eq("Reis 150 g Hähnchen 200 g",["Reis",150],["Hähnchenbrust",200]); eq("Döner mit allem",["Döner",350]); eq("6er Chicken Nuggets",["Chicken",108]);
+   const m=smartParse("morgens 2 Eier mittags Pizza abends Salat").items.map(i=>i.slot).join(); ok("Tageszeiten ohne Kommas: "+m,m==="breakfast,lunch,dinner"); }
+ // Übliche Menge richtet sich nach dem Gericht, nicht nach der Soße im Namen (kein Esslöffel Pizza)
+ for(const [n,g] of [["Pizza Hawaii (mit Tomatensauce, Mozzarella, Ananas, Schinken)",350],["Gurkensalat mit Essigmarinade",150],["Schweinebraten ohne Sauce",150],["Pommes frites mit Ketchup",150]]){ const r=BLSDB.rows.find(x=>x[1]===n), u=r&&unitsFor(blsItem(r)).find(x=>x.d); ok(`Übliche Menge ${n}: ${u&&u.g}`,u&&u.g===g); }
  ok("Plank zählt Sekunden",isTimed({id:"plank",sets:[{kg:0,reps:0,sec:0}]}));
  back(); save(); render(); return F.slice(0,12); }"""
 

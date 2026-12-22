@@ -76,9 +76,13 @@ const P_VEG={gewurzgurke:40,tomate:100,gurke:300,paprika:150,karotte:80,mohre:80
 // Muster werden wie die Namen normalisiert (ü→u, ue→u …), damit z. B. „Sauerkraut“ (→ „saurkraut“) gefunden wird
 const P_RE=new Map();
 function pRe(re){ let r=P_RE.get(re.source); if(!r){ r=new RegExp(NORM(re.source)); P_RE.set(re.source,r); } return r; }
+const P_SAUCE=/[a-z]*(?:sauce|sosse|marinade|dressing|mayonnaise|senf|essig|remoulade|ketchup|pesto|honig|marmelade|konfiture|butter|margarine|sirup|zucker|pulver|nougat|creme)[a-z]*/;
 function unitsFor(it){
   if(!it||!(it.type==="food"||it.type==="custom")) return [];
-  const t=" "+NORM(it.name+" "+((it.al||[]).join(" "))).replace(/[-_/,.()]+/g," ")+" ";
+  let t=" "+NORM(it.name+" "+((it.al||[]).join(" "))).replace(/[-_/,.()]+/g," ")+" ";
+  // Gerichte aus dem Bundeslebensmittelschlüssel nennen ihre Soße mit („Pizza Hawaii (mit Tomatensauce …)“, „Gurkensalat mit Essigmarinade“):
+  // Die Menge richtet sich nach dem Gericht, nicht nach der Soße (sonst 1 Esslöffel Pizza)
+  if(it.src==="bls"){ const h=NORM(it.name).split(/ \(| mit | ohne | in |, /)[0]; if(h.length<NORM(it.name).length&&!P_SAUCE.test(h)&&!/, pulver|bruhwurfel/.test(NORM(it.name))) t=t.replace(new RegExp(P_SAUCE.source,"g")," "); }
   const nm=" "+NORM(it.name)+" ", has=re=>pRe(re).test(t), hasN=re=>pRe(re).test(nm), kc=+it.kcal||0, pw=+it.pieceG||0, sw=+it.sliceG||0;
   const R=Math.round, word=tab=>{ for(const k in tab){ if(t.includes(k)) return tab[k]; } return 0; };
   let u=null, ml=false;
@@ -89,15 +93,17 @@ function unitsFor(it){
   // (gilt nicht, wenn der Name klar ein Getränk sagt: Joghurtdrink, Reisdrink, Protein-Drink Schokolade)
   const noDrinkRe=/pudding|dessert|joghurt|jogurt|yoghurt|quark|skyr|milchreis|milch reis| reis |schinken|wurst|brot|kuchen|keks|riegel|schnitte|schokolade|sorbet|gelee|gummi|bonbon|pulver|kapsel| pads |bohnen|gemahlen|eiscreme|praline|waffel|tafel|kaugummi|loslich|instant|freeze|gefriergetrocknet|beutel/;
   const isDrinkRe=/drink|trink|getrank|liter|saft |schorle|eistee|eis tee/;
+  // Angemachte Salate aus dem Bundeslebensmittelschlüssel: Beilage (nicht 1 Tomate, 1 Teelöffel Essig …)
+  if(it.src==="bls"&&/salat (\(|mit |aus )/.test(nm)&&!/obstsalat|fruchtsalat|fleischsalat/.test(nm)) u=[["el",25],["beilage",150,"schale",1],["teller",300,"teller"]];
   // 0. Supplements: Kreatin im Messlöffel, Kapseln & Tabletten als Stück
-  if(has(/kreatin|creatin/)&&kc<100) u=[["mess",5,"mess",1],["tl",4]];
+  else if(has(/kreatin|creatin/)&&kc<100) u=[["mess",5,"mess",1],["tl",4]];
   else if(has(/kapsel|tablette|softgel|brausetabl|dragee/)) u=[["stueck",1,"stueck",1]];
   // 1. Pulver und Fette
   else if(has(/protein ?pulver|whey|eiweiss ?pulver|casein|kollagen|protein powder/)) u=[["mess",30,"mess",1],["tl",3],["el",8]];
   else if(has(/pulver|poudre|powder|gewurz|wurzmischung|streuwurz| zimt |seasoning/)) u=[["tl",4,"tl",1],["el",10]];
   else if(kc>300&&has(/mehl /)) u=[["tl",3],["el",10,"el",1]];
   else if(kc>=700&&has(/ ol |olivenol|rapsol|sonnenblumenol|kokosol|leinol|sesamol|walnussol|bratol|kurbiskernol|speiseol| oil |huile|ghee | olio |aceite|azeite/)) u=[["tl",4],["el",10,"el",1]];
-  else if(has(/^ (zucker|puderzucker|rohrzucker|brauner zucker|vanillezucker|kokosblutenzucker|erythrit|xylit|birkenzucker|sugar|sucre)/)) u=[["tl",4,"tl",1],["el",12]];
+  else if(has(/^ (zucker|puderzucker|rohrzucker|brauner zucker|vanillezucker|kokosblutenzucker|erythrit|xylit|birkenzucker|sugar|sucre)/)&&!has(/zuckermais/)) u=[["tl",4,"tl",1],["el",12]];
   else if(has(/chips|crisps|pringles|flips|salzstangen|cracker|nachos|knabber|brezeln /)||kc>300&&has(/snack/)) u=[["hand",20,"hand",1],["schale",50,"schale"],["tuete",150,"tuete"]];
   // 2. Soßen, Dips, Senf
   else if(has(/pesto/)) u=[["tl",6],["el",15,"el",1],["portion",50,"schaelchen"]];
@@ -105,12 +111,12 @@ function unitsFor(it){
   else if(kc<300&&has(/soja ?sauce|soja ?sosse|sojasauce|worcester|tabasco|sriracha|fischsauce|teriyaki|essig|balsamico|vinegar|tomatenmark|tubenmark|zitronensaft|limettensaft|tomatenkonzentrat|concentre de tomate/)||kc<300&&has(/paste |pasts /)&&!has(/oliv|gefullt/)||kc>=60&&kc<300&&has(/tomatenpuree/)) u=[["tl",6,"tl",1],["el",16]];
   else if(!(!has(/burger ?(sauce|sosse|senf|dressing)|^ (senf|ketchup|mayo|sauce|sosse|dressing|dip) /)&&has(/ (in|mit|with|an|auf) /)&&has(/burger|lachs|fisch|filet|hahnchen|huhn|pute|fleisch|pfanne|nudel|pasta|kartoffel|gulasch|schnitzel|wurst|hering|makrele|thunfisch/))&&has(/ketchup|mayo|remoulade|senf|moutarde|mustard|dressing|aioli|barbecue|bbq|salsa|tzatziki| dip |sosse|sauce|hummus|guacamole|ajvar/)) u=[["tl",6],["el",15,"el",1],["schaelchen",50,"schaelchen"]];
   // 3. Honig, Aufstriche, Butter
-  else if(kc>=250&&kc<400&&has(/(honig|honey|miel|sirup|sirop|agavendicksaft|melasse) /)&&!has(/pops|loops|flakes|musli|crunch|joghurt|senf|nuss/)) u=[["tl",7,"tl",1],["el",20]];
+  else if(kc>=200&&kc<400&&has(/(honig|honey|miel|sirup|sirop|agavendicksaft|melasse) /)&&!has(/pops|loops|flakes|musli|crunch|joghurt|senf|nuss/)) u=[["tl",7,"tl",1],["el",20]];
   else if(has(/marmelade|konfiture|confiture|philadelphia|fruchtaufstrich|gelee |nutella|nuss ?nougat|schoko ?creme|nougatcreme|aufstrich|erdnussbutter|erdnusscreme|peanut butter|mandelmus|nussmus|cashewmus|tahin|frischkase|streichkase|teewurst|mettwurst|schmelzkase|apfelkraut|rubenkraut|streichcreme|brotaufstrich/)) u=[["tl",7,"tl",1],["el",18]];
   else if(kc>=450&&has(/(butter|margarine|schmalz|pflanzenfett|beurre) /)&&!has(/keks|cookie|geback|croissant|toffee|karamell|caramel|shortbread|kuchen|waffel|platzchen|chips|crisps|popcorn/)) u=[["tl",5,"tl",1],["el",12]];
   // 4. Suppen, Pizza, Gerichte
-  else if(has(/suppe|bruhe|bouillon|consomme|gazpacho| soup | soupe /)) u=kc>150||kc>40&&has(/bruhe|bouillon|fond /)?[["tl",5,"tl",1],["el",12]]:[["tasse",250,"tasse"],["teller",pw>=250?pw:300,"suppe",1],["schuessel",450,"suppe"]];
-  else if(has(/pizza|flammkuchen/)&&(kc>350||has(/ring|bites|crossini|snack|sticks|cracker|chips|knabber/))) u=[["hand",30,"hand",1],["schale",60,"schale"],["tuete",125,"tuete"]];   // Pizza-Snacks: keine ganze Pizza
+  else if(has(/suppe|bruhe|bouillon|consomme|gazpacho| soup | soupe /)&&!has(/suppenhuhn/)) u=kc>150||kc>40&&has(/bruhe|bouillon|fond /)?[["tl",5,"tl",1],["el",12]]:[["tasse",250,"tasse"],["teller",pw>=250?pw:300,"suppe",1],["schuessel",450,"suppe"]];
+  else if(has(/pizza|flammkuchen/)&&(kc>350&&it.src!=="bls"||has(/ring|bites|crossini|snack|sticks|cracker|chips|knabber/))) u=[["hand",30,"hand",1],["schale",60,"schale"],["tuete",125,"tuete"]];   // Pizza-Snacks: keine ganze Pizza
   else if(has(/pizza|flammkuchen/)){ const w=pw||350; u=[["stueck",R(w/8),"pizza_st"],["pizza",w,"pizza",1]]; }
   // Brot-Packungen (Burger-Buns, Bagels, Tortilla-Wraps): ein Stück Brot, kein ganzer Burger
   else if(has(/ buns| bun |bagels|wraps|tortillas/)&&!has(/chicken|hahnchen|huhn|pute|rind|beef|falafel|caesar|thunfisch|tuna|lachs|schinken|kase|cheese|nacho|gemuse|salat|sauce|seasoning|gewurz/)) u=[["stueck",pw||60,"scheibe",1]];
@@ -156,7 +162,7 @@ function unitsFor(it){
   else if(has(/tofu|seitan|tempeh/)) u=[["scheibe",50,"stueckchen"],["portion",100,"portion",1],["packung",200,"packung"]];
   else if(has(/hahnchen|huhn|chicken|pute|truthahn|rind|kalb|schwein|lamm|steak|schnitzel|filet|braten|kotelett|keule|schenkel|lachs|salmon|fisch|forelle|kabeljau|seelachs|hering|makrele|dorade|zander|tilapia|pangasius| ente | gans|hirsch| reh|leber|gyros|pulled|geflugel|fleisch/)&&!has(/fruchtfleisch|saft |getrank|mirinda/)) u=[["handflaeche",100,"steak"],["stueck",pw||150,"steak",1]];
   // 7. Getränke (Milliliter statt Gramm)
-  else if(has(/whisky|whiskey|wodka|vodka| rum |gin |likor|schnaps| korn |tequila|obstler|grappa|ouzo|jagermeister/)){ ml=true; u=[["shot",20,"shot",1],["glas",40,"glas"]]; }
+  else if(has(/whisky|whiskey|wodka|vodka| rum |gin |likor|schnaps| korn |tequila|obstler|grappa|ouzo|jagermeister|cognac|weinbrand|brandy/)&&!has(/weinbrand (bohnen|kirschen)/)){ ml=true; u=[["shot",20,"shot",1],["glas",40,"glas"]]; }
   else if((it.liquid!==false||has(isDrinkRe)&&!has(/ (in|im) |eigene[mn]? saft/))&&(it.liquid===true||kc<=120)&&has(drinkRe)&&(has(isDrinkRe)||!has(noDrinkRe))){
     ml=true;
     if(hasN(/espresso/)) u=[["tasse",30,"tasse",1]];
