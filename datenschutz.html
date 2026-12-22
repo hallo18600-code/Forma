@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Rcr3RCkcdYgrF2sDH57ROFWOQk71S9YtVgd5ZUjksBc='; connect-src 'self' https://world.openfoodfacts.org; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-tWWTGaV4rVoKR17rWqIl7Ca/EINPSPUYH/mkAcrjYpc=' 'sha256-0yKRQFpwLMASH6JGzdbd6gTuXfgtIkOnxmRR2NJjm/c='; connect-src 'self' https://world.openfoodfacts.org; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Datenschutz – Life Maxxing</title>
   <link rel="icon" type="image/png" href="icon-192.png">
@@ -22,9 +22,17 @@
 <body>
 <main>
   <div class="card" id="text"></div>
-  <nav><a href="impressum.html">Impressum</a> · <a href="./">Zur App</a></nav>
+  <nav><a href="impressum.html">Impressum</a> · <a href="./">Zur App</a><span id="de" hidden> · <a href="?de" lang="de">Deutsche Fassung</a></span></nav>
 </main>
+<script src="i18n.js"></script>
+<script>if(LANG!=="de") document.write('<script src="i18n/'+LANG+'.js"><\/script>');</script>
 <script src="recht.js"></script>
-<script>document.getElementById("text").innerHTML=privacySheet(false);</script>
+<script>
+  // Sprache wie in der App bzw. im Browser; datenschutz.html?de zeigt immer die verbindliche deutsche Fassung
+  var de=location.search==="?de", box=document.getElementById("text");
+  if(de) document.documentElement.lang="de";
+  box.innerHTML=privacySheet(false,de); trDom(box);
+  if(LANG!=="de") document.getElementById("de").hidden=de;
+</script>
 </body>
 </html>

@@ -65,7 +65,8 @@ function load(){
   try {
     const raw = localStorage.getItem(KEY);
     if(!raw) return fresh();
-    const s=normalize(JSON.parse(raw)); s.date=todayIso();   // App startet immer auf „Heute“ (sonst bleibt sie nach Mitternacht auf gestern)
+    const s=normalize(JSON.parse(raw)); if(s.onboarded&&!s.profile.adult){ s.onboarded=false; s.obRedo=true; s.step=0; }   // ohne bestätigtes Alter: erst die Altersfrage
+    s.date=todayIso();   // App startet immer auf „Heute“ (sonst bleibt sie nach Mitternacht auf gestern)
     return s;
   } catch(e){
     // Nicht lesbar: Original aufheben, bevor der erste neue Eintrag es überschreibt
@@ -335,7 +336,7 @@ const SUP_RATE={
   crea:{g:[95,84,74,82], good:["Kreatin erhöht die körperliche Leistung bei Schnellkrafttraining im Rahmen kurzzeitiger intensiver Betätigung (ab 3 g täglich)","Eines der am besten untersuchten Supplements"], bad:["Wirkt nur bei täglicher Einnahme"]},
   whey:{g:[92,87,72,76], good:["Schnell viel Eiweiß, wenig Kalorien","Hilft, den Protein-Richtwert zu schaffen"], bad:["Echtes Essen bleibt die beste Eiweißquelle"]},
   d3:{g:[86,84,88,91], good:["Fehlt vielen bei wenig Sonne","Oktober bis März besonders sinnvoll","Trägt zu normalen Knochen, Muskelfunktion und Immunsystem bei"], bad:["Dosis nicht selbst hochdrehen"]},
-  o3:{g:[88,88,95,90], good:["EPA und DHA tragen zu einer normalen Herzfunktion bei (ab 250 mg täglich)","DHA trägt zur Erhaltung einer normalen Gehirnfunktion bei"], bad:[]},
+  o3:{g:[88,88,95,90], good:["EPA und DHA tragen zu einer normalen Herzfunktion bei (ab 250 mg täglich)","DHA trägt zur Erhaltung einer normalen Gehirnfunktion bei (ab 250 mg DHA täglich)"], bad:[]},
   mg:{g:[86,80,78,88], good:["Trägt zu normaler Muskel- und Nervenfunktion bei","Trägt zur Verringerung von Müdigkeit bei"], bad:["Wirkung auf Schlaf kaum belegt"]},
   b12:{g:[76,76,78,82], good:["Trägt zu normalem Energiestoffwechsel und Nervensystem bei","Bei veganer Ernährung empfohlen"], bad:[]},
   col:{g:[76,72,86,70], good:["Zusätzliches Eiweiß"], bad:["Nutzen noch nicht sicher belegt","Schlaf, LSF und Essen wirken stärker"]},
@@ -574,10 +575,10 @@ function checkImport(text){
     if(d.workouts!=null&&!Array.isArray(d.workouts)) return null;
     if((d.weights||[]).some(w=>!w||typeof w.date!=="string"||typeof w.kg!=="number")) return null;
     // Texte aus fremden Dateien dürfen kein HTML enthalten: < und > überall entfernen
-    d=JSON.parse(JSON.stringify(d),(k,v)=>typeof v==="string"?v.replace(/[<>]/g,""):v);
+    d=JSON.parse(JSON.stringify(d),(k,v)=>k==="__proto__"?undefined:typeof v==="string"?v.replace(/[<>]/g,""):v);
     // Tage nur mit echtem Datum als Schlüssel übernehmen (z. B. 2026-10-25)
     if(d.days) Object.keys(d.days).forEach(k=>{ if(!/^\d{4}-\d{2}-\d{2}$/.test(k)) delete d.days[k]; });
-    return cleanIds(normalize(d));  // wirft Fehler bei kaputten Daten
+    return cleanNums(cleanIds(normalize(d)));  // wirft Fehler bei kaputten Daten
   }catch(e){ return null; }
 }
 // IDs aus fremden Dateien landen in HTML-Attributen: nur Buchstaben, Ziffern, - und _ erlauben
@@ -589,6 +590,34 @@ function cleanIds(d){
   each(d.customs,x=>x.id=c(x.id)); each(d.customEx,x=>x.id=c(x.id)); d.stack=(d.stack||[]).map(c); d.favs=(d.favs||[]).map(c).filter(Boolean);
   each(d.dishes,x=>{ x.id=c(x.id); each(x.items,m=>{ m.id=c(m.id); if(m.u!=null) m.u=c(m.u); }); });
   Object.values(d.days||{}).forEach(day=>each(day&&day.meals,m=>{ m.uid=c(m.uid); m.id=c(m.id); }));
+  return d;
+}
+// Zahlen und Auswahl-Werte aus fremden Dateien: nur echte Zahlen im erlaubten Bereich, wie bei der Eingabe in der App.
+// Sonst ließen sich Mindest-Kalorien, Untergewichts-Schutz und Altersgrenze über eine bearbeitete Datei umgehen.
+function cleanNums(d){
+  const num=(v,lo,hi,def)=>{ v=v===""||v==null||typeof v==="boolean"||typeof v==="object"?NaN:+v; return Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):def; };
+  const set=(o,k,lo,hi,def)=>{ if(!o||o[k]===undefined) return; const v=num(o[k],lo,hi,def); if(v===undefined) delete o[k]; else o[k]=v; };
+  const own=(o,k)=>typeof k==="string"&&Object.prototype.hasOwnProperty.call(o,k), arr=a=>(Array.isArray(a)?a:[]).filter(x=>x&&typeof x==="object");
+  const p=d.profile, f=fresh().profile;
+  p.adult=p.adult===true&&num(p.age,0,200,0)>=18;   // unter 18 oder ohne Alter: erst wieder die Altersfrage
+  p.name=String(p.name==null?"":p.name).slice(0,30);
+  if(!["m","w"].includes(p.sex)) p.sex=f.sex; if(!GOALS.some(g=>g.id===p.goal)) p.goal=f.goal; if(!["light","dark","system"].includes(p.theme)) p.theme=f.theme;
+  if(p.pace!==undefined&&!own(PACES,p.pace)) delete p.pace; if(p.lang!==undefined&&!own(LANGS,p.lang)) delete p.lang;
+  set(p,"age",18,90,f.age); set(p,"height",140,220,f.height); set(p,"activity",1.2,1.9,f.activity); set(p,"waterTarget",4,14,f.waterTarget); set(p,"restSec",15,600,f.restSec); set(p,"stepGoal",1000,50000); set(p,"kcalOwn",kcalFloor(p),6000);
+  d.weights=d.weights.filter(w=>w.kg>=35&&w.kg<=220).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+  p.weight=d.weights.length?d.weights[d.weights.length-1].kg:num(p.weight,40,200,f.weight);   // gleiche Zahl wie im Verlauf (Untergewichts-Schutz rechnet damit)
+  p.target=Math.max(Math.ceil(18.5*(p.height/100)**2*2)/2, num(p.target,35,220,p.weight));   // wie im Fragebogen: kein Ziel im Untergewicht
+  // Freigaben gelten nur auf dem Gerät, auf dem sie erteilt wurden
+  ["hsync","hsyncAt","hsyncErr","micOk"].forEach(k=>delete p[k]);
+  arr(d.measures).forEach(m=>["chest","waist","arm","hip","thigh"].forEach(k=>set(m,k,0,300,0)));
+  arr(d.workouts).forEach(w=>["min","seconds","volume","sets"].forEach(k=>set(w,k,0,1e7,0)));
+  const sets=e=>arr(e.sets).forEach(s=>{ set(s,"kg",0,1000,0); set(s,"reps",0,1000,0); set(s,"sec",0,86400); });
+  arr(d.workouts).forEach(w=>arr(w.exercises).forEach(sets)); arr(d.routines).forEach(r=>arr(r.days).forEach(x=>arr(x.exercises).forEach(sets)));
+  const M=m=>{ m.portion=num(m.portion,0,10000,0); set(m,"q",0,50); };
+  Object.values(d.days).forEach(x=>{ x.meals.forEach(M); set(x,"water",0,60,0); set(x,"steps",0,200000); if(x.sleep!=null) set(x,"sleep",0,14); if(x.skin!=null) set(x,"skin",1,10); });
+  arr(d.dishes).forEach(x=>arr(x.items).forEach(M));
+  d.customs.forEach(c=>{ ["kcal","protein","carbs","fat"].forEach(k=>{ c[k]=num(c[k],0,10000,0); });   // „Schnell hinzufügen“ speichert ganze Mahlzeiten, darf über 950 liegen
+    ["sugar","fiber","salt","sat"].forEach(k=>set(c,k,0,100)); set(c,"nova",1,4); });
   return d;
 }
 function importSheet(){
@@ -632,8 +661,8 @@ function renderModal(){
     <div class="opts">${[["wenig","Selten"],["oft","Oft"]].map(([v,l])=>`<button class="chip ${state.profile.fish===v?"on":""}" data-act="set" data-k="fish" data-v="${v}">${l}</button>`).join("")}</div>
     <div class="gap"></div><button class="pill primary" data-act="close">Fertig</button>`;
   if(type==="weigh") inner=weighSheet();
-  if(type==="legal") inner=`<h2>Hinweise</h2><p class="sub">Nur für Erwachsene. Richtwerte, keine medizinische Beratung. Supplements ersetzen kein Essen. Nährwerte aus dem Bundeslebensmittelschlüssel 4.0 (Max Rubner-Institut, CC BY 4.0) und von Open Food Facts (© Open Food Facts-Mitwirkende, ODbL 1.0). Daten bleiben im Browser dieses Geräts.</p><p class="sub">Die Scores sind eine Einschätzung der App nach eigenen Regeln. Sie sind kein Test und kein Urteil über einzelne Marken.</p><button class="pill ghost w-full" data-act="open" data-type="quellen">Quellen ansehen</button><div class="gap"></div><button class="pill primary" data-act="close">OK</button>`;
-  if(type==="privacy") inner=privacySheet();
+  if(type==="legal") inner=`<h2>Hinweise</h2><p class="sub">Nur für Erwachsene. Richtwerte, keine medizinische Beratung.</p><p class="sub">Die App ist kein Medizinprodukt. Sie dient nicht dazu, Krankheiten zu erkennen, zu behandeln, zu heilen oder zu verhindern. Bei Beschwerden bitte ärztlich abklären.</p><p class="sub">Supplements ersetzen kein Essen.</p><p class="sub">Nährwerte aus dem Bundeslebensmittelschlüssel 4.0 (Max Rubner-Institut, CC BY 4.0) und von Open Food Facts (© Open Food Facts-Mitwirkende, ODbL 1.0).</p><p class="sub">Deine Daten bleiben auf diesem Gerät.</p><p class="sub">Die Scores sind eine Einschätzung der App nach eigenen Regeln. Sie sind kein Test und kein Urteil über einzelne Marken.</p><button class="pill ghost w-full" data-act="open" data-type="quellen">Quellen ansehen</button><div class="gap"></div><button class="pill primary" data-act="close">OK</button>`;
+  if(type==="privacy") inner=privacySheet(true,!!ui.privDe);
   if(type==="impressum") inner=impressumSheet();
   if(type==="stack") inner=stackSheet();
   if(type==="custom") inner=customSheet();
@@ -657,7 +686,7 @@ function renderModal(){
   if(type==="rezept") inner=rzDetail(payload);
   if(type==="dish-save") inner=dishSaveSheet();
   if(type==="broken") inner=`<h2>Daten nicht lesbar</h2><p class="sub">Deine gespeicherten Daten ließen sich nicht öffnen. Die App hat eine Kopie aufgehoben. Sichere sie als Datei und schick sie an ${ANBIETER.mail}, dann können wir helfen. Achtung: Darin stehen deine Einträge.</p><div class="gap"></div><button class="pill primary" data-act="broken-save">Kopie sichern</button><div class="gap"></div><button class="pill ghost w-full" data-act="close">Später</button>`;
-  if(type==="micok") inner=`<h2>Spracheingabe</h2><p class="sub">Das Gesprochene verarbeitet die Spracherkennung deines Geräts oder Browsers, z. B. Apple oder Google, eventuell auch in den USA. Daraus können Angaben zu deiner Ernährung hervorgehen. Die App selbst speichert keine Aufnahme.</p><div class="gap"></div><button class="pill primary" data-act="mic-ok">Einverstanden</button><div class="gap"></div><button class="pill ghost w-full" data-act="mic-no">Lieber tippen</button>`;
+  if(type==="micok") inner=`<h2>Spracheingabe</h2><p class="sub">Das Gesprochene verarbeitet die Spracherkennung deines Geräts oder Browsers, z. B. Apple oder Google, eventuell auch in den USA. Daraus können Angaben zu deiner Ernährung hervorgehen. Die App selbst speichert keine Aufnahme.</p><p class="sub">Freiwillig. Widerrufen kannst du jederzeit unter Profil → Datenschutz.</p><div class="gap"></div><button class="pill primary" data-act="mic-ok">Einverstanden</button><div class="gap"></div><button class="pill ghost w-full" data-act="mic-no">Lieber tippen</button>`;
   return `<div class="sheet ${type==="ex-map"?"top":""}" data-act="close"><div class="sheet-card" role="dialog" aria-modal="true" tabindex="-1" data-act="stop"><div class="grab"></div>${["dish-save","dish","lang","entries","steps","weigh","stack","ex","plan-ex","custom","ph-add"].includes(type)?`<button class="sheet-x" data-act="close" aria-label="Schließen">✕</button>`:""}${inner}</div></div>`;
 }
 function render(){ try{ ensureRoutine(); }catch(e){} try{ adaptCheck(); }catch(e){} liveSave();
@@ -771,7 +800,7 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="gym-app"){ ui.gymRes=null; ui.gymErr=false; openModal("gym", el.dataset.v); return; }
   else if(act==="ob-nudge"){ obNudge(+el.dataset.d); }
   else if(act==="ob-finish"){ obFinish(); }
-  else if(act==="ob-close"){ state.obRedo=false; state.onboarded=true; state.step=null; save(); }
+  else if(act==="ob-close"){ if(!p.adult) return; state.obRedo=false; state.onboarded=true; state.step=null; save(); }
   else if(act==="ob-redo"){ state.ob=Object.assign({},state.ob,{sex:1,goal:1,activity:1,fish:1,sups:1,target:1,weight:1}); state.obRedo=true; state.onboarded=false; state.step=Math.max(1,obSteps().findIndex(x=>x.id==="name")); ui.modal=null; save(); }
   else if(act==="set"){ p[el.dataset.k]=el.dataset.v;
     // Neues Ziel: passt das Wunschgewicht nicht mehr zur Richtung (z. B. Abnehmen, Ziel über dem Gewicht), neu vorschlagen
@@ -831,6 +860,8 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="fav"){ const on=favToggle(el.dataset.id); toast(on?"Zu den Favoriten":"Aus den Favoriten"); return; }
   else if(act==="ai-mic"){ if(!p.micOk&&!ui.listening){ ui.aiText=(document.getElementById("ai-text")||{}).value||ui.aiText; openModal("micok"); return; } aiMic(); return; }
   else if(act==="mic-ok"||act==="mic-no"){ if(act==="mic-ok"){ p.micOk=todayIso(); save(); } openModal("scan"); ui.scanView="ai"; render(); if(act==="mic-ok") aiMic(); return; }
+  else if(act==="mic-revoke"){ delete p.micOk; save(); toast("Einwilligung widerrufen"); return; }
+  else if(act==="priv-de"){ ui.privDe=!ui.privDe; }
   else if(act==="broken-save"){ try{ const b=new Blob([localStorage.getItem(KEY+"-kaputt")||""],{type:"application/json"}), x=document.createElement("a"); x.href=URL.createObjectURL(b); x.download="life-maxxing-kopie-"+todayIso()+".json"; document.body.appendChild(x); x.click(); x.remove(); }catch(e){} return; }
   else if(act==="ai-ex"){ ui.aiText=el.dataset.v; ui.aiOv={}; aiParse(); }
   else if(act==="ai-alt"){ const k=+el.dataset.i; ui.aiOpen=ui.aiOpen===k?null:k; }
@@ -1271,15 +1302,19 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="import-pick"){ pickImport(); return; }
   else if(act==="import-go"){
     if(!ui.importData) return;
+    const old=state;
     state=ui.importData; state.onboarded=!!state.profile.adult; state.tab="profil"; state.date=todayIso();   // nicht auf dem Tag des Exports stehen bleiben
-    ui.importData=null; ui.modal=null; ui.workout=null; ui.plan=null; ui.dash=null;
-    save(); applyTheme(); toast("Daten importiert");
+    ui.importData=null; ui.modal=null;
+    // Passt die Datei nicht in den Speicher: alte Daten behalten (sonst wäre der Import nach dem Schließen still verschwunden)
+    if(!save()){ state=old; save(); toast("Die Datei ist zu groß für den Speicher. Deine bisherigen Daten bleiben."); return; }
+    ui.workout=null; ui.plan=null; ui.dash=null;
+    applyTheme(); toast("Daten importiert");
   }
   else if(act==="reset"){ ui.resetTxt=""; openModal("reset"); return; }
   else if(act==="backup"){ downloadBackup(); return; }
   else if(act==="reset-go"){
     if(!resetOk(ui.resetTxt)) return;
-    try{ localStorage.removeItem(KEY); localStorage.removeItem(REM_FIRED); }catch(e){} state=fresh(); ui.resetTxt=""; ui.modal=null; ui.workout=null; ui.plan=null; ui.dash=null; stopTick(); applyTheme(); toast("Alle Daten gelöscht");
+    try{ [KEY,KEY+"-kaputt",LIVE_KEY,REM_FIRED].forEach(k=>localStorage.removeItem(k)); }catch(e){} liveLast=null; loadBroken=false; state=fresh(); ui.resetTxt=""; ui.modal=null; ui.workout=null; ui.plan=null; ui.dash=null; stopTick(); applyTheme(); remSoon(); toast("Alle Daten gelöscht");
     phClearAll().then(()=>render());   // Fortschrittsfotos (IndexedDB) auch löschen
   }
   render();

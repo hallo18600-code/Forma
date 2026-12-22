@@ -28,19 +28,19 @@ async function startCam(){
   }catch(e){ stopCam(); ui.camMsg=e&&e.message==="nodet"?"Scanner konnte nicht geladen werden. Gib den Code unten ein.":"Kein Kamerazugriff. Gib den Code unten ein."; render(); }
 }
 async function offLookup(code){
-  const r=await fetch("https://world.openfoodfacts.org/api/v2/product/"+code+".json?fields=product_name,brands,nutriments,nova_group,quantity,product_quantity_unit");
+  const r=await fetch("https://world.openfoodfacts.org/api/v2/product/"+code+".json?fields=product_name,brands,nutriments,nova_group,quantity,product_quantity_unit",{credentials:"omit",referrerPolicy:"no-referrer"});
   if(!r.ok) return null;
   const j=await r.json(); if(j.status!==1||!j.product) return null;
   const n=j.product.nutriments||{};
   // Fehlende Angaben bleiben leer (nicht 0): sonst sähe z. B. ein Produkt ohne Zuckerangabe zuckerfrei aus
   const opt=k=>n[k]==null||n[k]===""||!Number.isFinite(+n[k])?undefined:+n[k], g=k=>opt(k)||0;
   let kcal=opt("energy-kcal_100g"); if(kcal==null){ const kj=opt("energy-kj_100g")??opt("energy_100g"); if(kj!=null) kcal=Math.round(kj/4.184); }
-  const name=(j.product.product_name||"").trim();
+  const name=String(j.product.product_name||"").trim().slice(0,120);
   // Gleiche Plausibilitäts-Prüfung wie bei der eingebauten Liste (build_foods.py): offensichtlich falsche Einträge nicht übernehmen
   const p=opt("proteins_100g"), c=opt("carbohydrates_100g"), f=opt("fat_100g");
   // Fehlen Kalorien, Protein, Kohlenhydrate oder Fett, wird nichts übernommen (sonst stünde dort fälschlich 0) – dann legt man es selbst an
   if(!name||kcal==null||p==null||c==null||f==null||kcal<0||p<0||c<0||f<0) return null;
-  const calc=p*4+c*4+f*9, mind=p*4+f*9, brand=(j.product.brands||"").split(",")[0].trim();
+  const calc=p*4+c*4+f*9, mind=p*4+f*9, brand=String(j.product.brands||"").split(",")[0].trim().slice(0,60);
   // 0 kcal trotz deutlicher Nährstoffe oder weniger Kalorien, als allein Protein und Fett liefern: sicher ein Fehler
   if((kcal===0&&calc>=20)||kcal<0.5*mind-5) return null;
   const sonder=/(alkohol|bier|beer|wein|wine|sekt|likör|schnaps|vodka|wodka|whisk|kaugummi|zuckerfrei|sugar ?free|xylit|erythrit|allulos|süßstoff)/i.test(name+" "+brand);
