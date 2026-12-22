@@ -692,6 +692,7 @@ function render(){ try{ ensureRoutine(); }catch(e){} try{ adaptCheck(); }catch(e
   if(ui.exInfo) figKick();
   exAfterRender();
   histSync();
+  wakeSync();
 }
 // Zurück-Taste (Android/Browser): schließt zuerst das offene Fenster bzw. die Detailseite statt die App zu verlassen
 let histOpen=false, histIgnore=false;

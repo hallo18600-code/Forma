@@ -423,3 +423,15 @@ function startTick(){
   }, 1000);
 }
 function stopTick(){ if(ui.tick){ clearInterval(ui.tick); ui.tick=null; } }
+// Bildschirm anlassen: nur im laufenden Training (höchstens 3 Stunden) und solange ein Rezept offen ist. iPhone ab iOS 18.4, sonst passiert nichts.
+let wakeL=null, wakeBusy=false;
+function wakeWanted(){ return document.visibilityState==="visible"&&!!((ui.workout&&Date.now()-ui.workout.t0<108e5)||(ui.modal&&ui.modal.type==="rezept")); }
+async function wakeSync(){
+  if(!navigator.wakeLock||wakeBusy) return; const w=wakeWanted(); if(w===!!wakeL) return;
+  wakeBusy=true;
+  try{ if(w){ const l=await navigator.wakeLock.request("screen"); wakeL=l; l.addEventListener("release",()=>{ if(wakeL===l) wakeL=null; }); } else { const l=wakeL; wakeL=null; await l.release(); } }
+  catch(e){ wakeBusy=false; return; }   // z. B. Stromsparmodus: still weiter
+  wakeBusy=false; if(wakeWanted()!==!!wakeL) wakeSync();   // während des Wartens geändert
+}
+document.addEventListener("visibilitychange",wakeSync);
+setInterval(wakeSync,60000);
