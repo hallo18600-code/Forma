@@ -100,6 +100,17 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
    openModal("rezept",RZ[0].id); await wt(); ok("Bildschirm-an beim Rezept",on===1); ui.modal=null; render(); await wt(); ok("Bildschirm wieder aus",on===0);
    if(old) Object.defineProperty(navigator,"wakeLock",old); else delete navigator.wakeLock; }
  ok("Plank zählt Sekunden",isTimed({id:"plank",sets:[{kg:0,reps:0,sec:0}]}));
+ // Fenster: überall ein Schließen-Knopf, Seite dahinter gesperrt, Wischen nach unten schließt – aber kein halb ausgefülltes Formular
+ back(); { const warte=ms=>new Promise(r=>setTimeout(r,ms)), root=document.getElementById("app"), zu=t=>root.querySelector(".sheet:not(.out) [data-act=close][aria-label]");
+   for(const t of ["scan","details","rem","dayscore","goal","body","weigh","stack","custom","steps","entries","gym","reset","privacy","impressum","quellen","legal","lang","micok","rezepte","rueckblick","ph-add","goaldate"]){ openModal(t); ok("Kein Schließen-Knopf: "+t,zu()); ok("Seite hinter dem Fenster nicht gesperrt: "+t,root.querySelector(":scope > .screen").inert); ui.modal=null; render(); }
+   ok("Seite nach dem Schließen noch gesperrt",!root.querySelector(":scope > .screen").inert);
+   const wisch=async dy=>{ const el=root.querySelector(".sheet:not(.out) h2"), ev=(n,y)=>{ const e=new Event(n,{bubbles:true}), t=[{clientX:100,clientY:y}]; e.touches=n==="touchend"?[]:t; e.changedTouches=t; el.dispatchEvent(e); }; ev("touchstart",200); ev("touchmove",215); ev("touchmove",200+dy); await warte(200); ev("touchend",200+dy); await warte(320); };
+   openModal("goal"); await wisch(60); ok("Kurzer Wisch schließt schon",ui.modal); await wisch(260); ok("Wischen schließt das Fenster nicht",!ui.modal);
+   openModal("custom"); document.getElementById("c-name").value="Test"; await wisch(300); ok("Wischen verwirft halb ausgefülltes Formular",ui.modal&&ui.modal.type==="custom"); ui.modal=null; render();
+   // Rollposition: aus einer Unterseite zurück an dieselbe Stelle
+   state.tab="profil"; render(); const sc=()=>root.querySelector(".scroll"); sc().scrollTop=300; ui.dash="stats"; render(); ui.dash=null; render(); ok("Rollposition nach Unterseite verloren",Math.abs(sc().scrollTop-300)<2); state.tab="heute"; render(); ok("Neuer Tab beginnt nicht oben",sc().scrollTop===0); }
+ // Datenbank in Häppchen gelesen = am Stück gelesen
+ { const t=await (await fetch("bls.json")).text(), L=[]; await jsonRows(t,x=>L.push(...x)); ok("Datenbank in Häppchen anders gelesen",JSON.stringify(L)===JSON.stringify(JSON.parse(t).rows)); const t2='{"rows": [["a",1],["b",2]]}', M=[]; await jsonRows(t2,x=>M.push(...x)); ok("Datenbank in anderer Schreibweise",M.length===2); }
  back(); save(); render(); return F.slice(0,12); }"""
 
 def run():
