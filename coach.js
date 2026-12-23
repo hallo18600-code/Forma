@@ -1076,11 +1076,11 @@ function renderCoach(){
     <div class="card meals">
     ${coachTopics().sort((a,b)=>coachPrio(b.id)-coachPrio(a.id)).map(t=>{
       const inRoutine = routine.some(r=>r.topic===t.id), done = quizDone(t.id);
-      const status = inRoutine ? "In deiner Routine ✓" : done ? "Dein Vorschlag ist fertig" : "Ein paar kurze Fragen";
+      const status = inRoutine ? (done ? "In deiner Routine ✓" : "In deiner Routine ✓ · Noch Fragen offen") : done ? "Dein Vorschlag ist fertig" : "Ein paar kurze Fragen";
       return `<button class="meal-row" data-act="open" data-type="area" data-id="${t.id}">
         <div class="bubble">${topicMark(t.id)}</div>
         <div class="grow"><div class="meal-name">${t.title}</div><div class="sub">${status}</div></div>
-        ${done?"":`<span class="tagp open">Offen</span>`}<span class="chev">›</span>
+        ${done||inRoutine?"":`<span class="tagp open">Offen</span>`}<span class="chev">›</span>
       </button>`;
     }).join("")}
     </div>

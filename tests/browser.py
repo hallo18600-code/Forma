@@ -237,6 +237,9 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
    window.Capacitor={isNativePlatform:()=>true,Plugins:{}}; def("canShare",()=>false); delete state.bk; await bkSend(full); ok("Store-App ohne Teilen",!state.bk&&/nicht möglich/.test(ui.toast));
    let got=""; window.Capacitor.Plugins={Filesystem:{writeFile:async()=>{},appendFile:async o=>{ got+=atob(o.data); },getUri:async()=>({uri:"file://x"})},Share:{share:async()=>{}}}; await bkSend(full); ok("Store-App mit Plugins",state.bk===T0&&got.length===full.size);
    delete window.Capacitor; def("canShare",nv.canShare); def("share",nv.share); window.matchMedia=mm; ui.toast=null; await phClearAll(); }
+ // Coach-Liste: „In deiner Routine ✓“ und „Offen“ nie gleichzeitig
+ { back(); state.tab="coach"; ui.modal=null; state.coach.answers={haut:{stoert:["Unreinheiten"]}}; state.coach.routine=[{id:"ob-haut",topic:"haut",title:"X",detail:""}]; const R=[...new DOMParser().parseFromString(renderCoach(),"text/html").querySelectorAll('[data-type="area"].meal-row')];
+   ok("Coach-Liste widerspricht sich",R.length>3&&!R.some(r=>/In deiner Routine/.test(r.textContent)&&r.querySelector(".tagp.open"))&&/Noch Fragen offen/.test(R.find(r=>r.dataset.id==="haut").textContent)&&!!R.find(r=>r.dataset.id==="haare").querySelector(".tagp.open")); }
  back(); save(); render(); return F.slice(0,12); }"""
 
 def run():
