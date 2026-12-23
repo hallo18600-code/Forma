@@ -135,7 +135,7 @@ function weighDraft(){ const L=state.weights.filter(w=>w.date<=state.date); retu
 function openModal(type, payload){ if(type==="weigh") ui.draftKg=weighDraft();
   // Woher ein Lebensmittel geöffnet wurde: Zurück führt wieder dorthin (Suche, Tages-Score, Coach …)
   ui.from=type!=="product"||!ui.modal?null:ui.modal.type==="product"?ui.from||null:{type:ui.modal.type,payload:ui.modal.payload};
-  ui.modal={type, payload}; ui.quizEdit=null; ui.amtOpen=false; ui.editUid=null; ui.amtFor=null; ui.altBack=null; ui.fillFor=null; ui.fixFor=null; ui.fixDraft=null; ui.fixWarn=null; render(); }
+  ui.modal={type, payload}; ui.quizEdit=null; ui.amtOpen=false; ui.editUid=null; ui.amtFor=null; ui.altBack=null; ui.fillFor=null; ui.fixFor=null; ui.fixDraft=null; ui.fixWarn=null; ui.wJump=null; render(); }
 // Produkte mit unstimmigen Werten erst nach Prüfung eintragen: statt einzutragen die Produktseite öffnen
 function implBlock(it){
   if(!it||typeof rImplausible!=="function"||!rImplausible(it).length) return false;
@@ -1248,7 +1248,7 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="save-weight"){
     const i=document.getElementById("w-new-kg"), v=i?+String(i.value).replace(DE_THOUS,x=>x.replace(/\./g,"")).replace(",","."):+ui.draftKg;
     if(!(v>=35&&v<=220)){ toast("Bitte 35–220 kg eingeben"); return; }
-    ui.draftKg=+v.toFixed(1);
+    ui.draftKg=+v.toFixed(1); if(weightAsk(ui.draftKg,state.date)) return;
     state.weights=state.weights.filter(w=>w.date!==state.date).concat({date:state.date, kg:+ui.draftKg}).sort((a,b)=>a.date<b.date?-1:1);
     p.weight=lastWeight(); autoGoals(); ui.modal=null; save(); toast("Gewicht gespeichert");
   }
@@ -1418,6 +1418,7 @@ document.getElementById("app").addEventListener("click", e=>{
     const i=document.getElementById("w-edit-kg"), kg=+(String(i&&i.value||"").replace(DE_THOUS,x=>x.replace(/\./g,"")).replace(",","."));
     if(!(kg>=35&&kg<=220)){ toast("Bitte 35–220 kg eingeben"); return; }
     const w=state.weights.find(x=>x.date===el.dataset.v); if(!w) return;
+    if(weightAsk(+kg.toFixed(1),w.date)) return;
     w.kg=+kg.toFixed(1); p.weight=lastWeight(); autoGoals(); ui.modal={type:"entries"}; save(); toast("Gespeichert");
   }
   else if(act==="w-del-ask"){ ui.confirmDel=true; }

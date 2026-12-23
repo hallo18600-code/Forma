@@ -153,6 +153,11 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
    state.tab="profil"; render(); const sc=()=>root.querySelector(".scroll"); sc().scrollTop=300; ui.dash="stats"; render(); ui.dash=null; render(); ok("Rollposition nach Unterseite verloren",Math.abs(sc().scrollTop-300)<2); state.tab="heute"; render(); ok("Neuer Tab beginnt nicht oben",sc().scrollTop===0); }
  // Datenbank in Häppchen gelesen = am Stück gelesen
  { const t=await (await fetch("bls.json")).text(), L=[]; await jsonRows(t,x=>L.push(...x)); ok("Datenbank in Häppchen anders gelesen",JSON.stringify(L)===JSON.stringify(JSON.parse(t).rows)); const t2='{"rows": [["a",1],["b",2]]}', M=[]; await jsonRows(t2,x=>M.push(...x)); ok("Datenbank in anderer Schreibweise",M.length===2); }
+ // Wiegen: Rückfrage bei unplausiblem Sprung, zweiter Tipp speichert trotzdem
+ { back(); const T0=todayIso(); state.weights=[{date:addDays(T0,-2),kg:84}]; const j=(kg,d)=>!!weightJump(kg,d||T0);
+   ok("Gewichtssprung",j(48)&&j(94)&&j(8.4*5)&&!j(82)&&!j(86.5)&&!j(80.9)&&!j(84)); ok("Gewichtssprung nach Monaten",!weightJump(70,addDays(T0,120))&&!!weightJump(48,addDays(T0,400))); ok("Gewichtssprung rückwärts",!!weightJump(48,addDays(T0,-4)));
+   openModal("weigh"); const go=v=>{ document.getElementById("w-new-kg").value=v; document.querySelector("[data-act=save-weight]").click(); }; go("48"); ok("Rückfrage beim Wiegen",ui.modal&&state.weights.length===1&&/84,0 kg/.test(document.querySelector(".sheet .warn").textContent)); go("48"); ok("Zweiter Tipp speichert",!ui.modal&&lastWeight()===48);
+   openModal("weigh"); go("47"); ok("Korrektur vergleicht mit anderem Tag",!!ui.modal); go("83,5"); ok("Korrektur ohne Rückfrage",!ui.modal&&lastWeight()===83.5); }
  // Sicherung mit Fotos: hin und zurück, kaputte Fotos, abgeschnittene Datei, alte Dateien, Speicher voll, Teilen
  { back(); await phClearAll(); const c=document.createElement("canvas"); c.width=60; c.height=80; const jpg=await new Promise(r=>c.toBlob(r,"image/jpeg",.8)), T0=todayIso();
    await phImport([{id:"ph-a",date:addDays(T0,-9),t:1,blob:jpg},{id:"ph-b",date:T0,t:2,blob:jpg}]);
