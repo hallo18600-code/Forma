@@ -291,7 +291,7 @@ DURCHSICHT = r"""async ()=>{ F={}; let n=0; newState(); state.coach.answers={};
  // Barcode-Abfrage: fehlende Angaben werden nie zu 0
  const of=window.fetch, mk=nu=>async()=>({ok:true,json:async()=>({status:1,product:{product_name:"X",brands:"B",nutriments:nu}})});
  try{
-  window.fetch=mk({"energy-kcal_100g":100,"carbohydrates_100g":20,"fat_100g":1}); n++; if(await offLookup("12345678")!==null) fail("Barcode ohne Protein übernommen","");
+  window.fetch=mk({"energy-kcal_100g":100,"carbohydrates_100g":20,"fat_100g":1}); n++; if(await offLookup("12345678")!==null) fail("Barcode ohne Protein übernommen",""); if(!offPart||offPart["c-kcal"]!=="100"||offPart["c-p"]!=="") fail("Unvollständiges Produkt füllt das Formular nicht vor",JSON.stringify(offPart));
   window.fetch=mk({"energy-kcal_100g":0,"proteins_100g":0,"carbohydrates_100g":0,"fat_100g":0}); n++; const z=await offLookup("12345678"); if(!z||z.kcal!==0) fail("0-kcal-Getränk nicht gefunden","");
   window.fetch=mk({"energy-kcal_100g":1,"proteins_100g":20,"carbohydrates_100g":5,"fat_100g":3}); n++; if(await offLookup("12345678")!==null) fail("Unmögliche Kalorien übernommen","");
   window.fetch=mk({"energy-kcal_100g":66,"proteins_100g":4,"carbohydrates_100g":5,"fat_100g":3.5}); n++; const o=await offLookup("12345678"); if(!o||o.kcal!==66||o.sugar!==undefined||o.salt!==undefined||o.warn) fail("Normales Produkt falsch übernommen",JSON.stringify(o));

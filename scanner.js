@@ -31,7 +31,9 @@ async function startCam(){
     } else throw new Error("nodet");
   }catch(e){ stopCam(); ui.camMsg=e&&e.message==="nodet"?"Scanner konnte nicht geladen werden. Gib den Code unten ein.":"Kein Kamerazugriff. Gib den Code unten ein."; render(); }
 }
+let offPart=null;   // zuletzt gefundenes, aber unvollständiges Produkt: Name und bekannte Werte für das Formular
 async function offLookup(code,signal){
+  offPart=null;
   const r=await fetch("https://world.openfoodfacts.org/api/v2/product/"+code+".json?fields=product_name,product_name_de,generic_name_de,brands,nutriments,nova_group,quantity,product_quantity_unit",{signal,credentials:"omit",referrerPolicy:"no-referrer"});
   if(!r.ok){ if(r.status===404) return null; throw new Error("http"); }   // überlastet/gestört ist nicht „gibt es nicht“
   const j=await r.json(); if(j.status!==1||!j.product) return null;
@@ -45,6 +47,8 @@ async function offLookup(code,signal){
   // Gleiche Plausibilitäts-Prüfung wie bei der eingebauten Liste (build_foods.py): offensichtlich falsche Einträge nicht übernehmen
   const p=opt("proteins_100g"), c=opt("carbohydrates_100g"), f=opt("fat_100g");
   // Fehlen Kalorien, Protein, Kohlenhydrate oder Fett, wird nichts übernommen (sonst stünde dort fälschlich 0) – dann legt man es selbst an
+  if(name&&(kcal==null||p==null||c==null||f==null)&&[kcal,p,c,f].every(x=>x==null||(x>=0&&x<=950))){ const br=String(j.product.brands||"").split(",")[0].trim(), t=x=>x==null?"":String(Math.round(x*10)/10).replace(".",LANG==="en"?".":",");
+    offPart={"c-name":(br&&!NORM(name).includes(NORM(br))?br+" ":"")+name,"c-kcal":t(kcal),"c-p":t(p),"c-c":t(c),"c-f":t(f),"c-s":t(opt("sugars_100g")),"c-sa":t(opt("salt_100g"))}; offPart["c-name"]=offPart["c-name"].slice(0,70); }
   if(!name||kcal==null||p==null||c==null||f==null||kcal<0||p<0||c<0||f<0) return null;
   const calc=p*4+c*4+f*9, mind=p*4+f*9, brand=String(j.product.brands||"").split(",")[0].trim().slice(0,60);
   // 0 kcal trotz deutlicher Nährstoffe oder weniger Kalorien, als allein Protein und Fett liefern: sicher ein Fehler
@@ -87,7 +91,7 @@ async function bcLookup(code,cam1){   // cam1: von der Kamera gelesen, Prüfziff
     try{ const it=await offLookup(code,ab.signal); if(!here()) return; if(it){ f=foods().find(x=>x.id===it.id); if(!f){ state.customs.push(it); save(); f=it; } } }catch(e){ netErr=true; } finally{ clearTimeout(tm); }
     if(!here()) return; } }
   if(f){ openModal("product",f.id); ui.amtFor=null; render(); return; }
-  ui.newBc=code; ui.newBack="barcode"; ui.fDraft=null; ui.scanView="newfood"; toast(netErr?"Offline – Produkt nicht gefunden. Leg es kurz an.":"Nicht gefunden, leg es kurz an"); render();
+  ui.newBc=code; ui.newBack="barcode"; const part=netErr?null:offPart; offPart=null; ui.fDraft=part; ui.scanView="newfood"; toast(part?"Angaben unvollständig, bitte ergänzen":netErr?"Offline – Produkt nicht gefunden. Leg es kurz an.":"Nicht gefunden, leg es kurz an"); render();
 }
 // Spracheingabe: Text wird angehängt und sofort erkannt. Zweites Tippen beendet das Zuhören.
 function aiMic(){

@@ -117,7 +117,9 @@ function skinInsights(){
   const idx=f=>F.indexOf(f);
   // Je Gewohnheit: an wie vielen Tagen traf sie zu / nicht zu? Vergleichbar ist sie erst mit je mind. 3 Tagen (und 7 insgesamt).
   const cov=F.filter(f=>!f.combo).map(f=>{ const x=X[idx(f)], ones=x.filter(v=>v===1).length, zeros=x.filter(v=>v===0).length;
-    return {id:f.id, name:SK_NAMES[f.id]||f.t, ones, zeros, ok:ones>=SK_GRP&&zeros>=SK_GRP&&ones+zeros>=SK_MIN}; });
+    // Unterschied sichtbar, aber (noch) nicht sicher: nicht als „kein klarer Unterschied“ ausgeben, sondern als „zu wenig Vergleichstage“
+    const mean=w=>skinAvg(raw.filter((_,k)=>x[k]===w)), hint=ones&&zeros?(mean(1)-mean(0))*f.dir>=SK_EFF:false;
+    return {id:f.id, name:SK_NAMES[f.id]||f.t, ones, zeros, hint, ok:ones>=SK_GRP&&zeros>=SK_GRP&&ones+zeros>=SK_MIN}; });
   // Modell mit den Merkmalen „set“ für die Hautwerte „y“
   const fit=(set,y)=>{
     const R=[]; for(let k=0;k<rows.length;k++) if(set.every(f=>X[idx(f)][k]!=null)) R.push(k);
@@ -225,7 +227,7 @@ function skinCard(){
     <text x="${W-P}" y="${H-1}" text-anchor="end" font-size="12" fill="${tc("ink-2")}">${labelDate(state.date)}</text></svg>`;
   const ins=skinInsights(), info=n>=SK_MIN?skinInfo():{};
   const edit=cur==null||ui.skinEdit;
-  const cov=info.cov||[], tested=cov.filter(c=>c.ok&&!ins.some(x=>x.f.id===c.id||(x.f.combo||[]).includes(c.id))).map(c=>c.name), few=cov.filter(c=>!c.ok).map(c=>c.name);
+  const cov=info.cov||[], rest=cov.filter(c=>!ins.some(x=>x.f.id===c.id||(x.f.combo||[]).includes(c.id))), tested=rest.filter(c=>c.ok&&!c.hint).map(c=>c.name), few=rest.filter(c=>!c.ok||(c.hint&&!ins.length)).map(c=>c.name);
   const fewTxt=few.length?`Noch zu wenig Vergleichstage: ${few.join(", ")}.`:"";
   const analysis=n<SK_MIN?`<div class="skbox">${skinProgress(n)}<div class="sub mt-2">Danach siehst du hier, ob dein Hautbild an Tagen nach Zucker, Fast Food, Milchprodukten, wenig Schlaf oder wenig Wasser auffällig anders war. Das zeigt Muster in deinen Einträgen, keine Ursachen.</div></div>`
     :ins.length?`<div class="skins">${ins.map(x=>`<div class="skin-row"><div class="bubble${x.f.combo?" duo":""}">${x.f.emo}</div><div class="grow"><b>${esc(x.f.t)}</b><div class="sub">${[x.f.sub,x.n+" "+(x.n===1?"Tag":"Tage")].filter(Boolean).join(" · ")}</div>${x.m1!=null?`<div class="sub">Ø ${de(x.m1,1)} danach · Ø ${de(x.m0,1)} an anderen Tagen</div>`:""}</div><span class="skdelta ${x.diff<0?"down":"up"}">${x.diff>0?"+":"−"}${de(Math.abs(skinDiff(x)),1)}</span></div>`).join("")}</div>
