@@ -133,7 +133,8 @@ function detailsSheet(){
     : st.k==="learn"?`<p class="sub">Die App vergleicht, was du isst, mit deinem Gewichtsverlauf. So findet sie deinen echten Bedarf. Dafür braucht sie in den letzten 4 Wochen:</p>${need}<p class="sub">${adLearnTxt(an)}</p>`
     : `<div class="adneed"><div><b>${de(Math.round(st.base*adaptRatio()))}</b><span>kcal geschätzter Verbrauch</span></div><div><b>${de(st.base)}</b><span>kcal laut Formel</span></div></div>${st.kgWeek!=null?`<p class="sub">Gewicht pro Woche zuletzt: ${adSigned(st.kgWeek,"kg",2)}</p>`:""}${(state.adapt||{}).unsure?`<p class="sub">Die letzten Einträge passen nicht zum Gewichtsverlauf. Wahrscheinlich fehlt etwas. Der Richtwert bleibt deshalb gleich.</p>`:""}<p class="sub">Einmal pro Woche passt die App deinen Richtwert vorsichtig an (höchstens 5 % pro Woche). Sie rechnet mit deinen Einträgen aus bis zu 8 Wochen.</p>`;
   const own=ownKcal(), raw=targets(true).kcal, lose=p.goal==="lose";
-  const paceRow=lose?`<div class="field mt-3"><label>Abnehm-Tempo</label></div>
+  // Beim eigenen Richtwert hat das Tempo keine Wirkung, deshalb steht es dann nicht da
+  const paceRow=lose&&!own?`<div class="field mt-3"><label>Abnehm-Tempo</label></div>
     <div class="opts">${Object.entries(PACES).map(([k,v])=>`<button class="chip ${(p.pace||"normal")===k?"on":""}" data-act="set" data-k="pace" data-v="${k}">${v.l}</button>`).join("")}</div>
     ${paceWarn(p.pace)}`:"";
   const ownRow=`<div class="group mt-3"><button class="g-row" data-act="own-toggle"><div class="grow"><b>Eigener Richtwert</b><div class="sub">${own?"An – "+de(own)+" kcal":"Aus – Wert der App ("+de(raw)+" kcal)"}</div></div>${tog(!!own)}</button></div>
@@ -150,7 +151,7 @@ function detailsSheet(){
 // Kleiner Hinweis im Tagebuch, wenn sich der Richtwert in dieser Woche geändert hat (wegtippbar)
 function adaptNote(){
   const a=state.adapt;
-  if(!a||a.seen||!showKcal()||state.profile.adaptive===false||state.date!==todayIso()||a.week!==weekStart(todayIso())) return "";
+  if(!a||a.seen||ownKcal()||!showKcal()||state.profile.adaptive===false||state.date!==todayIso()||a.week!==weekStart(todayIso())) return "";
   if(!Number.isFinite(a.from)||!Number.isFinite(a.to)||Math.abs(a.to-a.from)<20) return "";
   return `<div class="adnote"><button class="grow adnote-go" data-act="open" data-type="details"><span aria-hidden="true">${a.to>a.from?"📈":"📉"}</span><span class="grow"><b>Richtwert angepasst</b><span class="sub notr">${de(a.from)} → ${de(a.to)} kcal</span></span><span class="chev">›</span></button><button class="x" data-act="adapt-seen" aria-label="Hinweis schließen">×</button></div>`;
 }

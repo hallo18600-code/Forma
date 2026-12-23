@@ -40,6 +40,11 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
      // Gerichte aus dem Bundeslebensmittelschlüssel: die Menge kommt vom Gericht, nicht von Soße, Brühe oder Zucker im Namen
      const du=n=>{ const r=BLSDB.rows.find(x=>x[1].startsWith(n)), d=r&&unitsFor(blsItem(r)).find(u=>u.d); return d?d.g:0; };
      [["Kartoffelsuppe mit Gemüsebrühe",250],["Quarkklöße mit",60],["Tomatensuppe mit Fleischbrühe",250],["Pizza Margherita (mit",300],["Risotto gedünstet mit Gemüsebrühe",250],["Lachs gebraten, in Grundsauce",100]].forEach(([n,g])=>ok("Standardmenge "+n+": "+du(n)+" g",du(n)>=g)); }
+   { back(); Object.assign(state.profile,{goal:"lose",kcalOwnOn:false}); state.adapt={week:weekStart(todayIso()),from:2020,to:2110,ratio:1.04,ok:true,seen:false}; const a=adaptNote(), h=detailsSheet(); state.profile.kcalOwnOn=true; state.profile.kcalOwn=1800;
+     ok("Eigener Richtwert: Tempo oder „Richtwert angepasst“ ohne Wirkung sichtbar",/Abnehm-Tempo/.test(h)&&!/Abnehm-Tempo/.test(detailsSheet())&&!!a&&!adaptNote());
+     // Hautanalyse: deutlicher, aber noch unsicherer Unterschied ist nicht „kein klarer Unterschied“
+     back(); state.days={}; const T=todayIso(); for(let i=13;i>=0;i--){ const d=state.days[addDays(T,-i)]=blankDay(), sw=x=>x%3===0; d.meals=[["hafer",150],["reis",400],["huhn",250]].concat(sw(i)?[["schoko",150]]:[]).map(x=>({uid:uid(),id:x[0],portion:x[1],slot:"lunch"})); d.skin=sw(i+1)?5:7; }
+     const c=(skinInfo().cov||[]).find(x=>x.id==="sugar"); ok("Hautanalyse: sichtbarer Unterschied wird als keiner gemeldet",!!c&&c.ok&&c.hint&&!/Kein klarer Unterschied bei:[^.]*Zucker/.test(skinCard())); back(); }
    ok("Thunfisch in Öl bleibt ein Lebensmittel",!/ \+ /.test(parts("Thunfisch in Öl")));
    if(BLSDB.ok){ ok("„100 g Leber“ ist nicht Leberkäse",/^Rind Leber/.test(parts("100 g Leber"))); ok("Rapsöl ist nicht Olivenöl",/^Rapsöl/.test(parts("1 EL Rapsöl")));
      const f=n=>blsItem(BLSDB.rows.find(x=>x[1]===n)), t=scoreFood(f("Rinderfett/Rindertalg"),"skin"), b=scoreFood(f("Butterschmalz"),"skin");
