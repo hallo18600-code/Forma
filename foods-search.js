@@ -6,6 +6,8 @@ const FOODDB={rows:[],nm:[],lc:[],by:new Map(),ok:false};
 // Große Datei in Häppchen lesen und aufbereiten: zwischendurch darf das Handy zeichnen und auf Tippen reagieren.
 // Am Stück gelesen (JSON.parse über 9 MB) stand die App auf einfachen Handys beim Start etwa eine Sekunde still.
 async function jsonRows(t,each){
+  // Abgebrochener Download (schlechtes Netz): nicht still mit einer halben Datenbank weiterarbeiten, gespeicherte Kopie weg, nächster Start lädt neu
+  if(!/\]\s*\}\s*$/.test(t.slice(-40))){ if(window.caches) caches.open("forma-data").then(c=>c.delete("foods.json")).catch(()=>{}); throw new Error("unvollständig"); }
   let a=t.indexOf('"rows":['), n=0; const z=t.lastIndexOf("]");
   try{ if(a<0) throw 0; a+=8;
     while(a<z){ let e=a+250000<z?t.indexOf('],["',a+250000):-1; e=e<0?z:e+1; const L=JSON.parse("["+t.slice(a,e)+"]"); each(L); n+=L.length; a=e+1; await new Promise(r=>setTimeout(r,0)); }
