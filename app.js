@@ -19,8 +19,11 @@ function labelDate(s){
   const t=todayIso();
   if(s===t) return "Heute";
   if(s===addDays(t,-1)) return "Gestern";
-  return fmtD(parseIso(s),{weekday:"short", day:"numeric", month:"short"});
+  // Fast ein Jahr oder länger her: mit Jahr, sonst sehen zwei Einträge gleich aus
+  return fmtD(parseIso(s),s<addDays(t,-300)?{day:"numeric", month:"short", year:"numeric"}:{weekday:"short", day:"numeric", month:"short"});
 }
+// Zusatz für Überschriften, wenn gerade nicht „Heute“ offen ist (damit nichts am falschen Tag landet)
+function dayTag(){ return state.date===todayIso()?"":" · "+labelDate(state.date); }
 function uid(){ return Math.random().toString(36).slice(2,9); }
 function blankDay(){ return { meals:[], water:0, checks:{}, taken:{}, routine:{} }; }
 function fresh(){
@@ -30,11 +33,13 @@ function fresh(){
     days:{}, weights:[], workouts:[], routines:defaultRoutines(), measures:[], stack:["crea","d3"], customs:[], customEx:[], exNotes:{}, skin:{}, hautPlan:false, coach:{answers:{}, routine:[], skipped:[]}, ob:{}
   };
 }
+const MAX_G=10000;   // mehr als 10 kg auf einmal ist ein Tippfehler
 var loadBroken=false;
 let state = load();
 slimRoutine();
 // Deutsche Tausenderpunkte („1.000“, „2.500,5“) in Zahlenfeldern: Punkte weg, sonst wäre „1.000“ = 1
-const DE_THOUS=/^\s*\d{1,3}(?:\.\d{3})+(?=,\d*\s*$|\s*$)/;
+// Englisch schreibt es umgekehrt: „1,500“ = tausendfünfhundert, „1.500“ = 1,5. „0.125“ bleibt 0,125
+const DE_THOUS=LANG==="en"?/^\s*[1-9]\d{0,2}(?:,\d{3})+(?=\.\d*\s*$|\s*$)/:/^\s*[1-9]\d{0,2}(?:\.\d{3})+(?=,\d*\s*$|\s*$)/;
 let ui = { modal:null, toast:null, scanMode:"text", query:"", addSlot:"breakfast", draftKg:76, portion:100, workout:null, rest:0, tick:null, wrange:"30", plan:null, planDay:0, exQuery:"", dash:null, cal:"month" };
 try{ if(gymRemap()) save(); }catch(e){}   // früher importierte Übungen nachträglich erkennen
 
@@ -96,9 +101,13 @@ function normalize(s){
     if(s.adapt!=null&&(typeof s.adapt!=="object"||s.adapt.ratio==null||s.adapt.ratio===""||!Number.isFinite(+s.adapt.ratio))) delete s.adapt;
     // Eigene Lebensmittel aus älteren Versionen: Zucker wurde nie abgefragt, „0“ war nur ein Platzhalter → als unbekannt führen (kein geschätzter Score)
     s.customs=s.customs.filter(c=>c&&typeof c==="object"&&c.id!=null);
+    s.customs.forEach(c=>{ if(!c.type) c.type="custom"; c.name=String(c.name||"Lebensmittel"); ["kcal","protein","carbs","fat"].forEach(k=>{ c[k]=Number.isFinite(+c[k])?Math.max(0,+c[k]):0; }); ["sugar","fiber","salt","sat"].forEach(k=>{ if(c[k]!=null&&!Number.isFinite(+c[k])) delete c[k]; }); });
     s.customs.forEach(c=>{ if(c.type==="custom"&&!c.src&&!c.v&&c.sugar===0&&c.salt===undefined&&/^(c|q)-/.test(String(c.id))) delete c.sugar; });
     // Kaputte Tagebuch-Einträge (z. B. aus einer fremden Datei) entfernen, sonst stürzen Rechnungen ab
-    Object.keys(s.days).forEach(k=>{ const d=s.days[k]; if(!d||typeof d!=="object"){ delete s.days[k]; return; } d.meals=Array.isArray(d.meals)?d.meals.filter(m=>m&&typeof m==="object"&&m.id!=null):[];
+    Object.keys(s.days).forEach(k=>{ const d=s.days[k]; if(!d||typeof d!=="object"){ delete s.days[k]; return; } d.meals=Array.isArray(d.meals)?d.meals.filter(m=>m&&typeof m==="object"&&m.id!=null&&Number.isFinite(+m.portion)&&+m.portion>0):[];
+      // Ohne Menge entstünde „NaN“, ohne Kennung ließe sich der Eintrag nicht bearbeiten, ohne Mahlzeit wäre er unsichtbar
+      d.meals.forEach(m=>{ m.portion=Math.min(MAX_G,+m.portion); if(!m.uid) m.uid=uid(); if(!SLOTS.some(x=>x.id===m.slot)) m.slot="snack"; });
+      ["steps","sleep","skin"].forEach(x=>{ if(d[x]!=null&&(typeof d[x]==="object"||!Number.isFinite(+d[x]))) delete d[x]; else if(typeof d[x]==="string") d[x]=+d[x]; });
       ["checks","taken","routine"].forEach(x=>{ if(!d[x]||typeof d[x]!=="object"||Array.isArray(d[x])) d[x]={}; }); if(!Number.isFinite(+d.water)||d.water<0) d.water=0; else d.water=+d.water; });
     return s;
 }
@@ -114,12 +123,18 @@ function day(s){ s=s||state.date; if(!state.days[s]) state.days[s]=blankDay(); r
 function foods(){ return [...BASE_FOODS, ...state.customs]; }
 function allItems(){ return [...foods(), ...CARE, ...SUPS]; }
 // Kurzer Hinweis unten. Beim Ausblenden nur das Element entfernen (kein Neuaufbau, damit Tastatur und Eingaben bleiben).
-function toast(m){
-  if(m!=="Gelöscht"&&!(ui.undo&&ui.undo.msg===m)) ui.undo=null;
+// undo (optional): was „Rückgängig“ zurücknimmt – gehört immer genau zu dieser Meldung (nie zu einer früheren)
+function toast(m,undo){
+  ui.undo=undo||null;
   ui.toast=m; render(); clearTimeout(ui.toastT);
   ui.toastT=setTimeout(()=>{ if(ui.toast!==m) return; ui.toast=null; const t=document.querySelector("#app > .toast"); if(t){ t.classList.add("out"); setTimeout(()=>t.remove(),180); } }, ui.undo?5000:1600);
 }
-function openModal(type, payload){ ui.modal={type, payload}; ui.quizEdit=null; ui.amtOpen=false; ui.editUid=null; ui.amtFor=null; ui.altBack=null; ui.fillFor=null; ui.fixFor=null; ui.fixDraft=null; ui.fixWarn=null; render(); }
+// Gewicht fürs Wiegen: Wert dieses Tages, sonst der letzte davor
+function weighDraft(){ const L=state.weights.filter(w=>w.date<=state.date); return +(L.length?L[L.length-1].kg:lastWeight())||76; }
+function openModal(type, payload){ if(type==="weigh") ui.draftKg=weighDraft();
+  // Woher ein Lebensmittel geöffnet wurde: Zurück führt wieder dorthin (Suche, Tages-Score, Coach …)
+  ui.from=type!=="product"||!ui.modal?null:ui.modal.type==="product"?ui.from||null:{type:ui.modal.type,payload:ui.modal.payload};
+  ui.modal={type, payload}; ui.quizEdit=null; ui.amtOpen=false; ui.editUid=null; ui.amtFor=null; ui.altBack=null; ui.fillFor=null; ui.fixFor=null; ui.fixDraft=null; ui.fixWarn=null; render(); }
 // Produkte mit unstimmigen Werten erst nach Prüfung eintragen: statt einzutragen die Produktseite öffnen
 function implBlock(it){
   if(!it||typeof rImplausible!=="function"||!rImplausible(it).length) return false;
@@ -129,9 +144,11 @@ function implBlock(it){
 // 0 oder leer eingegeben → null (nicht still 100 g eintragen)
 function amtEntry(){
   if(ui.portion!=null&&!(+ui.portion>0)){ toast("Bitte Menge eingeben"); return null; }
-  const g=Math.max(1,Math.round(+ui.portion||100));
+  const g=Math.max(1,Math.min(MAX_G,Math.round(+ui.portion||100)));
   return ui.unit&&ui.unit!=="g"?{portion:g,u:ui.unit,q:ui.qty||1}:{portion:g};
 }
+// „Rückgängig“ für gerade Eingetragenes (Einträge und Wassergläser)
+function addedUndo(uids,water){ return {date:state.date,uids,water:water||0}; }
 function closeModal(){ stopCam();
   if(ui.modal&&ui.modal.type==="wo-add"&&ui.woEdit){ ui.modal={type:"wo-edit"}; render(); return; }   // Übungsauswahl zu: zurück zum Bearbeiten
   if(ui.modal&&ui.modal.type==="ph-date") phPendingCancel(); ui.modal=null; ui.altBack=null; ui.fillFor=null; render(); }
@@ -754,7 +771,7 @@ window.addEventListener("popstate",()=>{
   if(!histOpen) return; histOpen=false;
   if(histT){ clearTimeout(histT); histT=0; return; }        // alles schon zu, nur der Eintrag lag noch da
   // Oberste Ebene zuerst: Übungs-Info liegt über der Übungsliste
-  if(ui.wr){ ui.wr=null; render(); } else if(ui.exInfo){ ui.exInfo=null; render(); } else if(ui.modal) closeModal();
+  if(ui.wr){ ui.wr=null; render(); } else if(ui.exInfo){ ui.exInfo=null; render(); } else if(ui.modal){ if(!modalBack()) closeModal(); }
   else if(!state.onboarded&&state.step!=null){ if(state.step>0) obBack(); else state.step=null; render(); }   // Fragebogen: eine Frage zurück statt die App zu verlassen
   else if(ui.dash){ ui.dash=null; render(); }
   else if(ui.plan){ render(); toast("Zum Verlassen ✕ tippen (ungespeicherte Änderungen gehen verloren)"); }
@@ -790,9 +807,30 @@ function seedDemo(){
   save();
 }
 
+// Zurück-Taste in einem Fenster: erst eine Ebene zurück (Lebensmittel → Suche, Barcode → Suche, Rezept → alle Ideen), dann schließen
+function modalBack(){
+  const m=ui.modal;
+  if(m.type==="product"){
+    if(ui.altBack){ const b=ui.altBack; openModal("product",b.id); ui.editUid=b.editUid||null; ui.altBack=b.prev||null; render(); return true; }
+    if(ui.editUid||!ui.from) return false;
+    const f=ui.from; if(f.type==="scan") ui.scanView="list"; openModal(f.type,f.payload); return true;
+  }
+  if(m.type==="scan"&&ui.scanView&&ui.scanView!=="list"){ stopCam(); ui.scanView="list"; render(); return true; }
+  if(m.type==="rezept"){ openModal("rezepte"); return true; }
+  return false;
+}
+// Doppeltippen: Schließt der erste Tipp ein Fenster, darf der zweite nicht treffen, was darunter liegt (z. B. einen anderen Tab)
+let tapLast=null;
+function ghostTap(e,el){
+  if(!e.isTrusted||!e.detail) return false;
+  const p=tapLast, n={t:e.timeStamp,x:e.clientX,y:e.clientY,k:JSON.stringify(el.dataset),open:!!ui.modal+!!ui.dash};
+  if(p&&n.t-p.t<350&&Math.abs(n.x-p.x)<24&&Math.abs(n.y-p.y)<24&&n.k!==p.k&&n.open<p.open) return true;   // nur wenn der erste Tipp etwas geschlossen hat
+  tapLast=n; return false;
+}
 document.getElementById("app").addEventListener("click", e=>{
   const el=e.target.closest("[data-act]"); if(!el) return;
   const act=el.dataset.act;
+  if(ghostTap(e,el)) return;
   if(act==="stop"){ e.stopPropagation(); return; }
   if((el.tagName==="INPUT"&&!["checkbox","radio","range","button"].includes(el.type))||el.tagName==="TEXTAREA") return;
   const p=state.profile;
@@ -833,15 +871,15 @@ document.getElementById("app").addEventListener("click", e=>{
     if(el.dataset.slot) ui.addSlot=el.dataset.slot;
     if(el.dataset.type==="rezepte"&&!el.dataset.keep){ ui.rzSlot=rzNextSlot(); ui.rzMore=false; }
     if(el.dataset.type==="rezept") ui.rzP=1;
-    if(el.dataset.type==="weigh") ui.draftKg=lastWeight();
     if(el.dataset.type==="rueckblick"){ ui.rb={mode:"w",off:0}; ui.rbImg=null; }
     if(el.dataset.type==="gym"){ ui.gymRes=null; ui.gymErr=false; }
     if(el.dataset.type==="scan"){ ui.query=""; ui.scanView="list"; ui.scanTab="alle"; }
+    if(el.dataset.type==="custom") ui.addSlot=rzNextSlot();   // von „Heute“ aus: passende Mahlzeit vorwählen (umstellbar)
     if(el.dataset.type==="scan"||el.dataset.type==="custom") ui.fDraft=null;
     if(el.dataset.type==="product") ensureDb(el.dataset.id); openModal(el.dataset.type, el.dataset.id); return;
   }
   else if(act==="close"){ closeModal(); return; }
-  else if(act==="scan-view"){ stopCam(); ui.scanView=el.dataset.v; ui.camMsg=""; if(el.dataset.v==="ai"){ aiParse(); setTimeout(()=>{ const t=document.getElementById("ai-text"); if(t&&!t.value) t.focus(); },60); } }
+  else if(act==="scan-view"){ stopCam(); ui.scanView=el.dataset.v; ui.camMsg=""; if(el.dataset.v==="barcode") camAuto(); if(el.dataset.v==="ai"){ aiParse(); setTimeout(()=>{ const t=document.getElementById("ai-text"); if(t&&!t.value) t.focus(); },60); } }
   else if(act==="cam-start"){ startCam(); return; }
   else if(act==="bc-lookup"){ const i=document.getElementById("bc-input"); bcLookup(i&&i.value); return; }
   else if(act==="more-go"){ ui.fDraft=null; const v=el.dataset.v; if(v==="quick") ui.scanView="quick"; else { ui.newBc=v==="bc"?"":null; ui.newBack="more"; ui.scanView="newfood"; } }
@@ -851,23 +889,23 @@ document.getElementById("app").addEventListener("click", e=>{
     if(implBlock(it)) return;
     const d=unitsFor(it).find(x=>x.d), m={uid:uid(),id:it.id,portion:d?d.g:100,slot:ui.addSlot||"snack"};
     if(d){ m.u=d.k; m.q=1; }
-    day().meals.push(m); syncAuto(state.date); save(); toast(T("Hinzugefügt")+" · "+amtTxt(it,m));
+    day().meals.push(m); syncAuto(state.date); save(); toast(T("Hinzugefügt")+" · "+amtTxt(it,m),addedUndo([m.uid]));
   }
   else if(act==="sug-add"){
     // Vorschlag: mit der zuletzt gegessenen Menge eintragen
     const it=foods().find(x=>x.id===el.dataset.id); if(!it) return;
     if(implBlock(it)) return;
     const a=lastAmount(it.id, ui.addSlot||"snack")||sugDefault(it), m=Object.assign({uid:uid(),id:it.id,slot:ui.addSlot||"snack"},a);
-    day().meals.push(m); syncAuto(state.date); save(); toast(T("Hinzugefügt")+" · "+amtTxt(it,m));
+    day().meals.push(m); syncAuto(state.date); save(); toast(T("Hinzugefügt")+" · "+amtTxt(it,m),addedUndo([m.uid]));
   }
   else if(act==="dish-save"){ const i=document.getElementById("dish-name"), n=(i&&i.value||"").trim().replace(/[<>]/g,""); if(!n){ toast("Name fehlt"); return; } if(dishSave(n)){ ui.modal=null; save(); toast("Mahlzeit gespeichert"); } }
-  else if(act==="dish-add"){ const n=dishAdd(el.dataset.id); if(!n) return; if(ui.modal&&ui.modal.type==="dish") ui.modal=null; syncAuto(state.date); save(); toast("Im Tagebuch"); }
+  else if(act==="dish-add"){ const n=dishAdd(el.dataset.id); if(!n) return; if(ui.modal&&ui.modal.type==="dish") ui.modal=null; syncAuto(state.date); save(); toast("Im Tagebuch",addedUndo(n)); }
   else if(act==="dish-del"){ if(ui.dishDel!==el.dataset.id) ui.dishDel=el.dataset.id; else { state.dishes=dishes().filter(x=>x.id!==el.dataset.id); ui.dishDel=null; ui.modal=null; save(); toast("Gelöscht"); } }
   else if(act==="rz-slot"){ ui.rzSlot=el.dataset.v; ui.rzMore=false; }
   else if(act==="rz-more"){ ui.rzMore=true; }
   else if(act==="rz-pers"){ ui.rzP=+el.dataset.v||1; }
-  else if(act==="rz-add"){ const n=rzAdd(el.dataset.id); if(!n) return; ui.modal=null; syncAuto(state.date); save(); ui.undo={date:state.date,uids:n,msg:"Im Tagebuch"}; toast("Im Tagebuch"); }
-  else if(act==="undo-meal"){ const u=ui.undo; ui.undo=null; ui.toast=null; if(u&&u.uids){ day(u.date).meals=day(u.date).meals.filter(x=>!u.uids.includes(x.uid)); syncAuto(u.date); save(); } else if(u&&u.m){ day(u.date).meals.splice(Math.min(u.i,day(u.date).meals.length),0,u.m); syncAuto(u.date); save(); } }
+  else if(act==="rz-add"){ const n=rzAdd(el.dataset.id); if(!n) return; ui.modal=null; syncAuto(state.date); save(); toast("Im Tagebuch",addedUndo(n)); }
+  else if(act==="undo-meal"){ const u=ui.undo; ui.undo=null; ui.toast=null; if(u&&u.uids){ const d=day(u.date); d.meals=d.meals.filter(x=>!u.uids.includes(x.uid)); if(u.water) d.water=Math.max(0,(d.water||0)-u.water); syncAuto(u.date); save(); } else if(u&&u.m){ day(u.date).meals.splice(Math.min(u.i,day(u.date).meals.length),0,u.m); syncAuto(u.date); save(); } }
   else if(act==="scan-tab"){ ui.scanTab=el.dataset.v==="fav"?"fav":"alle"; }
   else if(act==="fav"){ const on=favToggle(el.dataset.id); toast(on?"Zu den Favoriten":"Aus den Favoriten"); return; }
   else if(act==="ai-mic"){ if(!p.micOk&&!ui.listening){ ui.aiText=(document.getElementById("ai-text")||{}).value||ui.aiText; openModal("micok"); return; } aiMic(); return; }
@@ -884,7 +922,7 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="ai-find"){ ui.query=el.dataset.v||""; ui.scanMax=30; ui.scanView="list"; }
   else if(act==="ai-add"){
     // Essen ins Tagebuch (Mahlzeit aus dem Text, sonst die gewählte), Wasser in den Wasser-Zähler
-    let n=0, gl=0; const skip=[];
+    let n=0, gl=0; const skip=[], added=[];
     (ui.aiRes||[]).forEach(i=>{
       if(!(i.grams>0)) return;
       if(i.water){ gl+=i.glasses||Math.max(1,Math.round(i.grams/250)); return; }
@@ -892,16 +930,16 @@ document.getElementById("app").addEventListener("click", e=>{
       if(typeof rImplausible==="function"&&rImplausible(fi).length){ skip.push(fi.name); return; }
       const m={uid:uid(), id:i.ref, portion:i.grams, slot:i.slot||ui.addSlot||"snack"};
       if(i.u&&i.q){ m.u=i.u; m.q=i.q; }
-      day().meals.push(m); n++;
+      day().meals.push(m); added.push(m.uid); n++;
     });
     if(gl) day().water=(day().water||0)+gl;
     ui.aiRes=null; ui.aiText=""; ui.aiOv={}; ui.aiOpen=null; ui.aiMiss=[]; ui.aiIgn=[]; ui.scanView="list"; syncAuto(state.date); save();
     if(skip.length){ toast(T("Nicht eingetragen (Werte unstimmig)")+": "+skip.slice(0,2).join(", ")); return; }
-    toast(n?(gl?T("Im Tagebuch")+" · 💧 +"+gl:"Im Tagebuch"):gl?"💧 +"+gl:"Nichts hinzugefügt");
+    toast(n?(gl?T("Im Tagebuch")+" · 💧 +"+gl:"Im Tagebuch"):gl?"💧 +"+gl:"Nichts hinzugefügt",n||gl?addedUndo(added,gl):null);
   }
   else if(act==="save-quick"){
     formDraft();
-    const g=id=>Math.max(0,+(document.getElementById(id).value||"").replace(DE_THOUS,x=>x.replace(/\./g,"")).replace(",",".")||0), kcal=g("q-kcal");
+    const g=id=>Math.max(0,+(document.getElementById(id).value||"").replace(DE_THOUS,x=>x.replace(/[.,]/g,"")).replace(",",".")||0), kcal=g("q-kcal");
     if(!kcal){ toast("Kalorien fehlen"); return; }
     { const p=g("q-p"), c=g("q-c"), f=g("q-f"), calc=4*p+4*c+9*f, sig=[kcal,p,c,f].join("|");
       if(calc>0&&Math.abs(kcal-calc)>Math.max(40,0.25*Math.max(kcal,calc))&&ui.quickWarn!==sig){ ui.quickWarn=sig; toast(T("Bitte nochmal prüfen")+": "+T("Kalorien passen nicht zu Eiweiß, Kohlenhydraten und Fett")); return; }
@@ -912,9 +950,12 @@ document.getElementById("app").addEventListener("click", e=>{
   }
   else if(act==="scan-mode") ui.scanMode=el.dataset.v;
   else if(act==="meal-open"){ ui.addSlot=el.dataset.slot; ui.dash="meal"; ui.modal=null; }
-  else if(act==="meal-edit"){ const m=day().meals.find(x=>x.uid===el.dataset.uid); if(m){ ui.modal={type:"product",payload:m.id}; ui.amtOpen=false; ui.editUid=m.uid; ui.amtFor=null; ui.altBack=null; ui.fillFor=null; } }
+  else if(act==="meal-edit"){ const m=day().meals.find(x=>x.uid===el.dataset.uid); if(m){ ui.modal={type:"product",payload:m.id}; ui.amtOpen=false; ui.editUid=m.uid; ui.from=null; ui.amtFor=null; ui.altBack=null; ui.fillFor=null; } }
+  else if(act==="slot-set"){   // andere Mahlzeit: beim Bearbeiten den Eintrag verschieben, im Formular nur vorwählen
+    if(!SLOTS.some(s=>s.id===el.dataset.v)) return; ui.addSlot=el.dataset.v;
+    const m=ui.editUid&&day().meals.find(x=>x.uid===ui.editUid); if(m){ m.slot=ui.addSlot; save(); } else formDraft(); }
   else if(act==="save-meal"){ const m=day().meals.find(x=>x.uid===ui.editUid); if(m){ const e=amtEntry(); if(!e) return; delete m.u; delete m.q; Object.assign(m,e); } ui.editUid=null; ui.amtFor=null; ui.modal=null; syncAuto(state.date); save(); toast("Gespeichert"); }
-  else if(act==="del-meal2"){ const ix=day().meals.findIndex(x=>x.uid===ui.editUid); ui.undo=ix>=0?{date:state.date,m:day().meals[ix],i:ix}:null; day().meals=day().meals.filter(x=>x.uid!==ui.editUid); ui.editUid=null; ui.modal=null; syncAuto(state.date); save(); toast("Gelöscht"); }
+  else if(act==="del-meal2"){ const ix=day().meals.findIndex(x=>x.uid===ui.editUid); const un=ix>=0?{date:state.date,m:day().meals[ix],i:ix}:null; day().meals=day().meals.filter(x=>x.uid!==ui.editUid); ui.editUid=null; ui.modal=null; syncAuto(state.date); save(); toast("Gelöscht",un); }
   else if(act==="ai-del"){ const it=(ui.aiRes||[])[+el.dataset.i]; if(it){ ui.aiOv=ui.aiOv||{}; ui.aiOv[it.key]={del:true}; ui.aiRes.splice(+el.dataset.i,1); } ui.aiOpen=null; if(!(ui.aiRes||[]).length) ui.aiRes=null; }
   else if(act==="steps-add"){ const i=document.getElementById("st-input"); if(i) i.value=(+String(i.value||"").replace(/[\s.,'’]/g,"")||0)+ +el.dataset.v; return; }
   else if(act==="steps-save"){ const i=document.getElementById("st-input"); day().steps=Math.max(0,Math.min(200000,Math.round(+String(i&&i.value||"").replace(/[\s.,'’]/g,"")||0))); day().stepsSrc="m"; ui.modal=null; save(); toast("Gespeichert"); }   // „10.000“ = zehntausend, nicht 10
@@ -931,6 +972,7 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="alt-open"){ const m=ui.modal; if(!m||m.type!=="product") return; const back={id:m.payload,editUid:ui.editUid,prev:ui.altBack}; openModal("product",el.dataset.id); ui.altBack=back; render(); return; }
   else if(act==="alt-back"){ const b=ui.altBack; if(!b) return; openModal("product",b.id); ui.editUid=b.editUid||null; ui.altBack=b.prev||null; render(); return; }
   else if(act==="back-scan"){ ui.scanView="list"; openModal("scan"); return; }
+  else if(act==="back-from"){ if(!modalBack()) closeModal(); return; }
   else if(act==="portion-set"){ ui.unit="g"; ui.qty=null; ui.portion=+el.dataset.v; const it=allItems().find(p=>p.id===(ui.modal&&ui.modal.payload)); if(it){ amtRefresh(it); return; } }
   else if(act==="amt-mode"){
     // Umschalter in der zugeklappten Leiste: Einheit ↔ Gramm
@@ -950,7 +992,7 @@ document.getElementById("app").addEventListener("click", e=>{
       const u=us.find(x=>x.k===ui.unit); if(!u) return;
       // halbe Schritte (½ Teller), bei kleinen Einheiten (Stückchen, Bonbon) ganze
       const step=u.g<10&&(ui.qty||1)>=1?1:.5;
-      ui.qty=Math.min(50,Math.max(.5,Math.round(((ui.qty||1)+ +el.dataset.v*step)*2)/2));
+      ui.qty=Math.min(50,Math.floor(MAX_G/u.g*2)/2,Math.max(.5,Math.round(((ui.qty||1)+ +el.dataset.v*step)*2)/2));
       ui.portion=Math.round(u.g*ui.qty);
     }
     amtRefresh(it,act==="qty"); return;
@@ -958,9 +1000,9 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="log-food"){
     { const it=foods().find(x=>x.id===el.dataset.id); if(it&&typeof rImplausible==="function"&&rImplausible(it).length){ toast("Bitte zuerst die Werte prüfen"); return; } }
     const e=amtEntry(); if(!e) return;
-    day().meals.push({ uid:uid(), id:el.dataset.id, slot:ui.addSlot, ...e });
+    const m={ uid:uid(), id:el.dataset.id, slot:ui.addSlot||"snack", ...e }; day().meals.push(m);
     ui.amtFor=null;
-    syncAuto(state.date); ui.modal=null; save(); toast("Im Tagebuch");
+    syncAuto(state.date); ui.modal=null; save(); toast("Im Tagebuch",addedUndo([m.uid]));
   }
   else if(act==="del-meal"){ day().meals=day().meals.filter(m=>m.uid!==el.dataset.id); syncAuto(state.date); save(); }
   else if(act==="save-custom"){
@@ -968,12 +1010,13 @@ document.getElementById("app").addEventListener("click", e=>{
     const name=(document.getElementById("c-name").value||"").trim().slice(0,70);
     if(!name){ toast("Name fehlt"); return; }
     // Leeres Feld = keine Angabe (nicht 0). Keine negativen Werte.
-    const num=id=>{ const el=document.getElementById(id), t=el?String(el.value).trim().replace(DE_THOUS,x=>x.replace(/\./g,"")).replace(",","."):""; if(t==="") return undefined; const n=+t; return Number.isFinite(n)&&n>=0?n:NaN; };
+    const num=id=>{ const el=document.getElementById(id), t=el?String(el.value).trim().replace(DE_THOUS,x=>x.replace(/[.,]/g,"")).replace(",","."):""; if(t==="") return undefined; const n=+t; return Number.isFinite(n)&&n>=0?n:NaN; };
     const kcal=num("c-kcal"), pr=num("c-p"), cb=num("c-c"), fa=num("c-f"), su=num("c-s"), sa=num("c-sa");
     if([kcal,pr,cb,fa].some(v=>v===undefined)){ toast("Bitte Kalorien, Protein, Kohlenhydrate und Fett eintragen"); return; }
     // Grobe Prüfung gegen Tippfehler: Werte gelten pro 100 g
     if([kcal,pr,cb,fa,su,sa].some(v=>Number.isNaN(v))||kcal>950||pr+cb+fa>100.5||(su!==undefined&&su>cb+0.5)||(sa!==undefined&&sa>100)){ toast("Bitte Werte prüfen (pro 100 g)"); return; }
     const item={ id:"c-"+uid(), type:"custom", v:2, name, brand:"Eigen", emoji:"🍽", kcal:Math.round(kcal), protein:pr, carbs:cb, fat:fa, sugar:su===undefined?undefined:Math.min(su,cb), salt:sa, processed:false };
+    const gEl=document.getElementById("c-g"), gv=num("c-g"); if(gEl&&!(gv>0&&gv<=MAX_G)){ toast("Bitte Menge eingeben"); return; }
     const bcEl=document.getElementById("c-bc"); if(bcEl&&bcEl.value.trim()) item.bc=bcEl.value.replace(/\D/g,"");
     // Werte passen nicht zusammen (Tippfehler?): einmal darauf hinweisen, beim zweiten Speichern gelten sie
     { const bad=typeof rImplausible==="function"?rImplausible(item):[], sig=typeof rImplSig==="function"?rImplSig(item):"";
@@ -981,7 +1024,7 @@ document.getElementById("app").addEventListener("click", e=>{
       ui.customWarn=null; }
     state.customs.push(item);
     ui.fDraft=null; ui.scanView="list";
-    day().meals.push({ uid:uid(), id:item.id, portion:100, slot:ui.addSlot||"snack" });
+    day().meals.push({ uid:uid(), id:item.id, portion:gEl?Math.max(1,Math.round(gv)):100, slot:ui.addSlot||"snack" });
     syncAuto(state.date); ui.modal=null; save(); toast("Angelegt");
   }
   else if(act==="impl-hint"){ toast("Bitte zuerst die Werte prüfen"); return; }
@@ -993,7 +1036,7 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="fix-save"){
     const id=el.dataset.id; ensureDb(id); const c=(state.customs||[]).find(x=>x&&x.id===id); if(!c) return;
     const raw=k=>{ const e=document.getElementById(k); return e?String(e.value).trim().slice(0,12):""; };
-    const num=k=>{ const t=raw(k).replace(DE_THOUS,x=>x.replace(/\./g,"")).replace(",","."); if(t==="") return undefined; const n=+t; return Number.isFinite(n)&&n>=0?n:NaN; };
+    const num=k=>{ const t=raw(k).replace(DE_THOUS,x=>x.replace(/[.,]/g,"")).replace(",","."); if(t==="") return undefined; const n=+t; return Number.isFinite(n)&&n>=0?n:NaN; };
     ui.fixDraft={k:raw("fx-k"),p:raw("fx-p"),c:raw("fx-c"),s:raw("fx-s"),f:raw("fx-f"),sa:raw("fx-sa")};
     const v={kcal:num("fx-k"),protein:num("fx-p"),carbs:num("fx-c"),sugar:num("fx-s"),fat:num("fx-f"),salt:num("fx-sa")};
     if(Object.values(v).some(x=>x===undefined)){ toast("Bitte alle Felder ausfüllen"); return; }
@@ -1011,7 +1054,7 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="fill-save"){
     const id=el.dataset.id; ensureDb(id);
     const c=(state.customs||[]).find(x=>x&&x.id===id&&(x.src==="off"||x.type==="custom"&&!x.hidden)); if(!c) return;
-    const num=k=>{ const e=document.getElementById(k); if(!e) return null; const t=String(e.value).trim().replace(DE_THOUS,x=>x.replace(/\./g,"")).replace(",","."); if(t==="") return undefined; const n=+t; return Number.isFinite(n)&&n>=0?n:NaN; };
+    const num=k=>{ const e=document.getElementById(k); if(!e) return null; const t=String(e.value).trim().replace(DE_THOUS,x=>x.replace(/[.,]/g,"")).replace(",","."); if(t==="") return undefined; const n=+t; return Number.isFinite(n)&&n>=0?n:NaN; };
     const dv=k=>{ const e=document.getElementById(k); return e?String(e.value).slice(0,12):""; }; ui.fillDraft={s:dv("fill-s"),sa:dv("fill-sa")};
     const su=num("fill-s"), sa=num("fill-sa"), cb=+c.carbs||0;
     if(su===undefined||sa===undefined){ toast("Bitte alle Felder ausfüllen"); return; }
@@ -1374,14 +1417,14 @@ document.getElementById("app").addEventListener("input", e=>{
   if(el.dataset.act==="ai-type") aiTyped(el.value);
   if(el.dataset.act==="ai-g"){
     const k=+el.dataset.i, it=(ui.aiRes||[])[k]; if(!it) return;
-    const v=parseFloat(String(el.value).replace(DE_THOUS,x=>x.replace(/\./g,"")).replace(",","."));
+    const v=parseFloat(String(el.value).replace(DE_THOUS,x=>x.replace(/[.,]/g,"")).replace(",","."));
     it.grams=isFinite(v)?Math.max(0,Math.min(10000,Math.round(v))):0; it.u=null; it.q=null; it.txt="";
     if(it.water) it.glasses=Math.max(1,Math.round(it.grams/250));
     ui.aiOv=ui.aiOv||{}; ui.aiOv[it.key]=Object.assign(ui.aiOv[it.key]||{},{grams:it.grams});
     const fo=ui.aiRes.filter(x=>!x.water), kc=document.getElementById("ai-k"+k), tt=document.getElementById("ai-tot"), tp=document.getElementById("ai-pro");
     if(kc) kc.textContent=aiK(it); if(tt) tt.textContent=fo.reduce((t,x)=>t+aiK(x),0); if(tp) tp.textContent=Math.round(fo.reduce((t,x)=>t+x.protein*x.grams/100,0));
   }
-  if(el.dataset.act==="portion-in"){ ui.unit="g"; ui.qty=null; ui.portion=Math.max(0,+String(el.value).replace(DE_THOUS,x=>x.replace(/\./g,"")).replace(",",".")||0); const it=allItems().find(p=>p.id===el.dataset.id); if(it) amtSync(it); }
+  if(el.dataset.act==="portion-in"){ ui.unit="g"; ui.qty=null; ui.portion=Math.max(0,+String(el.value).replace(DE_THOUS,x=>x.replace(/[.,]/g,"")).replace(",",".")||0); if(ui.portion>MAX_G){ ui.portion=MAX_G; el.value=MAX_G; } const it=allItems().find(p=>p.id===el.dataset.id); if(it) amtSync(it); }
   if(el.dataset.act==="w-kg"){ const v=+String(el.value).replace(DE_THOUS,x=>x.replace(/\./g,"")).replace(",","."); if(v) ui.draftKg=v; }
   if(el.dataset.act==="wo-f"&&ui.woEdit){ ui.woEdit[el.dataset.k]=el.value; }
   if(el.dataset.act==="wo-set"&&ui.woEdit){ const st=ui.woEdit.exercises[+el.dataset.e].sets[+el.dataset.s]; const v=Math.max(0,+String(el.value).replace(DE_THOUS,x=>x.replace(/\./g,"")).replace(",",".")||0); st[el.dataset.f]=el.dataset.f==="kg"?Math.min(1000,Math.round(v*100)/100):Math.min(el.dataset.f==="sec"?86400:1000,Math.round(v)); }
@@ -1421,13 +1464,17 @@ function dayRoll(back){
   const t=todayIso(); if(t===shownToday) return;
   // Zurück in der App nach Mitternacht: offenes Fenster schließen, sonst landet der Eintrag beim Vortag
   if(back===true&&ui.modal&&state.date===shownToday) closeModal();
-  if(state.date===shownToday){ if(ui.modal) return; state.date=t; render(); }   // offenes Fenster: später erneut versuchen
+  // Am nächsten Tag zurück in der App: immer bei „Heute“ beginnen, auch wenn zuletzt ein älterer Tag offen war (sonst landet das Frühstück dort)
+  if(state.date===shownToday||(back===true&&!ui.modal)){ if(ui.modal) return; state.date=t; render(); }   // offenes Fenster: später erneut versuchen
+  else if(!ui.modal&&!/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||"")) render();   // „Gestern“ stimmt sonst nicht mehr
   // Neuer Monat, ohne dass die App neu gestartet wurde (Handys halten sie tagelang im Hintergrund): Hinweis auf die Monats-Story
   if(back===true&&t.slice(0,7)!==shownToday.slice(0,7)) setTimeout(()=>{ if(!ui.workout&&!ui.plan&&!ui.modal&&!ui.wr&&!ui.wrBanner) wrStart(); },700);
   shownToday=t;
 }
 setInterval(()=>dayRoll(),60000);
-document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") dayRoll(true); });
+let awayDay=null;   // Tag, an dem die App in den Hintergrund ging
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState!=="visible"){ awayDay=todayIso(); return; }
+  dayRoll(true); const t=todayIso(); if(awayDay&&awayDay!==t&&state.date!==t&&!ui.modal){ state.date=t; render(); } awayDay=null; });
 // Zweites Fenster/zweiter Tab hat gespeichert: dessen Stand übernehmen, sonst überschreiben sich beide
 addEventListener("storage",e=>{ if(e.key!==KEY||!e.newValue) return;
   try{ const n=normalize(JSON.parse(e.newValue)); n.date=state.date; n.tab=state.tab; n.step=state.step; state=n; }catch(_){ return; }

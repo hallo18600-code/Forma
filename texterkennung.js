@@ -37,10 +37,10 @@ const TE_COUNT=new Set(["stueck","stueck_k","stueck_g","scheibe","riegel","kugel
 const TE_FILL=new Set(("ich hab habe hatte hatten hatte gegessen getrunken gefruhstuckt esse ess trinke trank ass heute gestern vorhin gerade eben noch auch so ca circa etwa ungefahr rund knapp "+
   "mal nur einfach dann danach zuerst lecker leckere leckeren leckeres leckerer frisch frische frischen frischer frisches selbstgemacht selbstgemachte selbstgemachten "+
   "hausgemacht hausgemachte bio mein meine meinen meinem meiner dazu zusammen insgesamt fast um uhr zum zur zu am im der die das den dem des vom von aus ne nen n "+
-  "also bzw und oder plus sowie gut ganz ganze ganzen ganzer ganzes normal normale normalen normaler normales").split(" "));
+  "allem alles also bzw und oder plus sowie gut ganz ganze ganzen ganzer ganzes normal normale normalen normaler normales").split(" "));
 // Würzen und Co.: zählen nicht, werden still übersprungen
 const TE_IGN=new Set(("salz pfeffer gewurz gewurze krauter zimt muskat oregano basilikum petersilie schnittlauch dill thymian rosmarin paprikapulver currypulver "+
-  "knoblauchpulver chiliflocken susstoff sussungsmittel eiswurfel essig zitronensaft limettensaft wurze maggi").split(" "));
+  "knoblauchpulver chiliflocken susstoff sussungsmittel eiswurfel essig zitronensaft limettensaft wurze maggi kreatin creatin").split(" "));
 // Größe
 const TE_BIG=/^(gross|grosse|grosser|grosses|grossen|riesig|riesige|riesiger|riesigen|xl|xxl|maxi)$/, TE_SMALL=/^(klein|kleine|kleiner|kleines|kleinen|mini)$/;
 const TE_LITTLE=/^(etwas|bisschen|bissel|wenig)$/;
@@ -51,12 +51,19 @@ const TE_SLOT=[["breakfast",/\b(zum fruhstuck|fruhstuck|fruhstucken|morgens|heut
 const TE_SYN={"kaffee schwarz":"kaffee","schwarzer kaffee":"kaffee","protein shake":"proteinpulver","eiweissshake":"proteinpulver","eiweiss shake":"proteinpulver",
   "weissbrot":"toastbrot","spaghetti":"nudeln gekocht","pasta":"nudeln gekocht","hahnchen":"hahnchenbrust","hahnchenfleisch":"hahnchenbrust","huhn":"hahnchenbrust",
   "chicken":"hahnchenbrust","o saft":"orangensaft","osaft":"orangensaft","cola light":"cola zero","coke zero":"cola zero","pommes frites":"pommes",
-  "fritten":"pommes","nudel":"nudeln gekocht","eiweiss":"proteinpulver","proteinshake":"proteinpulver","shake":"proteinpulver","stulle":"mischbrot","brotscheibe":"mischbrot"};
+  "fritten":"pommes","nudel":"nudeln gekocht","nudeln":"nudeln gekocht","eiweiss":"proteinpulver","proteinshake":"proteinpulver","shake":"proteinpulver","stulle":"mischbrot","brotscheibe":"mischbrot",
+  "schokolade":"vollmilchschokolade","schoki":"vollmilchschokolade","milchschokolade":"vollmilchschokolade","dunkle schokolade":"zartbitterschokolade","weisse schokolade":"schokolade weiss",
+  "whey shake":"proteinpulver","zero cola":"cola zero","gemischter salat":"salat","beilagensalat":"salat","gruner salat":"salat","pizzen":"pizza","schokopudding":"schokoladenpudding","weisswurst":"munchner weisswurst","weisswurste":"munchner weisswurst",
+  "matjes":"matjeshering mild gesalzen","brathahnchen":"brathahnchen gebraten im ofen","caprese":"tomate"};
 // „Käsebrot“, „Wurstbrötchen“: Brot + Belag
-const TE_BREAD=[["brotchen","brotchen"],["semmel","brotchen"],["toast","toastbrot"],["stulle","mischbrot"],["brot","mischbrot"]];
+const TE_BREAD=[["brotchen","brotchen"],["semmeln","brotchen"],["semmel","brotchen"],["toasts","toastbrot"],["toast","toastbrot"],["stullen","mischbrot"],["stulle","mischbrot"],
+  ["brezeln","brezel"],["brezel","brezel"],["brezen","brezel"],["breze","brezel"],["broten","mischbrot"],["brote","mischbrot"],["brot","mischbrot"]];
 const TE_TOP={kase:"kase",wurst:"wurst",salami:"salami",schinken:"kochschinken",butter:"butter",marmeladen:"marmelade",marmelade:"marmelade",nutella:"nutella",
   honig:"honig",leberwurst:"leberwurst",frischkase:"frischkase",erdnussbutter:"erdnussbutter",avocado:"avocado",lachs:"lachs",thunfisch:"thunfisch",
-  tomaten:"tomate",gurken:"gurke",ei:"ei",eier:"ei",quark:"magerquark",schmalz:"butter",mett:"hackfleisch",speck:"speck",teewurst:"leberwurst",hummus:"hummus"};
+  tomaten:"tomate",gurken:"gurke",ei:"ei",eier:"ei",quark:"magerquark",schmalz:"butter",mett:"hackfleisch",speck:"speck",teewurst:"leberwurst",hummus:"hummus",
+  leberkas:"leberkase",leberkase:"leberkase",fleischkas:"leberkase",fisch:"backfisch",backfisch:"backfisch",matjes:"matjes",schnitzel:"schnitzel",bratwurst:"bratwurst",hahnchen:"hahnchenbrust",
+  puten:"putenbrust",frikadellen:"frikadelle",bulletten:"frikadelle",buletten:"frikadelle",fleischpflanzerl:"frikadelle",steak:"rindersteak",mozzarella:"mozzarella",gouda:"gouda",krauterquark:"krauterquark",
+  erdnussmus:"erdnussbutter",schoko:"nutella",schokocreme:"nutella",margarine:"margarine",krabben:"garnelen",falafel:"falafel",camembert:"camembert",feta:"feta"};
 
 // ---------- Hilfen ----------
 const teN=s=>NORM(s).replace(/[^a-z0-9%]+/g," ").trim();
@@ -131,18 +138,46 @@ function teDbWords(list,q){
   return list.find(it=>{ const nw=teN(it.name+" "+(it.brand||"")).split(" ");
     return q.w.every(w=>nw.some(x=>x.startsWith(w.length>=6?teStem(w):w)))&&(it.kcal>0||/wasser|tee|kaffee|zero|light|espresso/.test(teN(it.name))); });
 }
+// Bundeslebensmittelschlüssel: gleicher Name („Kräuterbutter“) oder das Übliche davon („Gurkensalat mit Essigmarinade“, „Nürnberger Lebkuchen“).
+// Geht vor der Produktdatenbank: Wer keine Marke nennt, meint das Gericht und nicht ein zufälliges Fertigprodukt.
+function teBls(q){
+  if(typeof BLSDB==="undefined"||!BLSDB.ok||q.c.length<4) return null;
+  let best=null, bs=0;
+  for(const it of blsSearch(q.s,12)){
+    const n=teN(it.name), nq=teQ(n); let s=0;
+    if(n===q.s||nq.c===q.c||nq.st.join(" ")===q.st.join(" ")) s=3;
+    else if(q.c.length>=6&&n.startsWith(q.s+" ")&&/^(mit|ohne|natur|gekocht|gebraten|gebacken|zubereitet|einfach|geschmort|gegart|ungefullt)$/.test(nq.w[q.w.length])&&!/ (roh|konserve|pulver)( |$)/.test(n)) s=2;
+    else if(q.c.length>=6&&nq.w.length===q.w.length+1&&n.endsWith(" "+q.s)) s=1;
+    if(s>bs){ bs=s; best=it; }
+  }
+  return best;
+}
+// Reis und Nudeln roh bzw. trocken abgewogen: rund dreimal so viele Kalorien wie gekocht, darf nicht verwechselt werden
+const TE_RAW=/ (roh|rohe|roher|rohen|trocken|trockene|trockener|trockenen|ungekocht|ungekochte|ungekochter|trockengewicht|rohgewicht) /;
+function teRaw(s){
+  const t=" "+s+" "; if(!TE_RAW.test(t)) return null;
+  const base=t.replace(TE_RAW," ").trim();
+  if(/^(basmati ?|jasmin ?|langkorn ?|weisser )?reis$/.test(base)) return typeof BLSDB!=="undefined"&&BLSDB.ok?blsSearch("reis poliert roh",3).find(x=>/^Reis poliert, roh$/.test(x.name))||null:null;
+  if(!/(nudel|pasta|spaghetti|penne|fusilli|makkaroni|tagliatelle|linguine|rigatoni|farfalle)/.test(base)||typeof FOODDB==="undefined"||!FOODDB.ok) return null;
+  // Trockene Nudeln stehen nicht im Bundeslebensmittelschlüssel: ein Produkt aus der Datenbank, das nur so heißt und trocken ist
+  for(const w of [base,"spaghetti"]){ const q=teQ(w), L=dbSearch(w,60).filter(x=>x.kcal>=335&&x.kcal<=375&&x.fat<3&&x.protein>=9); const hit=L.find(x=>teQ(teN(x.name)).st.join(" ")===q.st.join(" "))||L.find(x=>teN(x.name).startsWith(q.s)); if(hit) return hit; }
+  return null;
+}
 // Bestes Lebensmittel zu einem Namen. Gibt {food, sc, alts} oder null zurück.
 function teFind(raw){
   let s=teN(raw); if(!s) return null;
+  const dry=teRaw(s); if(dry) return {food:dry, sc:95, how:"near", alts:teLocal(teQ((" "+s+" ").replace(TE_RAW," ").trim())).slice(0,3).map(x=>x.p)};
   if(TE_SYN[s]) s=teN(TE_SYN[s]);
+  // „Thunfischpizza“, „Hawaii Pizza“ → „Pizza …“ wie in den Datenbanken
+  { const m=s.match(/^([a-z ]{4,}?) ?pizza$/); if(m&&!/(tiefkuhl|fertig|mini|vollkorn|turkische|steinofen)/.test(m[1])) s="pizza "+(m[1].trim()==="thunfisch"?"tonno":m[1].trim()); }
   const q=teQ(s), loc=teLocal(q), top=loc[0];
   let db=null; const DB=()=>db||(db=teDbList(q));
   let food=null, sc=0, how="local";
   if(top&&top.sc>=80){ food=top.p; sc=top.sc; }
   else {
-    const near=teDbNear(DB(),q);
+    const near=teBls(q)||teDbNear(DB(),q);
     if(top&&top.sc>=70){ food=near||top.p; sc=near?75:top.sc; if(near) how="near"; }   // „Alpro Haferdrink“: Produkt vor Grunddaten
-    else if(top&&top.sc>=56){ food=top.p; sc=top.sc; }                   // Tippfehler: „Bananne“
+    else if(top&&top.sc>=56&&!near){ food=top.p; sc=top.sc; }                   // Tippfehler: „Bananne“
     else if(near){ food=near; sc=60; how="near"; }
     else { const w=teDbWords(DB(),q); if(w){ food=w; sc=45; how="words"; } else if(top){ food=top.p; sc=top.sc; } }
   }
@@ -170,7 +205,10 @@ const TE_EN_FOOD={"overnight oats":"overnight oats","chicken nuggets":"chicken n
   tomato:"tomate",tomatoes:"tomaten",cucumber:"gurke",carrot:"karotte",carrots:"karotten",spinach:"spinat",onion:"zwiebel",mushrooms:"champignons",beans:"bohnen",
   lentils:"linsen",chickpeas:"kichererbsen",soup:"suppe",chocolate:"schokolade","dark chocolate":"zartbitterschokolade",cookie:"keks",cookies:"kekse",cake:"kuchen",
   "ice cream":"eis",sugar:"zucker","olive oil":"olivenol",oil:"ol","protein shake":"proteinshake","protein bar":"proteinriegel","protein powder":"proteinpulver",
-  pancake:"pfannkuchen",pancakes:"pfannkuchen","milk shake":"milchshake",milkshake:"milchshake",crisps:"chips",meatballs:"frikadellen",cereal:"cornflakes",peas:"erbsen"};
+  pancake:"pfannkuchen",pancakes:"pfannkuchen","milk shake":"milchshake",milkshake:"milchshake",crisps:"chips",meatballs:"frikadellen",cereal:"cornflakes",peas:"erbsen","maple syrup":"ahornsirup",pasta:"nudeln","tomato sauce":"tomatensauce","tuna salad":"thunfischsalat","potato salad":"kartoffelsalat","chicken salad":"geflugelsalat","mixed salad":"salat",
+  "bar of chocolate":"tafel schokolade","chocolate bar":"tafel schokolade",turkey:"pute","turkey breast":"putenbrust",steak:"steak",bacon:"speck",butter:"butter",toast:"toast",waffles:"waffeln",
+  "sour cream":"saure sahne",cream:"sahne",mushroom:"champignons",peppers:"paprika",pepper:"pfeffer",salt:"salz","bell pepper":"paprika",cabbage:"weisskohl",cauliflower:"blumenkohl",lettuce:"salat",garlic:"knoblauch",
+  pumpkin:"kurbis",peach:"pfirsich",peaches:"pfirsich",cherries:"kirschen",pineapple:"ananas",watermelon:"wassermelone",strawberry:"erdbeeren",oranges:"orange",dates:"datteln",raisins:"rosinen",veal:"kalbfleisch",lamb:"lammfleisch",duck:"ente"};
 const TE_LANGS={
   en:{a:"1",an:"1",one:"1",two:"2",three:"3",four:"4",five:"5",six:"6",seven:"7",eight:"8",nine:"9",ten:"10",half:"halb","a couple of":"paar","a few":"paar",few:"paar",
     several:"paar",some:"etwas","a bit of":"etwas","a little":"etwas",double:"doppelt",and:"und",with:"mit",without:"ohne",then:"dann",of:"",for:"",the:"",i:"",had:"",
@@ -178,8 +216,14 @@ const TE_LANGS={
     small:"klein",medium:"",fresh:"",slice:"scheibe",slices:"scheiben",piece:"stuck",pieces:"stuck",cup:"tasse",cups:"tassen",mug:"tasse",glass:"glas",glasses:"glaser",
     "bowl of":"schale","bowls of":"schalen",plate:"teller",plates:"teller",tablespoon:"el",tablespoons:"el",tbsp:"el",teaspoon:"tl",teaspoons:"tl",tsp:"tl",
     handful:"handvoll",handfuls:"handvoll",can:"dose",cans:"dosen",bottle:"flasche",bottles:"flaschen",serving:"portion",servings:"portionen",portions:"portionen",
-    bar:"riegel",bars:"riegel",pack:"packung",packet:"packung",bag:"tute",litre:"liter",litres:"liter",liters:"liter",grams:"g",gram:"g",pint:"500 ml",corn:"mais"},
-  fr:{un:"1",une:"1",deux:"2",trois:"3",quatre:"4",cinq:"5",six:"6",sept:"7",huit:"8",neuf:"9",dix:"10",demi:"halb",demie:"halb","un peu de":"etwas","un peu d":"etwas",
+    bar:"riegel",bars:"riegel",pack:"packung",packet:"packung",bag:"tute",litre:"liter",litres:"liter",liters:"liter",millilitres:"ml",milliliters:"ml",kilos:"kg",kilograms:"kg",jar:"glas",tub:"becher",pot:"becher",grams:"g",gram:"g",pint:"500 ml",corn:"mais"},
+  fr:{litre:"liter",litres:"liter",centilitres:"cl",grammes:"g",gramme:"g",kilos:"kg","œufs brouilles":"ruhreier","oeufs brouilles":"ruhreier","œufs au plat":"spiegeleier","oeufs au plat":"spiegeleier","œuf au plat":"spiegelei","oeuf au plat":"spiegelei",
+    tartine:"scheibe brot",tartines:"scheiben brot",poire:"birne",poires:"birne",bolognaise:"bolognese","spaghetti bolognaise":"spaghetti bolognese","spaghettis bolognaise":"spaghetti bolognese","haricots verts":"grune bohnen","steak hache":"hackfleisch","viande hachee":"hackfleisch",
+    tablette:"tafel",carre:"stuckchen",carres:"stuckchen",pot:"becher",pots:"becher","cafe au lait":"milchkaffee","chocolat chaud":"heisse schokolade","pain au chocolat":"schokocroissant","soupe de legumes":"gemusesuppe",
+    legumes:"gemuse",orange:"orange",oranges:"orange",banane:"banane",bananes:"bananen",fraise:"erdbeeren",framboises:"himbeeren",cerises:"kirschen",peche:"pfirsich",tomate:"tomate",tomates:"tomaten",champignons:"champignons",courgette:"zucchini",
+    aubergine:"aubergine",chou:"weisskohl","chou fleur":"blumenkohl",poivron:"paprika",sel:"salz",poivre:"pfeffer",ail:"knoblauch",dinde:"pute",agneau:"lammfleisch",crevettes:"garnelen",crevette:"garnelen","pois chiches":"kichererbsen",
+    "petits pois":"erbsen",mais:"mais","fromage blanc":"magerquark","creme fraiche":"creme fraiche",creme:"sahne","puree de pommes de terre":"kartoffelpuree",puree:"kartoffelpuree",cornichons:"gewurzgurke",dejeune:"",gouter:"snack",
+    au:"mit",aux:"mit",brochette:"spiess",quiche:"quiche",omelette:"omelett",boisson:"getrank",sirop:"sirup",moutarde:"senf",un:"1",une:"1",deux:"2",trois:"3",quatre:"4",cinq:"5",six:"6",sept:"7",huit:"8",neuf:"9",dix:"10",demi:"halb",demie:"halb","un peu de":"etwas","un peu d":"etwas",
     quelques:"paar",et:"und",avec:"mit",sans:"ohne",puis:"dann",de:"",du:"",des:"",d:"",la:"",le:"",les:"",l:"",j:"",ai:"",mange:"",bu:"",aujourd:"",hui:"",
     "ce matin":"morgens",matin:"morgens",midi:"mittags",soir:"abends","petit dejeuner":"fruhstuck",dejeuner:"mittagessen",diner:"abendessen",tranche:"scheibe",tranches:"scheiben",
     morceau:"stuck",morceaux:"stuck",piece:"stuck",pieces:"stuck",tasse:"tasse",tasses:"tassen",verre:"glas",verres:"glaser",bol:"schale",bols:"schalen",assiette:"teller",
@@ -191,7 +235,11 @@ const TE_LANGS={
     myrtilles:"blaubeeren",raisin:"trauben","flocons d avoine":"haferflocken",avoine:"haferflocken",yaourt:"joghurt",miel:"honig",confiture:"marmelade",noix:"nusse",
     amandes:"mandeln",concombre:"gurke",carotte:"karotte",carottes:"karotten",brocoli:"brokkoli",epinards:"spinat",oignon:"zwiebel",haricots:"bohnen",lentilles:"linsen",
     soupe:"suppe",chocolat:"schokolade",gateau:"kuchen",biscuits:"kekse",glace:"eis",sucre:"zucker","huile d olive":"olivenol",huile:"ol",crepe:"pfannkuchen",crepes:"pfannkuchen"},
-  es:{un:"1",una:"1",uno:"1",dos:"2",tres:"3",cuatro:"4",cinco:"5",seis:"6",siete:"7",ocho:"8",nueve:"9",diez:"10",medio:"halb",media:"halb","un poco de":"etwas",
+  es:{litro:"liter",litros:"liter",mililitros:"ml",gramos:"g",gramo:"g",kilo:"kg",kilos:"kg","huevos revueltos":"ruhreier","huevo frito":"spiegelei","huevos fritos":"spiegeleier","tortilla francesa":"omelett","tortilla de patatas":"kartoffelomelett","tortilla de patata":"kartoffelomelett","tortilla espanola":"kartoffelomelett",
+    pera:"birne",peras:"birne",hamburguesa:"burger",hamburguesas:"burger",verdura:"gemuse",verduras:"gemuse",filete:"stuck",tableta:"tafel",onza:"stuckchen",onzas:"stuckchen",tarrina:"becher","carne picada":"hackfleisch",pavo:"pute","pechuga de pollo":"hahnchenbrust","pechuga de pavo":"putenbrust",
+    gambas:"garnelen",garbanzos:"kichererbsen",guisantes:"erbsen",maiz:"mais",tomate:"tomate",tomates:"tomaten",pimiento:"paprika",calabacin:"zucchini",berenjena:"aubergine",champinones:"champignons",setas:"champignons",lechuga:"salat",ajo:"knoblauch",sal:"salz",pimienta:"pfeffer",
+    naranja:"orange",naranjas:"orange",platanos:"bananen",fresa:"erdbeeren",uvas:"trauben",melocoton:"pfirsich",pina:"ananas",sandia:"wassermelone",cerezas:"kirschen",frambuesas:"himbeeren",aguacate:"avocado",pasta:"nudeln",macarrones:"makkaroni",
+    croqueta:"kroketten",croquetas:"kroketten",bocadillo:"brotchen",bocadillos:"brotchen",tostado:"toast","pure de patatas":"kartoffelpuree",nata:"sahne",chocolate:"schokolade","chocolate caliente":"heisse schokolade",merienda:"snack","queso fresco":"magerquark",cana:"glas bier",refresco:"limonade",lomo:"schweinefleisch",un:"1",una:"1",uno:"1",dos:"2",tres:"3",cuatro:"4",cinco:"5",seis:"6",siete:"7",ocho:"8",nueve:"9",diez:"10",medio:"halb",media:"halb","un poco de":"etwas",
     unos:"paar",unas:"paar",y:"und",con:"mit",sin:"ohne",luego:"dann",de:"",del:"",el:"",la:"",los:"",las:"",he:"",comido:"",comi:"",bebido:"",hoy:"",desayuno:"fruhstuck",
     almuerzo:"mittagessen",cena:"abendessen",rebanada:"scheibe",rebanadas:"scheiben",trozo:"stuck",trozos:"stuck",pieza:"stuck",piezas:"stuck",taza:"tasse",tazas:"tassen",
     vaso:"glas",vasos:"glaser",bol:"schale",cuenco:"schale",plato:"teller",platos:"teller",cucharada:"el",cucharadas:"el",cucharadita:"tl",cucharaditas:"tl",punado:"handvoll",
@@ -202,7 +250,12 @@ const TE_LANGS={
     platano:"banane",fresas:"erdbeeren",avena:"haferflocken",yogur:"joghurt",miel:"honig",mermelada:"marmelade",nueces:"nusse",almendras:"mandeln",pepino:"gurke",
     zanahoria:"karotte",brocoli:"brokkoli",espinacas:"spinat",cebolla:"zwiebel",judias:"bohnen",frijoles:"bohnen",lentejas:"linsen",sopa:"suppe",galletas:"kekse",
     pastel:"kuchen",tarta:"kuchen",helado:"eis",azucar:"zucker","aceite de oliva":"olivenol",aceite:"ol",tortilla:"omelett",tostada:"toast",tostadas:"toast",espaguetis:"spaghetti",bolonesa:"bolognese","a la":"",arandanos:"blaubeeren"},
-  it:{un:"1",uno:"1",una:"1",due:"2",tre:"3",quattro:"4",cinque:"5",sei:"6",sette:"7",otto:"8",nove:"9",dieci:"10",mezzo:"halb",mezza:"halb","un po di":"etwas",
+  it:{litro:"liter",litri:"liter",millilitri:"ml",grammi:"g",grammo:"g",chilo:"kg",chili:"kg",etto:"100 g","uova strapazzate":"ruhreier","uovo fritto":"spiegelei","uova fritte":"spiegeleier",
+    pera:"birne",pere:"birne",arancia:"orange",arance:"orange","succo d arancia":"orangensaft","succo di arancia":"orangensaft","succo di mela":"apfelsaft",tavoletta:"tafel",quadratino:"stuckchen",quadratini:"stuckchen",vasetto:"becher",
+    "pasta al pomodoro":"nudeln mit tomatensauce","risotto ai funghi":"risotto mit champignons",ai:"mit","pasta al sugo":"nudeln mit tomatensauce","pasta alla bolognese":"spaghetti bolognese","pasta al ragu":"spaghetti bolognese",pasta:"nudeln",funghi:"champignons",verdure:"gemuse",verdura:"gemuse",
+    banane:"bananen",fragola:"erdbeeren",uva:"trauben",pesca:"pfirsich",pesche:"pfirsich",ciliegie:"kirschen",lamponi:"himbeeren",anguria:"wassermelone",zucchine:"zucchini",melanzana:"aubergine",melanzane:"aubergine",peperone:"paprika",peperoni:"paprika",
+    aglio:"knoblauch",sale:"salz",pepe:"pfeffer",ceci:"kichererbsen",piselli:"erbsen",mais:"mais",tacchino:"pute","petto di pollo":"hahnchenbrust","petto di tacchino":"putenbrust","carne macinata":"hackfleisch",macinato:"hackfleisch",gamberetti:"garnelen",gamberi:"garnelen",
+    bistecca:"steak",minestrone:"gemusesuppe",panino:"brotchen",panini:"brotchen",gnocchi:"gnocchi",yogurt:"joghurt",panna:"sahne","cioccolata calda":"heisse schokolade",cioccolata:"schokolade","cioccolato fondente":"zartbitterschokolade",merenda:"snack",spuntino:"snack",arachidi:"erdnusse",frittata:"omelett",un:"1",uno:"1",una:"1",due:"2",tre:"3",quattro:"4",cinque:"5",sei:"6",sette:"7",otto:"8",nove:"9",dieci:"10",mezzo:"halb",mezza:"halb","un po di":"etwas",
     qualche:"paar",e:"und",con:"mit",senza:"ohne",poi:"dann",di:"",del:"",della:"",il:"",la:"",lo:"",i:"",gli:"",le:"",ho:"",mangiato:"",bevuto:"",oggi:"",
     colazione:"fruhstuck",pranzo:"mittagessen",cena:"abendessen",fetta:"scheibe",fette:"scheiben",pezzo:"stuck",pezzi:"stuck",tazza:"tasse",tazze:"tassen",bicchiere:"glas",
     bicchieri:"glaser",ciotola:"schale",piatto:"teller",piatti:"teller",cucchiaio:"el",cucchiai:"el",cucchiaino:"tl",cucchiaini:"tl",manciata:"handvoll",lattina:"dose",
@@ -213,7 +266,11 @@ const TE_LANGS={
     mandorle:"mandeln",pomodoro:"tomate",pomodori:"tomaten",cetriolo:"gurke",carota:"karotte",carote:"karotten",spinaci:"spinat",cipolla:"zwiebel",fagioli:"bohnen",
     lenticchie:"linsen",zuppa:"suppe",cioccolato:"schokolade",biscotti:"kekse",torta:"kuchen",gelato:"eis",zucchero:"zucker","olio d oliva":"olivenol",
     "olio di oliva":"olivenol",olio:"ol",cornetto:"croissant",alla:"",al:""},
-  nl:{een:"1",twee:"2",drie:"3",vier:"4",vijf:"5",zes:"6",zeven:"7",acht:"8",negen:"9",tien:"10",half:"halb",halve:"halb","een paar":"paar","een beetje":"etwas",
+  nl:{liters:"liter",gram:"g",boterham:"scheibe brot",boterhammen:"scheiben brot",peer:"birne",peren:"birne",pannenkoek:"pfannkuchen",pannenkoeken:"pfannkuchen",stroop:"zuckerrubensirup",kwark:"magerquark","magere kwark":"magerquark",salade:"salat",tomatensoep:"tomatensuppe",
+    groentesoep:"gemusesuppe",kippensoep:"huhnersuppe",groente:"gemuse",groenten:"gemuse",sla:"salat",biertje:"bier",biertjes:"bier",roerei:"ruhrei","gebakken ei":"spiegelei","gekookt ei":"ei","gekookte eieren":"eier",kipfilet:"hahnchenbrust",gehakt:"hackfleisch",gehaktbal:"frikadelle",ham:"schinken",
+    kalkoen:"pute",garnalen:"garnelen",kikkererwten:"kichererbsen",erwten:"erbsen",tomaten:"tomaten",paprika:"paprika",courgette:"zucchini",champignons:"champignons",knoflook:"knoblauch",zout:"salz",peper:"pfeffer",sinaasappel:"orange",sinaasappels:"orange",
+    bananen:"bananen",druiven:"trauben",kersen:"kirschen",frambozen:"himbeeren",perzik:"pfirsich",aardbei:"erdbeeren",yoghurt:"joghurt","griekse yoghurt":"griechischer joghurt",hagelslag:"schokostreusel",jam:"marmelade",crackers:"cracker",stukje:"stuck",
+    tablet:"tafel",blokje:"stuckchen",blokjes:"stuckchen",bakje:"schalchen",beker:"becher",pasta:"nudeln",walnoten:"walnusse",pindas:"erdnusse",slagroom:"sahne",lunch:"mittagessen",tussendoortje:"snack","warme chocolademelk":"heisse schokolade",chocolademelk:"kakao",mais:"mais",een:"1",twee:"2",drie:"3",vier:"4",vijf:"5",zes:"6",zeven:"7",acht:"8",negen:"9",tien:"10",half:"halb",halve:"halb","een paar":"paar","een beetje":"etwas",
     en:"und",met:"mit",zonder:"ohne",dan:"dann",de:"",het:"",van:"",ik:"",heb:"",gegeten:"",gedronken:"",vandaag:"",ontbijt:"fruhstuck",avondeten:"abendessen",
     plak:"scheibe",plakken:"scheiben",sneetje:"scheibe",sneetjes:"scheiben",stuk:"stuck",stuks:"stuck",stukken:"stuck",kop:"tasse",kopje:"tasse",kopjes:"tassen",
     glazen:"glaser",kom:"schale",kommetje:"schale",bord:"teller",eetlepel:"el",eetlepels:"el",theelepel:"tl",theelepels:"tl",handje:"handvoll",blik:"dose",blikje:"dose",
@@ -238,24 +295,66 @@ function teLang(t){
 }
 
 // ---------- Text in Teile schneiden ----------
+const TE_EGGD=/\b(ruhrei|omelett|omelette|spiegelei) (?:aus|mit|von) ([\da-z§]+) (?:eiern|eier|ei)\b/g;
 const TE_SEP=/(\s*[,;\n+&]\s*|\s*\.\s+|\s+(?:und|mit|sowie|dazu|plus|danach|dann|ausserdem|auf|ohne)\s+)/;
 function tePrep(text){
   let t=" "+String(text||"")+" ";
-  t=t.replace(/(\d)\s*½/g,"$1.5").replace(/(\d)\s*¼/g,"$1.25").replace(/(\d)\s*¾/g,"$1.75").replace(/½/g," 0.5 ").replace(/¼/g," 0.25 ").replace(/¾/g," 0.75 ").replace(/⅓/g," 0.33 ").replace(/⅔/g," 0.67 ");
+  // Tausenderpunkte: „1.000 g“ = tausend (bei kg und Liter ist der Punkt ein Komma). Englisch: „1,000 g“
+  t=t.replace((typeof LANG!=="undefined"&&LANG==="en")?/(^|[^\d.,])([1-9]\d{0,2}(?:,\d{3})+)(?![\d,]|\s*(?:kg|l|lit(?:er|re)s?)\b)/gi:/(^|[^\d.,])([1-9]\d{0,2}(?:\.\d{3})+)(?![\d.]|\s*(?:kg|kilo|l|lit[a-z]*)\b)/gi,(m,a,n)=>a+n.replace(/[.,]/g,""));
+  t=t.replace(/(\d)\s*½/g,"$1.5").replace(/(\d)\s*¼/g,"$1.25").replace(/(\d)\s*¾/g,"$1.75").replace(/½/g," 0.500 ").replace(/¼/g," 0.250 ").replace(/¾/g," 0.750 ").replace(/⅓/g," 0.33 ").replace(/⅔/g," 0.67 ");
   t=NORM(t).replace(/[’`´]/g," ");
   t=teLang(" "+t.replace(/'/g," ")+" ");                              // andere Sprachen → Deutsch
   t=t.replace(/(\d),(\d)/g,"$1.$2");                                   // 1,5 → 1.5
   t=t.replace(/\b(\d+)\s+(\d+)\s*\/\s*(\d+)\b/g,(m,a,b,c)=>+c?String(+a+ +b/ +c):m);   // 1 1/2
-  t=t.replace(/\b(\d+)\s*\/\s*(\d+)\b/g,(m,a,b)=>+b?String(+(+a/ +b).toFixed(2)):m);   // 1/2
+  t=t.replace(/\b(\d+)\s*\/\s*(\d+)\b/g,(m,a,b)=>+b?(+a/ +b).toFixed(3):m);   // 1/2 (drei Stellen: bleibt von „0,5“ unterscheidbar)
   // 2-3, 2 bis 3, 2 oder 3 → Mitte
   t=t.replace(/\b(\d+(?:\.\d+)?)\s*(?:-|–|bis|oder)\s*(\d+(?:\.\d+)?)(?![\d.])/g,(m,a,b)=>String(+((+a+ +b)/2).toFixed(2)));
   t=t.replace(/\b(ca|ungef|zb|bzw|evtl|inkl)\./g," ").replace(/\b\d{1,2}:\d{2}\b(\s*uhr)?/g," ").replace(/\b\d{1,2}(\.\d{2})?\s*uhr\b/g," ");
   t=t.replace(/(\d)\.(\d)/g,"$1§$2");                                  // Dezimalpunkt schützen, dann Satzende trennen
   t=t.replace(/[!?:()"„“”'´`*_\/]+/g," ").replace(/\.(?=\s|$)/g,". ");
+  t=t.replace(/\b(\d+)\s*(?:x|×|mal)\s*(\d+(?:§\d+)?)\s*(g|gr|gramm|ml|cl|l|liter|kg)\b/g,(m,a,b,u)=>String(+(a*b.replace("§",".")).toFixed(3)).replace(".","§")+" "+u);   // 2 x 0,5 l
+  t=t.replace(/\b(shake|smoothie|proteinshake|eiweissshake) aus\b/g," ");   // „Shake aus Milch, Banane und Whey“: die Zutaten zählen
   t=t.replace(/\b(\d+(?:§\d+)?)\s*[x×]\b/g," $1 ").replace(/\b[x×]\s*(\d+(?:§\d+)?)\b/g," $1 ");   // 3x, x3
   t=t.replace(/\bhand voll\b/g,"handvoll").replace(/\bein paar\b|\beinige\b|\bmehrere\b/g," paar ").replace(/\bein bisschen\b|\bein wenig\b/g," etwas ");
   t=t.replace(/\s*-\s*/g," ").replace(/\s+/g," ");
+  t=t.replace(/\b(\d+)er (?=[a-z])/g,"$1 ");                             // 6er Chicken Nuggets
+  // „Rührei aus/mit 3 Eiern“, „3 Eier Rührei“: die Eier SIND das Rührei, nicht zusätzlich
+  t=t.replace(TE_EGGD,(m,d,n)=>n+" rei_"+d).replace(/\b([\da-z§]+) (?:eier|ei) (?:als )?(ruhrei|omelett|omelette|spiegelei)\b/g,"$1 rei_$2");
+  t=t.replace(/\btomate(?:n)? mozzarella\b/g,"tomate, mozzarella").replace(/\bpizza (?:4|vier) kase\b|\b(?:4|vier) kase pizza\b/g,"pizza quattro formaggi").replace(/\bpizza (?:4|vier) jahreszeiten\b/g,"pizza quattro stagioni");
+  t=t.replace(/\b(falafel|fisch|hahnchen|schnitzel|frikadelle|kase|steak|bratwurst|leberkase) (?:im|in) (fladenbrot|brot|brotchen|semmel|pita|baguette|wrap)\b/g,"$1 und $2");
   return t;
+}
+// Diktiert ohne Kommas: „zwei Eier 200 g Skyr eine Banane“, „Reis 150 g Hähnchen 200 g“ → an den Mengen trennen
+const TE_ADJ=/^(roh|rohe|roher|gekocht|gekochte|trocken|ungekocht|gebraten|gegrillt|medium|natur|light|zero|mager|fett|kalt|warm|pur|gross|klein|fettarm|tiefgekuhlt|tk|rohgewicht|trockengewicht|abgetropft)$/;
+const TE_WHEN=/^(morgens|mittags|mittag|abends|abend|nachmittags|zwischendurch|fruhstuck|mittagessen|abendessen|abendbrot|nachts)$/;
+function teAuto(s){
+  const tk=s.split(" ").filter(Boolean); if(tk.length<3) return [s];
+  const B=[]; let last="";   // Blöcke: Menge (q) oder Name (n)
+  tk.forEach((w,i)=>{
+    // „… Gemüse abends zwei Käsebrote“: vor der Tageszeit beginnt eine neue Mahlzeit
+    if(TE_WHEN.test(w)){ if(B.some(b=>b.food)&&tk.slice(i+1).some(x=>!TE_FILL.has(x)&&!TE_WHEN.test(x))) B.push({k:"t",w:[w]}); else if(B.length) B[B.length-1].w.push(w); else B.push({k:"t",w:[w]}); last="t"; return; }
+    const m=w.match(/^\d+(?:§\d+)?([a-z]*)$/), pct=(tk[i+1]||"")[0]==="%"||w[0]==="%";
+    let q=!pct&&((m&&(!m[1]||TE_W[m[1]]!=null||TE_U[m[1]]))||TE_NUM[w]!=null), wg=q&&!!(m&&m[1]&&TE_W[m[1]]!=null);
+    if(!q&&(last==="q"||i===0)&&(TE_W[w]!=null||TE_U[w]||w==="paar")){ q=true; wg=TE_W[w]!=null; }
+    if(!q&&last==="n"&&TE_U[w]&&tk[i+1]) q=true;                      // „… Brot Glas Milch“
+    const k=q||(last==="q"&&(TE_BIG.test(w)||TE_SMALL.test(w)||TE_FILL.has(w)))?"q":"n";
+    if(k===last){ const b=B[B.length-1]; b.w.push(w); b.wg=b.wg||wg; b.food=b.food||(k==="n"&&!TE_ADJ.test(w)&&!TE_FILL.has(w)); }
+    else B.push({k,w:[w],wg,food:k==="n"&&!TE_ADJ.test(w)&&!TE_FILL.has(w)});
+    last=k;
+  });
+  // Eigenschaften hinter der Menge („Nudeln 100 g trocken“) sind kein neues Essen
+  for(let i=B.length-1;i>0;i--) if(B[i].k==="n"&&!B[i].food){ const x=B.splice(i,1)[0], n=B.slice(0,i).reverse().find(b=>b.k==="n"); (n||B[i-1]).w.push(...x.w); if(B[i]&&B[i].k===B[i-1].k){ B[i-1].w.push(...B[i].w); B[i-1].wg=B[i-1].wg||B[i].wg; B.splice(i,1); } }
+  if(B.filter(b=>b.k==="n"&&b.food).length<2) return [s];
+  const b0=B.find(b=>b.k==="q"||b.food);
+  const strong=b=>{ const n=teN(b.w.filter(w=>!TE_FILL.has(w)).join(" ")); return !!n&&teLocal(teQ(TE_SYN[n]?teN(TE_SYN[n]):n)).some(c=>c.sc>=95); };
+  const out=[[]], cut=()=>{ if(out[out.length-1].length) out.push([]); };
+  B.forEach((b,i)=>{
+    if(b.k==="t") return i&&B[i+1]?(cut(),out[out.length-1].push(...b.w)):out[out.length-1].push(...b.w);
+    if(b.k==="q"&&i>0&&B[i+1]&&B[i-1].food){ if(b0.k==="q") cut(); else if(!b.wg&&strong(B[i-1])&&strong(B[i+1])) cut(); }
+    out[out.length-1].push(...b.w);
+    if(b.k==="q"&&b.wg&&b0.k==="n"&&B[i+1]&&B[i+1].k!=="t") cut();
+  });
+  return out.filter(x=>x.length).map(x=>x.join(" "));
 }
 function teSegments(text){
   const parts=tePrep(text).split(TE_SEP), out=[];
@@ -275,7 +374,7 @@ function teSegments(text){
     let par=-1;
     if(sep==="mit"&&out.length) par=out[out.length-1].par>=0?out[out.length-1].par:out.length-1;
     else if(sep==="und"&&!fresh&&out.length&&out[out.length-1].par>=0) par=out[out.length-1].par;
-    out.push({raw:s, par});
+    teAuto(raw.trim()).forEach((x,i)=>out.push({raw:x.replace(/§/g,".").trim(), par:i?-1:par}));
     sep="";
   }
   return out;
@@ -292,7 +391,7 @@ function teSpec(seg){
     let w=tk[i];
     const m=w.match(/^(\d+(?:\.\d+)?)([a-z]*)$/);
     if(m){
-      const n=parseFloat(m[1]), u=m[2];
+      const n=parseFloat(m[1]), u=m[2]; if(!u&&/^0\.\d{1,2}$/.test(m[1])) sp.lit=n;   // „Bier 0,5“
       if(u&&TE_W[u]!=null){ sp.wg=(sp.wg||0)+n*TE_W[u]; continue; }
       if(u&&TE_U[u]){ sp.unit=sp.unit||TE_U[u]; sp.qty=sp.qty==null?n:sp.qty; continue; }
       if(u){ sp.name.push(w); continue; }
@@ -306,7 +405,8 @@ function teSpec(seg){
     if(TE_NUM[w]!=null){
       const v=TE_NUM[w];
       // „ein halbes Brötchen“ = ½, „eine Portion“ = 1
-      if(sp.qty==null) sp.qty=v; else if(sp.qty===1&&v<1) sp.qty=v; else if(v>=1&&v!==1) sp.qty*=v;
+      if(sp.qty==null) sp.qty=v; else if(sp.qty===1&&v<1) sp.qty=v; else if(v<1&&TE_W[tk[i+1]]!=null) sp.qty*=v;   // „zwei halbe Liter“
+      else if(v>=1&&v!==1) sp.qty*=v;
       continue;
     }
     if(TE_W[w]!=null&&sp.qty!=null&&sp.wg==null&&!sp.unit){ sp.wg=sp.qty*TE_W[w]; sp.qty=null; continue; }
@@ -315,13 +415,15 @@ function teSpec(seg){
     if(TE_SMALL.test(w)){ sp.size="k"; continue; }
     if(TE_LITTLE.test(w)){ sp.little=true; continue; }
     if(TE_FILL.has(w)) continue;
+    if(w[0]==="%"&&/^\d/.test(tk[i-1]||"")&&sp.qty===parseFloat(tk[i-1])){ sp.qty=null; sp.lit=null; sp.name.push(tk[i-1]); }   // „Milch 1,5 %“ ist keine Menge
     sp.name.push(w);
   }
   if(sp.qty==null&&pendingNum!=null) sp.qty=pendingNum;
   if(sp.qty!=null&&sp.qty>0&&sp.wg!=null&&!sp.unit) sp.count=sp.qty;   // „2 Scheiben Brot (80 g)“ / „3 Eier 150 g“
   // „Ein Riegel“, „eine Kugel“: Einheit ist zugleich das Essen
   if(!sp.name.length&&sp.unit&&["riegel","kugel"].includes(sp.unit)){ sp.name=[sp.unit==="riegel"?"riegel":"eis"]; }
-  sp.egg=sp.name.some(w=>/(^|[a-z])eier$/.test(w));
+  { const r=sp.name.findIndex(w=>w.startsWith("rei_")); if(r>=0){ sp.name[r]=sp.name[r].slice(4); sp.eggs=true; } }
+  sp.egg=sp.eggs||sp.name.some(w=>/(^|[a-z])eier$/.test(w));
   return sp;
 }
 
@@ -351,7 +453,8 @@ function teAmount(food, sp, ctx){
       q=null;
     }
   }
-  else if(sp.qty!=null&&sp.egg&&/ruhrei|omelett|spiegelei/.test(nm)){ grams=sp.qty*(/spiegelei/.test(nm)?(+food.pieceG||70):55); q=null; ctx.txt=T(teQty(sp.qty)+" "+(sp.qty>1?"Eier":"Ei")); }
+  else if(sp.lit&&sp.qty===sp.lit&&sp.lit<1&&(find("g")||{}).ml){ grams=sp.lit*1000; }   // „Bier 0,5“, „Cola 0,33“: Liter
+  else if(sp.qty!=null&&(sp.egg||(sp.qty>=2&&/ ruhrei /.test(nm)))&&/ruhrei|omelett|spiegelei/.test(nm)){ grams=sp.qty*(/spiegelei/.test(nm)?(+food.pieceG||70):55); q=null; ctx.txt=T(teQty(sp.qty)+" "+(sp.qty>1?"Eier":"Ei")); }
   else if(sp.qty!=null&&sp.qty>=20){ grams=sp.qty; }                  // „300 Nudeln“: Gramm
   else if(sp.qty!=null){
     q=sp.qty;
@@ -396,8 +499,10 @@ function teRule(food, parentFood, parentCount){
   if(bread&&/ (butter|margarine|schmalz) /.test(n)) return {g:8*N};
   if(bread&&/ (honig) /.test(n)) return {g:10*N};
   if(bread&&/(marmelade|konfiture|nutella|nougat|erdnussbutter|aufstrich|frischkase|leberwurst|hummus|quark)/.test(n)) return {g:18*N};
+  if(bread&&/ leberkase /.test(n)) return {g:100*N};
   if((bread||eggs)&&def&&def.k==="scheibe") return bread?{g:Math.max(def.g,15)*N}:{u:"scheibe",q:N};
   if(bread&&/avocado/.test(n)) return {g:40*N};
+  if(bread&&/ (hackfleisch|lachs|lachsfilet) /.test(n)) return {g:50*N};
   if(/ salat /.test(p+" ")&&/(dressing|sauce|sosse|vinaigrette)/.test(n)) return {g:30};
   return null;
 }
@@ -466,6 +571,7 @@ function teSplit(name){
     return null;
   }
   if(w.length>5) return null;
+  if(w.length===2){ const b=TE_BREAD.find(x=>x[0]===w[1]), tp=TE_TOP[w[0]]; if(b&&tp){ const r=[b[1],tp]; r.top=true; return r; } }   // „Avocado Toast“, „Käse Brot“
   const strong=s=>{ if(TE_IGN.has(s)) return true; const q=teQ(TE_SYN[s]?teN(TE_SYN[s]):s); return teLocal(q).some(c=>c.sc>=95); };
   const out=[]; let i=0;
   while(i<w.length){

@@ -99,6 +99,22 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
    ui.workout={name:"T",t0:Date.now(),exercises:[]}; render(); render(); await wt(); ok("Bildschirm-an im Training",on===1); ui.workout.t0-=2e7; render(); await wt(); ok("Bildschirm-an endet bei vergessenem Training",on===0); ui.workout=null; stopTick();
    openModal("rezept",RZ[0].id); await wt(); ok("Bildschirm-an beim Rezept",on===1); ui.modal=null; render(); await wt(); ok("Bildschirm wieder aus",on===0);
    if(old) Object.defineProperty(navigator,"wakeLock",old); else delete navigator.wakeLock; }
+ // Texterkennung: Tausenderpunkt, Schokolade ist kein Kakao, Eier im Rührei nicht doppelt, Belag im Wort, roh ≠ gekocht, Diktat ohne Kommas, Liter
+ { const P=x=>smartParse(x).items.map(i=>[i.name.split(" ")[0],i.grams]), eq=(x,...w)=>ok("Text: "+x+" → "+JSON.stringify(P(x)),JSON.stringify(P(x))===JSON.stringify(w));
+   eq("1.000 g Quark",["Magerquark",1000]); eq("1,5 Liter Wasser",["Wasser",1500]); eq("2 x 0,5 l Bier",["Bier",1000]); eq("Bier 0,5",["Bier",500]); eq("1/2 Bier",["Bier",250]); eq("eine Tafel Schokolade",["Vollmilchschokolade",100]);
+   eq("Rührei aus 3 Eiern",["Rührei",165]); eq("zwei Käsebrote",["Mischbrot",90],["Emmentaler",50]); eq("Leberkässemmel",["Brötchen",60],["Leberkäse",100]); eq("halbe Pizza",["Pizza",150]);
+   eq("80 g Reis trocken",["Reis",80]); ok("Reis trocken mit Kalorien von gekochtem",smartParse("80 g Reis trocken").items[0].kcal>300); ok("Nudeln trocken",(smartParse("100 g Nudeln trocken").items[0]||{}).kcal>300);
+   eq("zwei Eier 200 g Skyr eine Banane",["Ei",120],["Skyr",200],["Banane",120]); eq("Reis 150 g Hähnchen 200 g",["Reis",150],["Hähnchenbrust",200]); eq("Döner mit allem",["Döner",350]); eq("6er Chicken Nuggets",["Chicken",108]);
+   const m=smartParse("morgens 2 Eier mittags Pizza abends Salat").items.map(i=>i.slot).join(); ok("Tageszeiten ohne Kommas: "+m,m==="breakfast,lunch,dinner"); }
+ // Übliche Menge richtet sich nach dem Gericht, nicht nach der Soße im Namen (kein Esslöffel Pizza)
+ for(const [n,g] of [["Pizza Hawaii (mit Tomatensauce, Mozzarella, Ananas, Schinken)",350],["Gurkensalat mit Essigmarinade",150],["Schweinebraten ohne Sauce",150],["Pommes frites mit Ketchup",150]]){ const r=BLSDB.rows.find(x=>x[1]===n), u=r&&unitsFor(blsItem(r)).find(x=>x.d); ok(`Übliche Menge ${n}: ${u&&u.g}`,u&&u.g===g); }
+ // „Rückgängig“ nimmt immer den letzten Eintrag zurück, nie einen früheren
+ { back(); const n=()=>day().meals.length, hit=(act,d)=>{ const x=document.createElement("button"); x.dataset.act=act; Object.assign(x.dataset,d||{}); document.getElementById("app").append(x); x.click(); };
+   state.tab="heute"; ui.rzSlot="dinner"; const n0=n(); hit("rz-add",{id:rzList("dinner").L[0].r.id}); const n1=n(); ui.addSlot="lunch"; hit("quick-add",{id:"banane"}); ok("Eintragen mit Rückgängig",n()===n1+1&&!!ui.undo); hit("undo-meal"); ok("Rückgängig trifft den letzten Eintrag",n()===n1&&n1>n0&&!day().meals.some(m=>m.id==="banane"&&m.slot==="lunch")); ui.toast=null; ui.rzSlot=null; back(); }
+ // Kaputte Tagebuch-Werte: ohne Menge weg, ohne Mahlzeit sichtbar machen, keine NaN
+ { const x=normalize({profile:{},days:{"2026-01-01":{meals:[{id:"ei"},{id:"ei",portion:"abc"},{id:"ei",portion:-5},{id:"ei",portion:"60"},{id:"ei",portion:1e9,slot:"lunch",uid:"a"}],steps:"viele",sleep:{}}},customs:[{id:"c-1",kcal:"viel"}]}), d=x.days["2026-01-01"];
+   ok("Tagebuch bereinigt",d.meals.length===2&&d.meals[0].portion===60&&d.meals[0].slot==="snack"&&!!d.meals[0].uid&&d.meals[1].portion===10000&&d.steps===undefined&&d.sleep===undefined&&x.customs[0].kcal===0); }
+ ok("Barcode-Prüfziffer",bcOk("4006381333931")&&!bcOk("4006381333932")&&bcOk("96385074")&&bcOk("036000291452"));
  ok("Plank zählt Sekunden",isTimed({id:"plank",sets:[{kg:0,reps:0,sec:0}]}));
  // Coach: eigene Zusammenhänge – echter Unterschied wird erkannt, Zufall nicht; Protein-Loch am Wochenende; stehende Kraft
  back(); { const T=todayIso(), h=i=>((i*7919+13)%101)/101, C=[{id:"coffee",dir:-1,eff:.5}], L=e=>Array.from({length:50},(_,i)=>{ const c=+(h(i)<.4); return {d:i,z:i%7>4?1:0,y:7.3-(e&&c?1.2:0)+(h(i*3+5)-.5)*1.2,x:{coffee:c}}; });

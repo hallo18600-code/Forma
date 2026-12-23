@@ -20,7 +20,9 @@ self.addEventListener("fetch",e=>{
   // Produktdatenbank: sofort aus dem Speicher, im Hintergrund auffrischen
   if(u.origin===location.origin&&u.pathname.endsWith("/foods.json")){
     e.respondWith(caches.open(D).then(c=>c.match(e.request).then(h=>{
-      const net=fetch(e.request).then(r=>{ if(r.ok) return c.put(e.request,r.clone()).then(()=>r); return r; });
+      const tag=x=>x&&(x.headers.get("etag")||x.headers.get("last-modified"));
+      // Unverändert? Dann die 9 MB nicht bei jedem Start neu auf das Handy schreiben
+      const net=fetch(e.request).then(r=>{ if(r.ok&&!(h&&tag(h)&&tag(h)===tag(r))) return c.put(e.request,r.clone()).then(()=>r); return r; });
       if(h){ e.waitUntil(net.catch(()=>{})); return h; }
       return net;
     })));

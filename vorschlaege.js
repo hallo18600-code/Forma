@@ -102,7 +102,7 @@ function dishSaveSheet(){ const slot=SLOTS.find(s=>s.id===ui.addSlot)||SLOTS[0],
 function dishSave(name){ const items=day().meals.filter(m=>m.slot===(ui.addSlot||"snack")&&sugFood(m.id)).map(m=>Object.assign({id:m.id,portion:m.portion},m.u?{u:m.u,q:m.q||1}:{}));
   if(!items.length) return false; state.dishes=[{id:"d"+uid(),name:String(name).slice(0,50),items}].concat(dishes()).slice(0,DISH_MAX); return true; }
 function dishAdd(id){ const d=dishes().find(x=>x.id===id); if(!d) return 0; const L=dishItems(d).filter(({p})=>!(typeof rImplausible==="function"&&rImplausible(p).length));
-  L.forEach(({m})=>day().meals.push(Object.assign({uid:uid(),id:m.id,slot:ui.addSlot||"snack",portion:m.portion},m.u?{u:m.u,q:m.q||1}:{}))); return L.length; }
+  const N=L.map(({m})=>Object.assign({uid:uid(),id:m.id,slot:ui.addSlot||"snack",portion:m.portion},m.u?{u:m.u,q:m.q||1}:{})); day().meals.push(...N); return N.length?N.map(m=>m.uid):0; }
 
 // ---------- Filter oben im „+“-Blatt (nur ohne Suchtext): Alle · ★ Favoriten ----------
 // Bei beiden steht darunter immer die normale Liste „Alle Lebensmittel“ – es wirkt also nie leer.
