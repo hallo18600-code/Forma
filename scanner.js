@@ -185,26 +185,40 @@ function newFoodView(){
     ${customFields()}
     <div class="yfoot"><button class="yfertig" data-act="save-custom">Speichern und eintragen</button></div>`;
 }
+// Treffer zur Suche: eigene Lebensmittel, dann Bundeslebensmittelschlüssel, dann Markenprodukte; was nur mitten im Wort passt, danach
+function scanFind(q,pool,hs,own,bare){
+  const ts=qTokens(q); if(!ts.length) return [];
+  // Andere Sprache oder Mundart: auch das deutsche Wort suchen („eggs“ → Ei, „Erdäpfel“ → Kartoffel). In der deutschen App nur, wenn das Wort selbst nichts findet („beef“).
+  let qd=qGerman(q); const reg=!!qd&&LANG==="de"&&qRegio(teN(q))!==teN(q); if(qd&&!reg&&LANG==="de"&&own(ts).length) qd="";
+  const td=qd?qTokens(qd):null, rk=p=>qd?Math.min(foodRank(p,q),foodRank(p,qd)):foodRank(p,q), all=p=>p.name+" "+(p.brand||"")+" "+(p.al||[]).join(" ")+" "+trName(p);
+  const strong=p=>qStrong(all(p),ts)||(td&&qStrong(all(p),td))||(ts.length===1&&foodRank(p,q)<=1.8);
+  const mine=rankSort([...new Set((reg?[]:own(ts)).concat(td?own(td):[]))],q,qd), found=mine.filter(strong).slice(0,12), late=mine.filter(p=>!strong(p)).slice(0,6);
+  let fzLate=[], more=false; const lim=ui.scanMax||30;
+  if(ts.length<=3&&!found.some(p=>rk(p)<=4)){   // Tippfehler: wenigste Fehler zuerst
+    const raw=NORM(q).split(/\s+/).filter(Boolean), ex=raw.length===ts.length?raw:ts;   // passt der Wortstamm, entscheidet das ganze Wort („schrimps“: Shrimps vor Schrippe)
+    const fz=pool.map((p,i)=>[p,found.includes(p)?99:ts.reduce((a,w,k)=>a+(hs[i].includes(w)?0:qFuzz(w,hs[i])<9?Math.min(3,qFuzz(ex[k],hs[i])):9),0)]).filter(x=>x[1]<9).sort((a,b)=>a[1]-b[1]), min=fz.length?fz[0][1]:0, L=fz.filter(x=>x[1]<=Math.max(1,min)).map(x=>x[0]).filter(p=>!late.includes(p)).slice(0,8);
+    const real=L.length?isRealWord(q):0; if(real===2||(real&&min>1)) fzLate=L; else { if(min>1) found.push(...splitFind(q,pool)); found.push(...L.filter(p=>!found.includes(p))); } }   // „Butterbrot“: Butter und Brot vor „Buttercroissant“
+  if(q.length>=2&&BLSDB.ok){ // BLS-Grundnahrungsmittel nach den eigenen Lebensmitteln, vor den Markenprodukten
+    const key=p=>NORM(p.name).replace(/[^a-z0-9]+/g," ").trim(), have=new Set(found.map(p=>p.id)), nm=new Set(found.map(key)), lm=Math.round(8*lim/30);
+    let b=reg?[]:blsSearch(q,lm), bt=ts; if(!b.length&&qd){ b=blsSearch(qd,lm); bt=td; }
+    b=b.filter(p=>!have.has(p.id)&&!nm.has(key(p))); more=b.length>=lm;
+    b.forEach(p=>(qStrong(p.name,bt.map(t=>t.length>=7?t:t.length>=5?t.replace(/n$/,""):t))||bt.length===1?found:late).push(p));
+    let cut=blsCut(q); if(!cut.length&&qd) cut=blsCut(qd); if(cut.length&&!found.some(p=>rk(p)<=1)){ const ci=new Set(cut.map(p=>p.id)); found.splice(0,found.length,...cut,...found.filter(p=>!ci.has(p.id))); } }
+  // „2 Eier“, „200 g Skyr“: die Menge gehört nicht zum Namen
+  if(!bare&&!found.length){ const x=qBare(q); if(x){ const L=scanFind(x,pool,hs,own,true); if(L.length) return L; } }
+  if(q.length>=2&&FOODDB.ok){ const ids=new Set(found.map(p=>p.id)), top=dbTop(q,lim*3), G=dbGroup(top,found.filter(p=>p.src==="off")); found.push(...G.slice(0,lim).map(i=>dbItem(FOODDB.rows[i])).filter(p=>!ids.has(p.id))); if(G.length>lim||top.length>=lim*3) more=true; }
+  if(!found.length&&!fzLate.length&&q.length>=3) found.push(...(splitFind(q,pool).concat(late.length?[]:qRelax(q,qd,own))));
+  const out=found.concat([...late,...fzLate].filter(p=>!found.includes(p))); out.more=more; return out;
+}
 function scanResults(){
   const q=ui.query.trim().toLowerCase(), mode="text";
   const pool=mode==="care"?CARE:mode==="sup"?SUPS:foods().filter(p=>!p.hidden);
   // Ohne Suchtext: oben die schlauen Vorschläge (vorschlaege.js), darunter die Grundlebensmittel ohne Doppelte
   // Filter „Alle“: oft Gegessenes oben · Filter „Favoriten“: Favoriten oben (vorschlaege.js). Beim Suchen nichts davon.
   const top=q?"":scanTop(), seen=q||!top?null:scanTopIds();
-  const ts=qTokens(q), own=t=>pool.filter(p=>{ const x=hay(p); return t.every(w=>x.includes(w)); });
-  // Andere Sprache: auch das deutsche Wort suchen („eggs“ → Ei). In der deutschen App nur, wenn das Wort selbst nichts findet („beef“).
-  let qd=q&&ts.length?qGerman(q):""; if(qd&&LANG==="de"&&own(ts).length) qd="";
-  const rk=p=>qd?Math.min(foodRank(p,q),foodRank(p,qd)):foodRank(p,q);
-  const found0=(q?rankSort([...new Set(own(ts).concat(qd?own(qTokens(qd)):[]))],q,qd):pool.filter(p=>!seen||!seen.has(p.id))).slice(0,12);
-  let fzLate=[];
-  if(q&&ts.length&&ts.length<=3&&!found0.some(p=>rk(p)<=4)){ const fz=pool.filter(p=>!found0.includes(p)&&ts.every(w=>{ const x=hay(p); return x.includes(w)||qFuzzy(w,x); })).slice(0,8); if(isRealWord(q)) fzLate=fz; else found0.push(...fz); }   // Tippfehler
-  const MORE=`<button class="pill ghost w-full mt-3" data-act="scan-more">Mehr anzeigen</button>`; let found=found0, more=""; if(mode==="text"&&q.length>=2&&BLSDB.ok){ // BLS-Grundnahrungsmittel nach den eigenen Lebensmitteln, vor den Markenprodukten
-    const have=new Set(found0.map(p=>p.id)), nm=new Set(found0.map(p=>NORM(p.name).replace(/[^a-z0-9]+/g," ").trim())), lm=Math.round(8*(ui.scanMax||30)/30), b=blsSearch(q,lm).filter(p=>!have.has(p.id)&&!nm.has(NORM(p.name).replace(/[^a-z0-9]+/g," ").trim())); found0.push(...b);
-    const cut=blsCut(q); if(cut.length&&!found0.some(p=>rk(p)<=1)){ const ci=new Set(cut.map(p=>p.id)); found0.splice(0,found0.length,...cut,...found0.filter(p=>!ci.has(p.id))); }
-    found=found0; if(b.length>=lm) more=MORE; }
-  if(mode==="text"&&q.length>=2&&FOODDB.ok){ const lim=ui.scanMax||30, ids=new Set(found0.map(p=>p.id)), top=dbTop(q,lim*3), G=dbGroup(top,found0.filter(p=>p.src==="off")), d=G.slice(0,lim).map(i=>dbItem(FOODDB.rows[i])); found=found0.concat(d.filter(p=>!ids.has(p.id))); if(G.length>lim||top.length>=lim*3) more=`<button class="pill ghost w-full mt-3" data-act="scan-more">Mehr anzeigen</button>`; }
-  if(fzLate.length) found=found.concat(fzLate.filter(p=>!found.includes(p)));
-  if(!found.length&&q) found=splitFind(q,pool);
+  const hs=q?pool.map(hay):[], own=t=>pool.filter((p,i)=>t.every(w=>hs[i].includes(w)));
+  const found=q?scanFind(q,pool,hs,own):pool.filter(p=>!seen||!seen.has(p.id)).slice(0,12);
+  const more=found.more?`<button class="pill ghost w-full mt-3" data-act="scan-more">Mehr anzeigen</button>`:"";
   const row=p=>{ const sc=scored(p).score; return `<div class="yrow"><button class="grow ynm" data-act="open" data-type="product" data-id="${p.id}"><b>${favOn(p.id)?`<i class="yfav-dot" aria-hidden="true">★</i>`:""}${esc(p.name)}</b><div class="sub">${esc(p.brand||"")}${p.kcal?(p.brand?" · ":"")+"100 g":""}</div></button>${p.kcal?kcOrP(p.kcal,p.protein):""}${scoreChip(sc)}${mode==="text"?`<button class="yplus" data-act="quick-add" data-id="${p.id}" aria-label="${esc(p.name)} hinzufügen">+</button>`:""}</div>`; };
   const hint=(mode==="text"&&q.length>=2&&!FOODDB.ok)?`<p class="sub">Produktdatenbank nicht geladen (foods.json fehlt oder lädt noch). Es werden nur Basis-Einträge durchsucht.</p>`:"";
   return top+(q.length>=2?dishBlock(q):"")+hint+(found.map(row).join("")||`<p class="sub li">Nichts gefunden.</p><button class="pill ghost w-full" data-act="more-go" data-v="nobc">Eigenes Lebensmittel anlegen</button>`)+more;

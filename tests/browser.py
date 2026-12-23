@@ -27,6 +27,8 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
  { back(); await new Promise(async r=>{ for(let i=0;i<200&&!(BLSDB.ok&&FOODDB.ok);i++) await new Promise(q=>setTimeout(q,100)); r(); });
    const first=q=>{ ui.query=q; const h=document.createElement("div"); h.innerHTML=scanResults(); ui.query=""; const b=h.querySelector(".ynm b"); return b?b.textContent:""; };
    if(BLSDB.ok) [["sonnenblumenöl",/^Sonnenblumenöl/],["rapsöl",/^Rapsöl/],["leber",/^Rind Leber, roh/],["rinderleber",/^Rind Leber, roh/],["ribeye",/^Rind Hochrippe, roh/],["talg",/Rindertalg/],["olivenöl",/^Olivenöl/],["leberkäse",/^Leberkäse/],["beef",/^Rindersteak/],["eier",/^Ei$/]].forEach(([q,re])=>ok("Suche „"+q+"“ zeigt zuerst "+first(q),re.test(first(q))));
+   if(BLSDB.ok&&FOODDB.ok) [["2 eier",/^Ei$/],["200 g skyr",/^Skyr Natur/],["halbe avocado",/^Avocado/],["schrimps",/^Garnelen/],["linsen",/^Linsen gekocht/],["schokolade",/^Vollmilchschokolade/],["ente",/^Ente/],["topfen",/^Magerquark/],["erdäpfel",/^Kartoffeln gekocht/],["vogerlsalat",/^Feldsalat/],["tomatensaft",/^Tomatensaft/],["zwiebelrostbraten",/Rostbraten/],["kinderriegel",/kinder riegel/i],
+     ["döner teller",/^Döner/],["schweinsbraten",/^Schweinebraten/],["jogurt",/^Naturjoghurt/],["rinderhüfte",/^Rind Hüfte/],["hirse",/^Hirse/]].forEach(([q,re])=>ok("Suche „"+q+"“ zeigt zuerst "+first(q),re.test(first(q))));
    const parts=t=>smartParse(t).items.map(i=>i.name).join(" + ");
    ok("„3 Eier in Butter gebraten“ verliert die Eier: "+parts("3 Eier in Butter gebraten"),parts("3 Eier in Butter gebraten")==="Ei + Butter");
    ok("Thunfisch in Öl bleibt ein Lebensmittel",!/ \+ /.test(parts("Thunfisch in Öl")));

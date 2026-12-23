@@ -126,13 +126,13 @@ Hering;;200;17;0;14;0;0;;;
 Ei;Eier|Frühstücksei|Hühnerei|Ei gekocht;155;13;1;11;1;0;60;;
 Spiegelei;Spiegeleier;200;13;1;16;1;0;70;;
 Rührei;Rühreier;180;11;1;14;1;0;120;;
-Vollmilch;Milch|Kuhmilch;65;3.4;4.8;3.6;4.8;0;200;;
+Vollmilch;Milch|Kuhmilch|Milch 3,5 %|Milch 3,8 %;65;3.4;4.8;3.6;4.8;0;200;;
 Milch 1,5 %;fettarme Milch|Kuhmilch 1,5;47;3.4;4.9;1.5;4.9;0;200;;
 Sojadrink;Sojamilch;40;3.5;2.5;1.8;2;0.5;200;;
 Mandeldrink;Mandelmilch;24;0.5;3;1.1;3;0.3;200;;
 Naturjoghurt 1,5 %;Joghurt|Joghurt fettarm;47;4;6;1.5;6;0;150;;
 Griechischer Joghurt;;130;5;4;10;4;0;150;;
-Hüttenkäse;Cottage Cheese;100;12;3;4;3;0;200;;
+Hüttenkäse;Cottage Cheese|Körniger Frischkäse;100;12;3;4;3;0;200;;
 Frischkäse;Philadelphia;250;6;4;23;4;0;;20;
 Mozzarella;;250;18;1;19;1;0;125;;
 Emmentaler;Käse;380;28;0;30;0;0;;25;
@@ -204,7 +204,7 @@ Latte Macchiato;Milchkaffee|Latte;50;3;5;2;5;0;250;;
 Tee;Schwarztee|Grüner Tee|Früchtetee;1;0;0.2;0;0;0;250;;
 Cola;Coca-Cola|Pepsi|Fanta|Sprite|Spezi|Mezzo Mix|Coke;42;0;10.6;0;10.6;0;330;;1
 Cola Zero;Cola light|Zero;0;0;0;0;0;0;330;;1
-Apfelsaft;Saft|Multivitaminsaft;46;0.1;11;0.1;10;0;200;;
+Apfelsaft;Saft;46;0.1;11;0.1;10;0;200;;
 Orangensaft;;45;0.7;10;0.2;9;0;200;;
 Apfelschorle;Schorle;22;0;5;0;5;0;250;;
 Bier;Pils|Weizenbier|Helles;43;0.4;3.5;0;0.1;0;500;;
@@ -218,7 +218,7 @@ Sojasauce;Sojasoße;60;8;5;0;1;0;;;
 Tomatensauce;Passata|Pastasauce|Tomatensoße;40;1.5;7;1;5;1.5;;;
 Pesto;;450;5;4;46;2;2;;;
 Salatdressing;Dressing;300;1;8;30;5;0.5;;;1
-Proteinriegel;Proteinbar;350;30;35;10;5;5;45;;1
+Proteinriegel;Proteinbar|Eiweißriegel;350;30;35;10;5;5;45;;1
 Proteinpulver;Whey|Whey Protein|Proteinshake|Eiweißpulver|Proteinpulver Shake;380;75;8;5;5;0;30;;1
 Butter;Süßrahmbutter|Sauerrahmbutter|Markenbutter;741;0.7;0.6;83;0.6;0;;;
 Haferdrink;Hafermilch|Oat Drink;46;1;7;1.5;4;0.8;200;;
@@ -282,7 +282,7 @@ Kokosöl;Kokosfett;860;0;0;99;0;0;;;
 Leinöl;;884;0;0;100;0;0;;;
 Schmand;;240;2.5;3.5;24;3.5;0;;;
 Saure Sahne;Sauerrahm;115;3;4;10;4;0;;;
-Crème fraîche;Creme fraiche;290;2.5;3;30;3;0;;;
+Crème fraîche;Creme fraiche|Creme fresh;290;2.5;3;30;3;0;;;
 Kaffeesahne;Kondensmilch;120;3;4;10;4;0;;;
 Fruchtjoghurt;Erdbeerjoghurt|Kirschjoghurt|Joghurt mit Früchten;100;3.5;14;3;13;0.3;150;;1
 Milchreis;;115;3.5;19;3;9;0.3;;;

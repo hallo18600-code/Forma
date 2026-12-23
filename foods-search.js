@@ -50,21 +50,23 @@ function blsGet(code){ const i=BLSDB.by.get(code); return i==null?null:blsItem(B
 // „roh“ und „gekocht“ vor Spezialformen (Konserve, getrocknet …), damit oben das Übliche steht.
 // Fleisch steht im Bundeslebensmittelschlüssel als „Rind Leber, roh“, „Rind Hochrippe“. Wer „Leber“, „Rinderhackfleisch“ oder „Ribeye“ sucht,
 // bekommt das reine Stück zuerst statt Leberkäse, Chili con Carne oder nichts.
-const BLS_CUT={"ribeye":"rind hochrippe","rib eye":"rind hochrippe","ribeye steak":"rind hochrippe","rib eye steak":"rind hochrippe","entrecote":"rind hochrippe","rumpsteak":"rind roastbeef","leber":"rind leber","tatar":"rind tatar","raw milk":"rohmilch","beef liver":"rind leber","liver":"rind leber","ground beef":"rind hackfleisch","talg":"rindertalg","tallow":"rindertalg","beef tallow":"rindertalg"};
+const BLS_CUT={"ribeye":"rind hochrippe","rib eye":"rind hochrippe","ribeye steak":"rind hochrippe","rib eye steak":"rind hochrippe","entrecote":"rind hochrippe","rumpsteak":"rind roastbeef","leber":"rind leber","tatar":"rind tatar","schweinenacken":"schwein kamm","nackensteak":"schwein kammsteak","schweinenackensteak":"schwein kammsteak","raw milk":"rohmilch","beef liver":"rind leber","liver":"rind leber","ground beef":"rind hackfleisch","talg":"rindertalg","tallow":"rindertalg","beef tallow":"rindertalg"};
 function blsCut(q){
   const s=NORM(q).replace(/[^a-z0-9]+/g," ").trim(); let t=BLS_CUT[s];
-  if(!t){ const m=s.match(/^(rinder|schweine|kalbs|lamm|puten|hahnchen)(hackfleisch|leber|herz|niere|zunge|bauch|filet|keule|schulter)$/); if(m) t={rinder:"rind",schweine:"schwein",kalbs:"kalb",lamm:"lamm",puten:"pute",hahnchen:"hahnchen"}[m[1]]+" "+m[2]; }
+  if(!t){ const m=s.match(/^(rinder|schweine|kalbs|lamm|puten|hahnchen)([a-z]{4,})$/); if(m) t={rinder:"rind",schweine:"schwein",kalbs:"kalb",lamm:"lamm",puten:"pute",hahnchen:"hahnchen"}[m[1]]+" "+m[2]; }
   if(!t) return [];
-  const L=blsSearch(t,12).filter(x=>{ const n=" "+NORM(x.name).replace(/[^a-z0-9]+/g," "); return t.split(" ").every(w=>n.includes(" "+w)); });
+  const L=blsSearch(t,12).filter(x=>{ const n=" "+NORM(x.name).replace(/[^a-z0-9]+/g," ")+" "; return t.split(" ").every(w=>n.includes(" "+w+" ")); });
   if(!t.includes(" ")) return L.slice(0,1);
   return [L.find(x=>/ roh$/.test(x.name)),L.find(x=>/ohne Fett|gekocht$/.test(x.name))].filter(Boolean);
 }
+// Steht das Wort getrennt im Namen („Reh Rücken“ zu „rehrücken“)? 1 = am Anfang, 2 = weiter hinten, 0 = nein. Nur ab Wortanfang, nicht quer durch Wörter.
+function joinAt(n,w){ if(!n.replace(/ /g,"").includes(w)) return 0; const W=n.trim().split(" "); for(let i=0;i<W.length;i++) if(w.startsWith(W[i].slice(0,w.length))&&W.slice(i,i+4).join("").startsWith(w)) return i?2:1; return 0; }
 function blsSearch(q,limit){
   const ts=NORM(q).replace(/[^a-z0-9% ]+/g," ").split(/\s+/).filter(Boolean).map(w=>w.length>=7?w.replace(/(en|n|e|s)$/,""):w.length>=5?w.replace(/n$/,""):w); if(!ts.length||!BLSDB.ok) return [];
   const out=[];
   for(let i=0;i<BLSDB.nm.length;i++){ const n=BLSDB.nm[i]; let sc=0, ok=true;
     for(const w of ts){ const p=n.indexOf(w);
-      if(p<0){ if(w.length>=6&&n.replace(/ /g,"").startsWith(w)){ sc+=6; continue; } ok=false; break; }   // „Rehrücken“ findet „Reh Rücken“
+      if(p<0){ if(w.length>=6){ const j=joinAt(n,w); if(j){ sc+=j===1?6:3; continue; } } ok=false; break; }   // „Rehrücken“ findet „Reh Rücken“
       sc+=p===1?4:n[p-1]===" "?2:0; if(n.includes(" "+w+" ")) sc+=2; }
     if(!ok) continue; if(sc<2&&ts[0].length<4) continue;
     sc-=Math.min(n.length,90)/30; if(/ (konserve|tiefgefroren|getrocknet|pulver|gesaurt|prase?rve|innereien) /.test(n)) sc-=1; if(/ (roh|gekocht) /.test(n)) sc+=.3; if("DSR".includes(BLSDB.rows[i][0][0])) sc-=1; if("XY".includes(BLSDB.rows[i][0][0])) sc-=1.2; if(/ (blut|milz|herz|magen|hirn|lunge|niere|bries|zunge|mehl) /.test(n)&&!ts.some(w=>/^(blut|milz|herz|mage|hirn|lunge|niere|bries|zunge|mehl)/.test(w))) sc-=2;
@@ -82,29 +84,67 @@ function qTokens(q){ const t0=NORM(q).replace(/'/g,"").split(/\s+/).filter(Boole
 function dlDist(a,b,max){ const m=a.length,n=b.length; if(Math.abs(m-n)>max) return max+1; let p2=null,p=Array.from({length:n+1},(_,j)=>j);
   for(let i=1;i<=m;i++){ const c=[i]; let lo=i; for(let j=1;j<=n;j++){ let v=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));
     if(p2&&i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1]) v=Math.min(v,p2[j-2]+1); c[j]=v; if(v<lo) lo=v; } if(lo>max) return max+1; p2=p; p=c; } return p[n]; }
-function qFuzzy(t,x){ if(t.length<4) return false; const tol=t.length>=8?2:1;
-  for(const w of x.split(/[^a-z0-9]+/)){ if(w.length<3||w[0]!==t[0]) continue; for(let L=t.length>=6?t.length-1:t.length;L<=t.length+1&&L<=w.length;L++) if(dlDist(t,w.slice(0,L),tol)<=tol) return true; } return false; }
+function qFuzzy(t,x){ return qFuzz(t,x)<9; }
+function qFuzz(t,x){ if(t.length<4) return 9; const tol=t.length>=8?2:1; let best=9;   // Zahl der Fehler (9 = passt nicht)
+  for(const w of x.split(/[^a-z0-9]+/)){ if(w.length<3||w[0]!==t[0]) continue; for(let L=t.length>=6?t.length-1:t.length;L<=t.length+1&&L<=w.length;L++){ const d=dlDist(t,w.slice(0,L),tol); if(d<=tol&&d<best) best=d; } } return best; }
 // In anderen Sprachen zählt auch der angezeigte Name („Salmon fillet“), sonst findet „salmon“ nur Markenprodukte
 const TRN=new Map();
 function trName(p){ if(typeof LANG==="undefined"||LANG==="de"||p.type==="custom") return ""; let t=TRN.get(p.name); if(t===undefined){ t=NORM(T(p.name)); TRN.set(p.name,t); } return t; }
 // Suchwort auf Deutsch („eggs“ → „eier“, „oeufs“ → „eier“). Leer, wenn es nichts zu übersetzen gibt.
-function qGerman(q){ if(typeof teLang!=="function"||!q) return ""; const n=NORM(q).replace(/[^a-z0-9œ% ]+/g," ").replace(/\s+/g," ").trim(), g=teLang(" "+n+" ").replace(/\s+/g," ").trim(); return g&&g!==n?g:""; }
-function hay(p){ return (NORM(p.name+" "+(p.brand||"")+" "+((p.al||[]).join(" ")))+" "+trName(p)).replace(/'/g,""); }
+function qGerman(q){ if(typeof teLang!=="function"||!q) return ""; const n=NORM(q).replace(/[^a-z0-9œ% ]+/g," ").replace(/\s+/g," ").trim(), g=qRegio(teLang(" "+n+" ").replace(/\s+/g," ").trim()); return g&&g!==n?g:""; }
+// Bayerische und österreichische Wörter (auch in zusammengesetzten Wörtern: „Topfenstrudel“ → „Quarkstrudel“)
+const REGIO=[["eierschwammerl","pfifferling"],["schwammerl","pilz"],["schlagobers","schlagsahne"],["sauerobers","saure sahne"],["topfen","quark"],["erdapfel","kartoffel"],["paradeiser","tomaten"],["karfiol","blumenkohl"],["fisolen","grune bohnen"],
+  ["kren","meerrettich"],["faschierte laibchen","frikadelle"],["faschiertes","hackfleisch"],["brathendl","brathahnchen"],["backhendl","backhahnchen"],["hendl","hahnchen"],["vogerlsalat","feldsalat"],["krautwickel","kohlroulade"],["krautroulade","kohlroulade"],["ribisel","johannisbeere"],["zwetschke","zwetschge"],
+  ["melanzani","aubergine"],["kukuruz","mais"],["gelbe ruben","karotten"],["gelbe rube","karotte"],["weckerl","brotchen"],["radi","rettich"],["schweinsbraten","schweinebraten"],["schweinslende","schweinefilet"],["schweinelendchen","schweinefilet"],["schweinslendchen","schweinefilet"],["schweinelende","schweinefilet"],["reiberdatschi","kartoffelpuffer"],["schweinsschnitzel","schnitzel"],["powidl","pflaumenmus"],["shawarma","doner"],["schawarma","doner"]]
+  .map(([a,b])=>[new RegExp(a.length<5?"\\b"+a+"\\b":"\\b"+a,"g"),b]);
+function qRegio(n){ for(const [a,b] of REGIO) n=n.replace(a,b); return n; }
+const HAYC=new WeakMap();   // Suchtext je Lebensmittel merken (gilt, solange Name und Marke gleich bleiben)
+function hay(p){ let h=HAYC.get(p); if(!h||h[0]!==p.name||h[1]!==p.brand) HAYC.set(p,h=[p.name,p.brand,(NORM(p.name+" "+(p.brand||"")+" "+((p.al||[]).join(" ")))+" "+trName(p)).replace(/'/g,"")]); return h[2]; }
 // Ähnliche Wörter (Tippfehler) erst nach den echten Treffern zeigen, wenn es das gesuchte Wort wirklich gibt:
 // „Hirse“ ist nicht „Hirtenkäse“, „Apfelkuchen“ nicht „Apfelschorle“, „Milka“ nicht „Milchshake“
-function isRealWord(q){ const t=NORM(q).replace(/[^a-z0-9% ]+/g," ").trim(); if(t.length<4) return false;
-  if(BLSDB.ok&&BLSDB.nm.some(n=>n.startsWith(" "+t))) return true;
-  if(!FOODDB.ok) return false; let c=0; for(const n of FOODDB.lc) if(n.endsWith(" "+t)&&++c>=30) return true; return false; }   // Marke (steht am Ende)
-// Zusammengesetztes Wort ohne Treffer („Leberkässemmel“, „Dönerteller“): in seine Teile zerlegen und beide zeigen
-function splitFind(q,pool){ const t=qTokens(q); if(t.length!==1||t[0].length<8) return []; const w=NORM(q).replace(/[^a-z0-9]+/g,""), hs=pool.map(hay), out=[];
-  const hit=x=>pool.filter((p,i)=>hs[i].split(/[^a-z0-9]+/).some(y=>y.startsWith(x)));
-  for(let i=w.length-4;i>=4;i--){ const a=hit(w.slice(0,i)); if(!a.length) continue; const b=hit(w.slice(i)), c=b.length?b:hit(w.slice(i+1));
-    out.push(...rankSort(a,w.slice(0,i)).slice(0,3),...rankSort(c,w.slice(i)).slice(0,3)); break; }
-  return [...new Set(out)]; }
+// 2 = steht im Bundeslebensmittelschlüssel oder ist eine Marke, 1 = kommt nur als Produktname vor (dort stehen auch Tippfehler wie „Jogurt“)
+function isRealWord(q){ const t=NORM(q).replace(/[^a-z0-9% ]+/g," ").trim(); if(t.length<4) return 0;
+  if(BLSDB.ok&&BLSDB.nm.some(n=>n.startsWith(" "+t))) return 2;
+  if(!FOODDB.ok) return 0; let c=0, m=0; for(const n of FOODDB.lc){ if(n.endsWith(" "+t)&&++c>=30) return 2; if(n.startsWith(t+" ")) m++; } return m>=8?1:0; }   // Marke (steht am Ende)
+// Zusammengesetztes Wort ohne Treffer („Leberkässemmel“, „Butterbreze“): in seine Teile zerlegen, das Grundwort (hinten) zuerst
+function splitFind(q,pool){ const t=qTokens(q); if(t.length!==1||t[0].length<8) return []; const w=NORM(q).replace(/[^a-z0-9]+/g,""), hs=pool.map(hay);
+  const hit=x=>pool.filter((p,i)=>hs[i].split(/[^a-z0-9]+/).some(y=>y.startsWith(x))), bls=x=>{ if(x.length<6) return []; const L=blsSearch(x,12), W=p=>NORM(p.name).split(/[^a-z0-9]+/), e=L.filter(p=>W(p).includes(x)); return (e.length?e:L.filter(p=>W(p).some(y=>y.startsWith(x)))).slice(0,3); };
+  for(let i=w.length-4;i>=4;i--){ const a=hit(w.slice(0,i)); if(!a.length) continue;
+    let y=w.slice(i); const f=x=>{ const h=hit(x); return h.length?h:bls(x); }; let c=f(y); if(!c.length&&y.length>4){ y=y.slice(1); c=f(y); }
+    if(c.length) return [...new Set([...rankSort(c,y).slice(0,3),...rankSort(a,w.slice(0,i)).slice(0,3)])]; }
+  return []; }
+// Beginnt für jedes Suchwort ein Wort im Namen damit? „ente“ steckt auch in „Studentenfutter“, „lachsfilet“ in „Seelachsfilet“: solche Treffer nach hinten
+function qStrong(name,ts){ const n=" "+NORM(name).replace(/'/g,"").replace(/[^a-z0-9%.,]+/g," ")+" "; return (ts.length>1&&n.includes(" "+ts.join(""))) /* „hafer flocken“ */ ||ts.every(t=>n.includes(" "+t.replace(/[^a-z0-9%.,]+/g," ").trim())||(t.length>=6&&joinAt(n,t.replace(/[^a-z0-9]+/g,"")))); }
+// „2 Eier“, „200 g Skyr“, „eine halbe Avocado“: nur das Lebensmittel suchen. Leer, wenn keine Menge dabeisteht.
+function qBare(q){ if(typeof teSpec!=="function"||!/\s/.test(q.trim())) return ""; const w0=teN(q).split(" ")[0]; if(!/^\d/.test(w0)&&TE_NUM[w0]==null&&!TE_U[w0]&&!/^(etwas|paar)$/.test(w0)&&LANG==="de") return ""; const sp=teSpec(tePrep(q).replace(/§/g,".").replace(/\s+/g," ").trim()); if(sp.qty==null&&sp.wg==null&&!sp.unit&&!sp.few&&!sp.little) return ""; const n=sp.name.map(w=>w.replace(/^rei_/,"")).join(" "); return n&&n!==teN(q)?n:""; }
+// Gar kein Treffer: 1) zusammen- oder auseinandergeschrieben („Kinderriegel“ = „kinder Riegel“)  2) mit weniger Wörtern („Döner Teller“ → Döner)
+const Q_STOP=/^(mit|und|oder|in|vom|von|aus|auf|zum|der|die|das|with|and|of|the|on|de|du|des|la|le|les|et|au|aux|con|y|del|e|di|al|alla|met|en|van)$/;
+function qRelax(q,qd,own){
+  const w=NORM(q).replace(/[^a-z0-9]+/g,"");
+  if(w.length>=7&&FOODDB.ok){ const a=w.slice(0,3), hit=[]; for(let i=0;i<FOODDB.nm.length&&hit.length<200;i++){ const n=FOODDB.nm[i]; if(n.includes(a)&&n.replace(/[^a-z0-9]+/g,"").includes(w)&&joinAt(" "+n.replace(/[^a-z0-9]+/g," ").trim()+" ",w)) hit.push(i); }
+    if(hit.length) return dbGroup(hit.sort((x,y)=>FOODDB.nm[x].length-FOODDB.nm[y].length),[]).slice(0,30).map(i=>dbItem(FOODDB.rows[i])); }
+  // „Flohsamenschalen“: kein Eintrag, aber der vordere Teil („Flohsamen“) ist bekannt
+  if(w.length>=10&&FOODDB.ok&&!/\s/.test(q)) for(let i=w.length-3;i>=8&&i>=w.length*.55;i--){ const L=dbGroup(dbTop(w.slice(0,i),20),[]).map(i=>dbItem(FOODDB.rows[i])).filter(p=>qStrong(p.name,[w.slice(0,i)])); if(L.length) return L.slice(0,8); }
+  const back=/^(fr|es|it)$/.test(LANG)&&!qd;   // „chuleta de cerdo“: Hauptwort vorn; deutsch, englisch, niederländisch: hinten
+  const T0=qTokens(qd||q).filter(t=>!Q_STOP.test(t)&&t.length>2).slice(0,5); if(!T0.length) return [];
+  let L=[T0];
+  for(let k=T0.length;k>=1;k--){
+    const out=[], add=p=>{ if(!out.some(o=>o.id===p.id)) out.push(p); };
+    for(const t of L){ rankSort(own(t),t.join(" ")).filter(p=>foodRank(p,t.join(" "))<=(k>1?5:3)&&qStrong(p.name+" "+(p.al||[]).join(" ")+" "+trName(p),t)).slice(0,3).forEach(add); }
+    if(!out.length) for(const t of L) blsSearch(t.join(" "),8).filter(p=>qStrong(p.name,t)&&(k>1||t[0].length>=5)).slice(0,4).forEach(add);
+    if(!out.length&&k>1&&FOODDB.ok) for(const t of L){ dbGroup(dbTop(t.join(" "),20),[]).map(i=>dbItem(FOODDB.rows[i])).filter(p=>qStrong(p.name+" "+p.brand,t)).slice(0,6).forEach(add); }
+    if(out.length) return out.slice(0,12);
+    const nx=new Map(); L.forEach(t=>t.forEach((_,i)=>{ const x=t.filter((_,j)=>j!==(back?t.length-1-i:i)); if(x.length) nx.set(x.join(" "),x); })); L=[...nx.values()];
+  }
+  return [];
+}
 function foodRank(p,q){
   const qn=NORM(q).trim(); if(!qn) return 5;
   const n=NORM(p.name), als=(p.al||[]).map(NORM), tn=trName(p); if(tn) als.push(tn);
-  if(n===qn) return 0; if(als.includes(qn)) return 1; if(n.startsWith(qn)) return 2; if(als.some(a=>a.startsWith(qn))) return 3;
+  if(n===qn||n===qn+" (roh)") return 0; if(als.includes(qn)) return 1;
+  // Ganzes Wort („Linsen gekocht“) vor Zusammensetzung („Linseneintopf“). Das letzte Wort bestimmt die Sache: „Vollmilchschokolade“ ist Schokolade, „Schokoladenriegel“ nicht.
+  if(n.startsWith(qn+" ")) return 1.5; if(LANG==="de"&&qn.length>=5&&!n.includes(" ")&&n.endsWith(qn)) return 1.8;
+  if(n.startsWith(qn)) return 2; if(als.some(a=>a.startsWith(qn))) return 3;
   if((n+" "+tn).split(" ").some(w=>w.startsWith(qn))) return 4; return 5;
 }
 function rankSort(list,q,q2){ const k=p=>{ const r=q2?Math.min(foodRank(p,q),foodRank(p,q2)):foodRank(p,q); return r*1000+(r>=2?Math.min(p.name.length,200):0); }; return list.map((p,i)=>[k(p),i,p]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]); }
