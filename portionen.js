@@ -104,7 +104,7 @@ function unitsFor(it){
   // 1. Pulver und Fette (fast nur Fett: Öl, Schmalz, Bratfett → immer löffelweise, auch bei fremden Namen)
   else if(+it.fat>=60&&(+it.protein||0)<3&&(+it.carbs||0)<4&&!has(/mayo|remoulade|aioli|dressing|sauce|sosse|pesto|butter |speck/)) u=[["tl",5],["el",10,"el",1]];
   else if(has(/protein ?pulver|whey|eiweiss ?pulver|casein|kollagen|protein powder/)) u=[["mess",30,"mess",1],["tl",3],["el",8]];
-  else if(has(/pulver|poudre|powder|gewurz|wurzmischung|streuwurz| zimt |seasoning/)) u=[["tl",4,"tl",1],["el",10]];
+  else if(has(/pulver|poudre|powder|gewurz(?!gurke)|wurzmischung|streuwurz| zimt |seasoning/)) u=[["tl",4,"tl",1],["el",10]];
   else if(kc>300&&has(/mehl /)) u=[["tl",3],["el",10,"el",1]];
   else if(kc>=700&&has(/ ol |olivenol|rapsol|sonnenblumenol|kokosol|leinol|sesamol|walnussol|bratol|kurbiskernol|speiseol| oil |huile|ghee | olio |aceite|azeite/)) u=[["tl",4],["el",10,"el",1]];
   else if(has(/^ (zucker|puderzucker|rohrzucker|brauner zucker|vanillezucker|kokosblutenzucker|erythrit|xylit|birkenzucker|sugar|sucre)/)&&!has(/zuckermais/)) u=[["tl",4,"tl",1],["el",12]];

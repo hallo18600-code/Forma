@@ -330,8 +330,10 @@ function tePrep(text){
   t=t.replace(/(\d)\.(\d)/g,"$1§$2");                                  // Dezimalpunkt schützen, dann Satzende trennen
   t=t.replace(/[!?:()"„“”'´`*_\/]+/g," ").replace(/\.(?=\s|$)/g,". ");
   t=t.replace(/\b(\d+)\s*(?:x|×|mal)\s*(\d+(?:§\d+)?)\s*(g|gr|gramm|ml|cl|l|liter|kg)\b/g,(m,a,b,u)=>String(+(a*b.replace("§",".")).toFixed(3)).replace(".","§")+" "+u);   // 2 x 0,5 l
-  t=t.replace(/\b(shake|smoothie|proteinshake|eiweissshake) aus\b/g," ");   // „Shake aus Milch, Banane und Whey“: die Zutaten zählen
+  t=t.replace(/\b(shake|smoothie|proteinshake|eiweissshake) aus\b/g," ").replace(/\b(?:protein|eiweiss)?shake mit (?=[^,;]*\b(?:whey|casein|proteinpulver|eiweisspulver)\b)/g," ");   // „Shake aus Milch, Banane und Whey“: die Zutaten zählen
   t=t.replace(/\b(\d+(?:§\d+)?)\s*[x×]\b/g," $1 ").replace(/\b[x×]\s*(\d+(?:§\d+)?)\b/g," $1 ");   // 3x, x3
+  // „Statt Reis hatte ich Quinoa“: Nur der Reis fällt weg, nach dem Verb beginnt das Gegessene
+  t=t.replace(/\b((?:anstatt|statt|anstelle von)(?: [a-z]+){1,3}?) (?=(?:hab|habe|hatte|hatten|haben|gab|gabs|ass|assen|nahm|trank|wurde)\b)/g,"$1, ");
   // Verneinung: „keine Butter“, „aber ohne Käse“, „statt Speck“ → „ohne …“. Zuckerfreie Cola ist Cola Zero.
   t=t.replace(/\b(cola|coca cola|coke|pepsi)( light)? ohne zucker\b/g,"cola zero").replace(/\b(?:kein|keine|keinen|keinem|keiner|anstatt|statt|anstelle von)\b/g," ohne ").replace(/[\s,;]*(?:(?:\b(?:und|aber|also|allerdings|dafur|nur|auch)\b)[\s,;]*)*\s\bohne\s+(?:ohne\s+)*/g," ohne ");
   // „eine Halbe Bier“ = 0,5 l, „ein halbes Hähnchen“ ist das vom Grill, „Whey in Wasser“ sind zwei Dinge
