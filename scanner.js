@@ -145,7 +145,7 @@ function aiResults(){
   r.forEach((i,k)=>{ const sl=i.slot||ui.addSlot; if(groups&&sl!==cur){ cur=sl; const S=SLOTS.find(x=>x.id===sl); list+=`<div class="ai-slot">${{breakfast:"☕",lunch:"🍝",dinner:"🥗",snack:"🍎"}[sl]||""} ${S?S.name:""}</div>`; } list+=aiRow(i,k); });
   return `<div class="ai-list ${groups?"grouped":""}">${list}</div>${missH}${ignH}
     <div class="ai-sum"><span><b id="ai-tot">${kc}</b> kcal</span><span><b id="ai-pro">${pr}</b> g Protein</span></div>
-    <button class="yfertig" data-act="ai-add">${r.length===1?"Hinzufügen":`Alle ${r.length} hinzufügen`}</button>`;
+    <div class="yfoot"><button class="yfertig" data-act="ai-add">${r.length===1?"Hinzufügen":`Alle ${r.length} hinzufügen`}</button></div>`;
 }
 function aiView(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -156,12 +156,12 @@ function aiView(){
     ${ui.listening?`<p class="sub ai-listen">Hört zu…</p>`:""}
     <div id="ai-res">${aiResults()}</div>`;
 }
-function yHead(title,back){ return `<div class="yhead">${back?`<button class="yback" aria-label="Zurück" data-act="scan-view" data-v="${back}">‹</button>`:`<div class="ycount">${day().meals.filter(m=>m.slot===ui.addSlot).length}</div>`}<b>${title}</b><span></span></div>`; }
+function yHead(title,back){ return `<div class="yhead">${back?`<button class="yback" aria-label="Zurück" data-act="scan-view" data-v="${back}">‹</button>`:`<span></span>`}<b>${title}</b><button class="sheet-x" data-act="close" aria-label="Schließen">✕</button></div>`; }
 function barcodeView(){
   return `${yHead("Barcode","list")}
     <div class="bcbox"><video id="bc-video" playsinline muted></video><div class="bcframe"></div>${ui.camMsg?`<p class="bcmsg">${ui.camMsg}</p>`:""}</div>
     <button class="pill dark w-full" data-act="cam-start">Kamera starten</button>
-    <div class="field"><label>Oder Code eingeben</label><input id="bc-input" aria-label="Barcode-Nummer" inputmode="numeric" placeholder="EAN, 8 oder 13 Ziffern"></div>
+    <div class="field"><label for="bc-input">Oder Code eingeben</label><input id="bc-input" aria-label="Barcode-Nummer" inputmode="numeric" placeholder="EAN, 8 oder 13 Ziffern"></div>
     <button class="pill primary w-full" data-act="bc-lookup">Suchen</button>
     <p class="sub">Produktdaten kommen von Open Food Facts. Fehlt ein Produkt, legst du es selbst an.</p>`;
 }
@@ -173,15 +173,15 @@ function quickView(){
   return `${yHead("Schnell hinzufügen","more")}
     <div class="field"><label for="q-name">Name (optional)</label><input id="q-name" placeholder="Restaurant-Mittag" maxlength="70" value="${fdv("q-name")}"></div>
     ${[["q-kcal","Kalorien (kcal)"],["q-p","Protein (g)"],["q-c","Kohlenhydrate (g)"],["q-f","Fett (g)"]].map(([i,l])=>`<div class="field"><label for="${i}">${l}</label><input id="${i}" inputmode="decimal" autocomplete="off" value="${fdv(i)}"></div>`).join("")}
-    <button class="yfertig" data-act="save-quick">Hinzufügen</button>`;
+    <div class="yfoot"><button class="yfertig" data-act="save-quick">Hinzufügen</button></div>`;
 }
 function newFoodView(){
   const bc=ui.newBc!=null;
   return `${yHead("Neues Lebensmittel",ui.newBack||"more")}
-    ${bc?`<div class="field"><label>Barcode</label><input id="c-bc" inputmode="numeric" value="${fdv("c-bc",ui.newBc)}"></div>`:""}
+    ${bc?`<div class="field"><label for="c-bc">Barcode</label><input id="c-bc" inputmode="numeric" value="${fdv("c-bc",ui.newBc)}"></div>`:""}
     <div class="field"><label for="c-name">Name</label><input id="c-name" placeholder="Cornflakes" maxlength="70" value="${fdv("c-name")}"></div>
     ${customFields()}
-    <button class="yfertig" data-act="save-custom">Speichern und eintragen</button>`;
+    <div class="yfoot"><button class="yfertig" data-act="save-custom">Speichern und eintragen</button></div>`;
 }
 function scanResults(){
   const q=ui.query.trim().toLowerCase(), mode="text";
@@ -208,9 +208,9 @@ function scanSheet(){
   const q=ui.query.trim().toLowerCase(), mode="text";
   return `${yHead(title+dayTag())}
     <div class="ytiles"><button class="ytile" data-act="scan-view" data-v="barcode"><i>${BC_ICON}</i>Barcode</button><button class="ytile" data-act="scan-view" data-v="ai"><i>💬</i>Sprache/Text</button><button class="ytile" data-act="scan-view" data-v="more"><i>⋯</i>Mehr</button></div>
-    <div class="field ysearch"><input value="${esc(ui.query)}" data-act="query" placeholder="${slot?"Was hattest du zum "+slot.name+"?":"Suchen"}"></div>
+    <div class="field ysearch"><input value="${esc(ui.query)}" data-act="query" placeholder="${slot?slot.id==="snack"?"Was hattest du als Snack?":"Was hattest du zum "+slot.name+"?":"Suchen"}"></div>
     <div id="scan-tabs">${q?"":scanTabs()}</div>
     <div id="scan-results">${scanResults()}</div>
     <p class="sub mt-3">Daten: Bundeslebensmittelschlüssel 4.0 (Max Rubner-Institut, CC BY 4.0) und Open Food Facts (ODbL)</p>
-    <button class="yfertig" data-act="close">Fertig</button>`;
+    <div class="yfoot"><button class="yfertig" data-act="close">Fertig</button></div>`;
 }

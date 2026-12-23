@@ -147,7 +147,7 @@ function photoSection(){
 // Eigene Seite: Vergleich oben, darunter alle Fotos (neueste zuerst)
 function renderPhotos(){
   const L=PH||[];
-  return `<div class="calhead"><button class="navd" data-act="dash-close" aria-label="Zurück">‹</button><h2>Fortschrittsfotos</h2><span class="tap-sp"></span></div>
+  return `<div class="calhead"><button class="navd" data-act="dash-close" aria-label="Zurück">‹</button><h1>Fortschrittsfotos</h1><span class="tap-sp"></span></div>
     ${L.length?`<div class="card">${phCompare("ph-open")}</div>
     <div class="section"><h2>Alle Fotos</h2><span class="sub">${L.length}</span></div>
     <div class="pf-grid">${L.slice().reverse().map(p=>`<button class="pf-g" data-act="ph-open" data-id="${esc(p.id)}"><span class="pf-ph"><img src="${p.url}" alt="" loading="lazy" decoding="async"></span><span class="sub notr">${esc(phDate(p.date))}</span></button>`).join("")}</div>`

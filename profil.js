@@ -4,7 +4,7 @@ function renderProfil(){
   return `<div class="scroll pad">
     <div class="topbar"><div><h1>Profil</h1><div class="sub">Gespeichert auf diesem Gerät</div></div></div>
     <div class="card">
-      <div class="row"><div class="avatar">${esc((p.name||"F").slice(0,1).toUpperCase())}</div>
+      <div class="row"><div class="avatar">${p.name?esc(p.name.slice(0,1).toUpperCase()):icon("profil")}</div>
         <div class="grow"><h2>${esc(p.name||"Ohne Name")}</h2><div class="sub">${goalName()}</div></div></div>
       <div class="kpi">
         <div><span>Gewicht</span><b>${de(lastWeight(),1)}</b><span>kg</span></div>
@@ -16,7 +16,7 @@ function renderProfil(){
     <div class="section"><h2>Körper</h2></div>
     <div class="group">
       <button class="g-row" data-act="open" data-type="goal"><span class="bubble">🎯</span><div class="grow"><b>Ziel</b><div class="sub">${goalName()}</div></div><span class="chev">›</span></button>
-      <button class="g-row" data-act="open" data-type="body"><span class="bubble">📏</span><div class="grow"><b>Körperdaten</b><div class="sub">${p.height} cm · ${p.age} Jahre · ${!p.trainFreq?"Training offen":p.trainFreq==="Gar nicht"?"kein Training":"Training "+p.trainFreq.replace(" pro Woche","")+"/Woche"}</div></div><span class="chev">›</span></button>
+      <button class="g-row" data-act="open" data-type="body"><span class="bubble">📏</span><div class="grow"><b>Körperdaten</b><div class="sub">${p.height} cm · ${p.age} Jahre · ${!p.trainFreq?"Training offen":p.trainFreq==="Gar nicht"?"kein Training":`<span class="nw">Training ${p.trainFreq.replace(" pro Woche","")}/Woche</span>`}</div></div><span class="chev">›</span></button>
       <button class="g-row" data-act="open" data-type="weigh"><span class="bubble">⚖️</span><div class="grow"><b>Gewicht</b><div class="sub">${de(lastWeight(),1)} kg · Ziel ${de(p.target,1)} kg</div></div><span class="chev">›</span></button>
       <button class="g-row" data-act="ob-redo"><span class="bubble">📝</span><div class="grow"><b>Fragebogen</b><div class="sub">Antworten ändern, Plan neu berechnen</div></div><span class="chev">›</span></button>
       <button class="g-row" data-act="open" data-type="details"><span class="bubble">🍽️</span><div class="grow"><b>Richtwert</b><div class="sub">${de(t.kcal)} kcal · ${t.protein} g Protein · ${ownKcal()?"eigener Wert":p.adaptive===false?"fest":adaptRatio()!==1?"lernt mit ✓":"lernt mit"}</div></div><span class="chev">›</span></button>

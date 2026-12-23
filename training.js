@@ -113,7 +113,7 @@ const PLAN_SHORT={gk:"Ganzkörper", tl:"Torso / Limbs", ppl:"Push / Pull / Legs"
 function planSuggest(){
   if(state.planPicked) return "";
   const rec=suggestPlanId(), pid=ui.planPrev||rec;
-  const dots=w=>`<div class="pdots">${[0,1,2,3,4,5,6].map(i=>new Date(2024,0,1+i).toLocaleDateString(LOC,{weekday:"narrow"})).map((d,i)=>`<span class="${w[i]?"on":""}"><i></i>${d}</span>`).join("")}</div>`;
+  const dots=w=>`<div class="pdots">${[0,1,2,3,4,5,6].map(i=>fmtD(new Date(2024,0,1+i),{weekday:"narrow"})).map((d,i)=>`<span class="${w[i]?"on":""}"><i></i>${d}</span>`).join("")}</div>`;
   return `<div class="card psug">
     <div class="row space"><b>Dein Trainingsplan</b><button class="x" data-act="plan-skip" aria-label="Vorschlag ausblenden">✕</button></div>
     <div class="pcards">${Object.keys(PLAN_INFO).map(id=>{ const P=PLAN_INFO[id];
@@ -141,7 +141,7 @@ function renderSport(){
         <div><span>Volumen</span><b>${de(Math.round(vol))}</b><span>kg</span></div>
         <div><span>Routinen</span><b>${plans.length}</b><span>angelegt</span></div>
       </div>
-      <div class="wbars">${days.map(s=>{
+      <div class="wbars${days.some(s=>state.workouts.some(w=>w.date===s&&w.volume))?"":" leer0"}">${days.map(s=>{
         const v=state.workouts.filter(w=>w.date===s).reduce((n,w)=>n+(w.volume||0),0);
         return `<div class="wbar ${v?"has":""} ${s===todayIso()?"on":""}"><i style="height:${Math.max(6, Math.round(v/maxV*78))}px"></i><span>${weekday(s)}</span></div>`;
       }).join("")}</div>
@@ -174,15 +174,14 @@ function renderPlan(){
   return `<div class="screen plain">
     <div class="scroll full">
       <div class="wo-head">
-        <button class="x" data-act="cancel-plan" aria-label="Abbrechen">✕</button><b>Routine</b>
+        <button class="x" data-act="cancel-plan" aria-label="Abbrechen">✕</button><h1>Routine</h1>
         <button class="pill primary sm" data-act="save-plan">Sichern</button>
       </div>
-      <div class="field"><label>Routine</label><input data-act="plan-name" value="${esc(plan.name)}" placeholder="Push Pull Legs"></div>
+      <div class="field"><label for="plan-name">Name</label><input id="plan-name" data-act="plan-name" value="${esc(plan.name)}" placeholder="Push Pull Legs"></div>
       ${plan.days.map((d,di)=>`<div class="card plan-day">
         <div class="row space"><input class="input-plain grow" data-act="day-name" data-d="${di}" value="${esc(d.name)}" aria-label="Name des Trainingstags"><button class="x" data-act="del-day" data-d="${di}" aria-label="Trainingstag löschen">✕</button></div>
         ${(d.exercises||[]).map((e,ei)=>`<div class="plan-ex">
-          <div class="row space"><button class="ex-open" data-act="exi-open" data-id="${e.id}">${exThumb(e.id)}<b>${exName(e.id)}</b></button><button class="x" data-act="ex-menu" data-d="${di}" data-e="${ei}" aria-label="${esc(T("Übung bearbeiten"))}: ${esc(exName(e.id))}">⋯</button></div>
-          <div class="sub">${planSets(e).map(s=>setTxt(s)).join(" · ")}</div>
+          <div class="row space"><button class="ex-open" data-act="exi-open" data-id="${e.id}">${exThumb(e.id)}<span class="grow"><b>${exName(e.id)}</b><span class="sub">${planSets(e).map(s=>setTxt(s)).join(" · ")}</span></span></button><button class="x" data-act="ex-menu" data-d="${di}" data-e="${ei}" aria-label="${esc(T("Übung bearbeiten"))}: ${esc(exName(e.id))}">⋯</button></div>
         </div>`).join("")}
         <button class="pill ghost w-full mt-2" data-act="open-day-ex" data-d="${di}">+ Übung</button>
       </div>`).join("")}
@@ -298,7 +297,7 @@ function woEditSheet(){
     <div class="field"><label for="wo-name">Name</label><input id="wo-name" data-act="wo-f" data-k="name" value="${esc(w.name)}"></div>
     <div class="field"><label for="wo-date">Datum</label><input id="wo-date" type="date" data-act="wo-f" data-k="date" max="${todayIso()}" value="${w.date}"></div>
     <div class="field"><label for="wo-min">Dauer in Minuten</label><input id="wo-min" type="number" inputmode="numeric" min="0" data-act="wo-f" data-k="min" value="${w.min>0?w.min:""}"></div>
-    ${w.exercises.map((e,ei)=>`<div class="plan-ex">
+    <div class="gap"></div>${w.exercises.map((e,ei)=>`<div class="plan-ex">
       <b>${exName(e.id)}</b>
       ${e.sets.map((st,si)=>`<div class="row mt-2"><span class="sub set-lbl">Satz ${si+1}</span>
         <input ${inp} type="text" inputmode="decimal" data-act="wo-set" data-f="kg" data-e="${ei}" data-s="${si}" value="${numIn(st.kg)}" aria-label="kg"><span class="sub">kg ×</span>
@@ -405,7 +404,7 @@ function renderCalendar(){
   } else {
     const years=[now.getFullYear(), now.getFullYear()-1].filter((y,i)=>!i||state.workouts.some(w=>w.date.startsWith(y+"-")));   // Vorjahr nur mit Trainings
     // Jedes Jahr in zwei Hälften (Jan–Jun, Jul–Dez): größere Kästchen, passt ohne Scrollen auf den Bildschirm
-    const M=["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"];
+    const M=Array.from({length:12},(_,m)=>LANG==="de"?["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"][m]:fmtD(new Date(2024,m,1),{month:"short"}));
     const half=(y,h)=>{
       const start=new Date(y,h*6,1), days=[];
       for(let i=0;i<(start.getDay()+6)%7;i++) days.push("");
@@ -413,7 +412,7 @@ function renderCalendar(){
       return `<div class="sub months">${M.slice(h*6,h*6+6).map(m=>`<span>${m}</span>`).join("")}</div>
         <div class="heat">${days.map(s=>`<i class="${s&&on.has(s)?"on":""}"></i>`).join("")}</div>`;
     };
-    body=years.map(y=>`<h2>${y}</h2>${half(y,0)}${half(y,1)}`).join("");
+    body=years.map(y=>`<h2 class="month-h">${y}</h2>${half(y,0)}${half(y,1)}`).join("");
   }
   return `<div class="calhead">
       <button class="navd" data-act="dash-close" aria-label="Zurück">‹</button>
@@ -435,7 +434,7 @@ function renderStats(){
     return vol(state.workouts.filter(w=>w.date>=from && w.date<addDays(from,7)));
   });
   const max=Math.max(1,...bars);
-  return `<div class="calhead"><button class="navd" data-act="dash-close" aria-label="Zurück">‹</button><h2>Statistiken</h2><span class="tap-sp"></span></div>
+  return `<div class="calhead"><button class="navd" data-act="dash-close" aria-label="Zurück">‹</button><h1>Statistiken</h1><span class="tap-sp"></span></div>
     <div class="kpi">
       <div><span>Serie</span><b>${weekStreak()}</b><span>Wochen</span></div>
       <div><span>Trainings</span><b>${state.workouts.length}</b><span>gesamt</span></div>
@@ -445,12 +444,12 @@ function renderStats(){
     <div class="card">
       <div class="row space"><b>Volumen</b><span class="sub">7 Tage ${de(Math.round(vol(week)))} kg</span></div>
       <div class="sub">Vorwoche ${de(Math.round(vol(prev)))} kg</div>
-      <div class="vbars">${bars.map(v=>`<i style="height:${Math.max(4,v/max*72)}px"></i>`).join("")}</div>
-      <div class="sub">8 Wochen, kg × Wiederholungen</div>
+      ${bars.some(v=>v)?`<div class="vbars">${bars.map(v=>`<i class="${v?"":"null"}" style="height:${Math.max(4,v/max*72)}px"></i>`).join("")}</div>
+      <div class="sub mt-2">8 Wochen, kg × Wiederholungen</div>`:`<div class="leer">Noch kein gespeichertes Training.</div>`}
     </div>`;
 }
 function renderExercises(){
-  return `<div class="calhead"><button class="navd" data-act="dash-close" aria-label="Zurück">‹</button><h2>Übungen</h2><span class="sub">${exAllIds().length}</span></div>
+  return `<div class="calhead"><button class="navd" data-act="dash-close" aria-label="Zurück">‹</button><h1>Übungen</h1><span class="sub">${exAllIds().length}</span></div>
     ${exFilterBar("dash")}
     <div class="card exlist" id="exl-list">${exLibList("dash")}</div>`;
 }

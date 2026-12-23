@@ -62,7 +62,7 @@ function weightView(){
     : `<div class="row baseline"><b class="t-l">${de(avg,1)} kg</b><span class="sub">BMI ${de(avg/(hm*hm),1)} · Schnitt</span></div>`;
   const area = pts.length>1 ? `M${pts[0][0]},${H-pb} L${line.replace(/ /g," L")} L${pts[pts.length-1][0]},${H-pb} Z` : "";
   return `<div class="card">
-    <div class="row space"><div class="bubble">⚖️</div><b>Gewicht</b><button class="link" data-act="open" data-type="entries">Einträge</button></div>
+    <div class="row gap-3"><div class="bubble">⚖️</div><b class="grow">Gewicht</b><button class="link" data-act="open" data-type="entries">Einträge</button></div>
     <div class="wgrid">
       <div class="wside"><span class="sub">BMI</span><b>${de(bmi(),1)}</b><span class="sub">${bmiLabel(bmi())}</span></div>
       <div class="wring">
@@ -107,7 +107,7 @@ function dayKcal(s){
 function stepsSheet(){
   const goal=state.profile.stepGoal||10000, n=day().steps||0;
   return `<h2>Schritte</h2><p class="sub">${labelDate(state.date)} · Ziel ${goal.toLocaleString(LOC)}</p>
-    <div class="field"><label>Schritte</label><input id="st-input" type="text" inputmode="numeric" autocomplete="off" value="${n||""}" placeholder="z. B. 8500"></div>
+    <div class="field"><label for="st-input">Schritte</label><input id="st-input" type="text" inputmode="numeric" autocomplete="off" value="${n||""}" placeholder="z. B. 8500"></div>
     <div class="quickadd">${[500,1000,2500].map(v=>`<button data-act="steps-add" data-v="${v}"><b>+${v.toLocaleString(LOC)}</b><span>Schritte</span></button>`).join("")}</div>
     <button class="pill primary w-full" data-act="steps-save">Speichern</button>
     <div class="field"><label>Tagesziel</label></div>
@@ -190,12 +190,12 @@ function renderVerlauf(){
 function renderMeasures(){
   const last=state.measures[state.measures.length-1]||{};
   const fields=[["chest","Brust"],["waist","Taille"],["arm","Arm"],["hip","Hüfte"],["thigh","Bein"]];
-  return `<div class="calhead"><button class="navd" data-act="dash-close" aria-label="Zurück">‹</button><h2>Messungen</h2><span class="tap-sp"></span></div>
+  return `<div class="calhead"><button class="navd" data-act="dash-close" aria-label="Zurück">‹</button><h1>Messungen</h1><span class="tap-sp"></span></div>
     <div class="card">${fields.map(([k,l])=>`<div class="field"><label for="m-${k}">${l} cm</label><input id="m-${k}" inputmode="decimal" autocomplete="off" value="${last[k]?numIn(last[k]):""}"></div>`).join("")}
       <div class="gap"></div><button class="pill primary" data-act="save-measure">Speichern</button>
     </div>
     <div class="section"><h2>Verlauf</h2></div>
-    ${(state.measures||[]).slice().reverse().map(m=>`<div class="card mb-2"><b>${labelDate(m.date)}</b><div class="sub">${fields.map(([k,l])=>m[k]?l+" "+de(m[k],m[k]%1?1:0):"").filter(Boolean).join(" · ")}</div></div>`).join("")||`<div class="card sub">Noch keine Messung.</div>`}`;
+    ${(state.measures||[]).slice().reverse().map(m=>`<div class="card mb-2"><b>${labelDate(m.date)}</b><div class="sub">${fields.map(([k,l])=>m[k]?`<span class="nw">${l} ${de(m[k],m[k]%1?1:0)}</span>`:"").filter(Boolean).join(" · ")}</div></div>`).join("")||`<div class="card leer">Noch keine Messung.</div>`}`;
 }
 function weighSheet(){
   const span=weightSpan();
