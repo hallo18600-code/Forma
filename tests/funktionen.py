@@ -449,7 +449,9 @@ def klicktest(b):
             click('[data-act="fav"]'); check(ev(f"return favOn('{pid}')"), "Stern macht keinen Favoriten")
             check(pg.locator('.yfav.on').count() == 1, "Stern zeigt Favorit nicht an")
             click('[data-act="log-food"]')
-            check(ev("return ui.modal") is None, "Blatt schließt nach Hinzufügen nicht")
+            check(ev("return ui.modal&&ui.modal.type") == "scan" and pg.locator('input[data-act="query"]').input_value() == "", "Nach Hinzufügen aus der Suche nicht zurück zur leeren Suche")
+            click('.yfoot [data-act="close"]')
+            check(ev("return ui.modal") is None, "Fertig schließt die Suche nicht")
             # Jetzt Tages-Score sichtbar und Zahl richtig
             check(pg.locator(".dsrow[data-type=dayscore]").count() == 1, "Tages-Score fehlt nach Eintrag")
             if pg.locator(".dsrow[data-type=dayscore]").count():
