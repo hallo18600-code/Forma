@@ -126,3 +126,5 @@ Object.assign(I18N.nl,{"Dein BMI liegt deutlich im Untergewicht ({0}). Das kann 
 Object.assign(I18N.nl,{"ersetzt": "vervangen"});
 Object.assign(I18N.nl,{"Noch Fragen offen": "Nog enkele vragen"});
 Object.assign(I18N.nl,{"Nochmal trainieren": "Opnieuw trainen"});
+Object.assign(I18N.nl,{"Samenöle": "Zaadoliën", "Samenöle meiden": "Zaadoliën vermijden", "Du willst Samenöle meiden": "Je wilt zaadoliën vermijden", "Enthält oft Samenöl – bitte Zutaten prüfen": "Bevat vaak zaadolie – controleer de ingrediënten"});
+Object.assign(I18N.nl,{"Samenöle erkennt die App nur am Namen. Bitte Zutaten prüfen.": "De app herkent zaadoliën alleen op naam. Controleer de ingrediënten."});

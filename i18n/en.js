@@ -127,3 +127,5 @@ Object.assign(I18N.en,{"Dein BMI liegt deutlich im Untergewicht ({0}). Das kann 
 Object.assign(I18N.en,{"ersetzt": "replaced"});
 Object.assign(I18N.en,{"Noch Fragen offen": "A few questions left"});
 Object.assign(I18N.en,{"Nochmal trainieren": "Train again"});
+Object.assign(I18N.en,{"Samenöle": "Seed oils", "Samenöle meiden": "Avoid seed oils", "Du willst Samenöle meiden": "You want to avoid seed oils", "Enthält oft Samenöl – bitte Zutaten prüfen": "Often contains seed oil – please check the ingredients"});
+Object.assign(I18N.en,{"Samenöle erkennt die App nur am Namen. Bitte Zutaten prüfen.": "The app detects seed oils by name only. Please check the ingredients."});

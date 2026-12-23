@@ -244,7 +244,7 @@ function renderOnboard(){
 function persoTags(){
   const e=state.coach.answers.gesundheit||{}, out=[goalName()];
   if(e.stil&&!["Alles","Nichts Bestimmtes"].includes(e.stil)) out.push(e.stil==="Wenig Fleisch"?"Ausgewogen":e.stil);
-  (e.meiden||[]).filter(x=>x!=="Nichts").forEach(x=>out.push("Ohne "+x));
+  (e.meiden||[]).filter(x=>x!=="Nichts").forEach(x=>out.push(x==="Samenöle"?"Samenöle meiden":"Ohne "+x));   // „Ohne Samenöle“ klänge auf der Produktseite wie eine Zusage
   ((state.coach.answers.haut||{}).stoert||[]).filter(x=>x!=="Nichts Bestimmtes").slice(0,2).forEach(x=>out.push("Haut: "+x));
   (e.intol||[]).filter(x=>x!=="Nein, alles okay").forEach(x=>out.push("Ohne "+x));
   foodFocus().filter(x=>x!=="Nichts Bestimmtes"&&!(x==="Weniger Zucker"&&(e.meiden||[]).includes("Zucker"))).forEach(x=>out.push(x));

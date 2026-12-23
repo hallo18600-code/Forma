@@ -1122,6 +1122,18 @@ function scoreFood0(item,goal){
 }
 // Persönliche Anpassung: jede Antwort im Fragebogen, die zum Lebensmittel passt, wirkt mit kleinem, begründetem Wert.
 // Unverträglichkeiten wirken stark (Sicherheit). Alles andere zusammen höchstens −14 bis +10, damit die Zahl ehrlich bleibt.
+// Samenöl (Sonnenblumen-, Raps-, Soja-, Maiskeim-, Distel-, Traubenkernöl …), nur am Namen und an der Art erkannt – Zutatenlisten gibt es hier nicht.
+// 2 = steht im Namen, 1 = in dieser Art Produkt üblich, 0 = kein Hinweis (heißt nicht „frei davon“)
+const R_SO=/(sonnen[ -]?blumen(kern)?|raps(kern)?|soja|mais(keim)?|distel|saflor|traubenkern|baumwollsaat|reiskeim|canola|rape ?seed|sunflower|soy ?bean|soya|corn|safflower|grape ?seed|cotton ?seed|rice bran|zonneblo(e)?m|raapzaad|koolzaad|druivenpit)[ -]?(ol(?!i[vo])|oil|olie)|huiles? (vegetales? )?(de |d.)?(tournesol|colza|soja|mais|carthame|pepins? de raisin)|olio (di )?(semi|girasole|colza|soia|mais|vinaccioli)|aceite (vegetal )?(de )?(girasol|colza|soja|maiz|semillas)/;
+const R_SO_NOT=/\b(ohne|keine?|frei von|sans|without|no|senza|sin|zonder)\b[^,;()]{0,25}(ol|oil|olie|huile|olio|aceite)\b/;
+function rSeedOil(item,id){
+  const n=NORM(item.name||""); if(R_SO_NOT.test(n)) return 0;
+  if(R_SO.test(n)) return 2;
+  if(/oliv|avocado|kokos|coconut|butter(?!milch)|ghee|schmalz|talg|\bpalm/.test(n)) return id==="margarine"?1:0;
+  if(id==="seedoil") return /pflanzen|vegeta|speise|brat|frit|plantaardig/.test(n)?1:2;
+  if(/\bpommes\b/.test(n)) return /pommes frites/.test(n)||!/\b(de|des|aux|et|la|les) pommes|pommes (de|avec|sans|et)\b|compote|puree|\bjus\b/.test(n)?1:0;   // französisch „pommes“ = Äpfel
+  return id==="margarine"||id==="chips"||id!=="cereal"&&/mayo|remoulade|aioli|salatcreme|\bfritten\b|french fries|fischstabchen|nuggets?\b|backfisch/.test(n)?1:0;
+}
 // Ernährungsform & „meiden“ ändern die Zahl nicht (nur Hinweis), damit z. B. Fleisch für Vegetarier nicht „ungesund“ wirkt.
 function rPersonal(c,AA){
   const {item,g,id,heavy,h,kc,pr,su,fi,sa,drink,okFood,fruity,aniFat}=c;
@@ -1149,6 +1161,7 @@ function rPersonal(c,AA){
   if(meiden.includes("Rotes Fleisch")&&(id==="redmeat"||id==="processedmeat"||!plant&&/(gulasch|con carne|bolognese|rind|schwein|cevapcici|hackfleisch|hackbraten|frikadelle|doner|burger|carbonara|lasagne)/.test(h)&&!/(vegan|veggie|vegetar|chicken|hahnchen|pute|fisch|fish|gemuse)/.test(h))) NOTE("Du willst rotes Fleisch meiden");
   if(meiden.includes("Alkohol")&&id==="alcohol") NOTE("Du willst Alkohol meiden");
   if(meiden.includes("Koffein")&&(foodHas(item,"caf")||id==="coffee"||id==="coffeemilk")&&!/(entkoffeiniert|koffeinfrei)/.test(h)) NOTE("Du willst Koffein meiden");
+  if(meiden.includes("Samenöle")){ const o=rSeedOil(item,id); if(o) NOTE(o>1?"Du willst Samenöle meiden":"Enthält oft Samenöl – bitte Zutaten prüfen"); }
   if(meiden.includes("Fertigprodukte")&&heavy) NOTE("Du willst Fertigprodukte meiden");
   // Unverträglichkeiten (stark)
   const intol=ea.intol||[];

@@ -262,6 +262,12 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
  { back(); const S=(kg,reps)=>({kg,reps,done:true}), D=n=>addDays(todayIso(),-n); state.workouts=[{id:"a1",date:D(9),name:"Push",min:0,sets:3,exercises:[{id:"bp",sets:[S(60,8),S(60,7),{kg:60,reps:0,done:false}]},{id:"plank",sets:[{kg:0,reps:0,sec:40,done:true}]}]},{id:"a2",date:D(2),name:"X",sets:1,exercises:[{id:"bp",sets:[S(65,6)]}]}]; const w0=JSON.stringify(state.workouts);
    openModal("wo-detail","a1"); document.querySelector('[data-act="wo-again"]').click(); const W=ui.workout; ok("Nochmal trainieren",!!W&&!ui.modal&&W.name==="Push"&&W.exercises.map(e=>e.id).join()==="bp,plank"&&W.exercises[0].sets.length===2&&W.exercises[0].sets.every(s=>s.kg===65&&s.reps===6&&!s.done)&&W.exercises[1].sets[0].sec===40&&JSON.stringify(state.workouts)===w0); ui.workout=null; stopTick();
    state.workouts[0].exercises=[]; ok("Leeres Training ohne Knopf",!/wo-again/.test(woDetail("a1"))); }
+ // „Samenöle meiden“: nur Hinweis (Zahl bleibt), am Namen erkannt, keine Zusage „frei von“
+ { back(); const g=n=>({id:"so-"+n,type:"custom",name:n,kcal:300,protein:5,carbs:20,sugar:2,fat:20,salt:.5}), f=(n,id)=>rSeedOil(g(n),id||"");
+   ok("Samenöl im Namen",["Sonnenblumenöl","Sardinen in Rapsöl","Sunflower oil","Huile de colza","Thon à l'huile de tournesol","Olio di semi di girasole","Aceite de girasol","Zonnebloemolie","Traubenkernöl","Raps-Öl"].every(n=>f(n)===2));
+   ok("Kein Samenöl",["Olivenöl","Thunfisch in Olivenöl","Purée de pommes de terre","Compote de pommes","Sonnenblumenkerne","Sojadrink","Mais","Rapshonig","Brot ohne Rapsöl","Butter","Mayonnaise mit Avocadoöl","Soja Oliven Aufstrich"].every(n=>f(n)===0)); ok("Samenöl üblich",f("Mayonnaise")===1&&f("Pommes")===1&&f("Pflanzenöl","seedoil")===1&&f("Butter Mischfett","margarine")===1);
+   const A=state.coach.answers, it=g("Thunfisch in Sonnenblumenöl"), G=A.gesundheit; A.gesundheit={meiden:["Nichts"]}; const a=scoreFood(it); A.gesundheit={meiden:["Samenöle"]}; const b=scoreFood(it); A.gesundheit=G;
+   ok("Samenöle: Hinweis ohne andere Zahl",a.score===b.score&&!a.notes.includes("Du willst Samenöle meiden")&&b.notes.includes("Du willst Samenöle meiden")); }
  back(); save(); render(); return F.slice(0,12); }"""
 
 def run():

@@ -216,6 +216,7 @@ function foodSheet(it,sc){
     ${it.type==="custom"&&!it.src&&!it.hidden&&!(sc.implaus||[]).length?editCard(it):""}
     ${typeof altCard==="function"?altCard(it,sc):""}
     ${intol?`<p class="sub fnote">Unverträglichkeiten erkennt die App nur am Namen. Bitte Zutaten prüfen.</p>`:""}
+    ${((state.coach.answers.gesundheit||{}).meiden||[]).includes("Samenöle")&&(it.src==="off"||it.type==="custom")&&!(sc.notes||[]).some(t=>/Samenöl/.test(t))?`<p class="sub fnote">Samenöle erkennt die App nur am Namen. Bitte Zutaten prüfen.</p>`:""}
     ${sc.score!=null&&it.type!=="sup"?`<p class="sub fnote">Einschätzung der App nach eigenen Regeln aus den Nährwerten${it.src==="off"?" (Open Food Facts)":""}. Kein Test und keine Aussage über die Marke.</p>`:""}
     <div class="fcard"><b class="fcard-t">Makros <span class="sub">· <span id="fgram">${g}</span> g</span></b>
       <div class="fmacros ${showKcal()?"":"k3"}" id="fmacros">${fMacros(it,g)}</div>
