@@ -54,7 +54,9 @@ const TE_SYN={"kaffee schwarz":"kaffee","schwarzer kaffee":"kaffee","protein sha
   "fritten":"pommes","nudel":"nudeln gekocht","nudeln":"nudeln gekocht","eiweiss":"proteinpulver","proteinshake":"proteinpulver","shake":"proteinpulver","stulle":"mischbrot","brotscheibe":"mischbrot",
   "schokolade":"vollmilchschokolade","schoki":"vollmilchschokolade","milchschokolade":"vollmilchschokolade","dunkle schokolade":"zartbitterschokolade","weisse schokolade":"schokolade weiss",
   "whey shake":"proteinpulver","zero cola":"cola zero","gemischter salat":"salat","beilagensalat":"salat","gruner salat":"salat","pizzen":"pizza","schokopudding":"schokoladenpudding","weisswurst":"munchner weisswurst","weisswurste":"munchner weisswurst",
-  "matjes":"matjeshering mild gesalzen","brathahnchen":"brathahnchen gebraten im ofen","caprese":"tomate"};
+  "matjes":"matjeshering mild gesalzen","brathahnchen":"brathahnchen gebraten im ofen","caprese":"tomate",
+  "leber":"rind leber roh","rinderleber":"rind leber roh","rinderherz":"rind herz roh","rinderhackfleisch":"rinderhack","tatar":"rind tatar schabefleisch roh","rindertatar":"rind tatar schabefleisch roh",
+  "ribeye":"rind hochrippe roh","rib eye":"rind hochrippe roh","ribeye steak":"rind hochrippe roh","rib eye steak":"rind hochrippe roh","entrecote":"rind hochrippe roh","rapsol":"rapsol rubol","rohmilch":"rohmilch vorzugsmilch mind 3 5 % fett","talg":"rinderfett rindertalg","rindertalg":"rinderfett rindertalg"};
 // „Käsebrot“, „Wurstbrötchen“: Brot + Belag
 const TE_BREAD=[["brotchen","brotchen"],["semmeln","brotchen"],["semmel","brotchen"],["toasts","toastbrot"],["toast","toastbrot"],["stullen","mischbrot"],["stulle","mischbrot"],
   ["brezeln","brezel"],["brezel","brezel"],["brezen","brezel"],["breze","brezel"],["broten","mischbrot"],["brote","mischbrot"],["brot","mischbrot"]];
@@ -320,6 +322,8 @@ function tePrep(text){
   t=t.replace(/\b(\d+)er (?=[a-z])/g,"$1 ");                             // 6er Chicken Nuggets
   // „Rührei aus/mit 3 Eiern“, „3 Eier Rührei“: die Eier SIND das Rührei, nicht zusätzlich
   t=t.replace(TE_EGGD,(m,d,n)=>n+" rei_"+d).replace(/\b([\da-z§]+) (?:eier|ei) (?:als )?(ruhrei|omelett|omelette|spiegelei)\b/g,"$1 rei_$2");
+  // „3 Eier in Butter gebraten“: das Bratfett kommt dazu, das Essen davor bleibt (Thunfisch in Öl ist eine Dose und bleibt ein Wort)
+  t=t.replace(/\b(?:(?:an)?gebraten |fried |cooked )?in ((?:(?:\d+(?:§\d+)?|ein|einem|etwas|viel|wenig|el|tl|g) )*(?:butter|butterschmalz|ghee|schweineschmalz|schmalz|rindertalg|talg|kokosol|olivenol|rapsol|sonnenblumenol|ol))\b( (?:an|heraus|raus)?gebraten\b)?/g,(m,f,b)=>b||/^(?:an)?gebraten|^fried|^cooked/.test(m)||!/ol$/.test(f)?"mit "+f:m);
   t=t.replace(/\btomate(?:n)? mozzarella\b/g,"tomate, mozzarella").replace(/\bpizza (?:4|vier) kase\b|\b(?:4|vier) kase pizza\b/g,"pizza quattro formaggi").replace(/\bpizza (?:4|vier) jahreszeiten\b/g,"pizza quattro stagioni");
   t=t.replace(/\b(falafel|fisch|hahnchen|schnitzel|frikadelle|kase|steak|bratwurst|leberkase) (?:im|in) (fladenbrot|brot|brotchen|semmel|pita|baguette|wrap)\b/g,"$1 und $2");
   return t;

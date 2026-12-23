@@ -47,7 +47,7 @@ function wrData(m){
   const prevScore=pd.length?Math.round(avg(pd)):null;
   // Top-Lebensmittel (Einträge zählen, gleiche Lebensmittel zusammen; „Schnell hinzugefügt“ ist kein Lebensmittel)
   const cnt=new Map(); logged.forEach(s=>state.days[s].meals.forEach(x=>{ if(!x||!(x.portion>0)) return; const f=F.get(x.id); if(!f||f.hidden) return; const e=cnt.get(x.id)||{f,n:0}; e.n++; cnt.set(x.id,e); }));
-  const top=[...cnt.values()].sort((a,b)=>b.n-a.n||String(a.f.name).localeCompare(String(b.f.name))).slice(0,5).map(e=>{ let s=null; try{ s=scored(e.f).score; }catch(_){} return {name:e.f.name, n:e.n, s:Number.isFinite(s)?s:null}; });
+  const top=[...cnt.values()].sort((a,b)=>b.n-a.n||String(a.f.name).localeCompare(String(b.f.name))).slice(0,5).map(e=>{ let s=null; try{ s=scored(e.f).score; }catch(_){} return {name:e.f.type==="custom"?e.f.name:T(e.f.name), n:e.n, s:Number.isFinite(s)?s:null}; });
   // Training
   const wos=state.workouts.filter(w=>w&&w.date>=first&&w.date<=last).sort((a,b)=>a.date<b.date?-1:1);
   const vol=wos.reduce((n,w)=>n+(+w.volume||0),0), mins=wos.reduce((n,w)=>n+(+w.min||0),0);
@@ -75,7 +75,7 @@ function wrData(m){
     wo:wos.length, vol:Math.round(vol), mins, fav:fav&&exN(fav.id), favN:fav?fav.n:0, jump:jump&&exN(jump.id)?{name:exN(jump.id),kg:jump.kg}:null,
     weight, goal:state.profile.goal, under:!!weight&&weight.to.kg/((+state.profile.height||175)/100)**2<18.5,   // Abnehmen ins Untergewicht nicht loben
     sleep:sl.length>=3?{avg:Math.round(avg(sl)*10)/10, by:sleepBy}:null, steps:steps>0?steps:null,
-    skin:skinN>=4&&wkHas.length>=2?{wk, a:wkHas[0], b:wkHas[wkHas.length-1], tip}:null };
+    skin:skinN>=4&&wkHas.length>=2?{wk, m:avg(days.map(skinVal).filter(x=>x!=null)), a:wkHas[0], b:wkHas[wkHas.length-1], tip}:null };
 }
 
 // Folien, die Daten haben (Intro und Zusammenfassung immer)
@@ -211,7 +211,7 @@ function wrDraw(kind,D,P,col){
   if(kind==="sum"){
     const tiles=[]; if(D.score!=null) tiles.push(["Ø Tages-Score",String(D.score)]); if(D.logged) tiles.push(["Längste Serie",D.streak+(D.streak===1?" Tag":" Tage")]);
     if(D.wo) tiles.push([D.wo===1?"Training":"Trainings",String(D.wo)]); if(D.weight) tiles.push(["Gewicht seit Tag 1",wrSigned(D.weight.delta,1)+" kg"]);
-    if(D.sleep) tiles.push(["Ø Schlaf",de(D.sleep.avg,1)+" h"]); if(D.skin) tiles.push(["Hautbild",de(D.skin.b.v,1)+" / 10"]);
+    if(D.sleep) tiles.push(["Ø Schlaf",de(D.sleep.avg,1)+" h"]); if(D.skin) tiles.push(["Ø Hautbild",de(D.skin.m,1)+" / 10"]);
     if(D.steps&&tiles.length<6) tiles.push(["Schritte",de(D.steps)]);
     const tl=tiles.slice(0,6), rows=Math.ceil(tl.length/2), topTxt=D.top.length?T("Top-Lebensmittel")+": "+D.top.slice(0,3).map(f=>f.name).join(" · "):"";
     const tlines=topTxt?P.lines(topTxt,14,400,W-44):[], h=22+22+18+80+(tlines.length?8+tlines.length*20:0)+(rows?18+rows*73-10:0)+22;

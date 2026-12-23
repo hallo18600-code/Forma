@@ -49,7 +49,7 @@ function dayBlock(){
   const rt=rDone(state.date), sups=state.stack.filter(x=>d.taken[x]).length;
   const sl=d.sleep, slTxt=sl==null?"Noch nicht eingetragen":de(sl,1)+" h"+(sl>=7?" ✓":"");
   const sk=skinVal(state.date);
-  const checks=[d.meals.length>0, d.water>=p.waterTarget, (d.steps||0)>=stepGoal, sl!=null&&sl>=7, sk!=null, rt.n>0&&rt.c===rt.n, state.stack.length>0&&sups===state.stack.length];
+  const checks=[d.meals.length>0, d.water>=p.waterTarget, (d.steps||0)>=stepGoal, sl!=null&&sl>=7, sk!=null, ...(rt.n>0?[rt.c===rt.n]:[]), ...(state.stack.length?[sups===state.stack.length]:[])];   // ohne Supplements oder Routine zählt die Zeile nicht mit, sonst wäre „alles erledigt“ unerreichbar
   const done=checks.filter(Boolean).length;
   const bar=pct=>`<div class="mbar"><i style="width:${Math.min(100,Math.max(0,pct*100))}%"></i></div>`;
   return `<div class="section"><h2>Dein Tag</h2><span class="sub">${done}/${checks.length} erledigt</span></div>

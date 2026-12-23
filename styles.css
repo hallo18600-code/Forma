@@ -1189,6 +1189,9 @@ details.tip[open] .chev { transform:rotate(90deg); }
 /* Kleine Handys (z. B. iPhone SE): nichts ragt über den Rand */
 .dash { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
 .dash button { min-width:0; hyphens:auto; -webkit-hyphens:auto; overflow-wrap:anywhere; }
+@media (max-width:414px) { .dash button { padding:var(--s-3); gap:10px; } }   /* „Messungen“ passte auf 390 px nicht in eine Zeile */
+@media (max-width:389px) { .dash button { font-size:var(--fs-s); gap:var(--s-2); } .dash .bubble { width:34px; height:34px; } }
+@media (max-width:330px) { .dash button { padding:var(--s-2); gap:6px; } }
 .weekdays { grid-template-columns:repeat(7,minmax(0,1fr)); }
 .daydot { width:100%; max-width:var(--tap); }
 .wgrid { grid-template-columns:minmax(52px,84px) minmax(0,1fr) minmax(52px,84px); gap:var(--s-1); }

@@ -232,7 +232,8 @@ function stepGoalFor(p){ p=p||state.profile; return Math.min(12000,(STEPS_BY_ACT
 function lastWeight(){ return state.weights.length ? state.weights[state.weights.length-1].kg : state.profile.weight; }
 function bmi(){ const m=state.profile.height/100; return +(lastWeight()/(m*m)).toFixed(1); }
 function bmiLabel(v){ return v<18.5?"Untergewicht":v<25?"Normalbereich":v<30?"Übergewicht":"Adipositas"; }
-function weightSpan(){ const m=state.profile.height/100; return { low:+(21*m*m).toFixed(0), high:+(24*m*m).toFixed(0) }; }
+// Gleicher Bereich wie bmiLabel („Normalbereich“, WHO: BMI 18,5–25), sonst widersprechen sich die Angaben auf einem Bildschirm
+function weightSpan(){ const m=state.profile.height/100; return { low:Math.ceil(18.5*m*m), high:Math.floor(24.9*m*m) }; }
 function goalName(){ return (GOALS.find(g=>g.id===state.profile.goal)||GOALS[0]).name; }
 function showKcal(){ return state.profile.calories; }
 // Rechte Spalte in Trefferlisten: Kalorien oder – wenn ausgeblendet – Eiweiß
@@ -937,7 +938,8 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="ob-terms"){ const on=!termsOk(); p.termsOk=on?TERMS_V:0; p.termsAt=on?todayIso():undefined; if(state.onboarded) ui.termsPending=true; save(); }
   else if(act==="terms-go"){ if(termsOk()){ ui.termsPending=false; render(); } return; }
   else if(act==="ob-pick"){ obPick(el.dataset.v); }
-  else if(act==="ob-next"){ obNext(); }
+  else if(act==="ob-next"){   // Doppeltipp auf „Weiter“ überspringt keine Frage (sonst gelten voreingestelltes Alter, Größe oder Gewicht ungesehen)
+    const t=Date.now(); if(Math.abs(t-(ui.obAt||0))<350) return; ui.obAt=t; obNext(); }
   else if(act==="ob-back"){ obBack(); }
   else if(act==="ob-skip"){ obSkip(); }
   else if(act==="gym-pick"){ gymPickFile(); return; }
@@ -1216,7 +1218,7 @@ document.getElementById("app").addEventListener("click", e=>{
     const pl=coachPlan(el.dataset.v), R=JSON.stringify(state.routines);
     // Unveränderte Start-Pläne ersetzen, damit nichts doppelt herumliegt; eigene Pläne bleiben
     const isHome=r=>["m","w",""].some(x=>JSON.stringify(r)===JSON.stringify(homePlan(x)));   // unveränderter Zuhause-Plan (egal welches Geschlecht)
-    const untouched=R===JSON.stringify(defaultRoutines())||R===JSON.stringify([fullBodyPlan()])||(state.routines.length===1&&isHome(state.routines[0]));
+    const untouched=R===JSON.stringify(defaultRoutines())||R===JSON.stringify([fullBodyPlan()])||(state.routines.length===1&&(isHome(state.routines[0])||["gk","tl","ppl"].some(id=>JSON.stringify(coachPlan(id))===JSON.stringify(state.routines[0]))));
     if(untouched) state.routines=[pl];
     else { const i=state.routines.findIndex(r=>r.id===pl.id); if(i<0) state.routines=[pl].concat(state.routines); else if(isHome(state.routines[i])) state.routines[i]=pl; }
     state.planPicked=pl.id; ui.planPrev=null; ui.modal=null; state.tab="sport"; save(); toast(pl.name+" übernommen");

@@ -23,6 +23,22 @@ VIEWS += [("live", "ui.dash=null;ui.modal=null;ui.workout={name:'T',t0:Date.now(
     ("planmenue", "ui.workout=null;ui.rest=0;ui.swap=null;ui.plan=JSON.parse(JSON.stringify(defaultRoutines()[0]));openModal('ex-menu',{d:0,e:1})"), ("kalender", "ui.plan=null;ui.modal=null;ui.dash='calendar';ui.cal='month';render()"), ("kalender-jahr", "ui.cal='year';render()"), ("nachtragen", "ui.cal='month';openModal('wo-day','2026-01-05')")]
 LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.stringify(state);
  const back=()=>{ state=normalize(JSON.parse(keep)); state.date=todayIso(); ui.modal=null; ui.dash=null; R_SC.clear(); };
+ // Suche und Text: Alltagswörter der Primal-Zielgruppe
+ { back(); await new Promise(async r=>{ for(let i=0;i<200&&!(BLSDB.ok&&FOODDB.ok);i++) await new Promise(q=>setTimeout(q,100)); r(); });
+   const first=q=>{ ui.query=q; const h=document.createElement("div"); h.innerHTML=scanResults(); ui.query=""; const b=h.querySelector(".ynm b"); return b?b.textContent:""; };
+   if(BLSDB.ok) [["sonnenblumenöl",/^Sonnenblumenöl/],["rapsöl",/^Rapsöl/],["leber",/^Rind Leber, roh/],["rinderleber",/^Rind Leber, roh/],["ribeye",/^Rind Hochrippe, roh/],["talg",/Rindertalg/],["olivenöl",/^Olivenöl/],["leberkäse",/^Leberkäse/],["beef",/^Rindersteak/],["eier",/^Ei$/]].forEach(([q,re])=>ok("Suche „"+q+"“ zeigt zuerst "+first(q),re.test(first(q))));
+   const parts=t=>smartParse(t).items.map(i=>i.name).join(" + ");
+   ok("„3 Eier in Butter gebraten“ verliert die Eier: "+parts("3 Eier in Butter gebraten"),parts("3 Eier in Butter gebraten")==="Ei + Butter");
+   ok("Thunfisch in Öl bleibt ein Lebensmittel",!/ \+ /.test(parts("Thunfisch in Öl")));
+   if(BLSDB.ok){ ok("„100 g Leber“ ist nicht Leberkäse",/^Rind Leber/.test(parts("100 g Leber"))); ok("Rapsöl ist nicht Olivenöl",/^Rapsöl/.test(parts("1 EL Rapsöl")));
+     const f=n=>blsItem(BLSDB.rows.find(x=>x[1]===n)), t=scoreFood(f("Rinderfett/Rindertalg"),"skin"), b=scoreFood(f("Butterschmalz"),"skin");
+     ok("Tierisches Kochfett steht bei Haut über Olivenöl oder wird als ungesättigt gelobt",t.score<scoreFood(foods().find(x=>x.name==="Olivenöl"),"skin").score-15&&b.score<80&&!/Ungesättigt|Zink/.test(JSON.stringify([t.good,b.good,t.perso]))); }
+   state.coach.answers.gesundheit={stil:"Primal"}; R_SC.clear();
+   const note=n=>scoreFood(foods().find(x=>x.name===n),"muscle").notes.some(x=>/Getreide/.test(x));
+   ok("Primal: Getreide-Hinweis bei Brot und Haferflocken, nicht bei Kartoffeln",note("Vollkornbrot")&&note("Toastbrot")&&note("Haferflocken")&&!note("Kartoffeln gekocht")); back(); }
+ // Startroutine: ohne Haut-Problem keine Skincare
+ { back(); state.coach.answers={gesundheit:{stil:"Ausgewogen"},haut:{stoert:["Nichts Bestimmtes"]}}; state.profile.goal="lose"; state.profile.areas=[]; ok("Skincare in der Routine ohne Haut-Problem",!buildRoutine().some(r=>r.id==="ob-haut"));
+   state.coach.answers.haut={stoert:["Unreinheiten"]}; ok("Skincare fehlt trotz Unreinheiten",buildRoutine().some(r=>r.id==="ob-haut")); back(); }
  // Makros passen immer zu den Kalorien, auch mit eigenem Richtwert
  for(const sex of ["m","w"]) for(const h of [150,165,180,195]) for(const w of [45,60,80,110,150]) for(const goal of ["lose","muscle","skin","energy"]) for(const own of [0,1200,1500,2000]){
   Object.assign(state.profile,{sex,height:h,weight:w,goal,target:goal==="lose"?w-5:w+3,kcalOwnOn:!!own,kcalOwn:own}); const t=targets(), s=t.protein*4+t.carbs*4+t.fat*9; if(Math.abs(s-t.kcal)>15||t.carbs<0||t.fat<20||t.protein<30) ok(`Makros ${sex} ${h} ${w} ${goal} ${own}: ${s} statt ${t.kcal}`,false); } back();

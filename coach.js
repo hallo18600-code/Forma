@@ -963,7 +963,7 @@ function foodTips(id,a){
       if(L.length) out.push(tip("4-Wochen-Test","4 Wochen wenig "+L.join(" und "),dTxt+`Bei manchen Menschen hängen Unreinheiten mit ${[d.noSugar?null:"stark zuckerhaltigem Essen", d.noMilk?null:"Milch"].filter(Boolean).join(" und ")} zusammen. Der Test zeigt, ob das bei dir so ist.`,{e:L[0]==="Milch"?"🥛":"🍬"}));
     }
     if(st.includes("Unreinheiten")||st.includes("Glänzt / große Poren"))
-      out.push(tip("Zink aus dem Essen","Zinkreich essen: "+foodList([["Rindfleisch",!d.noRed],["Austern",!d.veg],["Eier",!d.vegan],["Kürbiskerne",true],["Linsen",d.veg]],3),"Zink trägt zur Erhaltung normaler Haut bei.",{e:"🥩"}));
+      out.push(tip("Zink aus dem Essen","Zinkreich essen: "+foodList([["Rindfleisch",!d.noRed],["Austern",!d.veg],["Eier",!d.vegan],["Kürbiskerne",true],["Linsen",d.veg]],3),"Zink trägt zur Erhaltung normaler Haut bei.",{e:d.noRed?"🫘":"🥩"}));
     if(st.some(x=>["Trockenheit","Wirkt stumpf","Rötung"].includes(x)))
       out.push(omegaTip(d,d.veg?"Omega-3 gehört zu den lebensnotwendigen Fetten.":"Fetter Fisch liefert Omega-3 (EPA und DHA)."));
     if(st.some(x=>["Erste Fältchen","Pigmentflecken","Wirkt stumpf"].includes(x)))
@@ -1041,17 +1041,20 @@ function coachToday(){
   else{ // Erwarteter Anteil bis jetzt (morgens nicht schon „zu wenig“ melden)
     const h=isToday?new Date().getHours():24, exp=h<11?0.25:h<15?0.5:h<19?0.75:1;
     if(tot.protein<t.protein*exp*0.6) hints.push({e:"🥚",t:`Protein ${Math.round(tot.protein)} / ${t.protein} g`,d:food,bar:pBar,go:"heute"}); }
+  let train=null;
   if(!wo.length){
     const last=[...state.workouts].filter(w=>w.date<=state.date).sort((a,b)=>a.date<b.date?1:-1)[0];
     const gapD=last?Math.round((parseIso(state.date)-parseIso(last.date))/864e5):null;
     // Abstand passend zur eigenen Trainingshäufigkeit (2× pro Woche → erst nach 4–5 Tagen erinnern)
     const fq={"1–2× pro Woche":2,"3–4× pro Woche":3.5,"5× oder öfter":5}[state.profile.trainFreq]||0;
     if(!fq&&!last) hints.push({e:"🚶",t:"20 Min spazieren",d:"Bewegung zählt auch ohne Training",go:"heute"});
-    else if(gapD==null||gapD>=(fq?Math.ceil(7/fq)+1:3)) hints.push({e:"🏋️",t:last?`${gapD} Tage kein Training`:"Erstes Training starten",d:"Eine kurze Einheit reicht",go:"sport"});
+    else if(gapD==null||gapD>=(fq?Math.ceil(7/fq)+1:3)) train={e:"🏋️",t:last?`${gapD} Tage kein Training`:"Erstes Training starten",d:"Eine kurze Einheit reicht",go:"sport"};
+    if(train&&!(gapD>7)){ hints.push(train); train=null; }   // nach über einer Woche Pause nicht jeden Tag derselbe Tipp ganz oben: andere zuerst
   }
   if(d.sleep!=null&&d.sleep<6.5) hints.push({e:"🌙",t:`Nur ${de(d.sleep,1)} h Schlaf`,d:"Heute früher Licht aus",go:"heute"});
   else if(d.sleep==null&&isToday) hints.push({e:"🌙",t:"Schlaf eintragen",d:"Wie lange hast du geschlafen?",go:"heute"});
   if(isToday&&new Date().getHours()>=14&&d.water<state.profile.waterTarget/2) hints.push({e:"💧",t:`Erst ${d.water} von ${state.profile.waterTarget} Gläsern`,d:"Jetzt ein Glas trinken",bar:d.water/state.profile.waterTarget,go:"heute"});
+  if(train) hints.push(train);
   // Lückenhaftes Tagebuch: freundlich und als letzter Hinweis (nicht als „Tipp für heute“ ganz oben)
   try{ const cd=coachData(); if(hints.length<3&&cd.logged&&cd.logged.any>=7&&cd.logged.full<5) hints.push({e:"📝",t:"Tage vollständig eintragen",d:`Bisher ${cd.logged.full} von 14 Tagen vollständig. Dann passen die Tipps genau zu dir`,go:"heute"}); }catch(e){}
   // Nichts offen: ein eigener, geprüfter Zusammenhang statt gar kein Tipp
@@ -1317,7 +1320,7 @@ function tipIcon(i,topic){
     [/Azelain|BHA|Niacinamid|Retinol|Vitamin C|Milchsäure/,"🧪"],[/Hyaluron/,"💧"],[/Kopfhaut|Trockenshampoo|Haar|Shampoo|Conditioner|Maske|Öl|Locken|Hitzeschutz|föhnen|Waschtag|einwirken/,"💇"],
     [/Creme|Ceramid|Urea|Panthenol|Wasser,|nur Wasser|waschen/,"🧴"],[/Spitzen|Schnitt/,"✂️"],[/Mewing/,"👅"],[/Gua Sha/,"🪨"],[/Kaffee|Koffein/,"☕"],
     [/Licht|raus/,"🌤️"],[/Bett|Schlaf|schlafen/,"🛏️"],[/Handy/,"📵"],[/To-do/,"📝"],[/Kraft|Training|ziehen|Muskeln/,"💪"],[/Brust|dehnen/,"🧘"],
-    [/Schritte|gehen|aufstehen/,"🚶"],[/kcal|Kalorien|Defizit|abnehmen|Bauch/i,"🔥"],[/Protein|Gemüse/,"🍗"],[/Wasser|Glas|Sprudel/,"💧"],[/alkohol/i,"🍷"],
+    [/Schritte|gehen|aufstehen/,"🚶"],[/kcal|Kalorien|Defizit|abnehmen|Bauch/i,"🔥"],[/Gemüse|Salat/,"🥦"],[/Protein/,"💪"],[/Wasser|Glas|Sprudel/,"💧"],[/alkohol/i,"🍷"],
     [/Salz|Kopf beim/,"🧂"],[/Laktose/,"🥛"],[/Langsam|langsam/,"🍽️"],[/Unverarbeitet|Läuft gut/,"🥦"],[/Monaten|Dranbleiben|weiter/,"⏳"]];
   const m=M.find(([re])=>re.test(t)); return m?m[1]:topicMark(topic);
 }

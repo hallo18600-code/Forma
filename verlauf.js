@@ -47,7 +47,7 @@ function weightView(){
   const dots = !ws.length||pts.length>80 ? "" : pts.map((p,i)=>i===sel ? "" : `<circle cx="${p[0]}" cy="${p[1]}" r="2.2" fill="${tc("accent")}"/>`).join("");
   // Ausgewählter Eintrag: senkrechte Linie + hohler Punkt (wie ein "Fadenkreuz")
   const selMark = (selW && pts[sel]) ? `<line x1="${pts[sel][0]}" y1="0" x2="${pts[sel][0]}" y2="${H-pb}" stroke="${tc("accent")}" stroke-width="1.5"/><circle cx="${pts[sel][0]}" cy="${pts[sel][1]}" r="6" fill="${tc("surface")}" stroke="${tc("accent")}" stroke-width="3"/>` : "";
-  const dirTxt = (d,label)=>{ if(d===null) return `<div class="wdelta"><b>–</b><span class="sub">${label.replace(" X","")}</span></div>`; const w=d>0.05?"zugenommen":d<-0.05?"abgenommen":"unverändert"; return `<div class="wdelta"><b>${rbSigned(d,1)} kg</b><span class="sub">${label.replace("X",w)}</span></div>`; };
+  const dirTxt = (d,label)=>{ if(d===null) return ""; /* noch kein Vergleichswert: „– In 30 Tagen“ las sich wie eine leere Prognose */ const w=d>0.05?"zugenommen":d<-0.05?"abgenommen":"unverändert"; return `<div class="wdelta"><b>${rbSigned(d,1)} kg</b><span class="sub">${label.replace("X",w)}</span></div>`; };
   // Vergleichswert von vor n Tagen: nur ein Eintrag, der auch ungefähr so alt ist (nicht ein halbes Jahr alter Wert als „vor 30 Tagen“).
   // Gibt es keinen, aber der erste Eintrag ist schon ≥ 60 % so alt, zählt der – mit der echten Tageszahl.
   const back = (n,tol) => { const T=todayIso(), dd=addDays(T,-n); const c=all.filter(w=>w.date<=dd&&w.date>=addDays(dd,-tol));
@@ -70,7 +70,7 @@ function weightView(){
           <circle cx="84" cy="84" r="70" fill="none" stroke="${tc("track")}" stroke-width="12"/>
           <circle cx="84" cy="84" r="70" fill="none" stroke="${tc("accent")}" stroke-width="12" stroke-linecap="round" transform="rotate(-90 84 84)" stroke-dasharray="${C}" stroke-dashoffset="${off}"/>
         </svg>
-        <div class="mid"><span class="sub">Fortschritt ${Math.round(pct*100)} %</span><b>${de(last,1)}</b><span class="sub">kg · ${labelDate(all.length?all[all.length-1].date:todayIso())}</span></div>
+        <div class="mid"><span class="sub">Fortschritt ${Math.round(pct*100)} %</span><b>${de(last,1)}</b><span class="sub">kg · ${(x=>x>=addDays(todayIso(),-1)?labelDate(x):fmtD(parseIso(x),{day:"numeric",month:"short"}))(all.length?all[all.length-1].date:todayIso())}</span></div>
       </div>
       <div class="wside"><span class="sub">Zwischenziel</span><b>${de(next,1)}</b><span class="sub">kg</span></div>
     </div>
@@ -96,7 +96,7 @@ function weightView(){
       ${dots}${selMark}${hits}
     </svg>
     ${picked}
-    <div class="wdeltas">${dirTxt(d30,`In ${n30} Tagen X`)}${dirTxt(d90,`In ${n90} Tagen X`)}</div>
+    ${d30===null&&d90===null?"":`<div class="wdeltas">${dirTxt(d30,`In ${n30} Tagen X`)}${dirTxt(d90,`In ${n90} Tagen X`)}</div>`}
     <p class="sub">Richtwert ${weightSpan().low}–${weightSpan().high} kg. Die Linie ist der Verlauf, kein Versprechen.</p>
   </div>`;
 }
@@ -125,7 +125,7 @@ function stepsCard(){
   const ring=`<svg viewBox="0 0 84 84" width="84" height="84"><circle cx="42" cy="42" r="${R}" fill="none" stroke="${tc("track")}" stroke-width="9"/><circle cx="42" cy="42" r="${R}" fill="none" stroke="${tc("accent")}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(C*pct).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 42 42)"/><text x="42" y="47" text-anchor="middle" font-size="16" font-weight="700" fill="${tc("ink")}">${Math.round(pct*100)}%</text></svg>`;
   const W=300,H=120,P=16,L=18, mx=Math.max(goal*1.15,...pts.map(q=>q.v)), step=(W-2*P)/14, bw=step-5, Y=v=>H-L-(v/mx)*(H-L-8);
   const bars=pts.map(q=>{ const h=Math.max(0,H-L-Y(q.v)), on=q.v>=goal&&q.v>0, cur=q.s===state.date, x=P+q.i*step;
-    return `<rect x="${x.toFixed(1)}" y="${Y(q.v).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="4" fill="${on?tc("accent"):(q.v?tc("accent-mid"):tc("track"))}" ${cur?`stroke="${tc("on-accent-soft")}" stroke-width="1.5"`:""}/><text x="${(x+bw/2).toFixed(1)}" y="${H-5}" text-anchor="middle" font-size="12" fill="${cur?tc("ink"):tc("ink-2")}" font-weight="${cur?700:400}">${weekday(q.s)[0]}</text>`; }).join("");
+    return `<rect x="${x.toFixed(1)}" y="${Y(q.v).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="4" fill="${on?tc("accent"):(q.v?tc("accent-mid"):tc("track"))}" ${cur?`stroke="${tc("on-accent-soft")}" stroke-width="1.5"`:""}/><text x="${(x+bw/2).toFixed(1)}" y="${H-5}" text-anchor="middle" font-size="12" fill="${cur?tc("ink"):tc("ink-2")}" font-weight="${cur?700:400}">${T(weekday(q.s))[0]}</text>`; }).join("");
   const svg=`<svg class="chart" viewBox="0 0 ${W} ${H}"><line x1="${P-4}" x2="${W-P+4}" y1="${Y(goal).toFixed(1)}" y2="${Y(goal).toFixed(1)}" stroke="${tc("line-strong")}" stroke-dasharray="4 4"/><text x="${W-P+4}" y="${(Y(goal)-4).toFixed(1)}" text-anchor="end" font-size="12" fill="${tc("ink-2")}">Ziel ${fmt(goal)}</text>${bars}</svg>`;
   const left=goal-sel;
   return `<div class="section"><h2>Schritte</h2><span class="sub">${labelDate(state.date)}</span></div>
@@ -147,8 +147,8 @@ function sleepCard(){
     <text x="${P}" y="${Y(7)-4}" text-anchor="start" font-size="12" fill="${tc("ink-2")}">7 h</text>
     ${tp.length>1?`<path d="${path}" fill="none" stroke="${tc("accent")}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`:""}
     ${tp.map(q=>`<circle cx="${X(q.i).toFixed(1)}" cy="${Y(q.v).toFixed(1)}" r="${q.s===state.date?4.5:3}" fill="${q.s===state.date?tc("accent"):tc("surface")}" stroke="${tc("accent")}" stroke-width="2"/>`).join("")}
-    <text x="${P}" y="${H-2}" font-size="12" fill="${tc("ink-2")}">${weekday(pts[0].s)} ${parseIso(pts[0].s).getDate()}.</text>
-    <text x="${W-P}" y="${H-2}" text-anchor="end" font-size="12" fill="${tc("ink-2")}">${weekday(state.date)} ${parseIso(state.date).getDate()}.</text>
+    <text x="${P}" y="${H-2}" font-size="12" fill="${tc("ink-2")}">${T(weekday(pts[0].s))} ${parseIso(pts[0].s).getDate()}.</text>
+    <text x="${W-P}" y="${H-2}" text-anchor="end" font-size="12" fill="${tc("ink-2")}">${T(weekday(state.date))} ${parseIso(state.date).getDate()}.</text>
   </svg>`;
   return `<div class="section"><h2>Schlaf</h2><span class="sub">Ø ${avg} h · 14 Tage</span></div>
   <div class="card">

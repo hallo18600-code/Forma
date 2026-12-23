@@ -210,7 +210,7 @@ Apfelschorle;Schorle;22;0;5;0;5;0;250;;
 Bier;Pils|Weizenbier|Helles;43;0.4;3.5;0;0.1;0;500;;
 Wein;Rotwein|Weißwein|Rosé;75;0.1;2.5;0;1;0;150;;
 Smoothie;;55;0.6;12;0.3;11;1;250;;
-Olivenöl;Öl|Rapsöl|Sonnenblumenöl|Speiseöl;880;0;0;99;0;0;;;
+Olivenöl;Öl|Speiseöl;880;0;0;99;0;0;;;
 Mayonnaise;Mayo;680;1;3;75;2;0;;;1
 Ketchup;;100;1.2;23;0.1;22;0.5;;;1
 Senf;;80;4;5;4;3;3;;;
@@ -226,7 +226,7 @@ Blaubeeren;Heidelbeeren|Heidelbeere|Blaubeere;57;0.7;12;0.3;10;2.4;;;
 Brokkoli;Broccoli|Brokkoliröschen;34;2.8;4.4;0.4;1.7;2.6;;;
 Kartoffelchips;Chips|Crisps;536;6;50;34;0.5;4;;;1
 Energy Drink;Red Bull|Energydrink|Monster Energy;45;0;11;0;11;0;250;;1
-Vollkornbrötchen;Körnerbrötchen|Dinkelbrötchen|Mehrkornbrötchen;250;10;42;3.5;2;6;70;;
+Vollkornbrötchen;Körnerbrötchen;250;10;42;3.5;2;6;70;;
 Burger;Hamburger|Rindfleischburger;250;13;24;11;5;1.5;220;;1
 Cheeseburger;;265;14;26;12;6;1.5;120;;1
 Chicken Nuggets;Nuggets|Hähnchen-Nuggets;270;15;17;16;0.5;1;18;;1
@@ -244,7 +244,7 @@ Spätzle;;150;5;28;2;0.5;1;;;
 Gnocchi;;135;3;29;0.3;0.5;1.5;;;
 Maultaschen;Maultasche;200;8;24;8;1.5;1.5;50;;1
 Ravioli;Tortellini;170;7;27;4;2;2;;;1
-Kartoffelknödel;Knödel|Klöße|Kloß|Semmelknödel;110;2.5;23;0.5;0.5;1.5;80;;
+Kartoffelknödel;Knödel|Klöße|Kloß;110;2.5;23;0.5;0.5;1.5;80;;
 Kartoffelpuffer;Reibekuchen|Rösti;200;3;22;11;1;2.5;80;;1
 Kroketten;;190;3;25;9;0.5;2;20;;1
 Frikadelle;Bulette|Fleischpflanzerl|Fleischküchle|Hackbällchen|Köttbullar;240;16;8;16;1;0.5;80;;1
