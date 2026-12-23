@@ -118,7 +118,7 @@ def main():
         print("=== Klick-Test")
         def fail(t):
             nonlocal ok; ok = False; print("    ❌", t)
-        pg.evaluate("()=>{ state.profile.goal='lose'; ui.addSlot='lunch'; openModal('product','cola'); }")
+        pg.evaluate("()=>{ state.profile.goal='lose'; ui.addSlot='lunch'; openModal('scan'); openModal('product','cola'); }")
         if not pg.locator(".falt").count(): fail("Cola zeigt keine Alternativen")
         else:
             names = pg.locator(".falt-nm").all_inner_texts(); print("    Cola →", names)
