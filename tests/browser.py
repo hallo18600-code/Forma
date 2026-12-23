@@ -244,6 +244,11 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
  { back(); const T0=todayIso(), kpi=()=>new DOMParser().parseFromString(stepsCard(),"text/html").querySelector(".kpi b").textContent.replace(/\D/g,""), set=o=>{ state.days={}; Object.entries(o).forEach(([n,v])=>{ (state.days[addDays(T0,-n)]=blankDay()).steps=v; }); }; state.date=T0;
    set({0:500,1:8000,2:9000,7:10000,8:99999}); ok("Schritte ohne laufenden Tag",kpi()==="9000"); set({0:500}); ok("Schritte nur heute",kpi()==="500");
    const so=addDays(weekStart(T0),-1); state.days={}; for(let i=0;i<7;i++) (state.days[addDays(so,-i)]=blankDay()).steps=6000+i*500; state.date=so; ok("Schritte wie im Wochenrückblick",kpi()===String(Math.round(rbStats("w",-1).steps))); }
+ // Tipp auf den Hintergrund: halb ausgefülltes Formular bleibt offen, leeres schließt, ✕ schließt immer
+ { back(); const bg=()=>document.querySelector("#app > .sheet:not(.out)").click(), inp=(id,v)=>{ document.getElementById(id).value=v; };
+   openModal("custom"); inp("c-name","Mein Müsli"); bg(); ok("Hintergrund verwirft Formular",!!ui.modal&&document.getElementById("c-name").value==="Mein Müsli"); document.querySelector(".sheet-x").click(); ok("✕ schließt Formular",!ui.modal); ui.fDraft=null;
+   openModal("steps"); bg(); ok("Hintergrund schließt leeres Formular",!ui.modal); openModal("steps"); inp("st-input","1234"); bg(); ok("Hintergrund verwirft Schritte",!!ui.modal); ui.modal=null;
+   openModal("scan"); ui.scanView="list"; render(); bg(); ok("Hintergrund schließt die Suche",!ui.modal); }
  back(); save(); render(); return F.slice(0,12); }"""
 
 def run():
