@@ -796,7 +796,7 @@ window.addEventListener("popstate",()=>{
   if(histT){ clearTimeout(histT); histT=0; return; }        // alles schon zu, nur der Eintrag lag noch da
   // Oberste Ebene zuerst: Übungs-Info liegt über der Übungsliste
   if(ui.wr){ ui.wr=null; render(); } else if(ui.exInfo){ ui.exInfo=null; render(); } else if(ui.modal){ if(!modalBack()) closeModal(); }
-  else if(!state.onboarded&&state.step!=null){ if(state.step>0) obBack(); else state.step=null; render(); }   // Fragebogen: eine Frage zurück statt die App zu verlassen
+  else if(!state.onboarded&&state.step!=null){ if(state.step>0||state.obRedo) obBack(); else state.step=null; render(); }   // Fragebogen: eine Frage zurück statt die App zu verlassen
   else if(ui.dash){ ui.dash=null; render(); }
   else if(ui.plan){ render(); toast("Zum Verlassen ✕ tippen (ungespeicherte Änderungen gehen verloren)"); }
   else if(ui.workout){ render(); toast("Training läuft – mit ✕ abbrechen oder Fertig tippen"); }   // Training nicht per Zurück verlieren
@@ -1409,6 +1409,8 @@ document.getElementById("app").addEventListener("click", e=>{
     if(!ui.importData) return;
     const old=state;
     state=ui.importData; state.onboarded=!!state.profile.adult; state.tab="profil"; state.date=todayIso();   // nicht auf dem Tag des Exports stehen bleiben
+    // Alter in der Datei nicht bestätigt: direkt die Altersfrage, nicht die Startseite (dort ersetzt „Mit Beispieldaten ansehen“ alles)
+    if(!state.onboarded){ state.obRedo=true; state.step=0; }
     ui.importData=null; ui.modal=null;
     // Passt die Datei nicht in den Speicher: alte Daten behalten (sonst wäre der Import nach dem Schließen still verschwunden)
     if(!save()){ state=old; save(); toast("Die Datei ist zu groß für den Speicher. Deine bisherigen Daten bleiben."); return; }
@@ -1530,7 +1532,8 @@ let sw=null;
   const end=e=>{ const s=sw; sw=null; if(!s||!s.on||!s.c.isConnected) return;
     const fast=s.d/Math.max(1,Date.now()-s.t)>.6, go=e.type==="touchend"&&(s.d>Math.min(140,s.c.offsetHeight*.35)||s.d>40&&fast);
     // Halb ausgefülltes Formular nicht mit einem Wisch verlieren
-    const dirty=[...s.c.querySelectorAll("input,textarea")].some(i=>!i.closest(".amt")&&!["query","ex-query"].includes(i.dataset.act)&&!["checkbox","radio"].includes(i.type)&&i.value!==i.defaultValue);
+    // (nach einem Neuaufbau gilt Getipptes als Vorgabe: Formular-Felder und bearbeitete Trainings deshalb eigens prüfen)
+    const dirty=(ui.modal&&ui.modal.type==="wo-edit")||FORM_IDS.some(id=>{ const i=document.getElementById(id); return i&&!["c-g","c-bc"].includes(id)&&i.value.trim(); })||[...s.c.querySelectorAll("input,textarea")].some(i=>!i.closest(".amt")&&!["query","ex-query"].includes(i.dataset.act)&&!["checkbox","radio"].includes(i.type)&&i.value!==i.defaultValue);
     s.c.style.transition=calm()?"none":"transform .2s cubic-bezier(.3,.7,.3,1)";
     if(!go||dirty){ s.c.style.transform=""; return; }
     s.c.style.transform="translateY(100%)"; s.c.parentElement.style.transition="background .2s"; s.c.parentElement.style.background="transparent";

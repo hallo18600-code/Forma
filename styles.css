@@ -753,7 +753,9 @@ p { margin:var(--s-2) 0; }
 .stats b { display:block; color:var(--accent-text); font-size:var(--fs-m); }
 .stats span { font-size:var(--fs-s); color:var(--ink-2); }
 .rest-pick { display:flex; align-items:center; gap:var(--s-2); margin-bottom:var(--s-2); }
-.rest { position:sticky; top:max(var(--s-2), env(safe-area-inset-top)); z-index:5; margin:var(--s-2) 0; background:var(--strong); color:var(--on-strong); border-radius:var(--r-m); padding:var(--s-1) var(--s-1) var(--s-1) var(--s-4); display:flex; justify-content:space-between; align-items:center; }
+.rest { position:sticky; top:max(var(--s-2), env(safe-area-inset-top)); z-index:5; margin:0 0 var(--s-2); background:var(--strong); color:var(--on-strong); border-radius:var(--r-m); padding:0 var(--s-1) 0 var(--s-4); display:flex; justify-content:space-between; align-items:center; }
+/* Die laufende Pause steht an der Stelle der Pausenauswahl (gleich hoch): Sonst rutschten die Sätze beim Abhaken 60 px nach unten und der nächste Tipp traf den falschen Satz */
+.rest-pick:has(+ .rest) { display:none; }
 .rest button { min-height:var(--tap); padding:0 var(--s-3); font-weight:700; }
 .exm-i { width:24px; text-align:center; flex:none; }
 .warm { color:var(--accent); font-weight:700; }
