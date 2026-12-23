@@ -126,3 +126,4 @@ Object.assign(I18N.en,{"Sie rechnet mit deinen Einträgen aus bis zu 8 Wochen.":
 Object.assign(I18N.en,{"Dein BMI liegt deutlich im Untergewicht ({0}). Das kann viele Gründe haben. Lass es bitte ärztlich abklären.": "Your BMI is clearly in the underweight range ({0}). This can have many causes. Please have it checked by a doctor."});
 Object.assign(I18N.en,{"ersetzt": "replaced"});
 Object.assign(I18N.en,{"Noch Fragen offen": "A few questions left"});
+Object.assign(I18N.en,{"Nochmal trainieren": "Train again"});

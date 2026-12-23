@@ -280,6 +280,8 @@ function woDoneSheet(id){
     ${R.map(r=>`<div class="li row space"><div><b>${exName(r.id)}</b><div class="sub"><span>vorher</span> <span>${txt(r.old)}</span></div></div><b class="t-good">${txt(r.now)}</b></div>`).join("")}
     <div class="gap"></div><button class="pill primary" data-act="close">Fertig</button>`;
 }
+// „Nochmal trainieren“: gleiche Übungen und Satzzahl, Gewicht und Wdh vom letzten Mal mit dieser Übung
+function woAgain(w){ return (w.exercises||[]).map(e=>({id:e.id, sets:(e.sets||[]).filter(s=>s.done)})).filter(e=>e.sets.length).map(e=>({id:e.id, sets:planSets(e)})); }
 function woDetail(id){
   const w=state.workouts.find(x=>x.id===id);
   if(!w) return "<p>Nicht gefunden.</p>";
@@ -287,6 +289,7 @@ function woDetail(id){
   return `<h2>${esc(w.name)}</h2><p class="sub">${labelDate(w.date)}${w.min>0?` · ${w.min} min`:""} · ${de(w.volume||0)} kg</p>
     ${(w.exercises||[]).map(e=>`<div class="li"><b>${exName(e.id)}</b>${rec.has(e.id)?` <span role="img" aria-label="Neuer Rekord">🏆</span>`:""}<div class="sub">${(e.sets||[]).filter(s=>s.done).map(s=>setTxt(s)).join(" · ")||"keine Sätze"}</div>${Array.isArray(e.warm)&&e.warm.length?`<div class="sub"><span>Aufwärmen</span>: ${e.warm.map(s=>esc(setTxt(s))).join(" · ")}</div>`:""}</div>`).join("")}
     <div class="gap"></div><button class="pill primary" data-act="close">OK</button>
+    ${woAgain(w).length?`<div class="gap"></div><button class="pill ghost w-full" data-act="wo-again" data-id="${w.id}">Nochmal trainieren</button>`:""}
     <div class="gap"></div><div class="row"><button class="pill ghost grow" data-act="wo-edit" data-id="${w.id}">Bearbeiten</button><button class="pill ghost grow t-bad" data-act="wo-del-ask" data-id="${w.id}">Löschen</button></div>`;
 }
 // Gespeichertes Training bearbeiten (Kopie liegt in ui.woEdit, erst "Speichern" ändert die Daten)

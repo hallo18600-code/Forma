@@ -258,6 +258,10 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
  { back(); state.date=todayIso(); const q=s=>document.querySelector("#app > .sheet:not(.out) "+s), n=()=>(day().meals||[]).length; ui.addSlot="lunch"; ui.dash="meal"; ui.scanView="list"; ui.query="lachs"; openModal("scan"); openModal("product","skyr"); const a=n(); q('[data-act="log-food"]').click();
    ok("Zurück zur Suche",ui.modal&&ui.modal.type==="scan"&&ui.scanView==="list"&&!ui.query&&q('[data-act="query"]').value===""&&n()===a+1&&ui.addSlot==="lunch"); ok("Rückgängig nach Suche",!!document.querySelector(".toast-undo")); document.querySelector(".toast-undo").click(); ok("Rückgängig entfernt",n()===a); q(".yfertig").click(); ok("Fertig schließt",!ui.modal&&ui.dash==="meal");
    openModal("product","skyr"); q('[data-act="log-food"]').click(); ok("Ohne Suche schließt das Fenster",!ui.modal&&n()===a+1); ui.dash=null; ui.toast=null; ui.undo=null; }
+ // „Nochmal trainieren“: gleiche Übungen, letzte Gewichte, altes Training bleibt unverändert
+ { back(); const S=(kg,reps)=>({kg,reps,done:true}), D=n=>addDays(todayIso(),-n); state.workouts=[{id:"a1",date:D(9),name:"Push",min:0,sets:3,exercises:[{id:"bp",sets:[S(60,8),S(60,7),{kg:60,reps:0,done:false}]},{id:"plank",sets:[{kg:0,reps:0,sec:40,done:true}]}]},{id:"a2",date:D(2),name:"X",sets:1,exercises:[{id:"bp",sets:[S(65,6)]}]}]; const w0=JSON.stringify(state.workouts);
+   openModal("wo-detail","a1"); document.querySelector('[data-act="wo-again"]').click(); const W=ui.workout; ok("Nochmal trainieren",!!W&&!ui.modal&&W.name==="Push"&&W.exercises.map(e=>e.id).join()==="bp,plank"&&W.exercises[0].sets.length===2&&W.exercises[0].sets.every(s=>s.kg===65&&s.reps===6&&!s.done)&&W.exercises[1].sets[0].sec===40&&JSON.stringify(state.workouts)===w0); ui.workout=null; stopTick();
+   state.workouts[0].exercises=[]; ok("Leeres Training ohne Knopf",!/wo-again/.test(woDetail("a1"))); }
  back(); save(); render(); return F.slice(0,12); }"""
 
 def run():

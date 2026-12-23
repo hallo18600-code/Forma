@@ -1451,6 +1451,10 @@ document.getElementById("app").addEventListener("click", e=>{
     c.exercises=(c.exercises||[]).map(e=>({...e, sets:(e.sets||[]).filter(s=>s.done)})).filter(e=>e.sets.length);
     ui.woEdit=c; openModal("wo-edit"); return;
   }
+  else if(act==="wo-again"){
+    const w=state.workouts.find(x=>x.id===el.dataset.id), L=w?woAgain(w):[]; if(!L.length||ui.workout) return;
+    ui.workout={ name:w.name, t0:Date.now(), exercises:L }; ui.modal=null; ui.dash=null; startTick();
+  }
   else if(act==="wo-late"){   // Training nachtragen: leer oder mit den Übungen eines Trainingstags
     const r=(state.routines||[]).find(x=>x.id===el.dataset.rid), d=r&&(r.days||[]).find(x=>x.id===el.dataset.did);
     ui.woEdit={ id:null, date:el.dataset.v, name:d?r.name+" · "+d.name:"Training", min:0, exercises:d?(d.exercises||[]).map(e=>({id:e.id, sets:planSets(e).map(s=>({...s,done:true}))})):[] };
