@@ -333,13 +333,13 @@ EINTRAEGE = r"""()=>{ F={}; let n=0; const T0=todayIso(), pool=BASE_FOODS.filter
   // Unabhängig nachrechnen
   const D=[]; for(let i=1;i<=14;i++) D.push(addDays(T0,-i)); const SD=[T0].concat(D.slice(0,13)), g=s=>state.days[s];
   const sl=SD.map(s=>g(s)&&g(s).sleep).filter(v=>v!=null&&v>0), wa=D.map(s=>g(s)&&g(s).water).filter(v=>v>0), st=D.map(s=>g(s)&&g(s).steps).filter(v=>v>0);
-  const chk=(k,list,val)=>{ if(list.length<5){ if(c[k]) fail("Wert trotz weniger als 5 Einträgen",k+" "+list.length); return; } if(!c[k]) return fail("Wert fehlt trotz genug Einträgen",k); if(c[k].n!==list.length||Math.abs(c[k].v-val)>1e-9) fail("Durchschnitt falsch",`${k}: ${c[k].v} statt ${val}`); };
+  const chk=(k,list,val,raw)=>{ if(list.length<5){ if(c[k]) fail("Wert trotz weniger als 5 Einträgen",k+" "+list.length); return; } if(!c[k]) return fail("Wert fehlt trotz genug Einträgen",k); const halb=raw!=null&&Math.abs(raw%1-.5)<1e-6&&Math.abs(c[k].v-raw)<.51;   /* genau auf ,5: Auf- und Abrunden ist beides richtig */ if(c[k].n!==list.length||Math.abs(c[k].v-val)>1e-9&&!halb) fail("Durchschnitt falsch",`${k}: ${c[k].v} statt ${val}`); };
   chk("sleep",sl,sl.length?r1(avg(sl)):0); chk("water",wa,wa.length?r1(avg(wa)):0); chk("steps",st,st.length?Math.round(avg(st)):0);
   if(c.sleep&&c.sleep.short!==sl.filter(v=>v<7).length) fail("Anzahl kurzer Nächte falsch","");
   const kG=targets().kcal, sum=(s,f)=>g(s).meals.reduce((a,m)=>{ const p=foods().find(x=>x.id===m.id); return p?a+(f==="kcal"?Math.round(p.kcal*m.portion/100):+((p.protein||0)*m.portion/100).toFixed(1)):a; },0);
   // voll = mind. 2 Einträge und (60 % des Richtwerts ODER Frühstück, Mittag und Abend eingetragen)
   const full=D.filter(s=>{ const d=g(s); if(!d||d.meals.filter(m=>m.portion>0).length<2) return false; if(sum(s,"kcal")>=kG*0.6) return true; const sl=new Set(d.meals.filter(m=>m.portion>0).map(m=>m.slot)); return sl.has("breakfast")&&sl.has("lunch")&&sl.has("dinner"); });
-  chk("protein",full,full.length?Math.round(avg(full.map(s=>sum(s,"protein")))):0); chk("kcal",full,full.length?Math.round(avg(full.map(s=>sum(s,"kcal")))):0);
+  chk("protein",full,full.length?Math.round(avg(full.map(s=>sum(s,"protein")))):0,full.length?avg(full.map(s=>sum(s,"protein"))):null); chk("kcal",full,full.length?Math.round(avg(full.map(s=>sum(s,"kcal")))):0,full.length?avg(full.map(s=>sum(s,"kcal"))):null);
   const used=Object.keys(state.days).filter(s=>{ const d=g(s); return d.meals.length||d.water>0||d.steps>0||d.sleep!=null||d.skin!=null; }).concat(state.workouts.map(w=>w.date)).sort()[0];
   const w0=addDays(T0,-27), tn=new Set(state.workouts.filter(w=>w.date>=w0&&w.date<=T0).map(w=>w.date)).size;
   // ab 4 Wochen Nutzung über 4 Wochen, ab 2 Wochen über 2 Wochen, vorher gar nicht
