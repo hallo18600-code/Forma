@@ -70,7 +70,7 @@ function weightView(){
           <circle cx="84" cy="84" r="70" fill="none" stroke="${tc("track")}" stroke-width="12"/>
           <circle cx="84" cy="84" r="70" fill="none" stroke="${tc("accent")}" stroke-width="12" stroke-linecap="round" transform="rotate(-90 84 84)" stroke-dasharray="${C}" stroke-dashoffset="${off}"/>
         </svg>
-        <div class="mid"><span class="sub">Fortschritt ${Math.round(pct*100)} %</span><b>${de(last,1)}</b><span class="sub">kg · ${labelDate(all.length?all[all.length-1].date:todayIso())}</span></div>
+        <div class="mid"><span class="sub">Fortschritt ${Math.round(pct*100)} %</span><b>${de(last,1)}</b><span class="sub">kg · ${(x=>x>=addDays(todayIso(),-1)?labelDate(x):fmtD(parseIso(x),{day:"numeric",month:"short"}))(all.length?all[all.length-1].date:todayIso())}</span></div>
       </div>
       <div class="wside"><span class="sub">Zwischenziel</span><b>${de(next,1)}</b><span class="sub">kg</span></div>
     </div>
