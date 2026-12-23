@@ -93,7 +93,11 @@ function qFuzz(t,x){ if(t.length<4) return 9; const tol=t.length>=8?2:1; let bes
 const TRN=new Map();
 function trName(p){ if(typeof LANG==="undefined"||LANG==="de"||p.type==="custom") return ""; let t=TRN.get(p.name); if(t===undefined){ t=NORM(T(p.name)); TRN.set(p.name,t); } return t; }
 // Suchwort auf Deutsch („eggs“ → „eier“, „oeufs“ → „eier“). Leer, wenn es nichts zu übersetzen gibt.
-function qGerman(q){ if(typeof teLang!=="function"||!q) return ""; const n=NORM(q).replace(/[^a-z0-9œ% ]+/g," ").replace(/\s+/g," ").trim(), g=qRegio(teLang(" "+n+" ").replace(/\s+/g," ").trim()); return g&&g!==n?g:""; }
+function qGerman(q){ if(typeof teLang!=="function"||!q) return ""; const n=NORM(q).replace(/[^a-z0-9œ% ]+/g," ").replace(/\s+/g," ").trim(), g=qRegio(teLang(" "+n+" ").replace(/\s+/g," ").trim()); return (LANG!=="de"&&qBls(n))||(g&&g!==n?g:""); }
+// „cod“, „côte d’agneau“ → Name im Bundeslebensmittelschlüssel (Umkehrung von BLS_TR)
+let QBLS=null;
+function qBls(n){ const B=window.BLS_TR; if(!B) return ""; if(!QBLS){ QBLS=new Map(); const c=x=>NORM(x.replace(/\(.*?\)|,.*/g," ")).replace(/[^a-z0-9œ]+/g," ").trim(); Object.keys(B.s).forEach(k=>{ const t=c(B.s[k]); if(t&&!QBLS.has(t)) QBLS.set(t,c(k.split("/")[0])); }); }
+  const g=QBLS.get(n)||(n.length>4&&n.endsWith("s")&&QBLS.get(n.slice(0,-1)))||""; return g&&teLang(" "+n+" ").replace(/\s+/g," ").trim()===n?g:""; }
 // Bayerische und österreichische Wörter (auch in zusammengesetzten Wörtern: „Topfenstrudel“ → „Quarkstrudel“)
 const REGIO=[["eierschwammerl","pfifferling"],["schwammerl","pilz"],["schlagobers","schlagsahne"],["sauerobers","saure sahne"],["topfen","quark"],["erdapfel","kartoffel"],["paradeiser","tomaten"],["karfiol","blumenkohl"],["fisolen","grune bohnen"],
   ["kren","meerrettich"],["faschierte laibchen","frikadelle"],["faschiertes","hackfleisch"],["brathendl","brathahnchen"],["backhendl","backhahnchen"],["hendl","hahnchen"],["vogerlsalat","feldsalat"],["krautwickel","kohlroulade"],["krautroulade","kohlroulade"],["ribisel","johannisbeere"],["zwetschke","zwetschge"],

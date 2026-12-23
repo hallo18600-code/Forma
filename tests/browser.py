@@ -45,6 +45,8 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
      // Hautanalyse: deutlicher, aber noch unsicherer Unterschied ist nicht „kein klarer Unterschied“
      back(); state.days={}; const T=todayIso(); for(let i=13;i>=0;i--){ const d=state.days[addDays(T,-i)]=blankDay(), sw=x=>x%3===0; d.meals=[["hafer",150],["reis",400],["huhn",250]].concat(sw(i)?[["schoko",150]]:[]).map(x=>({uid:uid(),id:x[0],portion:x[1],slot:"lunch"})); d.skin=sw(i+1)?5:7; }
      const c=(skinInfo().cov||[]).find(x=>x.id==="sugar"); ok("Hautanalyse: sichtbarer Unterschied wird als keiner gemeldet",!!c&&c.ok&&c.hint&&!/Kein klarer Unterschied bei:[^.]*Zucker/.test(skinCard())); back(); }
+   { const B=window.BLS_TR; window.BLS_TR={s:{"Rind Hochrippe":"Beef rib (ribeye)","Tomate":"Tomato"},p:{roh:"raw","gebraten ohne Fett (Pfanne)":"pan-fried without fat",Konserve:"canned"}};
+     ok("BLS-Namen in anderen Sprachen",trBls("Rind Hochrippe, roh")==="Beef rib (ribeye, raw)"&&trBls("Tomate roh")==="Tomato (raw)"&&trBls("Tomate mit Sauce")===null&&trBls("Tomatensuppe")===null); window.BLS_TR=B; }
    ok("Thunfisch in Öl bleibt ein Lebensmittel",!/ \+ /.test(parts("Thunfisch in Öl")));
    if(BLSDB.ok){ ok("„100 g Leber“ ist nicht Leberkäse",/^Rind Leber/.test(parts("100 g Leber"))); ok("Rapsöl ist nicht Olivenöl",/^Rapsöl/.test(parts("1 EL Rapsöl")));
      const f=n=>blsItem(BLSDB.rows.find(x=>x[1]===n)), t=scoreFood(f("Rinderfett/Rindertalg"),"skin"), b=scoreFood(f("Butterschmalz"),"skin");
