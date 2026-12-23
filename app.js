@@ -1593,6 +1593,17 @@ try{ remSoon(); }catch(e){}
 if("serviceWorker" in navigator && webOk()) window.addEventListener("load",()=>{ try{ navigator.serviceWorker.register("sw.js").catch(()=>{}); }catch(e){} });
 
 let swipeY=null;
+// Tagebuch: waagerecht wischen wechselt den Tag (rechts = Tag zurück, links = Tag vor, nie in die Zukunft).
+// 40 px an beiden Rändern bleiben frei für die Zurück-Geste des Handys. Zählt nur, wenn der Finger klar waagerecht und zügig
+// geht und die Seite dabei nicht gerollt ist – sonst landet man beim Scrollen aus Versehen am falschen Tag.
+{ const root=document.getElementById("app"); let s=null;
+  root.addEventListener("touchstart",e=>{ s=null; const t=e.touches[0]; if(e.touches.length!==1||state.tab!=="heute"||!state.onboarded||ui.modal||ui.dash||ui.workout||ui.plan||ui.wr||ui.exInfo) return;
+    const sc=e.target.closest(".scroll"); if(!sc||t.clientX<40||t.clientX>innerWidth-40) return; s={x:t.clientX,y:t.clientY,t:Date.now(),sc,top:sc.scrollTop}; },{passive:true});
+  root.addEventListener("touchmove",e=>{ if(!s) return; const t=e.touches[0], x=Math.abs(t.clientX-s.x), y=Math.abs(t.clientY-s.y); if(e.touches.length!==1||y>12&&y>x*.5) s=null; },{passive:true});
+  root.addEventListener("touchend",e=>{ const g=s; s=null; const t=e.changedTouches[0]; if(!g||!t||ui.modal) return; const x=t.clientX-g.x, y=Math.abs(t.clientY-g.y);
+    if(Math.abs(x)<70||y>Math.abs(x)*.4||Date.now()-g.t>600||Math.abs(g.sc.scrollTop-g.top)>4) return;
+    const next=addDays(state.date,x>0?-1:1); if(next>todayIso()) return; state.date=next; save(); render(); },{passive:true});
+  root.addEventListener("touchcancel",()=>{ s=null; },{passive:true}); }
 document.getElementById("app").addEventListener("touchstart",e=>{ swipeY=e.target.closest(".amt.open")?e.touches[0].clientY:null; },{passive:true});
 document.getElementById("app").addEventListener("touchend",e=>{
   if(swipeY==null) return; const dy=e.changedTouches[0].clientY-swipeY; swipeY=null;
