@@ -47,7 +47,7 @@ function weightView(){
   const dots = !ws.length||pts.length>80 ? "" : pts.map((p,i)=>i===sel ? "" : `<circle cx="${p[0]}" cy="${p[1]}" r="2.2" fill="${tc("accent")}"/>`).join("");
   // Ausgewählter Eintrag: senkrechte Linie + hohler Punkt (wie ein "Fadenkreuz")
   const selMark = (selW && pts[sel]) ? `<line x1="${pts[sel][0]}" y1="0" x2="${pts[sel][0]}" y2="${H-pb}" stroke="${tc("accent")}" stroke-width="1.5"/><circle cx="${pts[sel][0]}" cy="${pts[sel][1]}" r="6" fill="${tc("surface")}" stroke="${tc("accent")}" stroke-width="3"/>` : "";
-  const dirTxt = (d,label)=>{ if(d===null) return `<div class="wdelta"><b>–</b><span class="sub">${label.replace(" X","")}</span></div>`; const w=d>0.05?"zugenommen":d<-0.05?"abgenommen":"unverändert"; return `<div class="wdelta"><b>${rbSigned(d,1)} kg</b><span class="sub">${label.replace("X",w)}</span></div>`; };
+  const dirTxt = (d,label)=>{ if(d===null) return ""; /* noch kein Vergleichswert: „– In 30 Tagen“ las sich wie eine leere Prognose */ const w=d>0.05?"zugenommen":d<-0.05?"abgenommen":"unverändert"; return `<div class="wdelta"><b>${rbSigned(d,1)} kg</b><span class="sub">${label.replace("X",w)}</span></div>`; };
   // Vergleichswert von vor n Tagen: nur ein Eintrag, der auch ungefähr so alt ist (nicht ein halbes Jahr alter Wert als „vor 30 Tagen“).
   // Gibt es keinen, aber der erste Eintrag ist schon ≥ 60 % so alt, zählt der – mit der echten Tageszahl.
   const back = (n,tol) => { const T=todayIso(), dd=addDays(T,-n); const c=all.filter(w=>w.date<=dd&&w.date>=addDays(dd,-tol));
@@ -96,7 +96,7 @@ function weightView(){
       ${dots}${selMark}${hits}
     </svg>
     ${picked}
-    <div class="wdeltas">${dirTxt(d30,`In ${n30} Tagen X`)}${dirTxt(d90,`In ${n90} Tagen X`)}</div>
+    ${d30===null&&d90===null?"":`<div class="wdeltas">${dirTxt(d30,`In ${n30} Tagen X`)}${dirTxt(d90,`In ${n90} Tagen X`)}</div>`}
     <p class="sub">Richtwert ${weightSpan().low}–${weightSpan().high} kg. Die Linie ist der Verlauf, kein Versprechen.</p>
   </div>`;
 }

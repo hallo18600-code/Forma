@@ -866,7 +866,8 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="ob-terms"){ const on=!termsOk(); p.termsOk=on?TERMS_V:0; p.termsAt=on?todayIso():undefined; if(state.onboarded) ui.termsPending=true; save(); }
   else if(act==="terms-go"){ if(termsOk()){ ui.termsPending=false; render(); } return; }
   else if(act==="ob-pick"){ obPick(el.dataset.v); }
-  else if(act==="ob-next"){ obNext(); }
+  else if(act==="ob-next"){   // Doppeltipp auf „Weiter“ überspringt keine Frage (sonst gelten voreingestelltes Alter, Größe oder Gewicht ungesehen)
+    const t=Date.now(); if(Math.abs(t-(ui.obAt||0))<350) return; ui.obAt=t; obNext(); }
   else if(act==="ob-back"){ obBack(); }
   else if(act==="ob-skip"){ obSkip(); }
   else if(act==="gym-pick"){ gymPickFile(); return; }
