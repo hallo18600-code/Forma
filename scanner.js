@@ -32,14 +32,16 @@ async function startCam(){
   }catch(e){ stopCam(); ui.camMsg=e&&e.message==="nodet"?"Scanner konnte nicht geladen werden. Gib den Code unten ein.":"Kein Kamerazugriff. Gib den Code unten ein."; render(); }
 }
 async function offLookup(code,signal){
-  const r=await fetch("https://world.openfoodfacts.org/api/v2/product/"+code+".json?fields=product_name,brands,nutriments,nova_group,quantity,product_quantity_unit",{signal,credentials:"omit",referrerPolicy:"no-referrer"});
+  const r=await fetch("https://world.openfoodfacts.org/api/v2/product/"+code+".json?fields=product_name,product_name_de,generic_name_de,brands,nutriments,nova_group,quantity,product_quantity_unit",{signal,credentials:"omit",referrerPolicy:"no-referrer"});
   if(!r.ok){ if(r.status===404) return null; throw new Error("http"); }   // überlastet/gestört ist nicht „gibt es nicht“
   const j=await r.json(); if(j.status!==1||!j.product) return null;
   const n=j.product.nutriments||{};
   // Fehlende Angaben bleiben leer (nicht 0): sonst sähe z. B. ein Produkt ohne Zuckerangabe zuckerfrei aus
   const opt=k=>n[k]==null||n[k]===""||!Number.isFinite(+n[k])?undefined:+n[k], g=k=>opt(k)||0;
   let kcal=opt("energy-kcal_100g"); if(kcal==null){ const kj=opt("energy-kj_100g")??opt("energy_100g"); if(kj!=null) kcal=Math.round(kj/4.184); }
-  const name=String(j.product.product_name||"").trim().slice(0,120);
+  // Deutscher Name zuerst. Notizen anderer Bearbeiter („Do NOT add English …“), Platzhalter und reine Ziffern sind kein Produktname (wie build_foods.py)
+  const noName=/\b(do not|don't|stop) (add|adding|post|posting|put|change|translat\w*)\b|this barcode|^(test|undefined|null|unbekannt|unknown( product)?|none|n\/a|produkt|product)$|^[\d\s.\/-]*$/i;
+  const name=[j.product.product_name_de,j.product.product_name,j.product.generic_name_de].map(x=>String(x||"").replace(/&quot;/g,'"').replace(/&#0?39;/g,"'").replace(/&amp;/g,"&").replace(/\s+/g," ").trim().slice(0,120)).find(x=>x&&!noName.test(x))||"";
   // Gleiche Plausibilitäts-Prüfung wie bei der eingebauten Liste (build_foods.py): offensichtlich falsche Einträge nicht übernehmen
   const p=opt("proteins_100g"), c=opt("carbohydrates_100g"), f=opt("fat_100g");
   // Fehlen Kalorien, Protein, Kohlenhydrate oder Fett, wird nichts übernommen (sonst stünde dort fälschlich 0) – dann legt man es selbst an
@@ -190,10 +192,13 @@ function scanResults(){
   // Filter „Alle“: oft Gegessenes oben · Filter „Favoriten“: Favoriten oben (vorschlaege.js). Beim Suchen nichts davon.
   const top=q?"":scanTop(), seen=q||!top?null:scanTopIds();
   const ts=qTokens(q); const found0=(q?rankSort(pool.filter(p=>{ const x=hay(p); return ts.every(w=>x.includes(w)); }),q):pool.filter(p=>!seen||!seen.has(p.id))).slice(0,12);
-  if(q&&ts.length&&ts.length<=3&&!found0.some(p=>foodRank(p,q)<=4)){ const fz=pool.filter(p=>!found0.includes(p)&&ts.every(w=>{ const x=hay(p); return x.includes(w)||qFuzzy(w,x); })).slice(0,8); found0.push(...fz); }   // Tippfehler
+  let fzLate=[];
+  if(q&&ts.length&&ts.length<=3&&!found0.some(p=>foodRank(p,q)<=4)){ const fz=pool.filter(p=>!found0.includes(p)&&ts.every(w=>{ const x=hay(p); return x.includes(w)||qFuzzy(w,x); })).slice(0,8); if(isRealWord(q)) fzLate=fz; else found0.push(...fz); }   // Tippfehler
   const MORE=`<button class="pill ghost w-full mt-3" data-act="scan-more">Mehr anzeigen</button>`; let found=found0, more=""; if(mode==="text"&&q.length>=2&&BLSDB.ok){ // BLS-Grundnahrungsmittel nach den eigenen Lebensmitteln, vor den Markenprodukten
     const have=new Set(found0.map(p=>p.id)), nm=new Set(found0.map(p=>NORM(p.name).replace(/[^a-z0-9]+/g," ").trim())), lm=Math.round(8*(ui.scanMax||30)/30), b=blsSearch(q,lm).filter(p=>!have.has(p.id)&&!nm.has(NORM(p.name).replace(/[^a-z0-9]+/g," ").trim())); found0.push(...b); found=found0; if(b.length>=lm) more=MORE; }
   if(mode==="text"&&q.length>=2&&FOODDB.ok){ const lim=ui.scanMax||30, ids=new Set(found0.map(p=>p.id)), d=dbSearch(q,lim); found=found0.concat(d.filter(p=>!ids.has(p.id))); if(d.length>=lim) more=`<button class="pill ghost w-full mt-3" data-act="scan-more">Mehr anzeigen</button>`; }
+  if(fzLate.length) found=found.concat(fzLate.filter(p=>!found.includes(p)));
+  if(!found.length&&q) found=splitFind(q,pool);
   const row=p=>{ const sc=scored(p).score; return `<div class="yrow"><button class="grow ynm" data-act="open" data-type="product" data-id="${p.id}"><b>${favOn(p.id)?`<i class="yfav-dot" aria-hidden="true">★</i>`:""}${esc(p.name)}</b><div class="sub">${esc(p.brand||"")}${p.kcal?(p.brand?" · ":"")+"100 g":""}</div></button>${p.kcal?`<span class="ykc">${p.kcal} kcal</span>`:""}${scoreChip(sc)}${mode==="text"?`<button class="yplus" data-act="quick-add" data-id="${p.id}" aria-label="${esc(p.name)} hinzufügen">+</button>`:""}</div>`; };
   const hint=(mode==="text"&&q.length>=2&&!FOODDB.ok)?`<p class="sub">Produktdatenbank nicht geladen (foods.json fehlt oder lädt noch). Es werden nur Basis-Einträge durchsucht.</p>`:"";
   return top+(q.length>=2?dishBlock(q):"")+hint+(found.map(row).join("")||`<p class="sub li">Nichts gefunden.</p><button class="pill ghost w-full" data-act="more-go" data-v="nobc">Eigenes Lebensmittel anlegen</button>`)+more;

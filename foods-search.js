@@ -19,7 +19,7 @@ async function loadFoodDb(){
     // Fehlen Protein, Kohlenhydrate oder Fett, müsste die App 0 g anzeigen – solche Zeilen fliegen raus (auch aus einer alten gespeicherten Datei)
     const rows=[], nm=[], lc=[], bn=new Map(), by=new Map();
     await jsonRows(await r.text(),L=>{ for(const x of L){ if(!x||x[3]==null||x[4]==null||x[5]==null||x[6]==null) continue;
-      const n=NORM(x[1]); let b=bn.get(x[2]); if(b===undefined){ b=NORM(x[2]||""); bn.set(x[2],b); }
+      const n=NORM(x[1]).replace(/'/g,""); let b=bn.get(x[2]); if(b===undefined){ b=NORM(x[2]||"").replace(/'/g,""); bn.set(x[2],b); }
       by.set(x[0],rows.length); rows.push(x); nm.push(n); lc.push(n+" "+b); } });
     Object.assign(FOODDB,{rows,nm,lc,by,ok:rows.length>0}); dbLast=null;
     if(!FOODDB.ok) return;
@@ -56,7 +56,7 @@ function blsSearch(q,limit){
       if(p<0){ if(w.length>=6&&n.replace(/ /g,"").startsWith(w)){ sc+=6; continue; } ok=false; break; }   // „Rehrücken“ findet „Reh Rücken“
       sc+=p===1?4:n[p-1]===" "?2:0; if(n.includes(" "+w+" ")) sc+=2; }
     if(!ok) continue; if(sc<2&&ts[0].length<4) continue;
-    sc-=Math.min(n.length,90)/30; if(/ (konserve|tiefgefroren|getrocknet|pulver|gesauert|prase?rve|innereien) /.test(n)) sc-=1; if(/ (roh|gekocht) /.test(n)) sc+=.3; if("DSR".includes(BLSDB.rows[i][0][0])) sc-=1; if("XY".includes(BLSDB.rows[i][0][0])) sc-=1.2; if(/ (blut|milz|herz|magen|hirn|lunge|niere|bries|zunge|mehl) /.test(n)&&!ts.some(w=>/^(blut|milz|herz|mage|hirn|lunge|niere|bries|zunge|mehl)/.test(w))) sc-=2;
+    sc-=Math.min(n.length,90)/30; if(/ (konserve|tiefgefroren|getrocknet|pulver|gesaurt|prase?rve|innereien) /.test(n)) sc-=1; if(/ (roh|gekocht) /.test(n)) sc+=.3; if("DSR".includes(BLSDB.rows[i][0][0])) sc-=1; if("XY".includes(BLSDB.rows[i][0][0])) sc-=1.2; if(/ (blut|milz|herz|magen|hirn|lunge|niere|bries|zunge|mehl) /.test(n)&&!ts.some(w=>/^(blut|milz|herz|mage|hirn|lunge|niere|bries|zunge|mehl)/.test(w))) sc-=2;
     out.push([sc,i]); }
   return out.sort((a,b)=>b[0]-a[0]||a[1]-b[1]).slice(0,limit||8).map(x=>blsItem(BLSDB.rows[x[1]]));
 }
@@ -64,7 +64,8 @@ function dbItem(x){ const it={id:"db-"+x[0],type:"custom",src:"off",name:x[1],br
   if(typeof supEmoji==="function") it.emoji=supEmoji(it)||catEmoji(it)||"📦";
   return it; }
 // Spalte 12 (Bits, siehe build_foods.py): 1 = Kalorien passen nicht zu den Makros, 2 = Packung in ml, 4 = Packung in g
-function qTokens(q){ return NORM(q).split(/\s+/).filter(Boolean).map(w=>w.length>=7?w.replace(/(en|n|e|s)$/,""):w); }
+// „Kelloggs“ = „Kellogg's“, „gut und günstig“ = „GUT&GÜNSTIG“: Apostroph und „und“/„&“ zählen beim Suchen nicht
+function qTokens(q){ const t0=NORM(q).replace(/'/g,"").split(/\s+/).filter(Boolean), t1=t0.filter(w=>!/^(und|&|\+)$/.test(w)); return (t1.length?t1:t0).map(w=>w.length>=7?w.replace(/(en|n|e|s)$/,""):w); }
 // Tippfehler-Toleranz für die Grundlebensmittel: „bannane“, „jogurt“, „kartofeln“, „hänchen“, „skir“ finden trotzdem.
 // Vergleicht das Suchwort mit dem Wortanfang (±1 Buchstabe); erlaubt 1 Fehler (ab 8 Buchstaben 2), inkl. vertauschter Buchstaben.
 function dlDist(a,b,max){ const m=a.length,n=b.length; if(Math.abs(m-n)>max) return max+1; let p2=null,p=Array.from({length:n+1},(_,j)=>j);
@@ -72,7 +73,18 @@ function dlDist(a,b,max){ const m=a.length,n=b.length; if(Math.abs(m-n)>max) ret
     if(p2&&i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1]) v=Math.min(v,p2[j-2]+1); c[j]=v; if(v<lo) lo=v; } if(lo>max) return max+1; p2=p; p=c; } return p[n]; }
 function qFuzzy(t,x){ if(t.length<4) return false; const tol=t.length>=8?2:1;
   for(const w of x.split(/[^a-z0-9]+/)){ if(w.length<3||w[0]!==t[0]) continue; for(let L=t.length>=6?t.length-1:t.length;L<=t.length+1&&L<=w.length;L++) if(dlDist(t,w.slice(0,L),tol)<=tol) return true; } return false; }
-function hay(p){ return NORM(p.name+" "+(p.brand||"")+" "+((p.al||[]).join(" "))); }
+function hay(p){ return NORM(p.name+" "+(p.brand||"")+" "+((p.al||[]).join(" "))).replace(/'/g,""); }
+// Ähnliche Wörter (Tippfehler) erst nach den echten Treffern zeigen, wenn es das gesuchte Wort wirklich gibt:
+// „Hirse“ ist nicht „Hirtenkäse“, „Apfelkuchen“ nicht „Apfelschorle“, „Milka“ nicht „Milchshake“
+function isRealWord(q){ const t=NORM(q).replace(/[^a-z0-9% ]+/g," ").trim(); if(t.length<4) return false;
+  if(BLSDB.ok&&BLSDB.nm.some(n=>n.startsWith(" "+t))) return true;
+  if(!FOODDB.ok) return false; let c=0; for(const n of FOODDB.lc) if(n.endsWith(" "+t)&&++c>=30) return true; return false; }   // Marke (steht am Ende)
+// Zusammengesetztes Wort ohne Treffer („Leberkässemmel“, „Dönerteller“): in seine Teile zerlegen und beide zeigen
+function splitFind(q,pool){ const t=qTokens(q); if(t.length!==1||t[0].length<8) return []; const w=NORM(q).replace(/[^a-z0-9]+/g,""), hs=pool.map(hay), out=[];
+  const hit=x=>pool.filter((p,i)=>hs[i].split(/[^a-z0-9]+/).some(y=>y.startsWith(x)));
+  for(let i=w.length-4;i>=4;i--){ const a=hit(w.slice(0,i)); if(!a.length) continue; const b=hit(w.slice(i)), c=b.length?b:hit(w.slice(i+1));
+    out.push(...rankSort(a,w.slice(0,i)).slice(0,3),...rankSort(c,w.slice(i)).slice(0,3)); break; }
+  return [...new Set(out)]; }
 function foodRank(p,q){
   const qn=NORM(q).trim(); if(!qn) return 5;
   const n=NORM(p.name), als=(p.al||[]).map(NORM);

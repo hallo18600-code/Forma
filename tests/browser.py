@@ -87,6 +87,15 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
  // Speicher voll: Training bleibt offen
  back(); const si=Storage.prototype.setItem; ui.workout={name:"T",t0:Date.now()-6e5,exercises:[{id:"plank",sets:[{kg:0,reps:0,sec:30,done:true}]}]}; render(); Storage.prototype.setItem=function(){ throw new Error("voll"); };
  const x=document.createElement("button"); x.dataset.act="finish-wo"; document.getElementById("app").append(x); x.click(); ok("Training bei vollem Speicher verloren",ui.workout&&!state.workouts.length); Storage.prototype.setItem=si; ui.workout=null; stopTick();
+ // Einordnung (Dez 2026): Art hängt am Lebensmittel, nicht am Wort im Namen
+ { const M=(name,kcal,protein,carbs,fat,sugar,salt,x)=>Object.assign({id:"db-q",type:"custom",src:"off",name,brand:"",kcal,protein,carbs,fat,sugar,salt},x||{}), K=i=>{ const c=rClassify(i).cat; return c&&c.id; };
+  [["Sirup Orange ohne Zucker",2,0,0,0,0,0,"softdrink"],["Tomaten in Tomatensaft",23,1.2,3.4,.3,3,.3,"skinveg"],["Hähnchen Schnitzel",110,23,0,2,0,.2,"poultry"],["Haselnusscreme",579,7,45,39,18,0,"sweets"],["Pumpernickel",177,4.4,32,1.1,6,.7,"wholewheat"],
+   ["Soy Sauce",67,13.3,6.7,0,0,16,"sauce"],["Kartoffel Salat",150,1.6,14,9.8,2.2,1,"readymeal"],["Gewürzgurken süß-sauer",31,.5,6.8,.1,6.7,1,"veg"],["Grapefruit alkoholfrei",24,.5,5,.5,4,0,"softdrink"],["Aceite de cacahuete",828,0,0,92,0,0,"seedoil"],["Aceite de oliva",828,0,0,92,0,0,"goodfat"],
+   ["Quelle Medium",0,0,0,0,0,0,"water"],["Veganes Kokosgurt Mango",122,.8,11,8.2,7.5,.1,"ersatz"],["Orange",47,1,9,.2,8,0,"vitc"],["Mandeln",600,21,6,52,4,0,"nuts"]].forEach(t=>ok("Einordnung "+t[0]+": "+K(M(...t.slice(0,7)))+" statt "+t[7],K(M(...t.slice(0,7)))===t[7]));
+  ok("Saft verliert nichts durch die Zucker-Gegenprobe",scoreFood(M("Apfelsaft",46,.1,11,.1,10,0),"skin").score>=40);
+  const D=(i,k)=>{ const u=unitsFor(i).find(x=>x.d); return u&&u.k===k; }; ok("Portion Öl löffelweise",D(M("Erdnussöl",828,0,0,92,0,0),"el")); ok("Portion trockenes Porridge",unitsFor(M("Porridge",364,12,60,7,1,0)).find(x=>x.d).g<=60); ok("Reiswaffel als Stück",D(BASE_FOODS.find(f=>f.id==="g-reiswaffel"),"stueck"));
+  ok("Bier mit 660 kcal ist unstimmig",rImplausible(M("Thai Beer",660,0,0,0,0,0)).includes("kcal"));
+  const sn=q=>{ const o=ui.query; ui.query=q; const h=scanResults(); ui.query=o; return h; }; ok("Suche Leberkässemmel",/Leberkäse/.test(sn("Leberkässemmel"))); ok("Suche mit Handy-Apostroph",NORM("Kellogg’s")==="kellogg's"&&qTokens("gut und günstig quark").length===3); }
  // Rezepte: alle Zutaten vorhanden, nie deutlich über dem Ziel, Ernährungsform eingehalten, Summe im Tagebuch stimmt, Rückgängig
  back(); RZ.forEach(r=>r.z.forEach(z=>ok(`Rezept ${r.id}: ${z[0]} fehlt`,rzFood(z[0]))));
  for(const stil of ["Ausgewogen","Vegan","Vegetarisch"]) for(const intol of [[],["Laktose"],["Gluten"],["Nüsse"],["Laktose","Gluten","Nüsse"]]) for(const n of [0,1,4]){
