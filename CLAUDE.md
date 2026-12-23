@@ -41,6 +41,7 @@ Server im Projektordner starten: `python3 -m http.server 8766`, dann `export APP
 - Pop-up oder Coach-Karte für die Haut-Abfrage (bleibt eine Zeile in „Dein Tag“)
 - Monatsrückblick im Verlauf (Monat kommt nur als Story, ohne Vorschau-Knopf)
 - Kalorien-Aufschlag pro Training
+- Fragebogen: automatisch weiter nach dem Antippen (erst mit „Weiter“)
 - bunte Startseite, andere Navigation
 - TikTok-Auswertung, automatische wöchentliche Kontrolle
 - Studio: Brokkoli, Matcha, Orangensaft, Red-Flag-Format, „Average man“, Top-3-Ranking, „Tag 1 → Tag 90“
