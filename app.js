@@ -94,6 +94,7 @@ function normalize(s){
       s.workouts=A(s.workouts).filter(w=>O(w)&&D(w.date)); s.workouts.forEach(w=>{ if(w.id==null) w.id=uid(); w.name=String(w.name||"Training"); w.exercises=A(w.exercises).filter(e=>O(e)&&e.id!=null); w.exercises.forEach(e=>{ e.sets=A(e.sets).filter(O); }); });
       s.customs=A(s.customs); s.customEx=A(s.customEx).filter(x=>O(x)&&x.id!=null); s.stack=A(s.stack); }
     if(s.bk!=null&&!(typeof s.bk==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s.bk)&&s.bk<=todayIso()&&iso(parseIso(s.bk))===s.bk)) delete s.bk;   // Tag der letzten Sicherung
+    if(s.gymU!=null&&!(typeof s.gymU==="object"&&typeof s.gymU.d==="string"&&["ids","ex","on"].every(k=>Array.isArray(s.gymU[k])))) delete s.gymU;   // letzter Gym-Import (gymimport.js)
     s.hDel=(s.hDel&&typeof s.hDel==="object"&&!Array.isArray(s.hDel))?s.hDel:{};
     s.date = s.date || todayIso(); s.ob = s.ob||{}; migrateCoach(s);
     s.wrap=(s.wrap&&typeof s.wrap==="object"&&!Array.isArray(s.wrap))?s.wrap:{};
@@ -135,7 +136,7 @@ function weighDraft(){ const L=state.weights.filter(w=>w.date<=state.date); retu
 function openModal(type, payload){ if(type==="weigh") ui.draftKg=weighDraft();
   // Woher ein Lebensmittel geöffnet wurde: Zurück führt wieder dorthin (Suche, Tages-Score, Coach …)
   ui.from=type!=="product"||!ui.modal?null:ui.modal.type==="product"?ui.from||null:{type:ui.modal.type,payload:ui.modal.payload};
-  ui.modal={type, payload}; ui.quizEdit=null; ui.amtOpen=false; ui.editUid=null; ui.amtFor=null; ui.altBack=null; ui.fillFor=null; ui.fixFor=null; ui.fixDraft=null; ui.fixWarn=null; ui.wJump=null; render(); }
+  ui.modal={type, payload}; ui.quizEdit=null; ui.amtOpen=false; ui.editUid=null; ui.amtFor=null; ui.altBack=null; ui.fillFor=null; ui.fixFor=null; ui.fixDraft=null; ui.fixWarn=null; ui.wJump=null; ui.gymAsk=false; render(); }
 // Produkte mit unstimmigen Werten erst nach Prüfung eintragen: statt einzutragen die Produktseite öffnen
 function implBlock(it){
   if(!it||typeof rImplausible!=="function"||!rImplausible(it).length) return false;
@@ -935,7 +936,8 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="ob-skip"){ obSkip(); }
   else if(act==="gym-pick"){ gymPickFile(); return; }
   else if(act==="gym-unit"){ const v=el.dataset.v==="1"; if(ui.gymRaw&&ui.gymRes&&!!ui.gymRes.lbs!==v) gymTake(ui.gymRaw,v); return; }
-  else if(act==="gym-app"){ ui.gymRes=null; ui.gymErr=false; openModal("gym", el.dataset.v); return; }
+  else if(act==="gym-undo"){ if(!ui.gymAsk) ui.gymAsk=true; else { ui.gymAsk=false; const n=gymUndo(); if(n){ toast(n===1?"1 Training entfernt":n+" Trainings entfernt"); return; } } }
+  else if(act==="gym-app"){ ui.gymAsk=false; ui.gymRes=null; ui.gymErr=false; openModal("gym", el.dataset.v); return; }
   else if(act==="ob-nudge"){ obNudge(+el.dataset.d); }
   else if(act==="ob-finish"){ obFinish(); }
   else if(act==="ob-close"){ if(!p.adult) return; obRedoKeep(); state.obRedo=false; state.onboarded=true; state.step=null; save(); }
