@@ -129,3 +129,5 @@ Object.assign(I18N.fr,{"Noch Fragen offen": "Encore quelques questions"});
 Object.assign(I18N.fr,{"Nochmal trainieren": "Refaire cette séance"});
 Object.assign(I18N.fr,{"Samenöle": "Huiles de graines", "Samenöle meiden": "Éviter les huiles de graines", "Du willst Samenöle meiden": "Tu veux éviter les huiles de graines", "Enthält oft Samenöl – bitte Zutaten prüfen": "Contient souvent de l'huile de graines – vérifie les ingrédients"});
 Object.assign(I18N.fr,{"Samenöle erkennt die App nur am Namen. Bitte Zutaten prüfen.": "L'app ne repère les huiles de graines que par le nom. Vérifie les ingrédients."});
+Object.assign(I18N.fr,{"Deine Körperdaten": "Tes données corporelles", "Wo trainierst du?": "Où t'entraînes-tu ?", "Gym": "Salle de sport"});
+Object.assign(I18N.fr,{"Größe": "Taille"});

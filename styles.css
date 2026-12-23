@@ -968,6 +968,13 @@ svg.chart { width:100%; height:auto; display:block; }
 .ob-val > b { font-size:var(--fs-xl); font-weight:800; letter-spacing:-.03em; padding:var(--s-1) 0; }
 .ob-val input::-webkit-outer-spin-button, .ob-val input::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
 .ob-val span { font-size:var(--fs-s); color:var(--ink-2); font-weight:700; margin-top:var(--s-2); }
+/* Alter, Größe, Gewicht auf einer Seite; Zusatzfrage unter der ersten */
+.ob-nrow { display:flex; align-items:center; gap:var(--s-2); margin-top:var(--s-6); }
+.ob-nrow > b { flex:1; min-width:0; font-size:var(--fs-m); }
+.ob-nrow .ob-val input { width:92px; }
+@media (max-width:350px) { .ob-nrow .ob-nb { width:48px; height:48px; } .ob-nrow .ob-val input { width:76px; } }
+.ob-nrow + .ob-hint { margin-top:var(--s-6); }
+.ob-more { margin:var(--s-6) 0 0; font-size:var(--fs-l); }
 .ob-hint { text-align:center; font-size:var(--fs-s); color:var(--ink-2); line-height:1.55; }
 .ob-hint b { color:var(--ink); }
 .ob-text { width:100%; height:56px; border:2px solid var(--line-strong); border-radius:var(--r-l); padding:0 var(--s-4); font-size:var(--fs-l); font-weight:700; margin-top:var(--s-6); background:var(--surface); color:var(--ink); }

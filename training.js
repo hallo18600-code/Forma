@@ -101,6 +101,10 @@ function prevSet(id, index){
   }
   return "–";
 }
+// Nur eine unveränderte Vorlage als Routine? (Zuhause-Plan egal für welches Geschlecht) – plansFree: außerdem nie damit trainiert
+function isHomePlan(r){ return ["m","w",""].some(x=>JSON.stringify(r)===JSON.stringify(homePlan(x))); }
+function plansAuto(){ const L=state.routines||[], r=L[0]; return L.length===1&&(isHomePlan(r)||["gk","tl","ppl"].some(id=>JSON.stringify(coachPlan(id))===JSON.stringify(r))); }
+function plansFree(){ return plansAuto()&&!state.workouts.some(w=>!w.imp&&String(w.name).startsWith(state.routines[0].name+" · ")); }
 // Plan-Vorschlag beim ersten Öffnen: aus Coach-Antworten (Muskeln) oder der Trainingshäufigkeit im Fragebogen
 // Gleiche Regel wie im Coach (muskelPlanId): Push/Pull/Legs nur, wenn schon länger Krafttraining gemacht wird.
 function suggestPlanId(){

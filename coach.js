@@ -134,7 +134,7 @@ function coachQuiz(id){
     ],
     aussehen:[
       {k:"ziel", q:"Was willst du verbessern?", multi:true, opts:["Weniger Bauchfett","Mehr Muskeln","Gesicht definierter","Bessere Haltung","Frischer wirken"], emo:{"Weniger Bauchfett":"🔥","Mehr Muskeln":"💪","Gesicht definierter":"🗿","Bessere Haltung":"🧍","Frischer wirken":"✨"}},
-      {k:"gym", q:"Wie trainierst du?", opts:["Gym, schon länger","Gym, Anfänger","Zuhause","Noch gar nicht"], emo:{"Gym, schon länger":"🏋️","Gym, Anfänger":"🌱","Zuhause":"🏠","Noch gar nicht":"🛋️"}, skip:a=>!(a.ziel||[]).includes("Mehr Muskeln")},
+      {k:"gym", q:"Wie trainierst du?", opts:knownPlace()==="Gym"?["Gym, schon länger","Gym, Anfänger"]:["Gym, schon länger","Gym, Anfänger","Zuhause","Noch gar nicht"], emo:{"Gym, schon länger":"🏋️","Gym, Anfänger":"🌱","Zuhause":"🏠","Noch gar nicht":"🛋️"}, skip:a=>!(a.ziel||[]).includes("Mehr Muskeln")||knownPlace()==="Zuhause"},
       {k:"tage", q:"Wie viele Tage pro Woche kannst du?", opts:["2–3 Tage","4 Tage","5–6 Tage"], skip:a=>!(a.ziel||[]).includes("Mehr Muskeln")||!!knownTage()},
       {k:"kfa", q:"Wie hoch schätzt du deinen Körperfettanteil?", opts:kfaOpts()},
       {k:"bloat", q:"Wirkt dein Gesicht morgens aufgedunsen?", opts:["Oft","Manchmal","Selten"]},
@@ -740,8 +740,11 @@ function kcalFor(goal){ const p=state.profile, old=p.goal, ot=p.target, w=+p.wei
   const k=targets(true).kcal; p.goal=old; p.target=ot; return k; }
 // ---------- Muskeln (Teil von Aussehen) ----------
 // Split nach Trainingstagen: jeder Muskel ca. 2× pro Woche. Anfänger nicht über Torso/Limbs hinaus.
+// Wo trainiert wird: Angabe aus dem Fragebogen (nur bei Krafttraining), sonst die Coach-Antwort
+function knownPlace(){ const p=state.profile; return p.trainPlace&&p.trainFreq!=="Gar nicht"&&["Krafttraining","Beides"].includes(p.trainType)?p.trainPlace:""; }
+function gymAns(a){ return knownPlace()==="Zuhause"?"Zuhause":(a||{}).gym||""; }
 function muskelPlanId(a,lifts){
-  const gym=a.gym||(lifts?"Gym, schon länger":"Noch gar nicht");
+  const gym=gymAns(a)||(lifts?"Gym, schon länger":"Noch gar nicht");
   let t=a.tage||knownTage()||"2–3 Tage";
   // Eingetragene Häufigkeit schlägt die Angabe, wenn sie deutlich abweicht
   const ct=coachData().train; if(ct){ const v=Math.round(ct.v); t=v<=3?"2–3 Tage":v===4?"4 Tage":"5–6 Tage"; }
@@ -782,7 +785,7 @@ const PLAN_INFO={
 // Muskelaufbau als EIN kompakter Kasten statt 5 einzelner Tipps (gleiche Infos, eine Zeile pro Punkt)
 function muskelTips(a,lvl,g,fatGoal,prot,lifts){
   const pid=muskelPlanId(a,lifts), P=PLAN_INFO[pid], have=(state.routines||[]).some(r=>r.id===pid);
-  const gym=a.gym||"", beginner=gym==="Gym, Anfänger"||gym==="Noch gar nicht";
+  const gym=gymAns(a), beginner=gym==="Gym, Anfänger"||gym==="Noch gar nicht";
   const ea=(state.coach.answers||{}).gesundheit||{}, vegan=ea.stil==="Vegan";
   const noWhey=vegan||(ea.meiden||[]).includes("Milchprodukte")||(ea.intol||[]).includes("Laktose");
   const cd=coachData();

@@ -45,7 +45,10 @@ function obDefaultTarget(){
 }
 function obNeedsTarget(){ return ["lose","muscle"].includes(state.profile.goal); }
 
-// Alle Fragen in Reihenfolge. Themen-Fragen kommen aus coachQuiz(), damit Coach und Fragebogen gleich bleiben.
+// Alter, Größe und Gewicht stehen zusammen auf einer Seite: [Name, min, max, Schritt, Einheit]
+const OB_RANGE={age:["Alter",18,90,1,"Jahre"],height:["Größe",140,220,1,"cm"],weight:["Gewicht",40,200,0.5,"kg"]}, OB_RANGE_KEYS=Object.keys(OB_RANGE);
+function obNumDef(k){ const r=OB_RANGE[k]; return r?{k,q:r[0],min:r[1],max:r[2],step:r[3],unit:r[4]}:obSteps().find(x=>x.id===k&&x.kind==="num"); }
+// Alle Fragen in Reihenfolge. Kleine Zusatzfragen stehen in „more“ auf derselben Seite darunter. Themen-Fragen kommen aus coachQuiz(), damit Coach und Fragebogen gleich bleiben.
 function obSteps(){
   const p=state.profile, S=[];
   const num=(id,sec,q,min,max,step,unit)=>S.push({id,sec,kind:"num",k:id,q,min,max,step,unit});
@@ -56,9 +59,7 @@ function obSteps(){
   S.push({id:"sex",sec:"Über dich",kind:"single",req:1,q:"Dein Geschlecht",opts:list([["m","Mann","👨"],["w","Frau","👩"]]), get:()=>obProf("sex"), set:v=>{ p.sex=v; obMark("sex");
     // Startwerte passend zum Geschlecht, solange nichts eingegeben ist (sonst sieht eine Frau mit 165 cm zuerst „BMI 27,9“)
     if(!state.ob.height) p.height=v==="w"?166:178; if(!state.ob.weight) p.weight=v==="w"?64:76; }});
-  num("age","Über dich","Wie alt bist du?",18,90,1,"Jahre");
-  num("height","Über dich","Wie groß bist du?",140,220,1,"cm");
-  num("weight","Über dich","Wie viel wiegst du?",40,200,0.5,"kg");
+  S.push({id:"body",sec:"Über dich",kind:"nums",q:"Deine Körperdaten",nums:OB_RANGE_KEYS});
   S.push({id:"goal",sec:"Dein Ziel",kind:"single",req:1,q:"Dein Hauptziel?",
     opts:GOALS.map(g=>({v:g.id,l:g.name,e:OB_GOALS[g.id][0]})), get:()=>obProf("goal"),
     set:v=>{ p.goal=v; obMark("goal"); if(!state.ob.target) p.target=obDefaultTarget(); }});
@@ -76,11 +77,15 @@ function obSteps(){
   S.push({id:"trainFreq",sec:"Alltag & Training",kind:"single",req:1,q:"Wie oft trainierst du pro Woche?",sub:"Gym, Sport, Laufen – fließt in deine Kalorien ein.",
     opts:list([["Gar nicht","Gar nicht","🛋️"],["1–2× pro Woche","1–2× pro Woche","🙂"],["3–4× pro Woche","3–4× pro Woche","💪"],["5× oder öfter","5× oder öfter","🔥"]]),
     get:()=>p.trainFreq, set:v=>{ p.trainFreq=v; }});
-  if(p.trainFreq!=="Gar nicht") S.push({id:"trainType",sec:"Alltag & Training",kind:"single",q:"Welches Training?",
+  if(p.trainFreq!=="Gar nicht") S.push({id:"trainType",sec:"Alltag & Training",kind:"single",two:1,q:"Welches Training?",
     opts:list([["Krafttraining","Kraft","🏋️","Gym, Geräte, Hanteln"],["Ausdauer","Ausdauer","🏃","Laufen, Rad, Schwimmen"],["Beides","Beides","⚡"],["Weiß ich noch nicht","Weiß ich noch nicht","🤔"]]),
-    get:()=>p.trainType, set:v=>{ p.trainType=v; }});
-  // Verlauf aus einer anderen Gym-App übernehmen (nur wer trainiert)
-  if(p.trainFreq!=="Gar nicht"){
+    get:()=>p.trainType, set:v=>{ p.trainType=v; },
+    // Wer Kraft trainiert: Ort dazu, davon hängt der Startplan ab. Frühere Coach-Antwort gilt als Vorauswahl.
+    more:["Krafttraining","Beides"].includes(p.trainType)?[{id:"trainPlace",q:"Wo trainierst du?",opts:list([["Gym","Gym","🏋️"],["Zuhause","Zuhause","🏠"]]),
+      get:()=>{ const g=(state.coach.answers.aussehen||{}).gym||""; return p.trainPlace||(g==="Zuhause"?"Zuhause":/^Gym/.test(g)?"Gym":undefined); },
+      set:v=>{ p.trainPlace=v; const a=state.coach.answers.aussehen; if(a&&a.gym&&(v==="Gym")!==/^Gym/.test(a.gym)) delete a.gym; }}]:[]});
+  // Verlauf aus einer anderen Gym-App übernehmen (nur wer trainiert, nicht bei reiner Ausdauer – im Profil geht es immer)
+  if(p.trainFreq!=="Gar nicht"&&p.trainType!=="Ausdauer"){
     S.push({id:"prevApp",sec:"Alltag & Training",kind:"single",q:"Hast du vorher eine Gym-App benutzt?",sub:"Dann übernehmen wir deinen Verlauf.",
       opts:Object.keys(GYM_APPS).map(k=>({v:k,l:GYM_APPS[k].name,e:GYM_APPS[k].emo})).concat({v:"none",l:"Nein",e:"🆕"}),
       get:()=>p.prevApp, set:v=>{ p.prevApp=v; ui.gymErr=false; }});
@@ -92,9 +97,8 @@ function obSteps(){
   const gq=coachQuiz("gesundheit"), veg=["Vegan","Vegetarisch"].includes(obAns("gesundheit").stil);
   quizStep("gesundheit","Ernährung",gq.find(q=>q.k==="stil"),{opt:0,req:1,
     set:v=>{ obAns("gesundheit").stil=v; if(["Vegan","Vegetarisch"].includes(v)){ p.fish="wenig"; obMark("fish"); } }});
-  if(!veg) S.push({id:"fish",sec:"Ernährung",kind:"single",req:1,q:"Wie oft isst du Fisch?",
-    opts:list([["wenig","Selten","🥦"],["oft","Jede Woche","🐟"]]), get:()=>obProf("fish"), set:v=>{ p.fish=v; obMark("fish"); }});
-  quizStep("gesundheit","Ernährung",gq.find(q=>q.k==="intol"),{opt:0,req:1});
+  quizStep("gesundheit","Ernährung",gq.find(q=>q.k==="intol"),{opt:0,req:1,two:1,more:veg?[]:[{id:"fish",req:1,q:"Wie oft isst du Fisch?",
+    opts:list([["wenig","Selten","🥦"],["oft","Jede Woche","🐟"]]), get:()=>obProf("fish"), set:v=>{ p.fish=v; obMark("fish"); }}]});
   quizStep("gesundheit","Ernährung",gq.find(q=>q.k==="meiden"),{opt:0});
   // Haut-Probleme fragen wir alle: fließt in jede Lebensmittel-Bewertung ein
   quizStep("haut","Ernährung",Object.assign({},coachQuiz("haut").find(q=>q.k==="stoert"),{q:"Hast du Haut-Probleme?",sub:"Die Bewertung achtet dann darauf."}),{opt:0});
@@ -149,16 +153,15 @@ function renderWelcome(){
   </div>`;
 }
 // Eingabe außerhalb des erlaubten Bereichs (z. B. 17 Jahre, 1,65 statt 165 cm): nicht still ändern, sondern Hinweis + Weiter sperren
-const OB_RANGE_KEYS=["age","height","weight"];
 function obNumBad(k){
   if(!OB_RANGE_KEYS.includes(k)) return false;
-  const st=obSteps().find(x=>x.id===k), v=+state.profile[k];
-  return !st||state.profile[k]===""||!isFinite(v)||v<st.min||v>st.max;
+  const st=obNumDef(k), v=+state.profile[k];
+  return state.profile[k]===""||!isFinite(v)||v<st.min||v>st.max;
 }
 function obNumHint(k){
   const p=state.profile, m=p.height/100;
   if(obNumBad(k)){
-    const st=obSteps().find(x=>x.id===k), v=+p[k];
+    const st=obNumDef(k), v=+p[k];
     if(k==="age"&&isFinite(v)&&v>0&&v<18) return `<div class="warn">Life Maxxing ist erst ab 18.</div>`;
     if(k==="height") return `<div class="warn">Bitte in cm eingeben, z. B. 175 (${st.min}–${st.max} cm).</div>`;
     return `<div class="warn">Bitte einen Wert zwischen ${st.min} und ${st.max} ${st.unit} eingeben.</div>`;
@@ -177,8 +180,9 @@ function obNumHint(k){
   }
   return "";
 }
-function obOpt(o, on, multi, act){
-  return `<button class="ob-opt ${multi?"multi":""} ${on?"on":""}" aria-pressed="${!!on}" data-act="${act||"ob-pick"}" data-v="${esc(o.v)}">
+function obNumsHint(){ const b=OB_RANGE_KEYS.find(obNumBad); return obNumHint(b||"weight"); }   // erst die falsche Zahl erklären, sonst BMI
+function obOpt(o, on, multi, act, k){
+  return `<button class="ob-opt ${multi?"multi":""} ${on?"on":""}" aria-pressed="${!!on}" data-act="${act||"ob-pick"}" ${k?`data-k="${k}" `:""}data-v="${esc(o.v)}">
     ${o.e?`<span class="ob-e">${o.e}</span>`:""}
     <div class="grow"><b>${esc(o.l)}</b>${o.d?`<span>${esc(o.d)}</span>`:""}</div>
     <i class="ob-check">${on?"✓":""}</i></button>`;
@@ -207,11 +211,19 @@ function renderOnboard(){
         <button class="ob-nb" data-act="ob-nudge" data-d="${st.step}" aria-label="Mehr">+</button>
       </div><div class="ob-hint" id="ob-hint">${obNumHint(st.k)}</div>`;
     can=!obNumBad(st.k);
+  } else if(st.kind==="nums"){
+    body=st.nums.map(k=>{ const n=obNumDef(k), l=esc(T(n.q)); return `<div class="ob-nrow"><b>${n.q}</b>
+        <button class="ob-nb" data-act="ob-nudge" data-k="${k}" data-d="-${n.step}" aria-label="${l}: ${esc(T("Weniger"))}">−</button>
+        <label class="ob-val"><input data-act="ob-num" data-k="${k}" type="text" inputmode="decimal" autocomplete="off" aria-label="${n.q}" value="${numIn(p[k])}"><span>${n.unit}</span></label>
+        <button class="ob-nb" data-act="ob-nudge" data-k="${k}" data-d="${n.step}" aria-label="${l}: ${esc(T("Mehr"))}">+</button></div>`; }).join("")+`<div class="ob-hint" id="ob-hint">${obNumsHint()}</div>`;
+    can=!st.nums.some(obNumBad);
   } else if(st.kind==="single"||st.kind==="multi"){
     const cur=st.get(), multi=st.kind==="multi";
-    body=`${multi?`<div class="ob-multi">${st.pick?`Bis zu ${st.pick} auswählen`:"Mehrere möglich"}</div>`:""}<div class="ob-opts ${st.opts.length>5?"two":""}">${st.opts.map(o=>obOpt(o, multi?(cur||[]).includes(o.v):cur===o.v, multi)).join("")}</div>`;
+    body=`${multi?`<div class="ob-multi">${st.pick?`Bis zu ${st.pick} auswählen`:"Mehrere möglich"}</div>`:""}<div class="ob-opts ${st.two||st.opts.length>5?"two":""}">${st.opts.map(o=>obOpt(o, multi?(cur||[]).includes(o.v):cur===o.v, multi)).join("")}</div>`;
     if(st.note) body+=st.note();
     if(st.req) can=hasVal(cur);
+    (st.more||[]).forEach(m=>{ const c=m.get(); if(m.req&&!hasVal(c)) can=false;
+      body+=`<h2 class="ob-more">${m.q}</h2><div class="ob-opts two">${m.opts.map(o=>obOpt(o,c===o.v,false,"",m.id)).join("")}</div>`; });
   } else if(st.kind==="gym"){
     body=gymBody(p.prevApp);
   } else if(st.kind==="plan"){
@@ -256,7 +268,8 @@ function fullBodyPlan(){
     planDay("gkb","Ganzkörper B",[["chest_press",30],["pecdeck",25],["ohp_machine",20],["lat_close",35],["row_cable",30],["legpress",60],["hip_machine",40],["leg_ext",25],["leg_curl_seat",20],["leg_curl",20],["preacher_machine",15],["cable_crunch",15]])
   ]};
 }
-function obDefaultPlans(){ return JSON.stringify(state.routines)===JSON.stringify(defaultRoutines()); }
+// Startplan nur ersetzen, solange er automatisch angelegt und nie benutzt wurde
+function obAutoPlan(){ return (!state.planPicked||state.planPicked==="none")&&plansFree(); }
 // Tägliche Routine aus den Antworten
 function buildRoutine(){
   const p=state.profile, A=state.coach.answers, e=A.gesundheit||{}, c=[];
@@ -283,7 +296,7 @@ function buildRoutine(){
 function renderObPlan(){
   const p=state.profile, t=targets(), rt=buildRoutine();
   // Gleicher Vorschlag wie im Training-Tab (Häufigkeit aus dem Fragebogen bzw. Coach-Antworten)
-  const plan = obDefaultPlans() ? PLAN_INFO[suggestPlanId()].name : "Deine Pläne";
+  const plan = obAutoPlan() ? PLAN_INFO[suggestPlanId()].name : "Deine Pläne";
   const open = OB_TOPICS.filter(([t])=>!quizDone(t)).map(x=>x[1]);
   const stack = state.obDone||(state.ob||{}).sups ? state.stack : [];   // beim ersten Durchlauf ohne Antwort bleibt der Stack leer
   const sups = (stack.length?stack:recommendStack().map(r=>r.id)).map(id=>(SUPS.find(x=>x.id===id)||{}).name).filter(Boolean);
@@ -306,13 +319,14 @@ function renderObPlan(){
 // ---------- Aktionen ----------
 function obGo(n){ const S=obSteps(); state.step=Math.max(0,Math.min(S.length-1,(state.step||0)+n)); save(); }
 function obClampNum(k){
-  const S=obSteps(), st=S.find(x=>x.id===k); if(!st) return;
+  const st=obNumDef(k); if(!st) return;
   const p=state.profile; let v=+p[k]; if(!isFinite(v)||!v) v=st.min;
   p[k]=Math.max(st.min,Math.min(st.max,+v.toFixed(1))); obMark(k);
   if(k==="weight"&&!state.ob.target) p.target=obDefaultTarget();
 }
-function obPick(v){
-  const st=obSteps()[state.step]; if(!st||!st.opts) return;
+function obPick(v,k){
+  let st=obSteps()[state.step]; if(!st||!st.opts) return;
+  if(k){ st=(st.more||[]).find(m=>m.id===k); if(!st) return; }
   if(st.kind==="multi"){ st.set(toggleMulti(st.get(),v,st.none,st.pick)); save(); return; }
   st.set(v); save();   // nur auswählen – weiter geht es erst mit "Weiter"
 }
@@ -343,11 +357,12 @@ function obNext(){
   if(st.kind==="terms"&&!termsOk()) return;
   if(st.kind==="adult"&&state.demoNext){ seedDemo(); toast("Beispieldaten geladen"); return; }   // kam über "Mit Beispieldaten ansehen"
   if(st.kind==="num"){ if(obNumBad(st.k)) return; obClampNum(st.k); }
-  if(st.req&&!hasVal(st.get())) return;
+  if(st.kind==="nums"){ if(st.nums.some(obNumBad)) return; st.nums.forEach(obClampNum); }
+  if([st].concat(st.more||[]).some(x=>x.req&&!hasVal(x.get()))) return;
   obGo(1);
 }
-function obNudge(d){
-  const st=obSteps()[state.step]; if(!st||st.kind!=="num") return;
+function obNudge(d,k){
+  const cur=obSteps()[state.step], st=cur&&(cur.kind==="num"?cur:cur.kind==="nums"&&cur.nums.includes(k)?obNumDef(k):null); if(!st) return;
   const p=state.profile, v=(+p[st.k]||st.min)+d;
   p[st.k]=Math.max(st.min,Math.min(st.max,+v.toFixed(1))); obMark(st.k);
   if(st.k==="weight"&&!state.ob.target) p.target=obDefaultTarget();
@@ -370,6 +385,7 @@ function obRedoKeep(){
 function obBack(){
   const st=obSteps()[state.step];
   if(st&&st.kind==="num"&&!obNumBad(st.k)) obClampNum(st.k);
+  if(st&&st.kind==="nums") st.nums.filter(k=>!obNumBad(k)).forEach(obClampNum);
   // Fragebogen neu gemacht: am Anfang „Zurück“ schließt ihn (nicht zur Startseite mit „Beispieldaten“ – die würden alles ersetzen)
   if(!state.step&&state.obRedo&&!state.profile.adult) return;   // „unter 18“ angegeben: nicht zurück in die App
   if(!state.step&&state.obRedo){ obRedoKeep(); state.obRedo=false; state.onboarded=true; state.step=null; }
@@ -378,7 +394,7 @@ function obBack(){
 }
 function obFinish(){
   const p=state.profile; if(!p.adult) return;
-  if(OB_RANGE_KEYS.some(obNumBad)){ const i=obSteps().findIndex(x=>OB_RANGE_KEYS.includes(x.id)&&obNumBad(x.id)); if(i>=0){ state.step=i; save(); } return; }
+  if(OB_RANGE_KEYS.some(obNumBad)){ const i=obSteps().findIndex(x=>x.id==="body"); if(i>=0){ state.step=i; save(); } return; }
   const first=!state.obDone;
   ["age","height","weight","target"].forEach(obClampNum);
   if(!state.ob.target) p.target=obDefaultTarget();
@@ -390,7 +406,7 @@ function obFinish(){
   // Routine: neu aus den Antworten, eigene Punkte bleiben erhalten
   const own=(state.coach.routine||[]).filter(r=>!/^ob-|^u-s\d$/.test(r.id));
   state.coach.routine=buildRoutine().concat(own); state.routineSeeded=true; if(!state.rStart) state.rStart=todayIso();
-  if(obDefaultPlans()) state.routines=[coachPlan(suggestPlanId())];
+  if(obAutoPlan()) state.routines=[coachPlan(suggestPlanId())];
   if(first&&!state.ob.sups) state.stack=[];
   state.coach.skipped=OB_TOPICS.map(x=>x[0]).filter(t=>!quizDone(t));
   state.obDone=true; state.obRedo=false; delete state.obPrev; state.obMinor=false;

@@ -129,3 +129,5 @@ Object.assign(I18N.es,{"Noch Fragen offen": "Quedan preguntas"});
 Object.assign(I18N.es,{"Nochmal trainieren": "Repetir entreno"});
 Object.assign(I18N.es,{"Samenöle": "Aceites de semillas", "Samenöle meiden": "Evitar aceites de semillas", "Du willst Samenöle meiden": "Quieres evitar los aceites de semillas", "Enthält oft Samenöl – bitte Zutaten prüfen": "Suele llevar aceite de semillas – revisa los ingredientes"});
 Object.assign(I18N.es,{"Samenöle erkennt die App nur am Namen. Bitte Zutaten prüfen.": "La app detecta aceites de semillas solo por el nombre. Revisa los ingredientes."});
+Object.assign(I18N.es,{"Deine Körperdaten": "Tus datos corporales", "Wo trainierst du?": "¿Dónde entrenas?", "Gym": "Gimnasio"});
+Object.assign(I18N.es,{"Größe": "Altura"});

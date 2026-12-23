@@ -937,7 +937,7 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="ob-adult"){ if(el.dataset.v==="1"){ p.adult=true; state.obMinor=false; } else { p.adult=false; state.obMinor=true; } save(); }
   else if(act==="ob-terms"){ const on=!termsOk(); p.termsOk=on?TERMS_V:0; p.termsAt=on?todayIso():undefined; if(state.onboarded) ui.termsPending=true; save(); }
   else if(act==="terms-go"){ if(termsOk()){ ui.termsPending=false; render(); } return; }
-  else if(act==="ob-pick"){ obPick(el.dataset.v); }
+  else if(act==="ob-pick"){ obPick(el.dataset.v,el.dataset.k); }
   else if(act==="ob-next"){   // Doppeltipp auf „Weiter“ überspringt keine Frage (sonst gelten voreingestelltes Alter, Größe oder Gewicht ungesehen)
     const t=Date.now(); if(Math.abs(t-(ui.obAt||0))<350) return; ui.obAt=t; obNext(); }
   else if(act==="ob-back"){ obBack(); }
@@ -946,7 +946,7 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="gym-unit"){ const v=el.dataset.v==="1"; if(ui.gymRaw&&ui.gymRes&&!!ui.gymRes.lbs!==v) gymTake(ui.gymRaw,v); return; }
   else if(act==="gym-undo"){ if(!ui.gymAsk) ui.gymAsk=true; else { ui.gymAsk=false; const n=gymUndo(); if(n){ toast(n===1?"1 Training entfernt":n+" Trainings entfernt"); return; } } }
   else if(act==="gym-app"){ ui.gymAsk=false; ui.gymRes=null; ui.gymErr=false; openModal("gym", el.dataset.v); return; }
-  else if(act==="ob-nudge"){ obNudge(+el.dataset.d); }
+  else if(act==="ob-nudge"){ obNudge(+el.dataset.d,el.dataset.k); }
   else if(act==="ob-finish"){ obFinish(); }
   else if(act==="ob-close"){ if(!p.adult) return; obRedoKeep(); state.obRedo=false; state.onboarded=true; state.step=null; save(); }
   else if(act==="ob-redo"){ state.ob=Object.assign({},state.ob,{sex:1,goal:1,activity:1,fish:1,sups:1,target:1,weight:1}); state.obRedo=true; state.obPrev={age:p.age,height:p.height,weight:p.weight,target:p.target}; state.onboarded=false; state.step=Math.max(1,obSteps().findIndex(x=>x.id==="name")); ui.modal=null; save(); }
@@ -1220,11 +1220,9 @@ document.getElementById("app").addEventListener("click", e=>{
     ui.modal=null; ensureRoutine(); save(); toast(added.length?"In der Routine · "+added.map(id=>SUPS.find(x=>x.id===id).name).join(", ")+" im Stack":"In der Routine");
   }
   else if(act==="coach-plan"){
-    const pl=coachPlan(el.dataset.v), R=JSON.stringify(state.routines);
+    const pl=coachPlan(el.dataset.v), isHome=isHomePlan;
     // Unveränderte Start-Pläne ersetzen, damit nichts doppelt herumliegt; eigene Pläne bleiben
-    const isHome=r=>["m","w",""].some(x=>JSON.stringify(r)===JSON.stringify(homePlan(x)));   // unveränderter Zuhause-Plan (egal welches Geschlecht)
-    const untouched=R===JSON.stringify(defaultRoutines())||R===JSON.stringify([fullBodyPlan()])||(state.routines.length===1&&(isHome(state.routines[0])||["gk","tl","ppl"].some(id=>JSON.stringify(coachPlan(id))===JSON.stringify(state.routines[0]))));
-    if(untouched) state.routines=[pl];
+    if(plansAuto()) state.routines=[pl];
     else { const i=state.routines.findIndex(r=>r.id===pl.id); if(i<0) state.routines=[pl].concat(state.routines); else if(isHome(state.routines[i])) state.routines[i]=pl; }
     state.planPicked=pl.id; ui.planPrev=null; ui.modal=null; state.tab="sport"; save(); toast(pl.name+" übernommen");
   }
@@ -1525,8 +1523,8 @@ document.getElementById("app").addEventListener("input", e=>{
     const k=el.dataset.k, v=parseFloat(String(el.value).replace(DE_THOUS,x=>x.replace(/\./g,"")).replace(",","."));
     if(isFinite(v)){ state.profile[k]=v; obMark(k); if(k==="weight"&&!state.ob.target&&!obNumBad("weight")) state.profile.target=obDefaultTarget(); save(); }
     else if(String(el.value).trim()===""&&OB_RANGE_KEYS.includes(k)){ state.profile[k]=""; save(); }
-    const h=document.getElementById("ob-hint"); if(h) h.innerHTML=obNumHint(k);
-    const nb=document.querySelector('[data-act="ob-next"]'); if(nb&&OB_RANGE_KEYS.includes(k)) nb.disabled=obNumBad(k);
+    const h=document.getElementById("ob-hint"); if(h) h.innerHTML=OB_RANGE_KEYS.includes(k)?obNumsHint():obNumHint(k);
+    const nb=document.querySelector('[data-act="ob-next"]'); if(nb&&OB_RANGE_KEYS.includes(k)) nb.disabled=OB_RANGE_KEYS.some(obNumBad);
   }
   if(el.dataset.act==="reset-type"){ ui.resetTxt=el.value; const b=document.getElementById("reset-go"); if(b) b.disabled=!resetOk(el.value); }
   if(el.dataset.act==="query"){
