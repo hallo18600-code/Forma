@@ -590,7 +590,7 @@ async function bkPrep(){
 function bkSheet(){
   const B=ui.bk; if(!B) return ""; const n=(PH||[]).length;
   return `<h2>Daten sichern</h2>
-    <p class="sub">${state.workouts.length} Trainings · ${state.weights.length} Wiegepunkte${B.ph?` · ${n===1?"1 Foto":n+" Fotos"}`:""}</p>
+    <p class="sub">${(n=>n+(n===1?" Tag":" Tage")+" mit Einträgen")(Object.keys(state.days).length)} · ${state.workouts.length} Trainings · ${state.weights.length} Wiegepunkte${B.ph?` · ${n===1?"1 Foto":n+" Fotos"}`:""}</p>
     ${n?`<div class="group mt-3"><button class="g-row" data-act="bk-ph" aria-pressed="${!!B.ph}"><div class="grow"><b>Fortschrittsfotos mitsichern</b></div>${tog(B.ph)}</button></div>`:""}
     ${PH_ERR||B.err?`<div class="warn">Die Fotos konnten nicht geladen werden. Sichere die Daten ohne Fotos.</div>`:""}
     <p class="sub mt-3">Die Datei ist nicht verschlüsselt. Bewahre sie so auf, dass nur du sie öffnen kannst.</p>

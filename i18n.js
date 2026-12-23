@@ -32,6 +32,13 @@ function trList(D,x){
   const low=P.map((p,i)=>i&&!/\d/.test(p)?p[0].toLowerCase()+p.slice(1):p), last=low.pop();
   return low.join(", ")+" "+TR_UND[LANG][m[2]==="und"?0:1]+" "+last;
 }
+// Name aus dem Bundeslebensmittelschlüssel: längstes bekanntes Lebensmittel am Anfang, danach dürfen nur bekannte Zubereitungen stehen. Sonst null (bleibt deutsch).
+function trBls(x){
+  const B=window.BLS_TR; if(!B||x.length>90) return null; if(B.s[x]) return B.s[x];
+  for(let i=x.length;(i=Math.max(x.lastIndexOf(" ",i-1),x.lastIndexOf(",",i-1)))>0;){ const s=B.s[x.slice(0,i)]; if(!s) continue;
+    const P=x.slice(i).replace(/^[, ]+/,"").split(", ").map(q=>B.p[q]); return P.every(Boolean)?(s.endsWith(")")?s.slice(0,-1)+", ":s+" (")+P.join(", ").replace(/ \(([^()]*)\)/g,", $1")+")":null; }
+  return null;
+}
 function tr(s){
   if(LANG==="de"||!s) return s;
   const D=I18N[LANG]; if(!D) return s;
@@ -49,6 +56,7 @@ function tr(s){
       if(D[k]!=null) out=trFill(D[k],nums);
       else if(w){ const m=core.match(w[0]), t=tr(m[1]); out=w[1].replace("{*}",w[1].startsWith("{*}")&&t!==m[1]?t[0].toUpperCase()+t.slice(1):t); }
       else if(trList(D,core)!=null) out=trList(D,core);
+      else if(trBls(core)!=null) out=trBls(core);
       else {
         // Klein geschriebener Satzanfang („nach 8 Wochen …“): groß nachschlagen, klein zurückgeben
         const up=core[0].toUpperCase()+core.slice(1), ku=trNorm(up)[0];
