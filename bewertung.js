@@ -956,10 +956,12 @@ function scoreFood0(item,goal){
     else if(p==="%"){ if(fa<10) return; t=t.slice(1); }
     fn(t,w0-i);
   });
+  const aniFat=id==="goodfat"&&fa>=60&&(+item.sat>0?+item.sat/fa>=0.35:/(ghee|butterschmalz|schmalz|talg)/.test(h)&&!/gans/.test(h));
   // 1) Grundwert der Art (Wissen: naturbelassen, Primal, typische Mikronährstoffe)
   if(cat){
-    score=cat.b[gi];
-    catTexts(cat.g[gi],good,11); catTexts(cat.x[gi],bad,11);
+    // Tierische Kochfette (Butterschmalz, Talg, Schweineschmalz) sind überwiegend gesättigt: wie Butter und Kokosöl einordnen, nicht wie Olivenöl
+    score=aniFat&&gi>1?[0,0,60,66][gi]:cat.b[gi];
+    catTexts(aniFat&&gi>1?"Natürliches Fett zum Kochen":cat.g[gi],good,11); catTexts(aniFat&&gi>1?"Viel gesättigtes Fett – sparsam":cat.x[gi],bad,11);
   } else {
     const B={1:[66,68,70,66],2:[56,54,56,58],3:[50,48,46,50],4:[30,26,22,28]};
     score=(B[nova]||(item.processed?[34,30,24,30]:[52,52,52,52]))[gi];
@@ -1018,6 +1020,7 @@ function scoreFood0(item,goal){
     let hit=null, hs=0; for(const x of R_MICRO){ if(/seelachs/.test(h)&&x.k.includes("lachs")) continue; const v=Math.max(...x.k.map(k=>kwHit(h,words,k))); if(v>hs){ hs=v; hit=x; if(v===2) break; } }
     // Fruchtjoghurt oder Käse "mit Heidelbeere": Die Frucht ist nur Geschmack, ihre Vitamine zählen nicht
     if(hit&&["dairy","protdairy","kefir","cheese","butter"].includes(id)&&!hit.k.some(k=>/ziegen|schafs|feta|hirten|buffel|kefir/.test(k))) hit=null;
+    if(aniFat) hit=null;   // Rindertalg ist reines Fett: Zink, Eisen und Vitamin B12 stecken im Fleisch
     R_MICRO_HIT=hit;
     if(hit){ score+=hit[GK]||0; if(hit[TK]) good(hit[TK],12.5); if(hit[BK]) bad(hit[BK],8); }
   }
@@ -1100,7 +1103,7 @@ function scoreFood0(item,goal){
     else score=Math.max(score,Math.min(t,cat.b[gi]+[8,47,8,6][gi]-Math.min(3,2*su))); }   // knapp unter Zero
   score=rSoft(score);
   // 6) Persönliches aus dem Fragebogen – alles landet sichtbar unter „Für dich“ (mit Grund, woher es kommt)
-  const ctx={item,g,id,cat,heavy,nova,h,kc,pr,cb,fa,su,fi,sa,drink,okFood,junk,fruity,ps,highGI,novaUnk};
+  const ctx={aniFat,item,g,id,cat,heavy,nova,h,kc,pr,cb,fa,su,fi,sa,drink,okFood,junk,fruity,ps,highGI,novaUnk};
   const pers=rPersonal(ctx), notes=pers.notes;
   const preP=score; score+=pers.delta;
   rTextCheck(pros,cons,{kc,kcL:+item.kcal||0,pr,fa,su,cb,sa,saKnown:item.salt!=null&&item.salt!=="",fiber:item.fiber,h,id,heavy});
@@ -1119,7 +1122,7 @@ function scoreFood0(item,goal){
 // Unverträglichkeiten wirken stark (Sicherheit). Alles andere zusammen höchstens −14 bis +10, damit die Zahl ehrlich bleibt.
 // Ernährungsform & „meiden“ ändern die Zahl nicht (nur Hinweis), damit z. B. Fleisch für Vegetarier nicht „ungesund“ wirkt.
 function rPersonal(c,AA){
-  const {item,g,id,heavy,h,kc,pr,su,fi,sa,drink,okFood,fruity}=c;
+  const {item,g,id,heavy,h,kc,pr,su,fi,sa,drink,okFood,fruity,aniFat}=c;
   const A=(AA!==undefined?AA:state.coach.answers)||{}, ea=A.gesundheit||{}, ha=A.haut||{}, hr=A.haare||{}, sl=A.schlaf||{}, au=A.aussehen||{}, P=state.profile||{};
   const notes=[], NOTE=t=>{ if(!notes.includes(t)) notes.push(t); };
   const hard=[], soft=[];
@@ -1134,7 +1137,7 @@ function rPersonal(c,AA){
   else if(ea.stil==="Vegetarisch"&&meat) NOTE(!MEATC.includes(id)&&/gelatine|gummi|fruchtgumm|marshmallow/.test(h)?"Enthält Gelatine – nicht vegetarisch":"Enthält Fleisch oder Fisch – passt nicht zu deiner vegetarischen Ernährung");
   if((ea.stil==="Whole Foods"||ea.stil==="Primal")&&heavy) NOTE("Stark verarbeitet – passt nicht zu "+ea.stil);
   if(ea.stil==="Primal"&&(plant||/(soja|\bsoy\b|tofu)/.test(h))) NOTE("Ersatzprodukt – passt nicht zu Primal");
-  else if(ea.stil==="Primal"&&["legume","wholewheat"].includes(id)) NOTE(id==="legume"?"Hülsenfrucht – passt nicht zu Primal":"Getreide – passt nicht zu Primal");
+  else if(ea.stil==="Primal"&&(["legume","wholewheat","oats"].includes(id)||id==="refined"&&!/(glasnudel|starke|kartoffel|gnocchi|konjak|reis)/.test(h))) NOTE(id==="legume"?"Hülsenfrucht – passt nicht zu Primal":"Getreide – passt nicht zu Primal");
   const meiden=(ea.meiden||[]).filter(x=>x!=="Nichts");
   if(meiden.includes("Zucker")&&su>=8&&!R_FRUITY.includes(id)) NOTE("Viel Zucker – du willst Zucker meiden");
   if(meiden.includes("Milchprodukte")&&(["protdairy","kefir","dairy","cheese","butter","whey","coffeemilk"].includes(id)||foodHas(item,"lak"))&&!plant) NOTE("Du willst Milchprodukte meiden");
@@ -1172,7 +1175,7 @@ function rPersonal(c,AA){
     if(id==="alcohol") H(-8,"Alkohol verstärkt Rötungen","Rötung");
     if(/omega/i.test(micro)||id==="fattyfish") H(5,"Enthält Omega-3-Fettsäuren","Rötung");
   }
-  if((hp.includes("Trockenheit")||ha.bild==="Trocken")&&((R_GOODFAT.includes(id)&&!["butter","coconut","redmeat"].includes(id))||/omega|vitamin e/i.test(micro))&&!heavy) H(5,"Ungesättigte Fettsäuren","trocken");
+  if((hp.includes("Trockenheit")||ha.bild==="Trocken")&&((R_GOODFAT.includes(id)&&!["butter","coconut","redmeat"].includes(id))||/omega|vitamin e/i.test(micro))&&!heavy&&!aniFat) H(5,"Ungesättigte Fettsäuren","trocken");
   if((hp.includes("Wirkt stumpf")||hp.includes("Pigmentflecken"))&&(["berries","skinveg","vitc","vegjuice"].includes(id)||/antioxid|vitamin c|carotin|polyphenol/i.test(micro))&&!heavy) H(5,"Enthält Antioxidantien",hp.includes("Wirkt stumpf")?"wirkt stumpf":"Pigmentflecken");
   if(hp.includes("Erste Fältchen")&&(["broth","fattyfish","vitc"].includes(id)||/kollagen|vitamin c/i.test(micro))&&!heavy) H(5,"Kollagen & Vitamin C","Fältchen");
   if((hp.includes("Glänzt / große Poren")||ha.bild==="Fettig")&&["refined","sweets","fastfood","chips","cereal"].includes(id)) H(-5,"Schnelle Carbs können fettige Haut fördern","fettig");
