@@ -274,3 +274,6 @@ Damit hat jedes eingebaute Lebensmittel einen Salzwert.
 Brot, Fertigpizza, Magerquark, Naturjoghurt 3,5 %, Gouda, Thunfisch, Tofu, Linsen, Kartoffeln, Nudeln, Apfel, Blaubeeren, Brokkoli,
 Avocado, Mandeln, Erdnussbutter, Rinderhack, Haferdrink, Granola, Vollmilchschokolade, Kartoffelchips, Pommes, Salami, Energy Drink
 hatten schon einen Salzwert; dieser blieb unverändert.
+
+Nachtrag Dez 2026: „Nudeln (trocken)“ (fehlt im BLS). Alle Nährwerte = Median von 279 Produkten aus Open Food Facts DE (Name nur Spaghetti, Penne, Fusilli,
+Farfalle, Tagliatelle, Makkaroni, Rigatoni, Linguine oder Nudeln, über 300 kcal): 356 kcal, 12 g Protein, 71 g Kohlenhydrate, 1,5 g Fett, 3 g Zucker, 3,2 g Ballaststoffe, 0 g Salz.
