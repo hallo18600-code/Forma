@@ -132,7 +132,7 @@ Sojadrink;Sojamilch;40;3.5;2.5;1.8;2;0.5;200;;
 Mandeldrink;Mandelmilch;24;0.5;3;1.1;3;0.3;200;;
 Naturjoghurt 1,5 %;Joghurt|Joghurt fettarm;47;4;6;1.5;6;0;150;;
 Griechischer Joghurt;;130;5;4;10;4;0;150;;
-Hüttenkäse;Cottage Cheese|Körniger Frischkäse;100;12;3;4;3;0;200;;
+Hüttenkäse;Cottage Cheese;100;12;3;4;3;0;200;;
 Frischkäse;Philadelphia;250;6;4;23;4;0;;20;
 Mozzarella;;250;18;1;19;1;0;125;;
 Emmentaler;Käse;380;28;0;30;0;0;;25;

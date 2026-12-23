@@ -83,7 +83,9 @@ function unitsFor(it){
   let t=" "+NORM(String(it.name).replace(/\((Pfanne|Ofen|Grill|mit Fett[^)]*)\)/gi," ")+" "+((it.al||[]).join(" "))).replace(/[-_/,.()]+/g," ").replace(/gebraten/g,"gebrat")+" ";
   // Gerichte aus dem Bundeslebensmittelschlüssel nennen ihre Soße mit („Pizza Hawaii (mit Tomatensauce …)“, „Gurkensalat mit Essigmarinade“):
   // Die Menge richtet sich nach dem Gericht, nicht nach der Soße (sonst 1 Esslöffel Pizza)
-  if(it.src==="bls"){ const h=NORM(it.name).split(/ \(| mit | ohne | in |, /)[0]; if(h.length<NORM(it.name).length&&!P_SAUCE.test(h)&&!/, pulver|bruhwurfel/.test(NORM(it.name))) t=t.replace(new RegExp(P_SAUCE.source,"g")," "); }
+  // Auch Beilagen und Brühe zählen nicht („Kartoffelsuppe mit Gemüsebrühe“ ist ein Teller, kein Teelöffel; „Hecht mit Weißweinsauce“ kein Esslöffel).
+  if(it.src==="bls"){ const n0=NORM(it.name).replace(/ \([^)]*(teig|masse|biskuit)[^)]*\)/g,""), h=n0.split(/^speiseeis/.test(n0)?/ \(|, | mit | in /:/ \(?(?:mit|ohne|in|von|vom|aus) /)[0];
+    if(!P_SAUCE.test(h)&&!/, pulver|bruhwurfel|(makrele|hering|sardine|thunfisch|buckling).*konserve/.test(n0)) t=" "+h.replace(/[-_/,.()]+/g," ").replace(/gebraten/g,"gebrat")+" "+(n0.slice(h.length).match(/\b(getrocknet|trockenprodukt|gemahlen|brotaufstrich|waffeltute)\b/g)||[]).join(" ")+" "; }
   const nm=" "+NORM(it.name)+" ", has=re=>pRe(re).test(t), hasN=re=>pRe(re).test(nm), kc=+it.kcal||0, pw=+it.pieceG||0, sw=+it.sliceG||0;
   const R=Math.round, word=tab=>{ for(const k in tab){ if(t.includes(k)) return tab[k]; } return 0; };
   let u=null, ml=false;
@@ -140,7 +142,7 @@ function unitsFor(it){
   else if(has(/ eis |eiscreme|speiseeis|gelato|sorbet|magnum|cornetto|stieleis|ice cream/)&&!has(/ tee |eistee|kaffee/)) u=[["kugel",pw||50,"kugel",1],["becher",150,"becher"]];
   else if(kc>200&&has(/porridge|haferbrei|overnight oats/)) u=[["el",10],["schale",50,"schale",1],["schale_g",80,"schale_g"]];   // trocken, noch ohne Wasser oder Milch
   else if(has(/porridge|haferbrei|overnight oats/)) u=[["schale",pw||250,"schale",1]];
-  else if(kc>200&&has(/hafer|flocken|musli|granola|cornflakes|crunchy|knusper|cerealien|cereal|oats|smacks|loops|pops /)) u=[["el",10],["schale",50,"schale",1],["schale_g",80,"schale_g"]];
+  else if(kc>200&&has(/hafer|flocken|musli|granola|cornflakes|flakes|crunchy|knusper|cerealien|cereal|oats|smacks|loops|pops /)) u=[["el",10],["schale",50,"schale",1],["schale_g",80,"schale_g"]];
   else if(kc>=350&&has(/schoko|chocolate|chocolat|zartbitter|vollmilch|praline|ritter sport|milka|lindt|toblerone|cacao|noir |dark /)) u=[["stueckchen",5,"stueckchen"],["reihe",20,"reihe",1],["tafel",100,"tafel"]];
   else if(has(/gummi|fruchtgummi|bonbon|lakritz|weingummi|marshmallow|haribo|goldbaren|lutscher|smarties|m&m|kaubonbon/)) u=[["stueck",3,"stueckchen"],["hand",25,"hand",1],["tuete",200,"tuete"]];
   else if(has(/popcorn/)) u=[["hand",8,"hand"],["schale",30,"schale",1],["tuete",90,"tuete"]];

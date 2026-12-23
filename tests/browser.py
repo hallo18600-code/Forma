@@ -32,6 +32,14 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
    { let n=0, e=0; try{ await jsonRows('{"rows":[["1","A"],["2","B"]',L=>n+=L.length); }catch(x){ e=1; } ok("Halbe Datenbank wird still übernommen",e===1&&n===0); await jsonRows('{"rows":[["1","A"],["2","B"]]}',L=>n+=L.length); ok("Datenbank lesen",n===2); }
    const parts=t=>smartParse(t).items.map(i=>i.name).join(" + ");
    ok("„3 Eier in Butter gebraten“ verliert die Eier: "+parts("3 Eier in Butter gebraten"),parts("3 Eier in Butter gebraten")==="Ei + Butter");
+   if(BLSDB.ok&&FOODDB.ok){ const pg=t=>smartParse(t).items.map(i=>i.name.replace(/ \(roh\)|,? roh| gekocht/g,"")+" "+i.grams).join(" + ");   // Text → Lebensmittel und Gramm
+     [["Haferflocken mit Milch, keine Butter","Haferflocken 50 + Vollmilch 150"],["Kaffee mit etwas Milch und ohne Zucker","Kaffee 200 + Vollmilch 30"],["Brot mit Butter, aber ohne Käse, und ein Ei","Vollkornbrot 45 + Butter 8 + Ei 60"],["Burger ohne Käse und Pommes","Burger 220 + Pommes 150"],["Kaffee ohne Zucker und Milch","Kaffee 200"],
+      ["zweihundertfünfzig Gramm Magerquark","Magerquark 250"],["fünfhundert Milliliter Milch","Vollmilch 500"],["ein Pfund Hackfleisch","Hackfleisch 500"],["zwei bis drei Eier","Ei 150"],["zwei halbe Brötchen","Brötchen 60"],["eine Halbe Bier","Bier 500"],["30 g Whey in Wasser","Proteinpulver 30 + Wasser 250"],["Cola ohne Zucker","Cola Zero 330"],
+      ["zwei gekochte Eier","Ei 120"],["Sushi","Sushi 200"],["zwei Eiweiß und ein Ei","Hühnerei Eiklar 66 + Ei 60"]].forEach(([t,w])=>ok("„"+t+"“ → "+pg(t)+" statt "+w,pg(t)===w));
+     const m=t=>smartParse(t).miss.join("|"); ok("Unbekanntes Wort still verloren",/kantine/.test(m("Kantine Schnitzel mit Kartoffelsalat"))||/kantine/.test(m("Schnitzel Kantine"))); ok("„beim Bäcker“ stört",pg("beim Bäcker eine Butterbrezel").startsWith("Brezel 90")&&!m("beim Bäcker eine Butterbrezel"));
+     // Gerichte aus dem Bundeslebensmittelschlüssel: die Menge kommt vom Gericht, nicht von Soße, Brühe oder Zucker im Namen
+     const du=n=>{ const r=BLSDB.rows.find(x=>x[1].startsWith(n)), d=r&&unitsFor(blsItem(r)).find(u=>u.d); return d?d.g:0; };
+     [["Kartoffelsuppe mit Gemüsebrühe",250],["Quarkklöße mit",60],["Tomatensuppe mit Fleischbrühe",250],["Pizza Margherita (mit",300],["Risotto gedünstet mit Gemüsebrühe",250],["Lachs gebraten, in Grundsauce",100]].forEach(([n,g])=>ok("Standardmenge "+n+": "+du(n)+" g",du(n)>=g)); }
    ok("Thunfisch in Öl bleibt ein Lebensmittel",!/ \+ /.test(parts("Thunfisch in Öl")));
    if(BLSDB.ok){ ok("„100 g Leber“ ist nicht Leberkäse",/^Rind Leber/.test(parts("100 g Leber"))); ok("Rapsöl ist nicht Olivenöl",/^Rapsöl/.test(parts("1 EL Rapsöl")));
      const f=n=>blsItem(BLSDB.rows.find(x=>x[1]===n)), t=scoreFood(f("Rinderfett/Rindertalg"),"skin"), b=scoreFood(f("Butterschmalz"),"skin");
