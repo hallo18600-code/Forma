@@ -1145,7 +1145,7 @@ document.getElementById("app").addEventListener("click", e=>{
     const pl=coachPlan(el.dataset.v), R=JSON.stringify(state.routines);
     // Unveränderte Start-Pläne ersetzen, damit nichts doppelt herumliegt; eigene Pläne bleiben
     const isHome=r=>["m","w",""].some(x=>JSON.stringify(r)===JSON.stringify(homePlan(x)));   // unveränderter Zuhause-Plan (egal welches Geschlecht)
-    const untouched=R===JSON.stringify(defaultRoutines())||R===JSON.stringify([fullBodyPlan()])||(state.routines.length===1&&isHome(state.routines[0]));
+    const untouched=R===JSON.stringify(defaultRoutines())||R===JSON.stringify([fullBodyPlan()])||(state.routines.length===1&&(isHome(state.routines[0])||["gk","tl","ppl"].some(id=>JSON.stringify(coachPlan(id))===JSON.stringify(state.routines[0]))));
     if(untouched) state.routines=[pl];
     else { const i=state.routines.findIndex(r=>r.id===pl.id); if(i<0) state.routines=[pl].concat(state.routines); else if(isHome(state.routines[i])) state.routines[i]=pl; }
     state.planPicked=pl.id; ui.planPrev=null; ui.modal=null; state.tab="sport"; save(); toast(pl.name+" übernommen");

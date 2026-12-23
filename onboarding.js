@@ -245,7 +245,7 @@ function persoTags(){
   (e.meiden||[]).filter(x=>x!=="Nichts").forEach(x=>out.push("Ohne "+x));
   ((state.coach.answers.haut||{}).stoert||[]).filter(x=>x!=="Nichts Bestimmtes").slice(0,2).forEach(x=>out.push("Haut: "+x));
   (e.intol||[]).filter(x=>x!=="Nein, alles okay").forEach(x=>out.push("Ohne "+x));
-  foodFocus().filter(x=>x!=="Nichts Bestimmtes").forEach(x=>out.push(x));
+  foodFocus().filter(x=>x!=="Nichts Bestimmtes"&&!(x==="Weniger Zucker"&&(e.meiden||[]).includes("Zucker"))).forEach(x=>out.push(x));
   return [...new Set(out)];
 }
 function fullBodyPlan(){
@@ -262,6 +262,8 @@ function buildRoutine(){
   // Pro beantwortetem Thema genau ein Punkt, damit die Liste kurz bleibt
   ["schlaf","haut","aussehen","gesundheit","haare"].forEach(t=>{
     if(!Object.keys(A[t]||{}).length) return;
+    // Haut-Frage im Ernährungsteil bekommt jeder: „Nichts Bestimmtes“ allein ist kein Grund für Skincare in der Routine
+    if(t==="haut"&&!quizDone("haut")&&![].concat(A.haut.stoert||[]).some(x=>x!=="Nichts Bestimmtes")) return;
     const r=coachAdvice(t).routine; if(r) c.push({id:"ob-"+t, topic:t, title:r.title, detail:r.detail, product:null, area:area[t]});
   });
   // „Gewohnheiten“ gewählt: die beiden einfachen Alltagspunkte dazu (fallen weg, wenn ein Coach-Punkt sie schon abdeckt)
