@@ -904,6 +904,8 @@ function scoreFoodNow(item,goal){
   const out=scoreFood1(item,goal);
   // Niedrige Zahl immer mit Grund (z. B. Dinkelwaffel mit 12 g Protein: „Kaum Protein“ passt nicht, „gepufft“ schon)
   if(out.score!=null&&out.score<50&&!(out.bad||[]).length&&item.type!=="sup"){ const c=rClassify(item).cat, w=((c&&c.x)||[]).find(t=>t&&!/^[~%]|protein/i.test(t)); if(w) out.bad=[w]; }
+  // Ebenso eine gute Zahl: eine Stärke der Art nennen, die keiner Schwäche widerspricht
+  if(out.score!=null&&out.score>=70&&!(out.good||[]).length&&item.type!=="sup"){ const c=rClassify(item).cat, bk=new Set((out.bad||[]).flatMap(rKeys)), w=((c&&c.g)||[]).find(t=>t&&!/^[~%]|protein|kalorien/i.test(t)&&!rKeys(t).some(k=>bk.has(k))); if(w) out.good=[w]; }
   // Was in der Datenbank fehlt, wird angezeigt statt geschätzt
   if(item.src==="off"){ const u=[]; if(!(+item.nova)&&!item.processed) u.push("Verarbeitungsgrad"); if(item.fiber==null||item.fiber==="") u.push("Ballaststoffe"); if(u.length) out.unknown=u; }
   return out;
