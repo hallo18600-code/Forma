@@ -902,6 +902,8 @@ function scoreFoodNow(item,goal){
   const miss=rMissing(item);
   if(miss.length) return {score:null,noScore:true,missing:miss,good:[],bad:[],notes:[],perso:[],reasons:[]};
   const out=scoreFood1(item,goal);
+  // Niedrige Zahl immer mit Grund (z. B. Dinkelwaffel mit 12 g Protein: „Kaum Protein“ passt nicht, „gepufft“ schon)
+  if(out.score!=null&&out.score<50&&!(out.bad||[]).length&&item.type!=="sup"){ const c=rClassify(item).cat, w=((c&&c.x)||[]).find(t=>t&&!/^[~%]|protein/i.test(t)); if(w) out.bad=[w]; }
   // Was in der Datenbank fehlt, wird angezeigt statt geschätzt
   if(item.src==="off"){ const u=[]; if(!(+item.nova)&&!item.processed) u.push("Verarbeitungsgrad"); if(item.fiber==null||item.fiber==="") u.push("Ballaststoffe"); if(u.length) out.unknown=u; }
   return out;

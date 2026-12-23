@@ -24,7 +24,7 @@ CHECK = r"""()=>{
   res.sort((x,y)=>y[0]-x[0]||x[1]-y[1]); return res.slice(0,limit||30).map(r=>FOODDB.rows[r[1]][0]).join(); }
  // Suchtexte gleich wie in der Datenbank aufbereitet?
  for(let i=0;i<FOODDB.rows.length;i+=97){ const x=FOODDB.rows[i]; n++;
-  if(FOODDB.nm[i]!==NORM(x[1])||FOODDB.lc[i]!==NORM(x[1]+" "+(x[2]||""))) { fail("Suchtext anders aufbereitet",x[1]); break; } }
+  if(FOODDB.nm[i]!==NORM(x[1]).replace(/'/g,"")||FOODDB.lc[i]!==NORM(x[1]+" "+(x[2]||"")).replace(/'/g,"")) { fail("Suchtext anders aufbereitet",x[1]); break; } }
  const words=["haferflocken","skyr natur","coca cola zero","müsli","vollkornbrot","käse","milch 1,5","apfelsaft","ja! milch","über","äpfel","nutella","chips paprika","monster energy","rinderhack","haehnchen"];
  dbLast=null;
  for(const w of words){
