@@ -240,6 +240,10 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
  // Coach-Liste: „In deiner Routine ✓“ und „Offen“ nie gleichzeitig
  { back(); state.tab="coach"; ui.modal=null; state.coach.answers={haut:{stoert:["Unreinheiten"]}}; state.coach.routine=[{id:"ob-haut",topic:"haut",title:"X",detail:""}]; const R=[...new DOMParser().parseFromString(renderCoach(),"text/html").querySelectorAll('[data-type="area"].meal-row')];
    ok("Coach-Liste widerspricht sich",R.length>3&&!R.some(r=>/In deiner Routine/.test(r.textContent)&&r.querySelector(".tagp.open"))&&/Noch Fragen offen/.test(R.find(r=>r.dataset.id==="haut").textContent)&&!!R.find(r=>r.dataset.id==="haare").querySelector(".tagp.open")); }
+ // Schritte: Verlauf und Wochenrückblick rechnen gleich, der laufende Tag zählt nicht mit
+ { back(); const T0=todayIso(), kpi=()=>new DOMParser().parseFromString(stepsCard(),"text/html").querySelector(".kpi b").textContent.replace(/\D/g,""), set=o=>{ state.days={}; Object.entries(o).forEach(([n,v])=>{ (state.days[addDays(T0,-n)]=blankDay()).steps=v; }); }; state.date=T0;
+   set({0:500,1:8000,2:9000,7:10000,8:99999}); ok("Schritte ohne laufenden Tag",kpi()==="9000"); set({0:500}); ok("Schritte nur heute",kpi()==="500");
+   const so=addDays(weekStart(T0),-1); state.days={}; for(let i=0;i<7;i++) (state.days[addDays(so,-i)]=blankDay()).steps=6000+i*500; state.date=so; ok("Schritte wie im Wochenrückblick",kpi()===String(Math.round(rbStats("w",-1).steps))); }
  back(); save(); render(); return F.slice(0,12); }"""
 
 def run():

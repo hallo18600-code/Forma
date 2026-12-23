@@ -117,7 +117,8 @@ function stepsCard(){
   const goal=state.profile.stepGoal||10000, fmt=v=>Math.round(v).toLocaleString(LOC);
   const sel=(state.days[state.date]||{}).steps||0, pct=Math.min(1,sel/goal);
   const pts=Array.from({length:14},(_,i)=>addDays(state.date,i-13)).map((s,i)=>({s,i,v:(state.days[s]||{}).steps||0}));
-  const last7=pts.slice(7).filter(q=>q.v>0), avg=last7.length?last7.reduce((a,q)=>a+q.v,0)/last7.length:0;
+  // Wie im Wochenrückblick: Der laufende Tag ist noch nicht vorbei und zählt nur, wenn es sonst keinen gibt
+  const run=state.date===todayIso(), full=pts.slice(run?6:7,run?13:14).filter(q=>q.v>0), last7=full.length?full:pts.slice(13).filter(q=>q.v>0), avg=last7.length?last7.reduce((a,q)=>a+q.v,0)/last7.length:0;
   const best=Math.max(0,...pts.map(q=>q.v));
   let streak=0, d=todayIso(); const got=x=>((state.days[x]||{}).steps||0)>=goal;
   if(!got(d)) d=addDays(d,-1); while(got(d)&&streak<400){ streak++; d=addDays(d,-1); }
