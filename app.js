@@ -1104,7 +1104,11 @@ document.getElementById("app").addEventListener("click", e=>{
     const e=amtEntry(); if(!e) return;
     const m={ uid:uid(), id:el.dataset.id, slot:ui.addSlot||"snack", ...e }; day().meals.push(m);
     ui.amtFor=null;
-    syncAuto(state.date); ui.modal=null; save(); toast("Im Tagebuch",addedUndo([m.uid]));
+    // Aus der Suche (auch per Barcode dort): zurück zur leeren Suche fürs nächste Lebensmittel, „Fertig“ schließt
+    const it=ui.from&&ui.from.type==="scan"&&foods().find(x=>x.id===m.id);
+    syncAuto(state.date); ui.modal=null; save();
+    if(it){ ui.query=""; ui.scanMax=30; ui.scanView="list"; openModal("scan"); toast(T("Hinzugefügt")+" · "+amtTxt(it,m),addedUndo([m.uid])); }
+    else toast("Im Tagebuch",addedUndo([m.uid]));
   }
   else if(act==="del-meal"){ day().meals=day().meals.filter(m=>m.uid!==el.dataset.id); syncAuto(state.date); save(); }
   else if(act==="save-custom"){

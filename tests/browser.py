@@ -254,6 +254,10 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
    ok("Ei in ganzen Schritten",t(1)===2&&t(1)===3&&t(-1)===2&&t(-1)===1&&t(-1)===.5&&t(1)===1); I().value="1,5"; I().dispatchEvent(new Event("input",{bubbles:true})); const g=unitsFor(foods().find(x=>x.id==="ei")).find(u=>u.k==="stueck").g;
    ok("1½ Eier über das Feld",ui.qty===1.5&&ui.portion===Math.round(g*1.5)&&document.getElementById("qty-g").textContent.includes(ui.portion)); ok("Von 1½ auf ganze Stücke",t(1)===2&&I().value==="2"); I().value=""; I().dispatchEvent(new Event("input",{bubbles:true})); ok("Leeres Anzahl-Feld ändert nichts",ui.qty===2);
    ok("Teller in halben Schritten",qtyStep({k:"teller",g:300},1,1)===1.5&&qtyStep({k:"scheibe",g:50},1.5,-1)===1&&qtyStep({k:"riegel",g:40},2,-1)===1); }
+ // Nach „Hinzufügen“ aus der Suche zurück zur leeren Suche, sonst schließen
+ { back(); state.date=todayIso(); const q=s=>document.querySelector("#app > .sheet:not(.out) "+s), n=()=>(day().meals||[]).length; ui.addSlot="lunch"; ui.dash="meal"; ui.scanView="list"; ui.query="lachs"; openModal("scan"); openModal("product","skyr"); const a=n(); q('[data-act="log-food"]').click();
+   ok("Zurück zur Suche",ui.modal&&ui.modal.type==="scan"&&ui.scanView==="list"&&!ui.query&&q('[data-act="query"]').value===""&&n()===a+1&&ui.addSlot==="lunch"); ok("Rückgängig nach Suche",!!document.querySelector(".toast-undo")); document.querySelector(".toast-undo").click(); ok("Rückgängig entfernt",n()===a); q(".yfertig").click(); ok("Fertig schließt",!ui.modal&&ui.dash==="meal");
+   openModal("product","skyr"); q('[data-act="log-food"]').click(); ok("Ohne Suche schließt das Fenster",!ui.modal&&n()===a+1); ui.dash=null; ui.toast=null; ui.undo=null; }
  back(); save(); render(); return F.slice(0,12); }"""
 
 def run():
