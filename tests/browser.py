@@ -17,6 +17,7 @@ VIEWS += [("mahlzeit", "state.tab='heute';ui.addSlot='breakfast';ui.dash='meal';
 VIEWS += [(m + a, f"ui.dash=null;openModal('{m}'{','+repr(a) if a else ''})") for m, a in [("scan", ""), ("product", "skyr"), ("product", "cola"), ("details", ""), ("rem", ""), ("dayscore", ""),
     ("rueckblick", ""), ("pref", "gesundheit:stil"), ("goal", ""), ("body", ""), ("weigh", ""), ("stack", ""), ("custom", ""), ("steps", ""), ("entries", ""), ("gym", ""), ("reset", ""), ("privacy", ""),
     ("impressum", ""), ("quellen", ""), ("lang", ""), ("micok", ""), ("dish-save", ""), ("area", "haut"), ("area", "schlaf"), ("area", "haare"), ("area", "aussehen"), ("area", "gesundheit"), ("ph-add", ""), ("rezepte", "")]]
+VIEWS += [("sichern", "ui.dash=null;ui.modal=null;ui.bk={ph:true,file:null};openModal('backup');bkPrep()")]
 VIEWS += [("rezept", "ui.dash=null;openModal('rezepte');ui.rzSlot='dinner';openModal('rezept',rzList('dinner').L[0].r.id)")]
 VIEWS += [("live", "ui.dash=null;ui.modal=null;ui.workout={name:'T',t0:Date.now(),exercises:[{id:'bp',sets:[{kg:60,reps:6,done:true},{kg:60,reps:6,done:false}]},{id:'plank',sets:[{kg:0,reps:0,sec:30,done:false}]}]};addWarm(ui.workout.exercises[0]);ui.rest=60;render()"), ("uebungsmenue", "openModal('ex-menu',{d:null,e:0})"), ("tauschen", "ui.swap={d:null,e:0};openModal('ex-swap')"),
     ("planmenue", "ui.workout=null;ui.rest=0;ui.swap=null;ui.plan=JSON.parse(JSON.stringify(defaultRoutines()[0]));openModal('ex-menu',{d:0,e:1})"), ("kalender", "ui.plan=null;ui.modal=null;ui.dash='calendar';ui.cal='month';render()"), ("kalender-jahr", "ui.cal='year';render()"), ("nachtragen", "ui.cal='month';openModal('wo-day','2026-01-05')")]
@@ -152,6 +153,29 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
    state.tab="profil"; render(); const sc=()=>root.querySelector(".scroll"); sc().scrollTop=300; ui.dash="stats"; render(); ui.dash=null; render(); ok("Rollposition nach Unterseite verloren",Math.abs(sc().scrollTop-300)<2); state.tab="heute"; render(); ok("Neuer Tab beginnt nicht oben",sc().scrollTop===0); }
  // Datenbank in Häppchen gelesen = am Stück gelesen
  { const t=await (await fetch("bls.json")).text(), L=[]; await jsonRows(t,x=>L.push(...x)); ok("Datenbank in Häppchen anders gelesen",JSON.stringify(L)===JSON.stringify(JSON.parse(t).rows)); const t2='{"rows": [["a",1],["b",2]]}', M=[]; await jsonRows(t2,x=>M.push(...x)); ok("Datenbank in anderer Schreibweise",M.length===2); }
+ // Sicherung mit Fotos: hin und zurück, kaputte Fotos, abgeschnittene Datei, alte Dateien, Speicher voll, Teilen
+ { back(); await phClearAll(); const c=document.createElement("canvas"); c.width=60; c.height=80; const jpg=await new Promise(r=>c.toBlob(r,"image/jpeg",.8)), T0=todayIso();
+   await phImport([{id:"ph-a",date:addDays(T0,-9),t:1,blob:jpg},{id:"ph-b",date:T0,t:2,blob:jpg}]);
+   const mk=(t,n)=>new File([t],n||"x.json"), full=bkFile(await phParts(),2), txt=await full.text(), J=JSON.parse(txt); ok("Sicherung: kein gültiges JSON",J.photos.length===2&&J.data.weights.length===state.weights.length);
+   let r=await bkRead(full); ok("Sicherung mit Fotos",r.data&&r.photos.length===2&&!r.lost&&r.photos[0].blob.size===jpg.size&&r.data.bk&&r.data.weights.length===state.weights.length);
+   r=await bkRead(mk(txt.slice(0,-40))); ok("Abgeschnittene Sicherung",r.data&&r.photos.length===1&&r.lost===1);
+   r=await bkRead(mk(txt.replace('"ph-b","date":"'+T0,'"ph-b","date":"2999-01-01'))); ok("Foto mit falschem Datum",r.photos.length===1&&r.lost===1);
+   r=await bkRead(mk(JSON.stringify(J,null,2))); ok("Umformatierte Sicherung",r.data&&r.photos.length===2);
+   r=await bkRead(mk(JSON.stringify({app:"Life Maxxing",version:1,exported:"2026-01-02T00:00:00Z",data:state},null,2))); ok("Alte Sicherung",r.data&&!r.photos.length&&!r.lost&&r.data.bk==="2026-01-02");
+   ok("Fremde Datei",!(await bkRead(mk("abc"))).data&&!(await bkRead(mk('{"app":"Life Maxxing","version":2,"x":1,"photos":[\n]}'))).data);
+   const png=btoa("\x89PNG....................."), rec={id:"x<y",date:T0,b:J.photos[0].b}; ok("Foto-Prüfung",phCheck(rec).id==="xy"&&!phCheck({...rec,b:png})&&!phCheck({...rec,b:"###"})&&!phCheck({...rec,id:""})&&!phCheck(null));
+   const big=Uint8Array.from(atob(rec.b),x=>x.charCodeAt(0)); for(let i=2;i<big.length;i++) if(big[i]===0xFF&&big[i+1]===0xC0){ big[i+5]=big[i+7]=0xFF; break; } ok("Riesiges Bild",!phJpg(big));
+   // Fotos passen nicht: alles bleibt wie vorher
+   const press=(a,d)=>{ const el=document.createElement("button"); el.dataset.act=a; Object.assign(el.dataset,d||{}); document.getElementById("app").appendChild(el); el.click(); el.remove(); }, W=async f=>{ for(let i=0;i<100&&!f();i++) await new Promise(r=>setTimeout(r,20)); };
+   r=await bkRead(full); r.data.profile.name="Neu"; r.photos[0].id="ph-neu"; ui.importData=r.data; ui.importPh=r.photos; const put=IDBObjectStore.prototype.put; IDBObjectStore.prototype.put=function(){ throw new DOMException("voll","QuotaExceededError"); };
+   press("import-go"); await W(()=>/Die Fotos passen/.test(ui.toast)); IDBObjectStore.prototype.put=put; ok("Import: Fotos passen nicht",state.profile.name!=="Neu"&&JSON.parse(localStorage.getItem(KEY)).profile.name!=="Neu"&&PH.length===2);
+   ui.importData=r.data; ui.importPh=r.photos; press("import-go"); await W(()=>ui.toast==="Daten importiert"); ok("Import mit Fotos",state.profile.name==="Neu"&&PH.length===3);
+   // Teilen: nur melden, was wirklich passiert ist
+   const mm=window.matchMedia, nv={share:navigator.share,canShare:navigator.canShare}; window.matchMedia=q=>/coarse/.test(q)?{matches:true}:mm.call(window,q); let how="AbortError"; const def=(k,v)=>Object.defineProperty(navigator,k,{value:v,configurable:true,writable:true});
+   def("canShare",()=>true); def("share",async()=>{ if(how) throw new DOMException("x",how); }); delete state.bk; ui.toast=null; await bkSend(full); ok("Teilen abgebrochen",!state.bk&&!ui.toast); how=""; await bkSend(full); ok("Teilen gemeldet",state.bk===T0&&ui.toast==="Daten gesichert");
+   window.Capacitor={isNativePlatform:()=>true,Plugins:{}}; def("canShare",()=>false); delete state.bk; await bkSend(full); ok("Store-App ohne Teilen",!state.bk&&/nicht möglich/.test(ui.toast));
+   let got=""; window.Capacitor.Plugins={Filesystem:{writeFile:async()=>{},appendFile:async o=>{ got+=atob(o.data); },getUri:async()=>({uri:"file://x"})},Share:{share:async()=>{}}}; await bkSend(full); ok("Store-App mit Plugins",state.bk===T0&&got.length===full.size);
+   delete window.Capacitor; def("canShare",nv.canShare); def("share",nv.share); window.matchMedia=mm; ui.toast=null; await phClearAll(); }
  back(); save(); render(); return F.slice(0,12); }"""
 
 def run():

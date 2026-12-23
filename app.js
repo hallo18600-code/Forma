@@ -93,6 +93,7 @@ function normalize(s){
       s.weights=A(s.weights).filter(w=>O(w)&&D(w.date)&&Number.isFinite(+w.kg)&&+w.kg>0); s.measures=A(s.measures).filter(w=>O(w)&&D(w.date));
       s.workouts=A(s.workouts).filter(w=>O(w)&&D(w.date)); s.workouts.forEach(w=>{ if(w.id==null) w.id=uid(); w.name=String(w.name||"Training"); w.exercises=A(w.exercises).filter(e=>O(e)&&e.id!=null); w.exercises.forEach(e=>{ e.sets=A(e.sets).filter(O); }); });
       s.customs=A(s.customs); s.customEx=A(s.customEx).filter(x=>O(x)&&x.id!=null); s.stack=A(s.stack); }
+    if(s.bk!=null&&!(typeof s.bk==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s.bk)&&s.bk<=todayIso()&&iso(parseIso(s.bk))===s.bk)) delete s.bk;   // Tag der letzten Sicherung
     s.hDel=(s.hDel&&typeof s.hDel==="object"&&!Array.isArray(s.hDel))?s.hDel:{};
     s.date = s.date || todayIso(); s.ob = s.ob||{}; migrateCoach(s);
     s.wrap=(s.wrap&&typeof s.wrap==="object"&&!Array.isArray(s.wrap))?s.wrap:{};
@@ -547,7 +548,7 @@ function resetSheet(){
     <p class="sub">Das wird gelöscht und lässt sich nicht rückgängig machen:</p>
     <p><b>${state.weights.length} Wiegepunkte</b> · <b>${state.workouts.length} Trainings</b> · <b>${(n=>n+(n===1?" Tag":" Tage")+" mit Einträgen")(Object.keys(state.days).length)}</b></p>
     <p class="sub">Dazu dein Profil, deine Pläne und alle Fortschrittsfotos. Es gibt keine Kopie.</p>
-    <p class="sub"><b>Tipp:</b> Sichere deine Daten vorher als Datei. Fotos sind nicht in der Datensicherung.</p>
+    <p class="sub"><b>Tipp:</b> Sichere deine Daten vorher als Datei.</p>
     <button class="pill ghost w-full" data-act="backup">⬇️ Erst Daten sichern</button>
     <div class="gap"></div>
     <div class="field"><label for="reset-input">Zum Bestätigen <b>LÖSCHEN</b> eintippen</label></div>
@@ -557,36 +558,95 @@ function resetSheet(){
     <div class="gap"></div>
     <button class="pill ghost w-full" data-act="close">Abbrechen</button>`;
 }
-// Alle Daten als JSON-Datei herunterladen
-function downloadBackup(){
-  try{
-    const file={ app:"Life Maxxing", version:1, exported:new Date().toISOString(), data:state };
-    const blob=new Blob([JSON.stringify(file,null,2)],{type:"application/json"});
-    const a=document.createElement("a");
-    a.href=URL.createObjectURL(blob);
-    a.download="life-maxxing-daten-"+todayIso()+".json";
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-    toast("Datei gespeichert");
-  }catch(e){ toast("Export fehlgeschlagen"); }
+// ---------- Datensicherung (eine Datei, gültiges JSON) ----------
+// Erste Zeile: alle Daten. Danach eine Zeile je Fortschrittsfoto. So lässt sich die Datei Zeile für Zeile
+// schreiben und lesen, ohne 100 Fotos gleichzeitig im Arbeitsspeicher zu halten. Alte Dateien (ohne Fotos) bleiben lesbar.
+const BK_HEAD=/^\{"app":"Life Maxxing","version":2,/, BK_TEXT=20*1024*1024, BK_MAX=600*1024*1024;
+function bkFile(parts,n){
+  const head=JSON.stringify({ app:"Life Maxxing", version:2, exported:new Date().toISOString(), photoCount:n||0, data:state }).slice(0,-1)+',"photos":[\n';
+  return new File([head].concat(parts||[],["]}\n"]),"life-maxxing-daten-"+todayIso()+".json",{type:"application/json"});
 }
+// Ohne Fotos geht es mit einem Tipp. Mit Fotos kommt erst ein Blatt: Die Datei braucht einen Moment, und Teilen klappt nur direkt nach einem Tipp.
+function downloadBackup(){
+  if(PH===null){ phLoad().then(downloadBackup); return; }
+  const back=ui.modal&&["reset","import"].includes(ui.modal.type)?ui.modal.type:null;
+  if(!(PH||[]).length&&!PH_ERR){ let f; try{ f=bkFile(); }catch(e){ toast("Export fehlgeschlagen"); return; } bkSend(f); return; }
+  ui.bk={ph:!PH_ERR,back,file:null}; openModal("backup"); bkPrep();
+}
+async function bkPrep(){
+  const B=ui.bk; if(!B) return; B.file=null; B.err=false; const run=B.run=(B.run||0)+1;
+  try{ const P=B.ph?await phParts(()=>ui.bk!==B||B.run!==run):[]; if(ui.bk!==B||B.run!==run) return; B.file=bkFile(P,P.length); }
+  catch(e){ if(ui.bk!==B||B.run!==run) return; B.err=true; }
+  if(ui.modal&&ui.modal.type==="backup") render();
+}
+function bkSheet(){
+  const B=ui.bk; if(!B) return ""; const n=(PH||[]).length;
+  return `<h2>Daten sichern</h2>
+    <p class="sub">${state.workouts.length} Trainings · ${state.weights.length} Wiegepunkte${B.ph?` · ${n===1?"1 Foto":n+" Fotos"}`:""}</p>
+    ${n?`<div class="group mt-3"><button class="g-row" data-act="bk-ph" aria-pressed="${!!B.ph}"><div class="grow"><b>Fortschrittsfotos mitsichern</b></div>${tog(B.ph)}</button></div>`:""}
+    ${PH_ERR||B.err?`<div class="warn">Die Fotos konnten nicht geladen werden. Sichere die Daten ohne Fotos.</div>`:""}
+    <p class="sub mt-3">Die Datei ist nicht verschlüsselt. Bewahre sie so auf, dass nur du sie öffnen kannst.</p>
+    <div class="gap"></div><button class="pill primary" data-act="bk-go" ${B.file?"":"disabled"}>${B.file||B.err?"Datei sichern":"Datei wird vorbereitet…"}</button>
+    <div class="gap"></div><button class="pill ghost w-full" data-act="bk-back">Abbrechen</button>`;
+}
+// Handy: Teilen-Menü („In Dateien sichern“). Computer oder Teilen nicht möglich: herunterladen. Gemeldet wird nur, was wirklich passiert ist.
+async function bkSend(file){
+  const nat=istStoreApp(), P=nat&&window.Capacitor.Plugins||{};
+  try{
+    if(P.Filesystem&&P.Share){   // Store-App mit den Plugins @capacitor/filesystem und @capacitor/share (Android kennt dort kein Teilen aus dem Browser)
+      const o={path:file.name,directory:"CACHE"}; await P.Filesystem.writeFile(Object.assign({data:""},o));
+      for(let i=0;i<file.size;i+=1500000) await P.Filesystem.appendFile(Object.assign({data:await phB64(file.slice(i,i+1500000))},o));
+      const u=await P.Filesystem.getUri(o); await P.Share.share({files:[u.uri]}); bkDone("Daten gesichert"); return;
+    }
+    if(navigator.canShare&&navigator.canShare({files:[file]})&&(nat||matchMedia("(pointer:coarse)").matches)){
+      try{ await navigator.share({files:[file]}); bkDone("Daten gesichert"); return; }
+      catch(e){ if(e&&e.name==="AbortError") return; }   // abgebrochen: nichts melden. Sonst (Dateityp nicht erlaubt): herunterladen
+    }
+    if(nat){ toast("Sichern ist auf diesem Gerät nicht möglich"); return; }
+    const a=document.createElement("a"); a.href=URL.createObjectURL(file); a.download=file.name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+    bkDone("Datei wird heruntergeladen");
+  }catch(e){ if(!/cancel|abort/i.test(String(e&&(e.name+" "+e.message)))) toast("Export fehlgeschlagen"); }
+}
+function bkDone(msg){ state.bk=todayIso(); save(); if(ui.modal&&ui.modal.type==="backup") bkBack(); toast(msg); }
+function bkBack(){ const b=ui.bk&&ui.bk.back; ui.bk=null; if(b) openModal(b); else ui.modal=null; }
 // Datei auswählen lassen und einlesen
 function pickImport(){
   const inp=document.createElement("input");
   inp.type="file"; inp.accept=".json,application/json"; inp.style.display="none";
-  inp.addEventListener("change",()=>{
+  inp.addEventListener("change",async()=>{
     const f=inp.files&&inp.files[0]; inp.remove(); if(!f) return;
-    if(f.size>20*1024*1024){ toast("Datei ist zu groß"); return; }
-    const r=new FileReader();
-    r.onload=()=>{
-      const data=checkImport(r.result);
-      if(!data){ toast("Ungültige Datei – keine Life-Maxxing-Daten"); return; }
-      ui.importData=data; openModal("import");
-    };
-    r.onerror=()=>toast("Datei konnte nicht gelesen werden");
-    r.readAsText(f);
+    if(f.size>BK_MAX){ toast("Datei ist zu groß"); return; }
+    let r; try{ if(f.size>5e6) toast("Datei wird gelesen…"); r=await bkRead(f); }catch(e){ toast(e&&e.message==="big"?"Datei ist zu groß":"Datei konnte nicht gelesen werden"); return; }
+    if(!r.data){ toast("Ungültige Datei – keine Life-Maxxing-Daten"); return; }
+    ui.importData=r.data; ui.importPh=r.photos; ui.importLost=r.lost; ui.toast=null; openModal("import");
   });
   document.body.appendChild(inp); inp.click();
+}
+// Liest eine Sicherung: { data, photos:[{id,date,t,blob}], lost } – geprüft, aber noch nichts übernommen
+async function bkRead(f){
+  const R={data:null,photos:[],lost:0}, seen=new Set(), top=await f.slice(0,200).text();
+  const add=x=>{ const p=R.photos.length<PH_IMAX?phCheck(x):null; if(!p){ R.lost++; return; } if(!seen.has(p.id)){ seen.add(p.id); R.photos.push(p); } };
+  if(!BK_HEAD.test(top)){   // ältere oder von Hand geänderte Datei: am Stück
+    if(f.size>BK_TEXT) throw new Error("big");
+    const t=await f.text(); R.data=checkImport(t); if(!R.data) return R;
+    try{ const P=JSON.parse(t).photos; (Array.isArray(P)?P:[]).forEach(add); }catch(e){}
+  } else {
+    let buf=[], size=0, n=0, end=false;
+    const line=async()=>{ let t=await new Blob(buf).text(); buf=[]; size=0;
+      if(!n++){ R.data=checkImport(t.endsWith(',"photos":[')?t+"]}":t); return; }
+      t=t.trim().replace(/,$/,""); if(!t||t==="]}"){ end=end||t==="]}"; return; }
+      let x=null; try{ x=JSON.parse(t); }catch(e){} add(x); };
+    for(let o=0;o<f.size&&!end;o+=2097152){
+      const a=new Uint8Array(await f.slice(o,o+2097152).arrayBuffer()); let s=0, i;
+      while((i=a.indexOf(10,s))>=0){ buf.push(a.subarray(s,i)); await line(); s=i+1; if(n===1&&!R.data) return R; }
+      if(s<a.length){ buf.push(a.subarray(s)); size+=a.length-s; if(size>BK_TEXT) throw new Error("big"); }
+    }
+    if(buf.length) await line(); if(!R.data) return R;
+    const want=+(top.match(/"photoCount":(\d+)/)||[0,0])[1]; R.lost=Math.max(R.lost,want-R.photos.length);   // abgeschnittene Datei: fehlende Fotos nennen
+  }
+  const d=(top.match(/"exported": ?"(\d{4}-\d{2}-\d{2})/)||[])[1]; if(phDateOk(d)) R.data.bk=d;
+  return R;
 }
 // Prüft die Datei. Gibt die Daten zurück oder null, wenn sie ungültig ist.
 function checkImport(text){
@@ -647,13 +707,15 @@ function cleanNums(d){
 }
 function importSheet(){
   const d=ui.importData; if(!d) return "";
-  const n=x=>`${x.weights.length} Wiegepunkte, ${x.workouts.length} Trainings, ${Object.keys(x.days).length} Tage`;
+  const n=(x,f)=>`${x.weights.length} Wiegepunkte, ${x.workouts.length} Trainings, ${Object.keys(x.days).length} Tage${f?", "+(f===1?"1 Foto":f+" Fotos"):""}`;
+  const pn=(ui.importPh||[]).length, ph=(PH||[]).length, lost=ui.importLost||0;
   return `<h2>Daten ersetzen?</h2>
     <p class="sub">Die Datei ist gültig.</p>
     <div class="gap"></div>
-    <p class="sub"><b>In der Datei:</b> ${n(d)}<br><b>Jetzt auf dem Gerät:</b> ${n(state)}</p>
+    <p class="sub"><b>In der Datei:</b> ${n(d,pn)}<br><b>Jetzt auf dem Gerät:</b> ${n(state,ph)}</p>
+    ${lost?`<div class="warn">${lost===1?"1 Foto in der Datei ist beschädigt und fehlt.":lost+" Fotos in der Datei sind beschädigt und fehlen."}</div>`:""}
     <div class="gap"></div>
-    <p class="sub">Deine aktuellen Daten werden komplett <b>ersetzt</b> und gehen verloren. Sichere sie vorher, wenn du sie behalten willst.</p>
+    <p class="sub">Deine aktuellen Daten werden komplett <b>ersetzt</b> und gehen verloren. Sichere sie vorher, wenn du sie behalten willst.${ph?" Fotos auf dem Gerät bleiben erhalten.":""}</p>
     <button class="pill ghost w-full" data-act="backup">⬇️ Aktuelle Daten erst exportieren</button>
     <div class="gap"></div>
     <button class="pill danger" data-act="import-go">Ja, Daten ersetzen</button>
@@ -707,6 +769,7 @@ function renderModal(){
   if(type==="import") inner=importSheet();
   if(type==="gym") inner=gymSheet(payload);
   if(type==="ex-map") inner=exMapSheet(payload);
+  if(type==="backup") inner=bkSheet();
   if(type==="reset") inner=resetSheet();
   if(type==="quellen") inner=quellenSheet();
   if(type==="dish") inner=dishSheet(payload);
@@ -841,6 +904,7 @@ function modalBack(){
   }
   if(m.type==="scan"&&ui.scanView&&ui.scanView!=="list"){ stopCam(); ui.scanView="list"; render(); return true; }
   if(m.type==="rezept"){ openModal("rezepte"); return true; }
+  if(m.type==="backup"&&ui.bk&&ui.bk.back){ bkBack(); return true; }
   return false;
 }
 // Doppeltippen: Schließt der erste Tipp ein Fenster, darf der zweite nicht treffen, was darunter liegt (z. B. einen anderen Tab)
@@ -1407,16 +1471,22 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="import-pick"){ pickImport(); return; }
   else if(act==="import-go"){
     if(!ui.importData) return;
-    const old=state;
+    const old=state, ph=ui.importPh||[];
     state=ui.importData; state.onboarded=!!state.profile.adult; state.tab="profil"; state.date=todayIso();   // nicht auf dem Tag des Exports stehen bleiben
-    ui.importData=null; ui.modal=null;
+    ui.importData=ui.importPh=null; ui.modal=null;
     // Passt die Datei nicht in den Speicher: alte Daten behalten (sonst wäre der Import nach dem Schließen still verschwunden)
     if(!save()){ state=old; save(); toast("Die Datei ist zu groß für den Speicher. Deine bisherigen Daten bleiben."); return; }
     ui.workout=null; ui.plan=null; ui.dash=null;
-    applyTheme(); toast("Daten importiert");
+    applyTheme();
+    // Fotos in einem Schritt dazulegen: Passen sie nicht, gelten wieder die alten Daten (nichts halb übernehmen)
+    if(ph.length){ toast("Fotos werden übernommen…"); phImport(ph).then(()=>toast("Daten importiert"),()=>{ state=old; save(); applyTheme(); toast("Die Fotos passen nicht in den Speicher. Deine bisherigen Daten bleiben."); }); return; }
+    toast("Daten importiert");
   }
   else if(act==="reset"){ ui.resetTxt=""; openModal("reset"); return; }
   else if(act==="backup"){ downloadBackup(); return; }
+  else if(act==="bk-ph"){ if(ui.bk){ ui.bk.ph=!ui.bk.ph; bkPrep(); } }
+  else if(act==="bk-go"){ if(ui.bk&&ui.bk.file) bkSend(ui.bk.file); return; }
+  else if(act==="bk-back"){ bkBack(); }
   else if(act==="reset-go"){
     if(!resetOk(ui.resetTxt)) return;
     try{ [KEY,KEY+"-kaputt",LIVE_KEY,REM_FIRED].forEach(k=>localStorage.removeItem(k)); }catch(e){} liveLast=null; loadBroken=false; state=fresh(); ui.resetTxt=""; ui.modal=null; ui.workout=null; ui.plan=null; ui.dash=null; stopTick(); applyTheme(); remSoon(); toast("Alle Daten gelöscht");
