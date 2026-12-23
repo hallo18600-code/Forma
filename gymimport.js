@@ -289,8 +289,9 @@ function gymApply(res){
     idOf[n]=id;
   });
   let added=0, sets=0, first=null; const ids=[];
-  // Schon übernommen? Auch erkennen, wenn dieselbe Datei in anderer Sprache oder anderem Datumsformat kommt
-  const sig=(date,name,L)=>date+"|"+name+"|"+L.map(e=>e.id+":"+e.sets.map(s=>s.reps||s.sec||0).join(",")).join(";"), old=new Set(state.workouts.filter(w=>w.imp).map(w=>sig(w.date,w.name,w.exercises||[])));
+  // Schon übernommen? Auch erkennen, wenn dieselbe Datei in anderer Sprache oder anderem Datumsformat kommt.
+  // Ohne Übungs-Kennung: Die Zuordnung der Namen wird mit Updates besser, sonst käme ein altes Training doppelt
+  const sig=(date,name,L)=>date+"|"+name+"|"+L.map(e=>e.sets.map(s=>s.reps||s.sec||0).join(",")).join(";"), old=new Set(state.workouts.filter(w=>w.imp).map(w=>sig(w.date,w.name,w.exercises||[])));
   res.workouts.forEach(w=>{
     if(have.has(w.imp)||old.has(sig(w.date,w.name,[...w.ex].map(([n,s])=>({id:idOf[n],sets:s}))))) return;
     const exercises=[...w.ex].map(([n,s])=>({ id:idOf[n], sets:s }));
