@@ -148,7 +148,7 @@ function renderWelcome(){
     </div>
     <div class="wl-cta">
       <button class="pill primary" data-act="start-onboard">Los geht's</button>
-      <button class="link" data-act="skip-demo">Mit Beispieldaten ansehen</button>
+      <div class="wl-links"><button class="link" data-act="skip-demo">Mit Beispieldaten ansehen</button><button class="link" data-act="import-pick">Sicherung laden</button></div>
     </div>
   </div>`;
 }

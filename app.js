@@ -717,6 +717,14 @@ function importSheet(){
   const d=ui.importData; if(!d) return "";
   const n=(x,f)=>`${x.weights.length} Wiegepunkte, ${x.workouts.length} Trainings, ${Object.keys(x.days).length} Tage${f?", "+(f===1?"1 Foto":f+" Fotos"):""}`;
   const pn=(ui.importPh||[]).length, ph=(PH||[]).length, lost=ui.importLost||0;
+  // Neues Handy: Am Startbildschirm gibt es noch nichts zu ersetzen
+  if(!state.onboarded&&!state.obDone&&!state.workouts.length&&!Object.keys(state.days).length&&!ph) return `<h2>Sicherung übernehmen?</h2>
+    <p class="sub"><b>In der Datei:</b> ${n(d,pn)}</p>
+    ${lost?`<div class="warn">${lost===1?"1 Foto in der Datei ist beschädigt und fehlt.":lost+" Fotos in der Datei sind beschädigt und fehlen."}</div>`:""}
+    <div class="gap"></div>
+    <button class="pill primary w-full" data-act="import-go">Übernehmen</button>
+    <div class="gap"></div>
+    <button class="pill ghost w-full" data-act="close">Abbrechen</button>`;
   return `<h2>Daten ersetzen?</h2>
     <p class="sub">Die Datei ist gültig.</p>
     <div class="gap"></div>
@@ -1491,7 +1499,7 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="import-go"){
     if(!ui.importData) return;
     const old=state, ph=ui.importPh||[];
-    state=ui.importData; state.onboarded=!!state.profile.adult; state.tab="profil"; state.date=todayIso();   // nicht auf dem Tag des Exports stehen bleiben
+    state=ui.importData; state.onboarded=!!state.profile.adult; state.tab=old.onboarded?"profil":"heute"; state.date=todayIso();   // nicht auf dem Tag des Exports stehen bleiben
     // Alter in der Datei nicht bestätigt: direkt die Altersfrage, nicht die Startseite (dort ersetzt „Mit Beispieldaten ansehen“ alles)
     if(!state.onboarded){ state.obRedo=true; state.step=0; }
     ui.importData=ui.importPh=null; ui.modal=null;

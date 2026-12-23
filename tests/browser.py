@@ -159,6 +159,10 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
  { const x=normalize({profile:{},days:{"2026-01-01":{meals:[{id:"ei"},{id:"ei",portion:"abc"},{id:"ei",portion:-5},{id:"ei",portion:"60"},{id:"ei",portion:1e9,slot:"lunch",uid:"a"}],steps:"viele",sleep:{}}},customs:[{id:"c-1",kcal:"viel"}]}), d=x.days["2026-01-01"];
    ok("Tagebuch bereinigt",d.meals.length===2&&d.meals[0].portion===60&&d.meals[0].slot==="snack"&&!!d.meals[0].uid&&d.meals[1].portion===10000&&d.steps===undefined&&d.sleep===undefined&&x.customs[0].kcal===0); }
  ok("Barcode-Prüfziffer",bcOk("4006381333931")&&!bcOk("4006381333932")&&bcOk("96385074")&&bcOk("036000291452"));
+ // Neues Handy: Sicherung schon am Startbildschirm laden, ohne Fragebogen
+ { const alt=state, voll=JSON.parse(JSON.stringify(alt)); voll.profile.adult=true; voll.onboarded=true; state=fresh(); ui.modal=null; render(); ok("Start: Sicherung laden",!!document.querySelector('.wl-cta [data-act="import-pick"]'));
+   ui.importData=normalize(voll); ui.importPh=[]; ui.importLost=0; openModal("import"); ok("Start: nichts zu ersetzen",!document.querySelector('[data-act="backup"]')&&!!document.querySelector('[data-act="import-go"]'));
+   document.querySelector('[data-act="import-go"]').click(); ok("Start: Sicherung übernommen",state.onboarded&&state.tab==="heute"&&state.workouts.length===alt.workouts.length); state=alt; ui.modal=null; save(); render(); }
  ok("Plank zählt Sekunden",isTimed({id:"plank",sets:[{kg:0,reps:0,sec:0}]}));
  // Coach: eigene Zusammenhänge – echter Unterschied wird erkannt, Zufall nicht; Protein-Loch am Wochenende; stehende Kraft
  back(); { const T=todayIso(), h=i=>((i*7919+13)%101)/101, C=[{id:"coffee",dir:-1,eff:.5}], L=e=>Array.from({length:50},(_,i)=>{ const c=+(h(i)<.4); return {d:i,z:i%7>4?1:0,y:7.3-(e&&c?1.2:0)+(h(i*3+5)-.5)*1.2,x:{coffee:c}}; });

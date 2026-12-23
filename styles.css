@@ -1359,3 +1359,4 @@ details.tip[open] .chev { transform:rotate(90deg); }
   .amt-compact { padding-left:var(--s-2); gap:var(--s-1); } .amt-main { gap:var(--s-2); } .amt-in input { width:60px; } .amt-seg button { padding:0 var(--s-2); } .amt-compact .amt-ci { display:none; }
   .plan-ex .inp-s { max-width:60px; padding:0 var(--s-1); text-align:center; }
 }
+.wl-links{display:flex;flex-wrap:wrap;justify-content:center;column-gap:18px}
