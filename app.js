@@ -656,6 +656,8 @@ async function bkRead(f){
   const d=(top.match(/"exported": ?"(\d{4}-\d{2}-\d{2})/)||[])[1]; if(phDateOk(d)) R.data.bk=d;
   return R;
 }
+// Sicherung mit anderer Sprache: neu laden wie beim Umstellen der Sprache, sonst bliebe die App bis zum nächsten Start in der alten
+function impDone(){ toast("Daten importiert"); if(langPick(state.profile.lang)!==LANG) setTimeout(()=>location.reload(),60); }
 // Prüft die Datei. Gibt die Daten zurück oder null, wenn sie ungültig ist.
 function checkImport(text){
   try{
@@ -958,7 +960,7 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="ob-nudge"){ obNudge(+el.dataset.d,el.dataset.k); }
   else if(act==="ob-finish"){ obFinish(); }
   else if(act==="ob-close"){ if(!p.adult) return; obRedoKeep(); state.obRedo=false; state.onboarded=true; state.step=null; save(); }
-  else if(act==="ob-redo"){ state.ob=Object.assign({},state.ob,{sex:1,goal:1,activity:1,fish:1,sups:1,target:1,weight:1}); state.obRedo=true; state.obPrev={age:p.age,height:p.height,weight:p.weight,target:p.target}; state.onboarded=false; state.step=Math.max(1,obSteps().findIndex(x=>x.id==="name")); ui.modal=null; save(); }
+  else if(act==="ob-redo"){ state.ob=Object.assign({},state.ob,{sex:1,goal:1,activity:1,fish:1,sups:1,target:1,weight:1,age:1,height:1}); state.obRedo=true; state.obPrev={age:p.age,height:p.height,weight:p.weight,target:p.target}; state.onboarded=false; state.step=Math.max(1,obSteps().findIndex(x=>x.id==="name")); ui.modal=null; save(); }
   else if(act==="set"){ p[el.dataset.k]=el.dataset.v;
     // Neues Ziel: passt das Wunschgewicht nicht mehr zur Richtung (z. B. Abnehmen, Ziel über dem Gewicht), neu vorschlagen
     if(el.dataset.k==="goal"){ const w=+lastWeight(), t=+p.target; if((p.goal==="lose"&&t>=w)||(p.goal==="muscle"&&t<=w)||!["lose","muscle"].includes(p.goal)){ p.weight=w; p.target=obDefaultTarget(); } }
@@ -1508,8 +1510,8 @@ document.getElementById("app").addEventListener("click", e=>{
     ui.workout=null; ui.plan=null; ui.dash=null;
     applyTheme();
     // Fotos in einem Schritt dazulegen: Passen sie nicht, gelten wieder die alten Daten (nichts halb übernehmen)
-    if(ph.length){ toast("Fotos werden übernommen…"); phImport(ph).then(()=>toast("Daten importiert"),()=>{ state=old; save(); applyTheme(); toast("Die Fotos passen nicht in den Speicher. Deine bisherigen Daten bleiben."); }); return; }
-    toast("Daten importiert");
+    if(ph.length){ toast("Fotos werden übernommen…"); phImport(ph).then(impDone,()=>{ state=old; save(); applyTheme(); toast("Die Fotos passen nicht in den Speicher. Deine bisherigen Daten bleiben."); }); return; }
+    impDone();
   }
   else if(act==="reset"){ ui.resetTxt=""; openModal("reset"); return; }
   else if(act==="backup"){ downloadBackup(); return; }
