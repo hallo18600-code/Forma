@@ -514,7 +514,7 @@ const CLAIMS = {
     peppers: 'mehr Vitamin C als Orangen',
     kiwi: 'sehr viel Vitamin C',
     oranges: 'Vitamin C',
-    garlic: 'Allicin – Studie: weniger Erkältungen',
+    garlic: 'Allicin',
     ginger: 'Gingerol – entzündungshemmend',
     kimchi: 'Probiotika – ein großer Teil des Immunsystems sitzt im Darm',
     oysters: 'Zink – wichtig für Immunzellen',
@@ -542,9 +542,7 @@ const CLAIMS = {
     greentea: 'leicht entwässernd',
     banana: 'viel Kalium – gleicht Salz aus',
     yogurt: 'Probiotika für die Verdauung',
-    watermelon: 'fast nur Wasser + Kalium',
-    asparagus: 'leicht entwässernd',
-  },
+  },   // nicht: Spargel, Wassermelone (viel Fruktane/Fruktose, blähen eher)
   pump: {
     beets: 'Nitrat → Stickstoffmonoxid → mehr Durchblutung',
     greens: 'Spinat: sehr viel Nitrat',
@@ -587,7 +585,7 @@ const FIXES = [
   { bad: ['beer', 'soda', 'candy', 'cookies', 'pizza', 'donut'], good: why('sleep'), claim: 'sleep', en: ['what ruins your sleep…', '…and what fixes it'], de: ['was deinen Schlaf ruiniert…', '…und was ihn repariert'], niche: ['#sleeptips', '#realfood'] },
   { bad: ['beer', 'soda', 'fries', 'burger', 'pizza', 'candy', 'coldcuts', 'nuggets'], good: why('testo'), claim: 'testo', en: ['what kills your testosterone…', '…and what boosts it'], de: ['was dein Testosteron killt…', '…und was es boostet'], niche: ['#testosterone', '#gymtok'] },
   { bad: ['donut', 'soda', 'candy', 'pancakes', 'cookies'], good: why('energy'), claim: 'energy', en: ['what drains your energy…', '…and what gives it back'], de: ['was dir Energie raubt…', '…und was sie zurückgibt'], niche: ['#energy', '#realfood'] },
-  { bad: ['burger', 'fries', 'pizza', 'soda', 'coldcuts', 'chips', 'nuggets', 'beer'], good: why('gut'), claim: 'gut', en: ['what destroys your gut…', '…and what heals it'], de: ['was deinen Darm zerstört…', '…und was ihn heilt'], niche: ['#guthealth', '#realfood'] },
+  { bad: ['burger', 'fries', 'pizza', 'soda', 'coldcuts', 'chips', 'nuggets', 'beer'], good: why('gut'), claim: 'gut', en: ['what destroys your gut…', '…and what feeds it'], de: ['was deinen Darm zerstört…', '…und was ihn stärkt'], niche: ['#guthealth', '#realfood'] },
   { bad: ['soda', 'candy', 'donut', 'cookies', 'chips', 'beer'], good: why('focus'), claim: 'focus', en: ['what kills your focus…', '…and what sharpens it'], de: ['was deine Konzentration killt…', '…und was sie schärft'], niche: ['#focus', '#realfood'] },
   { bad: ['soda', 'beer', 'chips', 'pizza', 'candy', 'coldcuts', 'fries'], good: why('bloat'), claim: 'bloat', en: ['what bloats you…', '…and what debloats you'], de: ['was dich aufbläht…', '…und was dagegen hilft'], niche: ['#debloat', '#guthealth'] },
   { bad: ['soda', 'candy', 'donut', 'beer', 'chips'], good: why('mood'), claim: 'mood', en: ['what kills your mood…', '…and what lifts it'], de: ['was deine Laune killt…', '…und was sie hebt'], niche: ['#goodmood', '#realfood'] },
@@ -629,9 +627,9 @@ const MEALS = [
 const SWAPMAP = {
   candy: ['berries', 'mango', 'cherries', 'dates', 'blueberries', 'grapes', 'raspberries', 'figs'], soda: ['water', 'coconutwater', 'greentea'], beer: ['water', 'coconutwater', 'chamomile'],
   fries: ['potatoes', 'sweetpotato'], donut: ['oats', 'yogurt', 'dates'], cookies: ['dates', 'walnuts', 'chocolate', 'almonds'],
-  pancakes: ['oats', 'eggs', 'yogurt'], pizza: ['steak', 'salmon', 'chicken'], burger: ['steak', 'beef'],
+  pancakes: ['oats', 'eggs', 'yogurt'], pizza: ['steak', 'salmon', 'chicken', 'cheese'], burger: ['steak', 'beef', 'eggs'],
   processed: ['nuts', 'almonds', 'walnuts', 'cheese', 'dates'],
-  chips: ['nuts', 'almonds', 'potatoes', 'sweetpotato'], coldcuts: ['steak', 'beef', 'chicken'], nuggets: ['chicken'],
+  chips: ['nuts', 'almonds', 'potatoes', 'sweetpotato'], coldcuts: ['steak', 'beef', 'chicken', 'eggs'], nuggets: ['chicken', 'shrimp', 'eggs'],
   granola: ['oats', 'yogurt', 'berries'], cerealbar: ['nuts', 'dates', 'almonds'], cereal: ['oats', 'eggs', 'yogurt'], ricecakes: ['potatoes', 'rice', 'sweetpotato'],
 };
 const SWAP = { en: ['swap this…', 'for this…', 'and this…', 'for this…'], de: ['tausch das…', 'gegen das…', 'und das…', 'gegen das…'] };
@@ -727,8 +725,8 @@ const COUNTRIES = [
   { flag: 'gb', foods: ['eggs', 'potatoes', 'beef', 'milk', 'oats', 'cheese'], en: 'what the British ate 100 years ago', de: 'was Briten vor 100 Jahren aßen' },
   { flag: 'pt', foods: ['sardines', 'olives', 'oliveoil', 'tomatoes', 'oranges', 'garlic'], en: 'why do the Portuguese live so long?', de: 'warum leben Portugiesen so lange?' },
   { flag: 'pl', foods: ['beef', 'eggs', 'cheese', 'milk', 'potatoes', 'beets'], en: 'why are Poles so strong?', de: 'warum sind Polen so stark?' },
-  { flag: 'bg', foods: ['yogurt', 'cheese', 'tomatoes', 'honey', 'walnuts', 'peppers'], en: 'why do Bulgarians live so long?', de: 'warum leben Bulgaren so lange?' },
-  { flag: 'ge', foods: ['walnuts', 'yogurt', 'cheese', 'honey', 'tomatoes', 'pomegranate', 'garlic'], en: 'why do Georgians live so long?', de: 'warum leben Georgier so lange?' },
+  { flag: 'bg', foods: ['yogurt', 'cheese', 'tomatoes', 'honey', 'walnuts', 'peppers'], en: 'what Bulgarian grandmas cook', de: 'so kochen bulgarische Omas' },
+  { flag: 'ge', foods: ['walnuts', 'yogurt', 'cheese', 'honey', 'tomatoes', 'pomegranate', 'garlic'], en: 'what Georgian grandmas cook', de: 'so kochen georgische Omas' },
   { flag: 'tr', foods: ['beef', 'yogurt', 'lentils', 'eggs', 'olives', 'walnuts', 'pomegranate', 'lamb', 'figs'], en: 'why are Turks so strong?', de: 'warum sind Türken so stark?' },
   { flag: 'ma', foods: ['dates', 'olives', 'oranges', 'honey', 'tomatoes', 'oliveoil', 'lentils', 'lamb', 'figs'], en: 'why are Moroccans so healthy?', de: 'warum sind Marokkaner so gesund?' },
   { flag: 'br', foods: ['mango', 'banana', 'rice', 'beef', 'avocado', 'oranges'], en: 'why are Brazilians so fit?', de: 'warum sind Brasilianer so fit?' },
@@ -782,7 +780,7 @@ const NATURES = [
   { foods: ['coconutwater', 'watermelon', 'banana', 'oranges', 'dates'], en: 'nature’s sports drink', de: 'Sportgetränk der Natur' },
   { foods: ['eggs', 'milk', 'steak', 'beef', 'chicken', 'tuna'], en: 'nature’s protein shake', de: 'Proteinshake der Natur' },
   { foods: why('skin'), claim: 'skin', en: 'nature’s skincare', de: 'Hautpflege der Natur' },
-  { foods: why('sleep'), claim: 'sleep', en: 'nature’s sleeping pill', de: 'Schlafmittel der Natur' },
+  { foods: why('sleep'), claim: 'sleep', en: 'nature’s bedtime snack', de: 'Schlummer-Snack der Natur' },
   { foods: ['eggs', 'greens', 'sardines', 'oysters', 'salmon', 'mussels', 'mackerel'], en: 'nature’s multivitamin', de: 'Multivitamin der Natur' },
   { foods: ['beets', 'banana', 'dates', 'coffee', 'watermelon'], en: 'nature’s pre-workout', de: 'Pre-Workout der Natur' },
   { foods: why('gut'), claim: 'gut', en: 'food for your gut', de: 'Futter für deinen Darm' },
@@ -841,24 +839,24 @@ const DUELS = [
 ];
 // Kurze Gründe für die neuen Einzelbild-Formate (max. ~6 Wörter, nur Nährstoff-Fakten, keine Heilversprechen)
 const SHORTWHY = {
-  skin: { salmon: ['omega-3 calms inflammation', 'Omega-3 bremst Entzündungen'], pumpkinseeds: ['zinc for clearer skin', 'Zink für reinere Haut'], greentea: ['less oily skin in a study', 'Studie: weniger Hautfett'], kiwi: ['vitamin C builds collagen', 'Vitamin C für Kollagen'], tomatoes: ['lycopene: less sun redness', 'Lycopin: weniger Sonnenrötung'], carrots: ['beta-carotene: warmer skin tone', 'Beta-Carotin: wärmerer Hautton'], sweetpotato: ['loaded with beta-carotene', 'voller Beta-Carotin'], peppers: ['more vitamin C than oranges', 'mehr Vitamin C als Orangen'], avocado: ['vitamin E + healthy fats', 'Vitamin E + gute Fette'] },
+  skin: { salmon: ['loaded with omega-3', 'voller Omega-3'], pumpkinseeds: ['zinc: good for your skin', 'Zink: gut für die Haut'], greentea: ['less oily skin in a study', 'Studie: weniger Hautfett'], kiwi: ['vitamin C builds collagen', 'Vitamin C für Kollagen'], tomatoes: ['a top source of lycopene', 'Spitzenreiter bei Lycopin'], carrots: ['beta-carotene: warmer skin tone', 'Beta-Carotin: wärmerer Hautton'], sweetpotato: ['loaded with beta-carotene', 'voller Beta-Carotin'], peppers: ['more vitamin C than oranges', 'mehr Vitamin C als Orangen'], avocado: ['vitamin E + healthy fats', 'Vitamin E + gute Fette'] },
 
-  sleep: { kiwi: ['2 kiwis, 1 hour before bed', '2 Kiwis, 1 Std. vorm Schlafen'], cherries: ['natural melatonin', 'natürliches Melatonin'], pumpkinseeds: ['magnesium + tryptophan', 'Magnesium + Tryptophan'], walnuts: ['natural melatonin', 'natürliches Melatonin'], milk: ['tryptophan → melatonin', 'Tryptophan → Melatonin'], chocolate: ['dark: lots of magnesium', 'zartbitter: viel Magnesium'], banana: ['magnesium + potassium', 'Magnesium + Kalium'], almonds: ['magnesium + melatonin', 'Magnesium + Melatonin'], salmon: ['omega-3 + vitamin D', 'Omega-3 + Vitamin D'], chamomile: ['apigenin calms you down', 'Apigenin beruhigt'] },
+  sleep: { kiwi: ['2 kiwis, 1 hour before bed', '2 Kiwis, 1 Std. vorm Schlafen'], cherries: ['natural melatonin', 'natürliches Melatonin'], pumpkinseeds: ['magnesium + tryptophan', 'Magnesium + Tryptophan'], walnuts: ['natural melatonin', 'natürliches Melatonin'], milk: ['tryptophan → melatonin', 'Tryptophan → Melatonin'], chocolate: ['dark: lots of magnesium', 'zartbitter: viel Magnesium'], banana: ['magnesium + potassium', 'Magnesium + Kalium'], almonds: ['lots of magnesium', 'viel Magnesium'], salmon: ['omega-3 + vitamin D', 'Omega-3 + Vitamin D'], chamomile: ['a calm classic: no caffeine', 'ruhiger Klassiker ohne Koffein'] },
   energy: { oats: ['slow carbs, no sugar crash', 'langsame Carbs, kein Crash'], sweetpotato: ['slow carbs', 'langsame Kohlenhydrate'], beef: ['iron + B12', 'Eisen + B12'], steak: ['iron + B12', 'Eisen + B12'], eggs: ['B12 + protein', 'B12 + Protein'], lentils: ['iron + fiber', 'Eisen + Ballaststoffe'], banana: ['fast fuel before training', 'schnelle Energie vorm Training'], mussels: ['huge amounts of B12 + iron', 'extrem viel B12 + Eisen'], dates: ['fast natural sugar + potassium', 'schneller Zucker + Kalium'] },
   testo: { oysters: ['more zinc than any other food', 'mehr Zink als jedes andere Essen'], beef: ['zinc + saturated fat', 'Zink + gesättigte Fette'], steak: ['zinc + saturated fat', 'Zink + gesättigte Fette'], eggs: ['cholesterol + vitamin D', 'Cholesterin + Vitamin D'], pumpkinseeds: ['zinc + magnesium', 'Zink + Magnesium'], salmon: ['vitamin D', 'Vitamin D'], sardines: ['vitamin D + omega-3', 'Vitamin D + Omega-3'], lamb: ['loaded with zinc', 'viel Zink'], mackerel: ['vitamin D', 'Vitamin D'] },
   focus: { eggs: ['choline for memory', 'Cholin fürs Gedächtnis'], salmon: ['DHA for your brain', 'DHA fürs Gehirn'], sardines: ['DHA for your brain', 'DHA fürs Gehirn'], walnuts: ['omega-3 (ALA)', 'Omega-3 (ALA)'], blueberries: ['better memory in studies', 'Studien: besseres Gedächtnis'], coffee: ['caffeine: sharper + faster', 'Koffein: wacher + schneller'], chocolate: ['cocoa flavanols', 'Kakao-Flavanole'], mackerel: ['DHA for your brain', 'DHA fürs Gehirn'] },
   hair: { eggs: ['biotin + protein', 'Biotin + Protein'], oysters: ['tons of zinc', 'sehr viel Zink'], beef: ['iron + zinc', 'Eisen + Zink'], steak: ['iron + zinc', 'Eisen + Zink'], salmon: ['omega-3 + vitamin D', 'Omega-3 + Vitamin D'], pumpkinseeds: ['zinc', 'Zink'], sardines: ['omega-3 + protein', 'Omega-3 + Protein'] },
   gut: { yogurt: ['live cultures', 'lebende Kulturen'], kimchi: ['fermented: more gut diversity', 'fermentiert: mehr Darmvielfalt'], kiwi: ['better digestion in studies', 'Studie: bessere Verdauung'], oats: ['beta-glucan feeds good bacteria', 'Beta-Glucan füttert gute Bakterien'], apples: ['pectin: a prebiotic', 'Pektin: ein Präbiotikum'], asparagus: ['inulin: a prebiotic', 'Inulin: ein Präbiotikum'], raspberries: ['one of the most fibrous berries', 'eine der faserreichsten Beeren'] },
   mood: { salmon: ['omega-3 for your mood', 'Omega-3 für die Stimmung'], sardines: ['omega-3 + vitamin D', 'Omega-3 + Vitamin D'], chocolate: ['linked to better mood', 'Studie: bessere Stimmung'], walnuts: ['better mood scores in a study', 'Studie: bessere Laune'], yogurt: ['gut-brain axis', 'Darm-Hirn-Achse'], blueberries: ['better mood in a study', 'Studie: bessere Laune'], mackerel: ['omega-3 + vitamin D', 'Omega-3 + Vitamin D'] },
-  calm: { chamomile: ['apigenin calms you down', 'Apigenin beruhigt'], chocolate: ['lots of magnesium', 'viel Magnesium'], pumpkinseeds: ['huge amounts of magnesium', 'sehr viel Magnesium'], almonds: ['magnesium', 'Magnesium'], greens: ['spinach: lots of magnesium', 'Spinat: viel Magnesium'], salmon: ['omega-3', 'Omega-3'], avocado: ['magnesium + B vitamins', 'Magnesium + B-Vitamine'], banana: ['magnesium + vitamin B6', 'Magnesium + Vitamin B6'] },
-  immune: { peppers: ['more vitamin C than oranges', 'mehr Vitamin C als Orangen'], kiwi: ['loads of vitamin C', 'sehr viel Vitamin C'], oranges: ['vitamin C', 'Vitamin C'], garlic: ['allicin: fewer colds in a study', 'Allicin: Studie: seltener erkältet'], ginger: ['gingerol: anti-inflammatory', 'Gingerol: entzündungshemmend'], kimchi: ['probiotics for your gut', 'Probiotika für den Darm'], oysters: ['zinc for immune cells', 'Zink für Immunzellen'], lemons: ['vitamin C', 'Vitamin C'] },
-  bloat: { ginger: ['relaxes your gut', 'entspannt den Darm'], pineapple: ['bromelain breaks down protein', 'Bromelain spaltet Eiweiß'], mint: ['peppermint relaxes your gut', 'Pfefferminze entspannt den Darm'],
+  calm: { chamomile: ['a calm classic: no caffeine', 'ruhiger Klassiker ohne Koffein'], chocolate: ['lots of magnesium', 'viel Magnesium'], pumpkinseeds: ['huge amounts of magnesium', 'sehr viel Magnesium'], almonds: ['magnesium', 'Magnesium'], greens: ['spinach: lots of magnesium', 'Spinat: viel Magnesium'], salmon: ['omega-3', 'Omega-3'], avocado: ['magnesium + B vitamins', 'Magnesium + B-Vitamine'], banana: ['magnesium + vitamin B6', 'Magnesium + Vitamin B6'] },
+  immune: { peppers: ['more vitamin C than oranges', 'mehr Vitamin C als Orangen'], kiwi: ['loads of vitamin C', 'sehr viel Vitamin C'], oranges: ['vitamin C', 'Vitamin C'], garlic: ['crush it to release allicin', 'zerdrückt entsteht Allicin'], ginger: ['full of gingerol', 'voller Gingerol'], kimchi: ['probiotics for your gut', 'Probiotika für den Darm'], oysters: ['zinc for immune cells', 'Zink für Immunzellen'], lemons: ['vitamin C', 'Vitamin C'] },
+  bloat: { ginger: ['stomach empties faster in a study', 'Studie: Magen leert sich schneller'], pineapple: ['bromelain breaks down protein', 'Bromelain spaltet Eiweiß'], mint: ['the classic after a big meal', 'der Klassiker nach dem Essen'],
     papaya: ['papain: a digestive enzyme', 'Papain: ein Verdauungsenzym'], coconutwater: ['potassium balances salt', 'Kalium gleicht Salz aus'], kiwi: ['better digestion in studies', 'Studie: bessere Verdauung'],
-    cucumber: ['95% water', 'zu 95 % Wasser'], greentea: ['mild natural diuretic', 'leicht entwässernd'], banana: ['potassium balances salt', 'Kalium gleicht Salz aus'] },
-  pump: { beets: ['nitrate → more blood flow', 'Nitrat → mehr Durchblutung'], greens: ['spinach: loads of nitrate', 'Spinat: viel Nitrat'], watermelon: ['citrulline → nitric oxide', 'Citrullin → Stickstoffmonoxid'], pomegranate: ['better blood flow in a study', 'Studie: bessere Durchblutung'], chocolate: ['cocoa widens blood vessels', 'Kakao weitet die Gefäße'], garlic: ['boosts nitric oxide', 'fördert Stickstoffmonoxid'] },
+    cucumber: ['95% water', 'zu 95 % Wasser'], greentea: ['no sugar, no fizz', 'kein Zucker, keine Kohlensäure'], banana: ['potassium balances salt', 'Kalium gleicht Salz aus'] },
+  pump: { beets: ['nitrate → more blood flow', 'Nitrat → mehr Durchblutung'], greens: ['spinach: loads of nitrate', 'Spinat: viel Nitrat'], watermelon: ['citrulline → nitric oxide', 'Citrullin → Stickstoffmonoxid'], pomegranate: ['better blood flow in a study', 'Studie: bessere Durchblutung'], chocolate: ['cocoa widens blood vessels', 'Kakao weitet die Gefäße'], garlic: ['supports nitric oxide in studies', 'Studien: mehr Stickstoffmonoxid'] },
   eyes: { greens: ['top source of lutein', 'Spitzenreiter bei Lutein'], eggs: ['lutein from the yolk', 'Lutein aus dem Eigelb'], carrots: ['vitamin A for your eyes', 'Vitamin A fürs Sehen'], sweetpotato: ['loads of vitamin A', 'sehr viel Vitamin A'], salmon: ['DHA for the retina', 'DHA für die Netzhaut'], peppers: ['zeaxanthin', 'Zeaxanthin'], pumpkin: ['loads of vitamin A', 'sehr viel Vitamin A'] },
-  lean: { eggs: ['protein keeps you full for hours', 'Protein hält stundenlang satt'], potatoes: ['most filling food in a study', 'Studie: das sättigendste Essen'], chicken: ['lots of protein, little fat', 'viel Protein, wenig Fett'], yogurt: ['high protein, keeps you full', 'viel Protein, macht satt'], tuna: ['lots of protein, little fat', 'viel Protein, wenig Fett'], shrimp: ['24 g protein, under 100 kcal', '24 g Protein, unter 100 kcal'] },
-  young: { tomatoes: ['lycopene: less sun damage', 'Lycopin: weniger Sonnenschäden'], salmon: ['astaxanthin + omega-3', 'Astaxanthin + Omega-3'], blueberries: ['loaded with antioxidants', 'voller Antioxidantien'], pomegranate: ['ellagic acid', 'Ellagsäure'], avocado: ['vitamin E + healthy fats', 'Vitamin E + gute Fette'] },
+  lean: { eggs: ['protein keeps you full for hours', 'Protein hält stundenlang satt'], potatoes: ['most filling food in a study', 'Studie: das sättigendste Essen'], chicken: ['lots of protein, little fat', 'viel Protein, wenig Fett'], yogurt: ['high protein, keeps you full', 'viel Protein, macht satt'], tuna: ['lots of protein, little fat', 'viel Protein, wenig Fett'], shrimp: ['24 g protein, 99 kcal per 100 g', '24 g Protein, 99 kcal pro 100 g'] },
+  young: { tomatoes: ['lycopene: an antioxidant', 'Lycopin: ein Antioxidans'], salmon: ['astaxanthin + omega-3', 'Astaxanthin + Omega-3'], blueberries: ['loaded with antioxidants', 'voller Antioxidantien'], pomegranate: ['ellagic acid', 'Ellagsäure'], avocado: ['vitamin E + healthy fats', 'Vitamin E + gute Fette'] },
   strong: { steak: ['protein + natural creatine', 'Protein + natürliches Kreatin'], beef: ['protein + natural creatine', 'Protein + natürliches Kreatin'], chicken: ['~30 g protein per 100 g', '~30 g Protein pro 100 g'], eggs: ['complete protein', 'vollständiges Protein'], tuna: ['~25 g protein per 100 g', '~25 g Protein pro 100 g'], salmon: ['protein + creatine', 'Protein + Kreatin'], milk: ['whey + casein', 'Whey + Casein'], lamb: ['protein + natural creatine', 'Protein + natürliches Kreatin'] },
 };
 // „Problem → Essen“
@@ -869,7 +867,7 @@ const PROBLEMS = [
   { id: 'sleep', en: 'can’t fall asleep?', de: 'kannst nicht einschlafen?' }, { id: 'calm', en: 'always stressed?', de: 'immer gestresst?' },
   { id: 'focus', en: 'brain fog?', de: 'Kopf wie im Nebel?' }, { id: 'hair', en: 'thin hair?', de: 'dünne Haare?' },
   { id: 'bloat', en: 'always bloated?', de: 'ständig Blähbauch?' }, { id: 'mood', en: 'always in a bad mood?', de: 'ständig schlechte Laune?' },
-  { id: 'immune', en: 'always sick?', de: 'ständig krank?' }, { id: 'pump', en: 'no pump in the gym?', de: 'kein Pump im Gym?' },
+  { id: 'immune', en: 'cold season?', de: 'Erkältungszeit?' }, { id: 'pump', en: 'no pump in the gym?', de: 'kein Pump im Gym?' },
   { id: 'testo', en: 'low testosterone?', de: 'wenig Testosteron?' }, { id: 'strong', en: 'not building muscle?', de: 'baust keine Muskeln auf?' },
   { id: 'lean', en: 'always hungry on a diet?', de: 'auf Diät ständig Hunger?' }, { id: 'eyes', en: 'staring at screens all day?', de: 'den ganzen Tag am Handy?' },
   { id: 'young', en: 'want to age slower?', de: 'willst du langsamer altern?' },
@@ -1374,7 +1372,7 @@ function renderCmp(ctx, sl) {
   applyGrade(ctx, st.grade);
   const size = W * .056;
   [0, 1].forEach(i => {
-    const text = sl.labels[i], flag = sl.flags && sl.flags[i], cy = i * (hh + g) + H * .07;
+    const text = sl.labels[i], flag = sl.flags && sl.flags[i], cy = i * (hh + g) + H * .095;   // unter TikToks oberer Leiste
     ctx.save(); ctx.font = capFont(size); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     const tw = ctx.measureText(text).width, fw = flag ? size * 1.5 : 0, fh = fw * 2 / 3, gap = flag ? size * .45 : 0;
     const x0 = (W - tw - fw - gap) / 2;
@@ -1612,33 +1610,37 @@ const KINGDRAW = {
     kText(ctx, sl.hook, W / 2, H * .135, serifFont, W * .088, W * .84, '#3b0d16');
     const f = kFoods(sl).slice(0, 8), cw = W * .43, ch = H * .135, x0 = W * .075;
     const cap = t => de ? t : t.replace(/\b\w/g, c => c.toUpperCase());
+    const it4 = s => `italic 400 ${s}px "DM Serif Display", Georgia, serif`, maxN = cw * .5;
+    const nameOf = it => { const id = it.food && it.food.id, fd = FOODS[id]; return (MENUNAME[id] && MENUNAME[id][de ? 1 : 0]) || (fd ? cap(de ? fd.de : fd.en) : ''); };
+    ctx.font = it4(W * .042);
+    const names = f.map(it => { const n = nameOf(it); return ctx.measureText(n).width <= maxN ? [n] : n.split(/ |(?<=-)/); });   // zu lang → zweizeilig
+    let ns = W * .042; while (names.flat().some(t => ctx.measureText(t).width > maxN) && ns > W * .03) { ns *= .97; ctx.font = it4(ns); }
     f.forEach((it, i) => { const x = x0 + (i % 2) * cw, y = H * .2 + Math.floor(i / 2) * ch;
       drawCut(ctx, it.img, x, y, cw * .46, ch, { pad: .06 });
-      const id = it.food && it.food.id, fd = FOODS[id], nm = (MENUNAME[id] && MENUNAME[id][de ? 1 : 0]) || (fd ? cap(de ? fd.de : fd.en) : '');
-      kText(ctx, nm, x + cw * .49, y + ch / 2, s => `italic 400 ${s}px "DM Serif Display", Georgia, serif`, W * .042, cw * .5, '#3b0d16', 'left'); });
+      const nm = names[i]; nm.forEach((t, k) => kText(ctx, t, x + cw * .49, y + ch / 2 + (k - (nm.length - 1) / 2) * ns * 1.1, it4, ns, maxN, '#3b0d16', 'left')); });
     if (sl.figure) drawFigureBox(ctx, sl.figure, W * .56, H * .745, W * .4, H * .235, 'center');
   },
-  // Marmor: Statue in der Mitte, Lebensmittel als Ring drumherum
+  // Marmor: Statue unten in der Mitte (Schnittkante am Bildrand), Lebensmittel oben und an beiden Seiten
   marble(ctx, sl) {
     const R = seedRnd(sl.hook + 'm');
     ctx.fillStyle = '#f4f2ee'; ctx.fillRect(0, 0, W, H);
     for (let i = 0; i < 14; i++) { ctx.strokeStyle = `rgba(120,120,120,${.08 + R() * .12})`; ctx.lineWidth = W * (.001 + R() * .003);
       ctx.beginPath(); let x = R() * W, y = 0; ctx.moveTo(x, y); while (y < H) { x += (R() - .5) * W * .11; y += H * .042; ctx.lineTo(x, y); } ctx.stroke(); }
-    kText(ctx, sl.hook, W / 2, H * .075, cinzel, W * .074, W * .9, '#1d1d1d');
-    ctx.fillStyle = kGold(ctx, H * .112, H * .118); ctx.fillRect(W * .3, H * .113, W * .4, H * .0035);
-    if (sl.figure) drawFigureBox(ctx, sl.figure, W * .3, H * .3, W * .4, H * .52, 'center');
-    const pos = [[.17, .24], [.5, .21], [.83, .24], [.13, .44], [.87, .44], [.13, .64], [.87, .64], [.17, .86], [.5, .89], [.83, .86]];
-    const mf = kFoods(sl).slice(0, 10), mp = mf.length >= 10 ? pos : Array.from({ length: mf.length }, (_, i) => pos[Math.round(i * 9 / Math.max(1, mf.length - 1))]);
-    mf.forEach((it, i) => { const [px, py] = mp[i];
-      drawCut(ctx, it.img, px * W - W * .15, py * H - H * .095, W * .3, H * .19, { pad: .04 }); });
+    kText(ctx, sl.hook, W / 2, H * .095, cinzel, W * .074, W * .9, '#1d1d1d');
+    ctx.fillStyle = kGold(ctx, H * .13, H * .136); ctx.fillRect(W * .3, H * .131, W * .4, H * .0035);
+    const mf = kFoods(sl).slice(0, 11), n = mf.length, top = n % 2 ? 3 : 2, rows = Math.max(1, (n - top) / 2);
+    const mp = [...(top === 3 ? [[.18, .24], [.5, .225], [.82, .24]] : [[.27, .235], [.73, .235]]), ...Array.from({ length: n - top }, (_, i) => [i % 2 ? .855 : .145, .42 + Math.floor(i / 2) * (.47 / Math.max(1, rows - 1))])];
+    if (sl.figure) drawFigureBox(ctx, sl.figure, W * .26, H * .36, W * .48, H * .64, 'center');
+    mf.forEach((it, i) => { const [px, py] = mp[i], big = i < top;
+      drawCut(ctx, it.img, px * W - W * (big ? .165 : .135), py * H - H * (big ? .085 : .07), W * (big ? .33 : .27), H * (big ? .17 : .14), { pad: .03 }); });
   },
   // Split: König oben, Untertan unten, goldene Linie in der Mitte (nur eine Folie)
   split(ctx, sl) {
     ctx.fillStyle = '#f3efe9'; ctx.fillRect(0, 0, W, H / 2); ctx.fillStyle = '#d2d0cc'; ctx.fillRect(0, H / 2, W, H / 2);
     ctx.fillStyle = kGold(ctx, H / 2 - W * .006, H / 2 + W * .006); ctx.fillRect(0, H / 2 - W * .005, W, W * .01);
     const st = sl.style;
-    kText(ctx, sl.hook, W * .06, H * .06, serifFont, W * .074, W * .6, '#5b1322', 'left');
-    kGrid(ctx, kFoods(sl).slice(0, 6), W * .02, H * .1, W * .6, H * .385, 3, st);
+    kText(ctx, sl.hook, W * .06, H * .085, serifFont, W * .074, W * .6, '#5b1322', 'left');
+    kGrid(ctx, kFoods(sl).slice(0, 6), W * .02, H * .125, W * .6, H * .36, 3, st);
     if (sl.figure) drawFigureBox(ctx, sl.figure, W * .6, H * .05, W * .4, H * .445, 'center');
     kText(ctx, sl.hook2 || '', W * .06, H * .56, serifFont, W * .074, W * .88, '#333', 'left');
     kGrid(ctx, kFoods(sl, 'x').slice(0, 6), W * .37, H * .6, W * .61, H * .385, 3, st);
@@ -1741,16 +1743,24 @@ function renderMetoo(ctx, sl) {
 const RING = {
   // cx, cy, w, h (Anteile)
   12: [[.17, .115, .32, .2], [.5, .115, .3, .2], [.83, .115, .32, .2],
-       [.15, .315, .29, .19], [.85, .315, .29, .19], [.15, .5, .29, .18], [.85, .5, .29, .18], [.15, .685, .29, .19], [.85, .685, .29, .19],
+       [.15, .315, .29, .19], [.85, .315, .29, .19], [.135, .5, .26, .18], [.865, .5, .26, .18], [.15, .685, .29, .19], [.85, .685, .29, .19],
        [.17, .885, .32, .2], [.5, .885, .3, .2], [.83, .885, .32, .2]],
   7: [[.2, .14, .36, .22], [.8, .14, .36, .22], [.14, .42, .27, .2], [.86, .42, .27, .2],
       [.18, .84, .34, .24], [.5, .87, .3, .2], [.82, .84, .34, .24]],
+  // weniger Arten → weniger, dafür größere Plätze, immer gleichmäßig verteilt
+  6: [[.25, .19, .44, .24], [.75, .19, .44, .24], [.135, .5, .26, .2], [.865, .5, .26, .2], [.25, .81, .44, .24], [.75, .81, .44, .24]],
+  '7r': [[.25, .17, .44, .24], [.75, .17, .44, .24], [.135, .48, .26, .21], [.865, .48, .26, .21], [.17, .8, .32, .22], [.5, .84, .31, .22], [.83, .8, .32, .22]],
+  8: [[.17, .18, .32, .22], [.5, .14, .31, .22], [.83, .18, .32, .22], [.135, .5, .26, .21], [.865, .5, .26, .21], [.17, .82, .32, .22], [.5, .86, .31, .22], [.83, .82, .32, .22]],
+  9: [[.25, .14, .42, .21], [.75, .14, .42, .21], [.155, .375, .3, .2], [.845, .375, .3, .2], [.155, .61, .3, .2], [.845, .61, .3, .2], [.17, .85, .32, .21], [.5, .86, .31, .21], [.83, .85, .32, .21]],
+  10: [[.17, .14, .32, .21], [.5, .13, .31, .21], [.83, .14, .32, .21], [.155, .38, .3, .2], [.845, .38, .3, .2], [.155, .62, .3, .2], [.845, .62, .3, .2], [.17, .86, .32, .21], [.5, .87, .31, .21], [.83, .86, .32, .21]],
+  11: [[.25, .115, .42, .19], [.75, .115, .42, .19], [.15, .315, .29, .19], [.85, .315, .29, .19], [.135, .5, .26, .18], [.865, .5, .26, .18], [.15, .685, .29, .19], [.85, .685, .29, .19],
+       [.17, .885, .32, .2], [.5, .885, .3, .2], [.83, .885, .32, .2]],
   // „Fixes 100%…“: oben Mitte, links/rechts oben, links/rechts unten, unten Mitte – Mitte frei für den Satz
   one: [[.5, .17, .36, .3], [.21, .37, .36, .2], [.8, .37, .34, .2], [.21, .72, .34, .3], [.82, .72, .3, .2], [.55, .88, .34, .18]],
 };
 function renderRing(ctx, sl) {
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
-  const foods = sl.items.filter(it => it.img), slots = RING[sl.variant === 'mog' ? 7 : sl.variant === 'one' ? 'one' : 12];
+  const foods = sl.items.filter(it => it.img), slots = RING[sl.variant === 'mog' ? 7 : sl.variant === 'one' ? 'one' : foods.length === 7 ? '7r' : Math.max(6, Math.min(12, foods.length))];
   foods.slice(0, slots.length).forEach((it, i) => {
     const [cx, cy, w, h] = slots[i], z = sl.style.zoom[i % 4];
     drawCut(ctx, it.img, (cx - w / 2) * W, (cy - h / 2) * H, w * W, h * H, { pad: .02, scale: 1 + (z.z - 1) * .2 });
@@ -1809,10 +1819,12 @@ function renderLove(ctx, sl) {
     if (fig) drawFigureBox(ctx, fig, x + w * .005, y + ph * .06, w * .35, ph * .94, 'center');
     let size = W * .06; ctx.font = capFont(size);
     while (ctx.measureText(sl.hook).width > w * .6 && size > W * .035) { size *= .95; ctx.font = capFont(size); }
-    ctx.fillStyle = '#111'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(sl.hook, x + w * .68, y + ph * .12);
+    ctx.fillStyle = '#111'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(sl.hook, x + w * .68, y + ph * .2);   // oberster Streifen: Text unter TikToks oberer Leiste
     const foods = sl.items.filter(it => it.img && it.role === role);
-    const slots = foods.length >= 5 ? [[.37, .2, .21, .44], [.58, .2, .2, .44], [.78, .2, .21, .44], [.42, .6, .28, .4], [.7, .6, .28, .4]]
-      : [[.37, .2, .31, .42], [.68, .2, .31, .42], [.37, .59, .31, .41], [.68, .59, .31, .41]];
+    const slots = foods.length >= 5 ? [[.37, .27, .21, .38], [.58, .27, .2, .38], [.78, .27, .21, .38], [.42, .63, .28, .36], [.7, .63, .28, .36]]
+      : foods.length === 3 ? [[.37, .27, .31, .36], [.68, .27, .31, .36], [.525, .63, .31, .36]]
+      : foods.length < 3 ? [[.37, .32, .31, .56], [.68, .32, .31, .56]]   // wenige Arten: größer und mittig statt halb leer
+      : [[.37, .27, .31, .36], [.68, .27, .31, .36], [.37, .63, .31, .36], [.68, .63, .31, .36]];
     foods.slice(0, slots.length).forEach((it, i) => { const [sx, sy, sw, sh] = slots[i]; drawCut(ctx, it.img, x + sx * w, y + sy * ph, sw * w, sh * ph, { pad: .01, scale: 1.04 }); });
     ctx.restore();
   });
@@ -1958,10 +1970,10 @@ function vibeFoods(ids, used, k) {
 }
 function chooseFour(pred, used, k = 4) {
   // echte Fotos zuerst, je Essen nur einmal; Fotos aus früheren Slides dieses Posts möglichst nicht wiederholen
-  const useT = recent.use || {};
   // Essen, das in diesem Post schon zu sehen war, kommt nach hinten (mehr Abwechslung von Folie zu Folie)
   const seen = p => used.has('food:' + p.food) ? 1 : 0;
-  const real = shuffle([...photos, ...library].filter(p => p.src && pred(foodOf(p)))).sort((a, b) => (used.has(a.id) ? 1 : 0) - (used.has(b.id) ? 1 : 0) || seen(a) - seen(b) || (useT[a.id] || 0) - (useT[b.id] || 0));
+  const cand = [...photos, ...library].filter(p => p.src && pred(foodOf(p))), age = ageKeys(cand.map(p => p.id));
+  const real = cand.sort((a, b) => (used.has(a.id) ? 1 : 0) - (used.has(b.id) ? 1 : 0) || seen(a) - seen(b) || age.get(a.id) - age.get(b.id));
   const out = [], foods = new Set();
   const take = p => { out.push({ src: p.src, food: foodOf(p), id: p.id, pred }); foods.add(p.food); used.add(p.id); used.add('food:' + p.food); };
   // erst passende Lebensmittel wählen (Vibe), dann je Lebensmittel das beste noch nicht benutzte Foto
@@ -1977,17 +1989,6 @@ function chooseFour(pred, used, k = 4) {
 // freigestellte Lebensmittel (cut/cut.json): je Essen mehrere Ausschnitte, bewertet nach Qualität
 let CUTS = {};
 const hasCut = id => !!(CUTS[id] && CUTS[id].length);
-// weitere, noch unbenutzte Fotos derselben Lebensmittel (statt unpassender Lückenfüller)
-function moreCuts(ids, used, k) {
-  const out = [], order = shuffle(ids.filter(hasCut));
-  for (let round = 0; round < 4 && out.length < k; round++)
-    for (const id of order) {
-      if (out.length >= k) break;
-      const c = shuffle(CUTS[id]).find(x => !used.has(x.f));
-      if (c) { used.add(c.f); out.push({ src: c.f, id: c.f, food: FOODS[id], cut: true }); }
-    }
-  return out;
-}
 function chooseCuts(ids, used, k) {
   const useT = recent.use || {};
   const foods = [];
@@ -2002,7 +2003,7 @@ function chooseCuts(ids, used, k) {
   for (const id of order) if (foods.length < k && !twin(id)) foods.push(id);
   for (const id of order) if (foods.length < k && !foods.includes(id)) foods.push(id);
   return foods.map(id => {
-    const opts = shuffle(CUTS[id]).sort((a, b) => (used.has(a.f) ? 1 : 0) - (used.has(b.f) ? 1 : 0) || (useT[a.f] || 0) - (useT[b.f] || 0));
+    const ak = ageKeys(CUTS[id].map(c => c.f)), opts = [...CUTS[id]].sort((a, b) => (used.has(a.f) ? 1 : 0) - (used.has(b.f) ? 1 : 0) || ak.get(a.f) - ak.get(b.f));
     const c = opts[0]; used.add(c.f); used.add('food:' + id);
     return { src: c.f, id: c.f, food: FOODS[id], cut: true };
   });
@@ -2018,8 +2019,8 @@ function chooseHero(id, used) {
   return { src: p.src, food: foodOf(p), id: p.id, pred: idsPred([id]) };
 }
 function chooseOne(pred, used) {
-  const useT = recent.use || {};
-  const real = shuffle([...photos, ...library].filter(p => p.src && pred(foodOf(p)))).sort((a, b) => (useT[a.id] || 0) - (useT[b.id] || 0));
+  const cand = [...photos, ...library].filter(p => p.src && pred(foodOf(p))), age = ageKeys(cand.map(p => p.id));
+  const real = cand.sort((a, b) => age.get(a.id) - age.get(b.id));
   const p = real.find(p => !used.has(p.id)) || real[0];
   if (!p) return { food: pick(Object.values(FOODS).filter(pred)) || FOODS.other, demo: true };
   used.add(p.id); return { src: p.src, food: foodOf(p), id: p.id, pred };
@@ -2061,12 +2062,21 @@ function nextFigure(mood, physique, kind, only) {
   const last = (recent.figs && recent.figs[key]) || [];
   const fresh = pool.filter(f => !last.includes(f.id));
   const f = pick(fresh.length ? fresh : pool);
-  recent.figs = recent.figs || {}; recent.figs[key] = [f.id, ...last.filter(x => x !== f.id)].slice(0, Math.max(1, pool.length - 1));
+  recent.figs = recent.figs || {}; recent.figs[key] = [f.id, ...last.filter(x => x !== f.id)].slice(0, Math.max(1, Math.floor(pool.length / 2)));   // nur die Hälfte sperren: sonst käme immer dieselbe Reihenfolge
   return f;
 }
 function pickFresh(list, key) {
-  const fresh = list.filter(x => !recent.hooks.includes(key(x)));
-  return shuffle(fresh).concat(shuffle(list.filter(x => recent.hooks.includes(key(x)))));
+  // noch nie gezeigt zuerst, dann die ältere Hälfte (gemischt), zuletzt die gerade gezeigten – so wiederholt sich direkt nichts, die Reihenfolge bleibt aber Zufall
+  const at = new Map(list.map(x => [x, recent.hooks.indexOf(key(x))]));
+  const fresh = list.filter(x => at.get(x) < 0), old = list.filter(x => at.get(x) >= 0).sort((a, b) => at.get(b) - at.get(a)), h = Math.ceil(old.length / 2);
+  return [...shuffle(fresh), ...shuffle(old.slice(0, h)), ...shuffle(old.slice(h))];
+}
+// Alter eines Fotos als Zufallszahl: lange nicht gezeigte eher vorn, aber keine feste Reihenfolge
+// Kleine Fotos (in 4K weich) kommen etwas seltener dran
+function ageKeys(ids) {
+  const soft = id => { const z = sizes[String(id).replace(/^lib\//, '')]; return z && Math.max(1080 / z[0], 1920 / z[1]) > 1.7 ? .35 : 0; };
+  const useT = recent.use || {}, o = [...ids].sort((a, b) => (useT[a] || 0) - (useT[b] || 0));
+  return new Map(o.map((id, i) => [id, (useT[id] ? 1 + i / Math.max(1, o.length) : 0) + rnd() * .5 + soft(id)]));
 }
 function planSlides(series, n, lang) {
   const specs = [];
@@ -2107,7 +2117,8 @@ function planSlides(series, n, lang) {
     for (let k = 0; k < pairs; k++) { specs.push({ pred: f => isJunk(f) && SWAPMAP[f.id] && !['soda', 'beer'].includes(f.id), hook: sw[k * 2], mood: 'sad' }); specs.push({ pred: isCore, hook: sw[k * 2 + 1], mood: 'strong', swapOf: specs.length - 1 }); }
   }
   if (series === 'countries') {
-    pickFresh(COUNTRIES, c => c.flag).slice(0, n).forEach(c => specs.push({ pred: idsPred(c.foods), hook: c[lang], mood: 'strong', flag: c.flag, key: c.flag }));
+    pickFresh(COUNTRIES, c => c.en).filter((c, k, l) => l.findIndex(x => x.flag === c.flag) === k).slice(0, n)   // jede Flagge nur einmal je Post
+      .forEach(c => specs.push({ pred: idsPred(c.foods), hook: c[lang], mood: 'strong', flag: c.flag, key: c.en }));
   }
   if (series === 'underrated') {
     pickFresh(UNDERRATED, x => 'ur' + x.en).slice(0, n).forEach(x => specs.push({ pred: idsPred(x.foods), hook: x[lang], mood: 'strong', key: 'ur' + x.en }));
@@ -2125,7 +2136,7 @@ function planSlides(series, n, lang) {
     }
   }
   if (series === 'ancestors') {
-    const as = pickFresh(ANCESTORS.map((x, i) => ({ ...x, i })), x => 'anc' + x.i);
+    const as = pickFresh(ANCESTORS.map((x, i) => ({ ...x, i })), x => 'anc' + x.i).filter((a, k, l) => !l.slice(0, k).some(b => b[lang][1] === a[lang][1]));   // „You eat this“ nie zweimal
     const pairs = Math.max(1, Math.floor(n / 2));
     for (let k = 0; k < pairs; k++) {
       const a = as[k % as.length];
@@ -2163,8 +2174,9 @@ function planSlides(series, n, lang) {
     const usedF = new Set();
     pickFresh(PROBLEMS, x => 'pr' + x.id).slice(0, n).forEach(p => {
       const opts = Object.keys(SHORTWHY[p.id]).filter(f => hasPhoto(f) && !usedF.has(f));
-      const f = opts.slice(0, 3)[Math.floor(rnd() * Math.min(3, opts.length))] || Object.keys(SHORTWHY[p.id])[0];
+      const f = pickFresh(opts, x => 'pf' + p.id + x)[0] || Object.keys(SHORTWHY[p.id])[0];   // alle Lebensmittel zum Problem, nicht nur die ersten drei
       usedF.add(f);
+      recent.hooks = ['pf' + p.id + f, ...recent.hooks];
       specs.push({ layout: 'hero', one: f, hook: `${p[lang]} → ${fname(f)}`, key: 'pr' + p.id,
         t: { top: p[lang], title: (DRINKS.includes(f) ? (lang === 'de' ? '→ trink ' : '→ drink ') : (lang === 'de' ? '→ iss ' : '→ eat ')) + (lang === 'de' && ACC[f] ? ACC[f] : fname(f)), sub: SHORTWHY[p.id][f][L] }, niche: (QUESTIONS.find(q => q.id === p.id) || {}).niche });
     });
@@ -2310,7 +2322,7 @@ function planPost(series, n, lang) {
     : sp.layout === 'love' ? [...chooseCuts(sp.love.junk, used, 5).map(it => ({ ...it, role: 'a' })), ...chooseCuts(sp.love.fake, used, 4).map(it => ({ ...it, role: 'b' })), ...chooseCuts(sp.love.real, used, 5).map(it => ({ ...it, role: 'c' }))]
     : sp.layout === 'metoo' ? (sp.variant === 'a' ? chooseCuts(METOO.slop, used, 10)
         : [...chooseCuts(METOO.real, used, 4), ...chooseCuts(METOO.ban, used, 1).map(it => ({ ...it, role: 'x' }))])
-    : sp.layout === 'ring' ? (() => { const a = chooseCuts(sp.pool, used, sp.cnt); return a.length >= sp.cnt ? a : [...a, ...moreCuts(sp.pool, used, sp.cnt - a.length)]; })()   // fehlende Plätze: andere Fotos derselben passenden Lebensmittel
+    : sp.layout === 'ring' ? chooseCuts([...new Set(sp.pool)], used, sp.cnt)   // jede Art nur einmal; der Ring passt sich der Anzahl an
     : sp.layout === 'fg' ? (() => { const g = chooseCuts(sp.pool, used, sp.pool.filter(hasCut).length >= 8 ? 8 : 5);
         return [...g, ...chooseCuts(sp.bad, used, 4).map(it => ({ ...it, role: 'x' }))]; })()
     : sp.swapOf != null ? swapItems(slides[sp.swapOf].items, used) : chooseItems(sp, used);
@@ -2333,7 +2345,7 @@ function planPost(series, n, lang) {
   recent.series = [series, ...recent.series.filter(x => x !== series)].slice(0, 4);
   recent.use = recent.use || {}; const now = Date.now() + Math.random();
   slides.forEach(sl => sl.items.forEach(it => { if (it.id) recent.use[it.id] = now; }));
-  recent.hooks = [...specs.map(s => s.key).filter(Boolean), ...recent.hooks].slice(0, 150);   // längeres Gedächtnis → weniger Wiederholungen
+  recent.hooks = [...new Set([...specs.map(s => s.key).filter(Boolean), ...recent.hooks])].slice(0, 300);   // längeres Gedächtnis → weniger Wiederholungen
   save('hm2-recent', recent);
   return { series, lang, slides, desc, fig };
 }
@@ -2345,15 +2357,17 @@ async function renderBlobs(slides, fig) {
   try { return await drawSlides(slides, used2); }
   finally { used2.forEach(f => figBusy.set(f, figBusy.get(f) - 1)); }
 }
+// Slide für Slide: laden, zeichnen, freigeben – so liegen nie alle Fotos eines Posts gleichzeitig im Handyspeicher
 async function drawSlides(slides, used2) {
   await Promise.all(used2.map(f => ensureFig(f).catch(() => {})));
   slides.forEach(sl => { if (sl.figure && !sl.figure.img) sl.figure = null; if (sl.figure2 && !sl.figure2.img) sl.figure2 = null;
     if (sl.layout === 'duel' && sl.figure && sl.figure2) sl.items = sl.items.slice(0, 2); });  // Reserve-Fotos nur ohne Statuen laden
   const tryLoad = async src => { for (let k = 0; k < 2; k++) { try { return await loadImg(src); } catch (e) { await new Promise(r => setTimeout(r, 300)); } } return null; };
-  await Promise.all(slides.flatMap(sl => sl.items).map(async it => { if (it.src) it.img = await tryLoad(it.src); }));
-  // Ein Foto lädt nicht? Erst ein anderes Foto desselben Essens, dann ein anderes passendes Essen.
   const bad = new Set();
-  for (const sl of slides) for (const it of sl.items) {
+  const loadSlide = async sl => {
+  await Promise.all(sl.items.map(async it => { if (it.src) it.img = await tryLoad(it.src); }));
+  // Ein Foto lädt nicht? Erst ein anderes Foto desselben Essens, dann ein anderes passendes Essen.
+  for (const it of sl.items) {
     if (it.img || !it.src || it.cut) continue;   // fehlender Ausschnitt: einfach weglassen, nie ein falsches Foto
     bad.add(it.src);
     const inSlide = new Set(sl.items.filter(x => x !== it).map(x => x.food.id));
@@ -2367,21 +2381,28 @@ async function drawSlides(slides, used2) {
     }
     if (!it.img) it.demo = true;
   }
+  };
   const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d');
   const blobs = [];
   for (const sl of slides) {
+    await loadSlide(sl);
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
     renderGrid(ctx, sl);
     let blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', .96));
     if (!blob) {  // manche Handys schaffen große Bilder nicht: als Datenbild versuchen
       const d = atob(canvas.toDataURL('image/jpeg', .95).split(',')[1]), u8 = new Uint8Array(d.length); for (let k = 0; k < d.length; k++) u8[k] = d.charCodeAt(k); blob = new Blob([u8], { type: 'image/jpeg' });
     }
+    if (sl === slides[0]) {   // kleine Vorschau für die Galerie (die Kacheln zeigen nie das volle 4K-Bild)
+      const t = document.createElement('canvas'); t.width = 540; t.height = Math.round(540 * H / W);
+      const tx = t.getContext('2d'); tx.imageSmoothingQuality = 'high'; tx.drawImage(canvas, 0, 0, t.width, t.height);
+      blobs.thumb = await new Promise(r => t.toBlob(r, 'image/jpeg', .85)); t.width = t.height = 1;
+    }
+    sl.items.forEach(it => { if (it.img) it.img.removeAttribute('src'); it.img = null; });
     blobs.push(blob);
     await new Promise(r => setTimeout(r, 0));
   }
   canvas.width = canvas.height = 1;
-  slides.forEach(sl => sl.items.forEach(it => { it.img = null; }));
   return blobs;
 }
 
@@ -2402,6 +2423,8 @@ function newFeed() {
   addDrafts(FEED_N);
 }
 // Arbeitet nacheinander: erst alle Vorschaubilder, dann die übrigen Slides. Ein geöffneter Entwurf kommt vor.
+// Ganz fertig gezeichnet werden nur die ersten zwei ungesicherten Entwürfe, geöffnete und der jeweils nächste – spart Datenvolumen, Speicher und Akku
+const ahead = d => d.want || feed.filter(x => !x.saved).slice(0, 2).includes(d);
 async function pump() {
   if (working) return; working = true;
   try {
@@ -2409,15 +2432,18 @@ async function pump() {
       const gen = feedGen;
       let d = priority && feed.includes(priority) && !isFull(priority) ? priority : null, cover = false;
       if (!d) { d = feed.find(x => !x.blobs[0]); cover = !!d; }
-      if (!d) d = feed.find(x => !isFull(x));
+      if (!d) d = feed.find(x => !isFull(x) && ahead(x));
       if (!d) break;
       const from = d.blobs.length, to = cover ? 1 : d.slides.length;
       [W, H] = [d.W, d.H];
       const keepGray = S.gray; S.gray = d.gray;
       let bl;
-      try { bl = await renderBlobs(d.slides.slice(from, to), d.fig); } finally { S.gray = keepGray; }
+      try { bl = await renderBlobs(d.slides.slice(from, to), d.fig); }
+      catch (e) { d.fails = (d.fails || 0) + 1; if (d.fails > 1) throw e; console.warn(e); await new Promise(r => setTimeout(r, 500)); continue; }   // einmal neu versuchen
+      finally { S.gray = keepGray; }
       if (gen !== feedGen || !feed.includes(d)) continue;   // inzwischen neue Entwürfe angefordert
-      bl.forEach((b, k) => { d.blobs[from + k] = b; d.urls[from + k] = URL.createObjectURL(b); });
+      bl.forEach((b, k) => { d.blobs[from + k] = b; });
+      if (!from) d.urls[0] = URL.createObjectURL(bl.thumb || bl[0]);
       if (isFull(d)) { const base = `hm-${d.series}-${d.id}`; d.files = d.blobs.map((b, i) => new File([b], `${base}-${i + 1}.jpg`, { type: 'image/jpeg' })); }
       updateTile(d); updateMissing();
       if (openDraft === d) fillViewer(d);
@@ -2468,17 +2494,23 @@ function restoreFeed() {
   if (p.drafts.some(d => d.H !== slideSize().H || d.W !== slideSize().W)) return false;   // anderes Format → neu erstellen
   try {
     const byId = id => figures.find(f => f.id === id) || null;
-    feed = p.drafts.map(d => ({ ...d, blobs: [], urls: [], files: null,
+    // Bild gibt es nicht mehr oder ist ein eigenes Foto (neue Adresse nach jedem Start): passendes Bild suchen
+    const known = new Set([...library.map(x => x.src), ...Object.values(CUTS).flat().map(c => c.f)]);
+    const srcOf = it => { if (it.src && (known.has(it.src) || it.src.startsWith('tier/'))) return it.src;
+      const own = photos.find(x => x.id === it.id); if (own) return own.src;
+      const c = it.cut ? pick((CUTS[it.food] || []).map(x => x.f)) : pick(library.filter(x => x.food === it.food).map(x => x.src)); return c || null; };
+    feed = p.drafts.filter(d => SERIES[d.series]).map(d => ({ ...d, blobs: [], urls: [], files: null,
       fig: { strong: byId(d.fig.strong), sad: byId(d.fig.sad) },
       slides: d.slides.map(sl => ({ kind: 'grid', lang: d.lang, layout: sl.layout || 'grid', t: sl.t || null, labels: sl.labels, flags: sl.flags, hook: sl.hook, hook2: sl.hook2, mood: sl.mood, flag: sl.flag, big: sl.big, style: sl.style, niche: sl.niche,
         figure: sl.figure ? byId(sl.figure) : null, figure2: sl.figure2 ? byId(sl.figure2) : null, figure3: sl.figure3 ? byId(sl.figure3) : null, love: sl.love || null,
         variant: sl.variant || null,
-        items: sl.items.map(it => ({ src: it.src, food: FOODS[it.food] || FOODS.other, id: it.id, demo: it.demo, cut: it.cut, role: it.role })) })) }));
+        items: sl.items.map(it => ({ src: srcOf(it), food: FOODS[it.food] || FOODS.other, id: it.id, demo: it.demo, cut: it.cut, role: it.role })) })) }));
     feed.forEach(d => d.series === 'tierx' && d.slides.forEach(sl => {   // alte Entwürfe: aktuelle Texte
       const src = sl.items[0] && sl.items[0].src, i = src && TIERX.flatMap(t => t.items).find(x => 'tier/' + x.img === src);
       if (i) sl.t = { x: i.tier, title: i.title, p1: i.p1, p2: i.p2 };
     }));
     feed.forEach(d => { if (d.desc.includes('#lifemaxxing')) d.desc = descFor(d.series, d.slides); });   // alte Entwürfe: neue Hashtags
+    if (!feed.length) return false;
     renderFeed(); pump(); return true;
   } catch (e) { console.error(e); feed = []; return false; }
 }
@@ -2530,11 +2562,13 @@ function saveAllPhotos() {
 const toData = b => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); });
 function openViewer(d) {
   if (!d) return;
-  openDraft = d; priority = d; pump();
+  const i = feed.indexOf(d);
+  openDraft = d; priority = d; d.want = true; if (feed[i + 1]) feed[i + 1].want = true;
+  $('#ovList').replaceChildren(); pump();
   $('#ovTitle').textContent = `${SERIES[d.series].label} · ${d.slides.length} Slides`;
   $('#desc').textContent = d.desc;
   setStatus($('#saveStatus'), '');
-  const i = feed.indexOf(d); $('#btnNext').disabled = i < 0 || i >= feed.length - 1;
+  $('#btnNext').disabled = i < 0 || i >= feed.length - 1;
   $('#ov').hidden = false; document.body.style.overflow = 'hidden'; $('#ov').scrollTop = 0;
   fillViewer(d);
 }
@@ -2542,8 +2576,9 @@ let fillToken = 0;
 async function fillViewer(d) {
   const tok = ++fillToken, list = $('#ovList');
   $('#btnSaveAll').disabled = !d.files; $('#btnSaveAll').textContent = saveLabel(d);
-  const items = [];
+  const items = [], old = list.children;   // schon gezeigte Bilder stehen lassen (nicht jedes Mal neu umwandeln)
   for (let i = 0; i < d.slides.length; i++) {
+    if (old[i * 2 + 1] && old[i * 2 + 1].tagName === 'IMG') { items.push(old[i * 2], old[i * 2 + 1]); continue; }
     const l = document.createElement('div'); l.className = 'lbl'; l.textContent = `Bild ${i + 1} von ${d.slides.length}`;
     let el;
     if (d.blobs[i]) { el = document.createElement('img'); el.alt = `Slide ${i + 1}`; el.src = await toData(d.blobs[i]); }   // Datenbild: lange drücken → „Zu Fotos“ klappt
@@ -2553,7 +2588,7 @@ async function fillViewer(d) {
   }
   list.replaceChildren(...items);
 }
-function closeViewer() { $('#ov').hidden = true; document.body.style.overflow = ''; $('#ovList').replaceChildren(); openDraft = null; fillToken++; }
+function closeViewer() { if (updTo && !$('#ov').hidden) return applyUpdate(); $('#ov').hidden = true; document.body.style.overflow = ''; $('#ovList').replaceChildren(); openDraft = null; fillToken++; }
 
 /* ---------- Fotos & Statuen ---------- */
 function grayCanvas(img) {
@@ -2777,18 +2812,21 @@ function bindSettings() {
 
 // Version: bei jeder Änderung hochzählen. Ist online eine neuere Version, lädt das Studio sie automatisch (Browser-Speicher umgehen).
 const BUILD = '2026-12-20 c';
+let updTo = null, updAt = 0;
+function applyUpdate() { sessionStorage.setItem('hm2-upd', updTo); location.replace(location.pathname + '?v=' + Date.now()); }
 async function checkUpdate() {
+  if (Date.now() - updAt < 60e3) return; updAt = Date.now();
   try {
     const t = await (await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' })).text();
     const m = t.match(/const BUILD = '([^']+)'/);
-    if (m && m[1] !== BUILD && sessionStorage.getItem('hm2-upd') !== m[1]) { sessionStorage.setItem('hm2-upd', m[1]); location.replace(location.pathname + '?v=' + Date.now()); }
+    if (m && m[1] !== BUILD && sessionStorage.getItem('hm2-upd') !== m[1]) { updTo = m[1]; if ($('#ov').hidden) applyUpdate(); }   // offener Entwurf: erst beim Schließen neu laden, nie mitten im Sichern
   } catch (e) {}
 }
 async function init() {
   $('#ver').textContent = 'Version ' + BUILD; checkUpdate();
   // Home-Bildschirm-App wird oft nur aus dem Hintergrund geholt, nicht neu gestartet: dann auch prüfen
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
-  setInterval(checkUpdate, 5 * 60 * 1000);
+  setInterval(checkUpdate, 10 * 60 * 1000);
   syncAr(); bindSettings();
   await Promise.all([
     ...BUILTIN_FIGS.map(f => addFigure({ ...f, builtin: true })),
