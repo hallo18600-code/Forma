@@ -125,7 +125,7 @@ function stepsCard(){
   const ring=`<svg viewBox="0 0 84 84" width="84" height="84"><circle cx="42" cy="42" r="${R}" fill="none" stroke="${tc("track")}" stroke-width="9"/><circle cx="42" cy="42" r="${R}" fill="none" stroke="${tc("accent")}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(C*pct).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 42 42)"/><text x="42" y="47" text-anchor="middle" font-size="16" font-weight="700" fill="${tc("ink")}">${Math.round(pct*100)}%</text></svg>`;
   const W=300,H=120,P=16,L=18, mx=Math.max(goal*1.15,...pts.map(q=>q.v)), step=(W-2*P)/14, bw=step-5, Y=v=>H-L-(v/mx)*(H-L-8);
   const bars=pts.map(q=>{ const h=Math.max(0,H-L-Y(q.v)), on=q.v>=goal&&q.v>0, cur=q.s===state.date, x=P+q.i*step;
-    return `<rect x="${x.toFixed(1)}" y="${Y(q.v).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="4" fill="${on?tc("accent"):(q.v?tc("accent-mid"):tc("track"))}" ${cur?`stroke="${tc("on-accent-soft")}" stroke-width="1.5"`:""}/><text x="${(x+bw/2).toFixed(1)}" y="${H-5}" text-anchor="middle" font-size="12" fill="${cur?tc("ink"):tc("ink-2")}" font-weight="${cur?700:400}">${weekday(q.s)[0]}</text>`; }).join("");
+    return `<rect x="${x.toFixed(1)}" y="${Y(q.v).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="4" fill="${on?tc("accent"):(q.v?tc("accent-mid"):tc("track"))}" ${cur?`stroke="${tc("on-accent-soft")}" stroke-width="1.5"`:""}/><text x="${(x+bw/2).toFixed(1)}" y="${H-5}" text-anchor="middle" font-size="12" fill="${cur?tc("ink"):tc("ink-2")}" font-weight="${cur?700:400}">${T(weekday(q.s))[0]}</text>`; }).join("");
   const svg=`<svg class="chart" viewBox="0 0 ${W} ${H}"><line x1="${P-4}" x2="${W-P+4}" y1="${Y(goal).toFixed(1)}" y2="${Y(goal).toFixed(1)}" stroke="${tc("line-strong")}" stroke-dasharray="4 4"/><text x="${W-P+4}" y="${(Y(goal)-4).toFixed(1)}" text-anchor="end" font-size="12" fill="${tc("ink-2")}">Ziel ${fmt(goal)}</text>${bars}</svg>`;
   const left=goal-sel;
   return `<div class="section"><h2>Schritte</h2><span class="sub">${labelDate(state.date)}</span></div>
@@ -147,8 +147,8 @@ function sleepCard(){
     <text x="${P}" y="${Y(7)-4}" text-anchor="start" font-size="12" fill="${tc("ink-2")}">7 h</text>
     ${tp.length>1?`<path d="${path}" fill="none" stroke="${tc("accent")}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`:""}
     ${tp.map(q=>`<circle cx="${X(q.i).toFixed(1)}" cy="${Y(q.v).toFixed(1)}" r="${q.s===state.date?4.5:3}" fill="${q.s===state.date?tc("accent"):tc("surface")}" stroke="${tc("accent")}" stroke-width="2"/>`).join("")}
-    <text x="${P}" y="${H-2}" font-size="12" fill="${tc("ink-2")}">${weekday(pts[0].s)} ${parseIso(pts[0].s).getDate()}.</text>
-    <text x="${W-P}" y="${H-2}" text-anchor="end" font-size="12" fill="${tc("ink-2")}">${weekday(state.date)} ${parseIso(state.date).getDate()}.</text>
+    <text x="${P}" y="${H-2}" font-size="12" fill="${tc("ink-2")}">${T(weekday(pts[0].s))} ${parseIso(pts[0].s).getDate()}.</text>
+    <text x="${W-P}" y="${H-2}" text-anchor="end" font-size="12" fill="${tc("ink-2")}">${T(weekday(state.date))} ${parseIso(state.date).getDate()}.</text>
   </svg>`;
   return `<div class="section"><h2>Schlaf</h2><span class="sub">Ø ${avg} h · 14 Tage</span></div>
   <div class="card">
