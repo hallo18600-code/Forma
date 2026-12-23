@@ -364,7 +364,7 @@ function loseCalTip(cd,t){
   if(tdeeFormula()*adaptRatio()-t.kcal<50) return tip("Gewicht halten",`Bei ${de(t.kcal)} kcal bleiben`,"Ein größeres Defizit ist bei deinen Werten nicht sinnvoll. Mehr Schritte und Krafttraining helfen mehr.",{});
   const wk=cd.kcalWk, lt=loseTrend(cd.kcal&&cd.kcal.v>t.kcal*1.1);
   if(wk&&wk.we-wk.wd>=500) return tip("Wochenende im Blick","Wochenende im Blick",`Mo–Fr Ø ${de(wk.wd)} kcal, Sa–So Ø ${de(wk.we)}. Das Wochenende hebt dein Defizit auf.`,{data:1});
-  if(cd.kcal&&cd.kcal.v>t.kcal*1.1) return tip("Defizit",`Auf ${de(t.kcal)} kcal kommen`,`Ø ${de(cd.kcal.v)} kcal, ${de(cd.kcal.v-t.kcal)} über deinem Richtwert. `+lt,{data:1});
+  if(cd.kcal&&cd.kcal.v>t.kcal*1.1) return tip("Defizit",showKcal()?`Auf ${de(t.kcal)} kcal kommen`:"Etwas weniger essen",(showKcal()?`Ø ${de(cd.kcal.v)} kcal, ${de(cd.kcal.v-t.kcal)} über deinem Richtwert. `:"Dein Schnitt liegt über deinem Richtwert. ")+lt,{data:1});
   return tip("Defizit halten",`Bei ${de(t.kcal)} kcal bleiben`,(cd.kcal&&!/ kcal/.test(lt)?`Dein Schnitt: ${de(cd.kcal.v)} kcal an ${cd.kcal.n} eingetragenen Tagen. `:"")+(lt||"So verlierst du Fett und behältst deine Muskeln."),lt?{data:1}:{});
 }
 // Muskelaufbau: wächst das Gewicht? (gleiche Datengrenzen wie der mitlernende Bedarf)
@@ -372,11 +372,13 @@ function gainTrend(){
   let an=null; try{ an=typeof adaptAnalyze==="function"?adaptAnalyze():null; }catch(e){}
   if(!an||!an.ok) return null;
   const p=state.profile, w=+lastWeight()||70, kw=an.kgWeek, min=p.sex==="w"?0.05:0.1;
+  const hid=!showKcal();
+  if(kw<min&&hid) return {t:"Etwas mehr essen", d:`Dein Gewicht steigt kaum (${kgS(kw,2)} kg pro Woche). Ohne leichtes Plus wächst kaum Muskel.`};
   if(kw<min){ const tk=targets().kcal, gap=tk-an.intake;
     // Liegt der Schnitt schon deutlich unter dem Richtwert, ist das Ziel der Richtwert – nicht pauschal „+300“
     if(gap>350) return {t:`Auf ${de(tk)} kcal kommen`, d:`Ø ${de(an.intake)} kcal, ${de(gap)} unter deinem Richtwert. Dein Gewicht steigt kaum (${kgS(kw,2)} kg pro Woche). Ohne leichtes Plus wächst kaum Muskel.`};
     return {t:"Etwa 300 kcal mehr am Tag", d:`Dein Gewicht steigt kaum (${kgS(kw,2)} kg pro Woche) bei Ø ${de(an.intake)} kcal. Ohne leichtes Plus wächst kaum Muskel.`}; }
-  if(kw>w*0.005) return {t:"Etwa 200 kcal weniger am Tag", d:`Du nimmst ${de(kw,1)} kg pro Woche zu. Langsamer bedeutet mehr Muskel und weniger Fett.`};
+  if(kw>w*0.005) return {t:hid?"Etwas weniger essen":"Etwa 200 kcal weniger am Tag", d:`Du nimmst ${de(kw,1)} kg pro Woche zu. Langsamer bedeutet mehr Muskel und weniger Fett.`};
   return null;
 }
 // Zahl mit echtem Minuszeichen (−0,3)
@@ -386,7 +388,7 @@ function loseTrend(over){
   let an=null; try{ an=typeof adaptAnalyze==="function"?adaptAnalyze():null; }catch(e){}
   if(!an||!an.ok) return "";
   const w=+lastWeight()||70, kw=an.kgWeek;
-  if(an.unsure&&an.raw<0.8) return kw>-0.15?`Dein Gewicht sinkt trotz Ø ${de(an.intake)} kcal nicht. Wahrscheinlich fehlen Einträge, z. B. Öl, Getränke oder Snacks. `:"";
+  if(an.unsure&&an.raw<0.8) return kw>-0.15?`${showKcal()?`Dein Gewicht sinkt trotz Ø ${de(an.intake)} kcal nicht.`:"Dein Gewicht sinkt nicht."} Wahrscheinlich fehlen Einträge, z. B. Öl, Getränke oder Snacks. `:"";
   if(kw< -w*0.01) return `Du nimmst schneller ab als geplant (${kgS(kw,1)} kg pro Woche). Etwas mehr essen schützt die Muskeln. `;
   if(kw<=-0.15){ const left=w-(+state.profile.target||w), wk=left>0?Math.ceil(left/-kw):0; return `Zuletzt ${kgS(kw,1)} kg pro Woche${wk?`, bei diesem Tempo noch etwa ${wk} Wochen bis ${de(+state.profile.target,1)} kg`:""}. `; }
   // Deutlich über dem Richtwert gegessen und Gewicht gleich: passt zusammen, da fehlt kein Eintrag
@@ -399,7 +401,7 @@ function coachFacts(id){
   const c=coachData(), p=state.profile, t=targets(), out=[];
   if(id==="schlaf"&&c.sleep){ out.push(["Ø Schlaf",de(c.sleep.v,1)+" h"],["Unter 7 h",c.sleep.short+" von "+c.sleep.n]); { const f=coachLinks().sleepFood; if(f) out.push(["Tages-Score nach kurzer Nacht",f.short+" statt "+f.ok]); } }
   if(id==="gesundheit"){ if(c.water) out.push(["Ø Wasser",de(c.water.v,1)+" / "+(p.waterTarget||8)]); if(c.protein) out.push(["Ø Protein",c.protein.v+" / "+t.protein+" g"]); }
-  if(id==="aussehen"){ if(c.train) out.push(["Training / Woche",de(c.train.v,1)+"×"]); if(c.steps) out.push(["Ø Schritte",de(c.steps.v)]); if(c.kcal) out.push(["Ø Kalorien",de(c.kcal.v)]); }
+  if(id==="aussehen"){ if(c.train) out.push(["Training / Woche",de(c.train.v,1)+"×"]); if(c.steps) out.push(["Ø Schritte",de(c.steps.v)]); if(c.kcal&&showKcal()) out.push(["Ø Kalorien",de(c.kcal.v)]); }
   if(id==="haut"&&c.skin){ out.push(["Hautbild 7 Tage",de(c.skin.v,1)],["7 Tage davor",de(c.skin.prev,1)]); }
   return out.slice(0,3);
 }
@@ -410,7 +412,11 @@ function coachFactsHtml(id){
 // ---------- Coach-Tipps ----------
 // Ein Tipp: k = Kurzname für den Routine-Punkt (null = einmalige Sache, kommt nicht in die Routine),
 // title = einfacher Tipp, detail = ganz kurze Begründung (wird in „…“ gezeigt). Beides bewusst knapp halten.
-const tip=(k,title,detail,extra)=>Object.assign({k,title,detail,product:null},extra||{});
+// Kalorien ausgeblendet: Titel mit kcal-Zahl → Kurzname, Sätze mit kcal-Zahl fallen weg
+const tip=(k,title,detail,extra)=>{ if(!showKcal()&&/ kcal/.test(title+detail)){ if(/ kcal/.test(title)) title=k||title.replace(/[\d.,\s]+kcal/," etwas"); detail=detail.split(". ").filter(x=>!/ kcal/.test(x)).join(". "); }
+  return Object.assign({k,title,detail,product:null},extra||{}); };
+// Studie zu stark verarbeitetem Essen (Hall 2019)
+const upfTxt=()=>showKcal()?"In einer Studie aßen Teilnehmer mit stark verarbeitetem Essen rund 500 kcal mehr pro Tag, ohne es zu merken.":"In einer Studie aßen Teilnehmer mit stark verarbeitetem Essen deutlich mehr, ohne es zu merken.";
 // Wichtige Tipps (must) zuerst, dann reihum je einen Tipp aus jeder Gruppe, damit jedes gewählte Ziel vorkommt
 function pickTips(groups,max){
   const gs=groups.map(g=>(g||[]).filter(Boolean)).filter(g=>g.length), out=[], seen=new Set();
@@ -790,7 +796,7 @@ function muskelTips(a,lvl,g,fatGoal,prot,lifts){
   return [
     tip("Training nach Plan",`${P.name}, ${P.freq}`,P.why+(cd.train?` Bei dir zuletzt: ${de(cd.train.v,1)}× pro Woche.`:""),Object.assign({s:P.name,e:"🏋️",once:1},G,have?{act:"tab",v:"sport",label:"Zum Training"}:{act:"coach-plan",v:pid,label:"Plan übernehmen"})),
     tip("Progressive Overload",st&&st.flat?"Kraft steht gerade":"Progressive Overload",stT||(gym==="Zuhause"?"Jede Woche mehr Wiederholungen oder eine schwerere Variante.":beginner?"Erst saubere Technik, dann jede Woche eine Wiederholung mehr.":"Jede Woche +1 Wiederholung oder +2,5 kg."),Object.assign({e:"📈",once:1},stT?{data:1}:{},G)),
-    tip("Protein",pw&&!surplus?`Auch am Wochenende ${prot} g Protein`:`${prot} g Protein am Tag`,surplus?`Dazu ${de(kcalFor("muscle"))} kcal (+${kcalFor("muscle")-targets(true).kcal}): Muskeln statt Fett.`:(pw?protWkTxt(cd):cd.protTrain&&cd.protTrain.train<prot*0.85&&cd.protTrain.train<cd.protTrain.rest-8?`An Trainingstagen Ø ${cd.protTrain.train} g, sonst Ø ${cd.protTrain.rest} g. `:cd.protein?`Dein Schnitt: ${cd.protein.v} g an ${cd.protein.n} eingetragenen Tagen. `:"")+((+state.profile.weight||70)>25*Math.pow(state.profile.height/100,2)&&!leanStated()?"1,6–2,2 g pro kg gelten als ideal – bei höherem Gewicht bezogen auf das Normalgewicht.":"1,6–2,2 g pro kg Körpergewicht gelten als ideal.")+` Am einfachsten über ${proteinFoodTxt(dietCtx())}.`,Object.assign({s:`${prot} g Protein`,e:"🍗"},G,surplus?{act:"coach-goal",v:"muscle",label:"Kalorienziel anpassen"}:{})),
+    tip("Protein",pw&&!surplus?`Auch am Wochenende ${prot} g Protein`:`${prot} g Protein am Tag`,surplus?(showKcal()?`Dazu ${de(kcalFor("muscle"))} kcal (+${kcalFor("muscle")-targets(true).kcal}): Muskeln statt Fett.`:"Dazu etwas mehr essen: Muskeln statt Fett."):(pw?protWkTxt(cd):cd.protTrain&&cd.protTrain.train<prot*0.85&&cd.protTrain.train<cd.protTrain.rest-8?`An Trainingstagen Ø ${cd.protTrain.train} g, sonst Ø ${cd.protTrain.rest} g. `:cd.protein?`Dein Schnitt: ${cd.protein.v} g an ${cd.protein.n} eingetragenen Tagen. `:"")+((+state.profile.weight||70)>25*Math.pow(state.profile.height/100,2)&&!leanStated()?"1,6–2,2 g pro kg gelten als ideal – bei höherem Gewicht bezogen auf das Normalgewicht.":"1,6–2,2 g pro kg Körpergewicht gelten als ideal.")+` Am einfachsten über ${proteinFoodTxt(dietCtx())}.`,Object.assign({s:`${prot} g Protein`,e:"🍗"},G,surplus?{act:"coach-goal",v:"muscle",label:"Kalorienziel anpassen"}:{})),
     gT?tip("Kalorien fürs Wachstum",gT.t,gT.d,Object.assign({e:"🍽️",data:1},G)):null,
     tip("Kohlenhydrate vorm Training","Schnelle Kohlenhydrate 30–60 Min. vorher",dietCtx().noSugar?"Reiswaffeln oder eine Banane.":vegan?"Reiswaffeln mit Marmelade oder eine Banane.":"Reiswaffeln mit Honig oder eine Banane.",Object.assign({e:"🍌"},G)),
     tip("Kreatin","3–5 g Kreatin täglich","Kreatin erhöht die körperliche Leistung bei Schnellkrafttraining im Rahmen kurzzeitiger intensiver Betätigung."+(cd.protein&&cd.protein.v>=prot*0.9?"":" Fehlt Protein im Essen, hilft "+(noWhey?"pflanzliches Proteinpulver.":"Whey.")),Object.assign({e:"💊",sup:"crea"},G,{act:"coach-sups",v:"",label:"Zum Stack"}))
@@ -809,7 +815,7 @@ function aussehenAdvice(a){
   const calOk=kfaStated()!==null||bmiNow>=((+p.age||0)>=65?27:25);
   if(!under&&calOk&&(lvl>=3||(lvl===2&&fatGoal&&g!=="muscle")))
     cal = g==="lose" ? loseCalTip(cd,t)
-      : kcalFor("lose")>=t.kcal-50 ? null : tip("Leichtes Defizit",`Kalorien auf ${de(kcalFor("lose"))} senken`,"Bauch und Gesicht werden erst schlanker, wenn der Körperfettanteil sinkt.",{act:"coach-goal",v:"lose",label:"Kalorienziel senken",once:1});
+      : kcalFor("lose")>=t.kcal-50 ? null : tip("Leichtes Defizit",showKcal()?`Kalorien auf ${de(kcalFor("lose"))} senken`:"Etwas weniger essen","Bauch und Gesicht werden erst schlanker, wenn der Körperfettanteil sinkt.",{act:"coach-goal",v:"lose",label:"Kalorienziel senken",once:1});
   // Hoher BMI zählt nicht als „zu viel Fett“, wenn der KFA selbst als niedrig angegeben ist (muskulös)
   const lean = g==="lose"&&(under||(lvl===0&&(bmiNow<30||kfaStated()!==null))) ? tip("Muskeln aufbauen","Nicht weiter abnehmen",under?`Dein BMI liegt im Untergewicht (${de(bmiNow,1)}). Besprich dein Ziel bitte mit Ärzt:in.`:"Du bist schon schlank. Mehr Muskeln geben dir jetzt mehr Form.",{act:"coach-goal",v:"muscle",label:"Auf Muskelaufbau stellen",once:1}) : null;
   const sit = (a.sitzen||knownSitzen())==="Über 8" ? tip("Stündlich aufstehen","Jede Stunde 2 Min aufstehen","Das entlastet den Rücken und regt den Kreislauf an.") : null;
@@ -904,7 +910,7 @@ function gesundheitAdvice(a){
   if(d.fishRare) g.push([omegaTip(d,"EPA und DHA tragen zu einer normalen Herzfunktion bei (ab 250 mg täglich).")]);
   if(d.primal||(a.meiden||[]).includes("Fertigprodukte")) g.push([
     (()=>{ const c=coachData(); return pwLow||c.protein&&c.protein.v>=targets().protein*0.9; })()?null:tip("Protein zuerst","Jede Mahlzeit um "+proteinFoodTxt(d)+" bauen","Eiweiß sättigt am stärksten. So bleibt weniger Hunger auf Snacks.",{e:"🍳"}),
-    tip("Echte Lebensmittel","Einkaufen: wenige Zutaten, kaum Verpackung","In einer Studie aßen Teilnehmer mit stark verarbeitetem Essen rund 500 kcal mehr pro Tag, ohne es zu merken.",{e:"🥩"})]);
+    tip("Echte Lebensmittel","Einkaufen: wenige Zutaten, kaum Verpackung",upfTxt(),{e:"🥩"})]);
   if(d.primal&&!d.veg&&!d.noMilk) g.push([tip("Echte Fette","Butter, Olivenöl, Eier statt Light-Produkte","Natürliche Fette machen satt und liefern fettlösliche Vitamine (A, D, E, K).",{e:"🧈"})]);
   let items=pickTips(g,4);
   if(!items.length) items=[tip("Echte Lebensmittel","Weiter so: "+(d.veg?"Gemüse, Hülsenfrüchte, Obst":"Fleisch, Fisch, Eier, Obst, Gemüse"),"Naturbelassene Lebensmittel sind die beste Grundlage.",{e:"🥗"})];
@@ -994,7 +1000,7 @@ function foodTips(id,a){
       const pOk=(()=>{ const c=coachData(); return c.protein&&c.protein.v>=targets().protein*0.9; })();
       if(!z.includes("Mehr Muskeln")&&!pOk) out.push(tip("Protein zuerst","Zu jeder Mahlzeit: "+proteinFoodTxt(d),"Eiweiß sättigt gut und trägt zur Erhaltung von Muskelmasse bei.",{e:"🍳"}));
       const dsA=((coachData().diet)||{}).ds;
-      if(!(dsA>=75)) out.push(tip("Echtes Essen",d.noProc?"Selbst kochen, aus wenigen Zutaten":"Hochverarbeitetes durch echte Lebensmittel ersetzen","In einer Studie aßen Teilnehmer mit stark verarbeitetem Essen rund 500 kcal mehr pro Tag, ohne es zu merken.",{e:"🥩"}));
+      if(!(dsA>=75)) out.push(tip("Echtes Essen",d.noProc?"Selbst kochen, aus wenigen Zutaten":"Hochverarbeitetes durch echte Lebensmittel ersetzen",upfTxt(),{e:"🥩"}));
     }
     const cdA=coachData(), dA=cdA.diet;
     if(z.includes("Frischer wirken")&&!(dA&&dA.soft===0&&dA.sweet<dA.n*0.3)&&!(cdA.water&&cdA.water.v>=(state.profile.waterTarget||8)&&!dA)) out.push(dA&&dA.soft===0?tip("Obst statt Süßes","Obst statt Süßes",`Süßes an ${dA.sweet} von ${dA.n} eingetragenen Tagen. Viel Zucker kann Unreinheiten fördern.`,{data:1}):tip("Wasser & Obst","Wasser statt Softdrinks, Obst statt Süßes","Viel Zucker kann Unreinheiten fördern, zu wenig Trinken kann müde machen.",{e:"💧"}));
@@ -1242,7 +1248,7 @@ function productSheet(id){
     </div>
     <div class="my-3">${rateList(sc)}</div>
     ${item.type==="food"||item.type==="custom"?`
-      <div class="sub">${item.kcal} kcal · ${item.protein} g Protein / 100 g</div>
+      <div class="sub">${showKcal()?item.kcal+" kcal · ":""}${item.protein} g Protein / 100 g</div>
       <div class="field"><label for="portion">Portion in g</label><input id="portion" type="number" value="${ui.portion}"></div>
       <button class="pill primary" data-act="log-food" data-id="${item.id}">Zum Tagebuch · ${labelDate(state.date)}</button>
     `:item.type==="sup"?`

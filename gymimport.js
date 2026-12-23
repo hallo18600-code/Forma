@@ -279,12 +279,12 @@ function gymLbs(res){ return { ...res, workouts:res.workouts.map(w=>({ ...w, ex:
 function gymApply(res){
   const have=new Set(state.workouts.map(w=>w.imp).filter(Boolean));
   state.customEx=state.customEx||[];
-  const idOf=Object.create(null); let newEx=0;
+  const idOf=Object.create(null), exIds=[]; let newEx=0;
   res.names.forEach(n=>{
     let id=gymMatch(n);
     if(!id){
       const own=state.customEx.find(c=>gymNorm(c.name)===gymNorm(n));
-      if(own) id=own.id; else { id="x-"+uid(); state.customEx.push({id, name:n, imp:1}); newEx++; }
+      if(own) id=own.id; else { id="x-"+uid(); state.customEx.push({id, name:n, imp:1}); exIds.push(id); newEx++; }
     }
     idOf[n]=id;
   });
@@ -303,7 +303,7 @@ function gymApply(res){
   });
   state.workouts.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
   const matched=res.names.length-newEx;
-  return { app:res.app, added, sets, first, exercises:res.names.length, matched, skipped:res.workouts.length-added, bad:res.bad||0, ids, newEx };
+  return { app:res.app, added, sets, first, exercises:res.names.length, matched, skipped:res.workouts.length-added, bad:res.bad||0, ids, newEx, exIds };
 }
 
 // Bytes → Text: normal UTF-8; nach dem Speichern in Excel auch Windows-1252 oder UTF-16 (sonst werden Umlaute zu �)
@@ -315,15 +315,30 @@ function gymText(buf){
 // Trainings übernehmen und speichern. Passt es nicht in den Speicher, bleibt alles wie vorher.
 // lbs=true: gleiche Datei noch einmal, Gewichte als lbs gelesen (Knopf im Ergebnis, wenn die Einheit nicht in der Datei steht)
 function gymTake(res,lbs){
-  const again=ui.gymRes&&ui.gymRes.ids&&ui.gymRaw===res?ui.gymRes:null, keep=[state.workouts,state.customEx,ui.gymRes], chk={};
+  const again=ui.gymRes&&ui.gymRes.ids&&ui.gymRaw===res?ui.gymRes:null, keep=[state.workouts,state.customEx,ui.gymRes,state.gymU], chk={};
   if(again) state.workouts=state.workouts.filter(w=>!again.ids.includes(w.id)); else state.workouts=state.workouts.slice();
   state.customEx=(state.customEx||[]).slice();
   res.workouts.forEach(w=>{ const d=state.days[w.date]; if(d) chk[w.date]=d.checks.sport; });
-  const r=gymApply(lbs?gymLbs(res):res); if(again){ r.matched=again.matched; r.newEx=again.newEx; }
+  const r=gymApply(lbs?gymLbs(res):res); if(again){ r.matched=again.matched; r.newEx=again.newEx; r.exIds=again.exIds.concat(r.exIds); }
+  // Für „Import rückgängig“: was dazukam und an welchen Tagen Sport schon vorher abgehakt war
+  if(r.added) state.gymU={ d:todayIso(), ids:r.ids, ex:r.exIds, on:again&&keep[3]?keep[3].on:Object.keys(chk).filter(s=>chk[s]) };
   ui.gymErr=false; ui.gymRaw=res; ui.gymRes=Object.assign(r,{unit:res.unit,lbs});
-  if(!save()){ [state.workouts,state.customEx,ui.gymRes]=keep; Object.keys(chk).forEach(s=>{ state.days[s].checks.sport=chk[s]; }); save(); toast("Die Datei ist zu groß für den Speicher. Deine bisherigen Daten bleiben."); }
+  if(!save()){ [state.workouts,state.customEx,ui.gymRes,state.gymU]=keep; if(!state.gymU) delete state.gymU; Object.keys(chk).forEach(s=>{ state.days[s].checks.sport=chk[s]; }); save(); toast("Die Datei ist zu groß für den Speicher. Deine bisherigen Daten bleiben."); }
   render();
 }
+// Letzten Import rückgängig: 7 Tage lang möglich, solange noch Trainings daraus da sind
+function gymUndoInfo(){ const u=state.gymU; if(!u||u.d<addDays(todayIso(),-7)) return null; const S=new Set(u.ids), n=state.workouts.filter(w=>S.has(w.id)).length; return n?{n,d:u.d,S}:null; }
+function gymUndo(){
+  const i=gymUndoInfo(), u=state.gymU; if(!i) return 0;
+  const days=new Set(state.workouts.filter(w=>i.S.has(w.id)).map(w=>w.date)); state.workouts=state.workouts.filter(w=>!i.S.has(w.id));
+  days.forEach(s=>{ syncSport(s); if(state.days[s]&&u.on.includes(s)) state.days[s].checks.sport=1; });
+  // Dabei angelegte Übungen nur entfernen, wenn sie sonst nirgends vorkommen (Plan, anderes Training)
+  const used=new Set(); state.workouts.forEach(w=>(w.exercises||[]).forEach(e=>used.add(e.id))); (state.routines||[]).forEach(r=>(r.days||[]).forEach(d=>(d.exercises||[]).forEach(e=>used.add(e.id))));
+  state.customEx=(state.customEx||[]).filter(c=>!u.ex.includes(c.id)||used.has(c.id)||state.exNotes[c.id]);
+  delete state.gymU; ui.gymRes=ui.gymRaw=null; save(); return i.n;
+}
+function gymUndoBtn(){ const i=gymUndoInfo(); if(!i) return "";
+  return `<button class="pill ${ui.gymAsk?"danger":"ghost"} w-full mt-3" data-act="gym-undo">${ui.gymAsk?(i.n===1?"1 Training wieder entfernen?":i.n+" Trainings wieder entfernen?"):"Letzten Import rückgängig"}</button>`; }
 // Datei auswählen und direkt übernehmen
 function gymPickFile(){
   const inp=document.createElement("input");
@@ -357,6 +372,7 @@ function gymBody(app){
       <div class="seg gi-unit">${[["kg",false],["lbs",true]].map(([l,v])=>`<button class="${!!r.lbs===v?"on":""}" data-act="gym-unit" data-v="${v?1:0}" aria-pressed="${!!r.lbs===v}">${l}</button>`).join("")}</div>`:""}
       ${r.skipped?`<p class="sub">Schon vorhanden: ${de(r.skipped)}</p>`:""}
       ${r.bad?`<p class="sub">Nicht lesbare Zeilen: ${de(r.bad)}</p>`:""}
+      ${r.added?gymUndoBtn():""}
     </div>`;
   return `<div class="gi-app"><span class="gi-emo">${A.emo}</span><b>${A.name}</b><span class="gi-arrow">→</span><img class="gi-emo gi-hm" src="icon-192.png" alt=""><b>Life Maxxing</b></div>
     <ol class="gi-steps">${A.path.concat("Datei hier auswählen").map((t,i)=>`<li><span>${i+1}</span>${esc(t)}</li>`).join("")}</ol>
@@ -367,7 +383,7 @@ function gymBody(app){
 // Auswahl im Profil: erst App wählen, dann gleiche Anleitung
 function gymSheet(app){
   if(!app) return `<h2>Aus anderer App übernehmen</h2><p class="sub">Dein Trainingsverlauf mit allen Sätzen und Gewichten.</p>
-    <div class="ob-opts">${Object.keys(GYM_APPS).map(k=>obOpt({v:k,l:GYM_APPS[k].name,e:GYM_APPS[k].emo},false,false,"gym-app")).join("")}</div>`;
+    <div class="ob-opts">${Object.keys(GYM_APPS).map(k=>obOpt({v:k,l:GYM_APPS[k].name,e:GYM_APPS[k].emo},false,false,"gym-app")).join("")}</div>${gymUndoBtn()}`;
   return `<h2>${app==="other"?"Aus anderer App":"Aus "+GYM_APPS[app].name} übernehmen</h2>${gymBody(app)}<div class="gap"></div>
     ${ui.gymRes?`<button class="pill primary" data-act="close">Fertig</button>`:`<button class="pill primary" data-act="gym-pick">📂 Datei auswählen</button>`}`;
 }

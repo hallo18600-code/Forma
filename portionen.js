@@ -273,17 +273,19 @@ function amtUnit(it){ const us=unitsFor(it); return us.find(x=>x.k===ui.unit)||u
 // Zugeklappte Leiste: Menge auf einen Blick, Umschalter Einheit ↔ Gramm, bei Gramm direkt eintippen
 const CHEV_DOWN='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg>';
 function amtAlt(it){ const us=unitsFor(it); return us.find(x=>x.k===ui.lastUnit)||us.find(x=>x.d)||us[0]; }
+// „346 kcal“ zur gewählten Menge, bei ausgeblendeten Kalorien „24 g Protein“
+function amtKc(it,g){ return showKcal()?Math.round((it.kcal||0)*g/100)+" kcal":Math.round((it.protein||0)*g/100)+" g "+T("Protein"); }
 function amtCompact(it){
-  const us=unitsFor(it), u=amtUnit(it), g=Math.round(ui.portion||0), kc=Math.round((it.kcal||0)*g/100), gu=gName(us,null,true), isG=u.k==="g";
+  const us=unitsFor(it), u=amtUnit(it), g=Math.round(ui.portion||0), kc=amtKc(it,g), gu=gName(us,null,true), isG=u.k==="g";
   const alt=isG?amtAlt(it):u;
   const main=isG
-    ? `<label class="amt-main"><i class="amt-ci">${pIcon(u.ic)}</i><span class="amt-txt"><span class="amt-in"><input id="portion-c" type="text" autocomplete="off" inputmode="decimal" value="${g}" data-act="portion-in" data-id="${it.id}" aria-label="Menge"><em class="notr">${gu}</em></span><span class="amt-sum notr" id="amt-sum">${kc} kcal</span></span></label>`
-    : `<button class="amt-main" data-act="amt-open"><i class="amt-ci">${pIcon(u.ic)}</i><span class="amt-txt"><b id="amt-val" class="notr">${esc(qtyTxt(ui.qty||1)+" "+uName(u.k,ui.qty||1))}</b><span class="amt-sum notr" id="amt-sum">${g} ${gu} · ${kc} kcal</span></span></button>`;
+    ? `<label class="amt-main"><i class="amt-ci">${pIcon(u.ic)}</i><span class="amt-txt"><span class="amt-in"><input id="portion-c" type="text" autocomplete="off" inputmode="decimal" value="${g}" data-act="portion-in" data-id="${it.id}" aria-label="Menge"><em class="notr">${gu}</em></span><span class="amt-sum notr" id="amt-sum">${kc}</span></span></label>`
+    : `<button class="amt-main" data-act="amt-open"><i class="amt-ci">${pIcon(u.ic)}</i><span class="amt-txt"><b id="amt-val" class="notr">${esc(qtyTxt(ui.qty||1)+" "+uName(u.k,ui.qty||1))}</b><span class="amt-sum notr" id="amt-sum">${g} ${gu} · ${kc}</span></span></button>`;
   const seg=alt&&alt.k!=="g"?`<div class="amt-seg notr" role="group" aria-label="Einheit"><button class="${isG?"":"on"}" data-act="amt-mode" data-v="unit" data-id="${it.id}" aria-pressed="${!isG}">${esc(uName(alt.k,1,true))}</button><button class="${isG?"on":""}" data-act="amt-mode" data-v="g" data-id="${it.id}" aria-pressed="${isG}">${esc(gu)}</button></div>`:"";
   return `${main}${seg}<button class="amt-chev" data-act="amt-open" aria-label="Mehr Einheiten">${CHEV_DOWN}</button>`;
 }
 function amtBody(it,pop){
-  const us=unitsFor(it), u=amtUnit(it), g=Math.round(ui.portion||0), kc=Math.round((it.kcal||0)*g/100), gu=gName(us,null,true);
+  const us=unitsFor(it), u=amtUnit(it), g=Math.round(ui.portion||0), kc=amtKc(it,g), gu=gName(us,null,true);
   const cards=us.map(x=>`<button class="unit ${x.k===u.k?"on":""}" data-act="unit-set" data-k="${x.k}" data-id="${it.id}" aria-pressed="${x.k===u.k}">
       <i>${pIcon(x.ic)}</i><b class="notr">${esc(x.k==="g"?gName(us):uName(x.k))}</b>${x.k==="g"?"<span>genau</span>":`<span class="notr">${x.g} ${gu}</span>`}</button>`).join("");
   const q=ui.qty||1;
@@ -295,7 +297,7 @@ function amtBody(it,pop){
         <div class="qmid ${pop?"pop":""}"><b>${qtyTxt(q)}</b><span class="notr">${esc(uName(u.k,q))}</span></div>
         <button class="qbtn plus" data-act="qty" data-v="1" data-id="${it.id}" aria-label="Mehr">+</button>
       </div>
-      <div class="qsum notr"><span>≈ ${g} ${gu}</span><span class="k">${kc} kcal</span></div>`;
+      <div class="qsum notr"><span>≈ ${g} ${gu}</span><span class="k">${kc}</span></div>`;
   return `<div class="amt-head"><b class="amt-t">Wie viel?</b><button class="amt-x" data-act="amt-toggle" aria-label="Zuklappen">${CHEV_DOWN}</button></div><div class="units">${cards}</div>${pick}`;
 }
 // Nach Änderung der Menge: nur die betroffenen Teile neu zeichnen (Blatt bleibt offen, kein Springen)
@@ -306,11 +308,11 @@ function amtRefresh(it,pop){
 }
 // Nur Zahlen nachziehen (das Feld, in dem gerade getippt wird, bleibt unangetastet)
 function amtSync(it){
-  const us=unitsFor(it), u=amtUnit(it), g=Math.round(ui.portion||0), kc=Math.round((it.kcal||0)*g/100), gu=gName(us,null,true);
+  const us=unitsFor(it), u=amtUnit(it), g=Math.round(ui.portion||0), kc=amtKc(it,g), gu=gName(us,null,true);
   const set=(id,h)=>{ const e=document.getElementById(id); if(e){ e.innerHTML=h; trDom(e); } };
   set("fmacros",fMacros(it,ui.portion||0)); set("ftable",fTable(it,ui.portion||0));
   const txt=(id,t)=>{ const e=document.getElementById(id); if(e) e.textContent=t; };
-  txt("fgram",g); txt("amt-sum",u.k==="g"?`${kc} kcal`:`${g} ${gu} · ${kc} kcal`);
+  txt("fgram",g); txt("amt-sum",u.k==="g"?`${kc}`:`${g} ${gu} · ${kc}`);
   if(u.k!=="g") txt("amt-val",`${qtyTxt(ui.qty||1)} ${uName(u.k,ui.qty||1)}`);
   ["portion","portion-c"].forEach(id=>{ const i=document.getElementById(id); if(i&&i!==document.activeElement) i.value=g; });
 }

@@ -197,6 +197,19 @@ function renderMeasures(){
     <div class="section"><h2>Verlauf</h2></div>
     ${(state.measures||[]).slice().reverse().map(m=>`<div class="card mb-2"><b>${labelDate(m.date)}</b><div class="sub">${fields.map(([k,l])=>m[k]?`<span class="nw">${l} ${de(m[k],m[k]%1?1:0)}</span>`:"").filter(Boolean).join(" · ")}</div></div>`).join("")||`<div class="card leer">Noch keine Messung.</div>`}`;
 }
+// Tippfehler beim Wiegen (48 statt 84 kg): Rückfrage, der zweite Tipp speichert trotzdem.
+// Verglichen wird mit dem zeitlich nächsten anderen Tag. Erlaubt sind 4 % (mind. 3 kg) Schwankung durch Wasser, Essen und Salz,
+// dazu 1,5 % pro Woche Abstand (schneller nimmt kaum jemand ab oder zu), zusammen höchstens 25 %.
+function weightJump(kg,date){
+  const days=d=>Math.abs(Math.round((parseIso(d)-parseIso(date))/864e5)), L=(state.weights||[]).filter(w=>w.date!==date).sort((a,b)=>days(a.date)-days(b.date)), r=L[0], ref=r?+r.kg:+state.profile.weight||0;
+  if(!ref) return null;
+  const lim=Math.min(ref*.25, Math.max(3,ref*.04)+ref*.015*(r?days(r.date)/7:99));
+  return Math.abs(kg-ref)>lim+.05?{ref,when:!r?"p":r.date<date?"v":"n"}:null;
+}
+// true = noch nicht speichern (Rückfrage steht jetzt im Fenster)
+function weightAsk(kg,date){ const sig=date+"|"+kg; if(ui.wJump===sig){ ui.wJump=null; return false; } if(!weightJump(kg,date)) return false; ui.wJump=sig; ui.draftKg=kg; render(); return true; }
+function weightAskHtml(date){ const j=ui.wJump===date+"|"+ui.draftKg?weightJump(ui.draftKg,date):null; if(!j) return "";
+  return `<div class="warn" role="status">${de(ui.draftKg,1)} kg? ${j.when==="p"?"Im Profil stehen":j.when==="v"?"Der Eintrag davor war":"Der Eintrag danach war"} ${de(j.ref,1)} kg.</div>`; }
 function weighSheet(){
   const span=weightSpan();
   return `<h2>Waage</h2>
@@ -204,7 +217,7 @@ function weighSheet(){
     <div class="field"><label for="w-new-kg">Gewicht in kg</label><input id="w-new-kg" class="bigw-in" data-act="w-kg" type="text" inputmode="decimal" autocomplete="off" value="${numIn(Number(ui.draftKg).toFixed(1))}"></div>
     <div class="stepper"><button class="plus" data-act="draft" data-d="-0.1" aria-label="0,1 kg weniger">−</button><span class="sub">0,1 kg</span><button class="plus" data-act="draft" data-d="0.1" aria-label="0,1 kg mehr">+</button></div>
     <div class="kpi"><div><span>BMI</span><b>${de(ui.draftKg/((state.profile.height/100)**2),1)}</b></div><div><span>Richtwert</span><b>${span.low}–${span.high}</b></div><div><span>Ziel</span><b>${de(state.profile.target,state.profile.target%1?1:0)}</b></div></div>
-    <div class="gap"></div><button class="pill primary" data-act="save-weight">Speichern</button>`;
+    ${weightAskHtml(state.date)}<div class="gap"></div><button class="pill primary" data-act="save-weight">${ui.wJump?"Trotzdem speichern":"Speichern"}</button>`;
 }
 // Einen Wiegepunkt bearbeiten oder löschen
 function weightEditSheet(date){
@@ -219,6 +232,6 @@ function weightEditSheet(date){
     <div class="sub">${when}</div>
     <div class="field"><label for="w-edit-kg">Gewicht in kg</label><input id="w-edit-kg" data-act="w-kg" type="text" inputmode="decimal" autocomplete="off" value="${numIn(Number(ui.draftKg).toFixed(1))}"></div>
     <div class="stepper"><button class="plus" aria-label="Weniger" data-act="w-edit-step" data-d="-0.1">−</button><span class="sub">0,1 kg</span><button class="plus" aria-label="Mehr" data-act="w-edit-step" data-d="0.1">+</button></div>
-    <div class="gap"></div><button class="pill primary" data-act="w-save" data-v="${date}">Speichern</button>
+    ${weightAskHtml(date)}<div class="gap"></div><button class="pill primary" data-act="w-save" data-v="${date}">${ui.wJump?"Trotzdem speichern":"Speichern"}</button>
     <div class="gap"></div><button class="pill ghost w-full t-bad" data-act="w-del-ask">Eintrag löschen</button>`;
 }

@@ -118,14 +118,14 @@ function aiTyped(v){
   ui.aiT=setTimeout(()=>{ aiParse(); const box=document.getElementById("ai-res"); if(box) box.innerHTML=aiResults(); },220);
 }
 const AI_EX=["2 Eier und ein Toast mit Butter","Teller Spaghetti Bolognese","Skyr mit Heidelbeeren und Honig"];
-const aiK=i=>Math.round(i.kcal*i.grams/100);
+const aiK=i=>Math.round(i.kcal*i.grams/100), aiP=i=>Math.round(i.protein*i.grams/100);
 function aiRow(i,k){
   const open=ui.aiOpen===k, alts=!i.water&&(i.altFoods||[]).length>0;
   // Nur neu erkannte Zeilen kurz einblenden (nicht bei jedem Tastendruck alle)
   ui.aiSeen=ui.aiSeen||new Set(); const fresh=!ui.aiSeen.has(i.key+i.ref); ui.aiSeen.add(i.key+i.ref);
   const gu=i.water||(unitsFor(i.food).find(x=>x.k==="g")||{}).ml?"ml":"g";
   const sub=i.water?`<span class="notr">${i.glasses} ${esc(uName("glas",i.glasses))}</span> · <span>zählt zum Wasser</span>`
-    :`${i.txt?`<span class="notr">${esc(i.txt)}</span> · `:""}<span id="ai-k${k}">${aiK(i)}</span> kcal`;
+    :`${i.txt?`<span class="notr">${esc(i.txt)}</span> · `:""}<span id="ai-k${k}">${showKcal()?aiK(i):aiP(i)}</span> ${showKcal()?"kcal":"g Protein"}`;
   const main=`<span class="ai-emo">${i.water?"💧":esc(i.emoji)}</span><span class="ai-txt"><b>${esc(i.name)}</b><span class="sub">${sub}</span></span>${alts?`<span class="ai-chev" aria-hidden="true">${CHEV_DOWN}</span>`:""}`;
   return `<div class="ai-row ${open?"open":""} ${fresh?"new":""}">
     ${alts?`<button class="ai-main" data-act="ai-alt" data-i="${k}" aria-expanded="${open}" aria-label="${esc(i.name)}: andere Auswahl">${main}</button>`:`<div class="ai-main">${main}</div>`}
@@ -146,7 +146,7 @@ function aiResults(){
   let list="", cur;
   r.forEach((i,k)=>{ const sl=i.slot||ui.addSlot; if(groups&&sl!==cur){ cur=sl; const S=SLOTS.find(x=>x.id===sl); list+=`<div class="ai-slot">${{breakfast:"☕",lunch:"🍝",dinner:"🥗",snack:"🍎"}[sl]||""} ${S?S.name:""}</div>`; } list+=aiRow(i,k); });
   return `<div class="ai-list ${groups?"grouped":""}">${list}</div>${missH}${ignH}
-    <div class="ai-sum"><span><b id="ai-tot">${kc}</b> kcal</span><span><b id="ai-pro">${pr}</b> g Protein</span></div>
+    <div class="ai-sum">${showKcal()?`<span><b id="ai-tot">${kc}</b> kcal</span>`:""}<span><b id="ai-pro">${pr}</b> g Protein</span></div>
     <div class="yfoot"><button class="yfertig" data-act="ai-add">${r.length===1?"Hinzufügen":`Alle ${r.length} hinzufügen`}</button></div>`;
 }
 function aiView(){
@@ -196,10 +196,10 @@ function scanResults(){
   if(q&&ts.length&&ts.length<=3&&!found0.some(p=>foodRank(p,q)<=4)){ const fz=pool.filter(p=>!found0.includes(p)&&ts.every(w=>{ const x=hay(p); return x.includes(w)||qFuzzy(w,x); })).slice(0,8); if(isRealWord(q)) fzLate=fz; else found0.push(...fz); }   // Tippfehler
   const MORE=`<button class="pill ghost w-full mt-3" data-act="scan-more">Mehr anzeigen</button>`; let found=found0, more=""; if(mode==="text"&&q.length>=2&&BLSDB.ok){ // BLS-Grundnahrungsmittel nach den eigenen Lebensmitteln, vor den Markenprodukten
     const have=new Set(found0.map(p=>p.id)), nm=new Set(found0.map(p=>NORM(p.name).replace(/[^a-z0-9]+/g," ").trim())), lm=Math.round(8*(ui.scanMax||30)/30), b=blsSearch(q,lm).filter(p=>!have.has(p.id)&&!nm.has(NORM(p.name).replace(/[^a-z0-9]+/g," ").trim())); found0.push(...b); found=found0; if(b.length>=lm) more=MORE; }
-  if(mode==="text"&&q.length>=2&&FOODDB.ok){ const lim=ui.scanMax||30, ids=new Set(found0.map(p=>p.id)), d=dbSearch(q,lim); found=found0.concat(d.filter(p=>!ids.has(p.id))); if(d.length>=lim) more=`<button class="pill ghost w-full mt-3" data-act="scan-more">Mehr anzeigen</button>`; }
+  if(mode==="text"&&q.length>=2&&FOODDB.ok){ const lim=ui.scanMax||30, ids=new Set(found0.map(p=>p.id)), top=dbTop(q,lim*3), G=dbGroup(top,found0.filter(p=>p.src==="off")), d=G.slice(0,lim).map(i=>dbItem(FOODDB.rows[i])); found=found0.concat(d.filter(p=>!ids.has(p.id))); if(G.length>lim||top.length>=lim*3) more=`<button class="pill ghost w-full mt-3" data-act="scan-more">Mehr anzeigen</button>`; }
   if(fzLate.length) found=found.concat(fzLate.filter(p=>!found.includes(p)));
   if(!found.length&&q) found=splitFind(q,pool);
-  const row=p=>{ const sc=scored(p).score; return `<div class="yrow"><button class="grow ynm" data-act="open" data-type="product" data-id="${p.id}"><b>${favOn(p.id)?`<i class="yfav-dot" aria-hidden="true">★</i>`:""}${esc(p.name)}</b><div class="sub">${esc(p.brand||"")}${p.kcal?(p.brand?" · ":"")+"100 g":""}</div></button>${p.kcal?`<span class="ykc">${p.kcal} kcal</span>`:""}${scoreChip(sc)}${mode==="text"?`<button class="yplus" data-act="quick-add" data-id="${p.id}" aria-label="${esc(p.name)} hinzufügen">+</button>`:""}</div>`; };
+  const row=p=>{ const sc=scored(p).score; return `<div class="yrow"><button class="grow ynm" data-act="open" data-type="product" data-id="${p.id}"><b>${favOn(p.id)?`<i class="yfav-dot" aria-hidden="true">★</i>`:""}${esc(p.name)}</b><div class="sub">${esc(p.brand||"")}${p.kcal?(p.brand?" · ":"")+"100 g":""}</div></button>${p.kcal?kcOrP(p.kcal,p.protein):""}${scoreChip(sc)}${mode==="text"?`<button class="yplus" data-act="quick-add" data-id="${p.id}" aria-label="${esc(p.name)} hinzufügen">+</button>`:""}</div>`; };
   const hint=(mode==="text"&&q.length>=2&&!FOODDB.ok)?`<p class="sub">Produktdatenbank nicht geladen (foods.json fehlt oder lädt noch). Es werden nur Basis-Einträge durchsucht.</p>`:"";
   return top+(q.length>=2?dishBlock(q):"")+hint+(found.map(row).join("")||`<p class="sub li">Nichts gefunden.</p><button class="pill ghost w-full" data-act="more-go" data-v="nobc">Eigenes Lebensmittel anlegen</button>`)+more;
 }

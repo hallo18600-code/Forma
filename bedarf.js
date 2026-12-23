@@ -120,12 +120,18 @@ function ownWarn(own,raw){
   return `<p class="sub">Unter ${de(fl)} kcal geht es nicht. Der Wert bleibt fest, bis du ihn änderst.</p>`;
 }
 
+// Was fehlt noch? Die Zähler allein sagen nicht alles: Wiegungen müssen 14 Tage auseinanderliegen, und gerechnet wird erst montags
+function adLearnTxt(an){
+  if(an.ok) return "Genug Einträge. Ab Montag rechnet die App damit.";
+  if(an.days>=AD_MIN_DAYS&&an.weighs>=AD_MIN_WEIGHS) return an.span<AD_MIN_SPAN?`Zwischen der ersten und der letzten Wiegung müssen ${AD_MIN_SPAN} Tage liegen, bisher sind es ${an.span}.`:"Die letzten Einträge passen nicht zum Gewichtsverlauf. Wahrscheinlich fehlt etwas.";
+  return "Trag möglichst alles ein, was du isst, und wieg dich morgens nüchtern. Nur teilweise eingetragene Tage zählen nicht.";
+}
 function detailsSheet(){
   const t=targets(), st=adaptStatus(), p=state.profile, an=adaptAnalyze();
   const need=`<div class="adneed"><div><b>${Math.min(an.days,AD_MIN_DAYS)} / ${AD_MIN_DAYS}</b><span>Tage mit Essen</span></div><div><b>${Math.min(an.weighs,AD_MIN_WEIGHS)} / ${AD_MIN_WEIGHS}</b><span>Wiegungen</span></div></div>`;
   const body=st.k==="off"?`<p class="sub">Der Richtwert bleibt fest bei der Formel aus dem Fragebogen.</p>`
-    : st.k==="learn"?`<p class="sub">Die App vergleicht, was du isst, mit deinem Gewichtsverlauf. So findet sie deinen echten Bedarf. Dafür braucht sie in den letzten 4 Wochen:</p>${need}<p class="sub">Trag möglichst alles ein, was du isst, und wieg dich morgens nüchtern.</p>`
-    : `<div class="adneed"><div><b>${de(Math.round(st.base*adaptRatio()))}</b><span>kcal geschätzter Verbrauch</span></div><div><b>${de(st.base)}</b><span>kcal laut Formel</span></div></div>${st.kgWeek!=null?`<p class="sub">Gewicht pro Woche zuletzt: ${adSigned(st.kgWeek,"kg",2)}</p>`:""}${(state.adapt||{}).unsure?`<p class="sub">Die letzten Einträge passen nicht zum Gewichtsverlauf. Wahrscheinlich fehlt etwas. Der Richtwert bleibt deshalb gleich.</p>`:""}<p class="sub">Einmal pro Woche passt die App deinen Richtwert vorsichtig an (höchstens 5 % pro Woche).</p>`;
+    : st.k==="learn"?`<p class="sub">Die App vergleicht, was du isst, mit deinem Gewichtsverlauf. So findet sie deinen echten Bedarf. Dafür braucht sie in den letzten 4 Wochen:</p>${need}<p class="sub">${adLearnTxt(an)}</p>`
+    : `<div class="adneed"><div><b>${de(Math.round(st.base*adaptRatio()))}</b><span>kcal geschätzter Verbrauch</span></div><div><b>${de(st.base)}</b><span>kcal laut Formel</span></div></div>${st.kgWeek!=null?`<p class="sub">Gewicht pro Woche zuletzt: ${adSigned(st.kgWeek,"kg",2)}</p>`:""}${(state.adapt||{}).unsure?`<p class="sub">Die letzten Einträge passen nicht zum Gewichtsverlauf. Wahrscheinlich fehlt etwas. Der Richtwert bleibt deshalb gleich.</p>`:""}<p class="sub">Einmal pro Woche passt die App deinen Richtwert vorsichtig an (höchstens 5 % pro Woche). Sie rechnet mit deinen Einträgen aus bis zu 8 Wochen.</p>`;
   const own=ownKcal(), raw=targets(true).kcal, lose=p.goal==="lose";
   const paceRow=lose?`<div class="field mt-3"><label>Abnehm-Tempo</label></div>
     <div class="opts">${Object.entries(PACES).map(([k,v])=>`<button class="chip ${(p.pace||"normal")===k?"on":""}" data-act="set" data-k="pace" data-v="${k}">${v.l}</button>`).join("")}</div>

@@ -1,6 +1,6 @@
 // Life Maxxing – Fortschrittsfotos: ganz unten im Verlauf, Vergleich nebeneinander.
 // Fotos bleiben nur auf dem Gerät. Sie liegen in IndexedDB (nicht im normalen Speicher, der ist für Bilder zu klein)
-// und sind deshalb NICHT in der Datensicherung (Datei) enthalten. „Alles löschen“ löscht sie mit.
+// und kommen beim Sichern auf Wunsch mit in die Datei (app.js: bkFile/bkRead). „Alles löschen“ löscht sie mit.
 // Jedes Foto wird beim Speichern verkleinert (längste Seite 1280 px, JPEG), damit der Speicher nicht vollläuft.
 // Gewicht zum Foto: der letzte Wiege-Eintrag bis zu diesem Tag (wird immer neu gelesen, Änderungen zählen also mit).
 
@@ -37,6 +37,40 @@ function phLoad(){
   }).catch(()=>{ PH=PH||[]; PH_ERR=true; });
 }
 function phClearAll(){ return phTx("readwrite",st=>st.clear()).catch(()=>{}).then(()=>{ (PH||[]).forEach(p=>{ try{ URL.revokeObjectURL(p.url); }catch(e){} }); PH=[]; }); }
+
+// ---------- Fotos in der Datensicherung ----------
+const PH_IMAX=1000;
+function phB64(blob){ return new Promise((ok,no)=>{ const r=new FileReader(); r.onload=()=>ok(String(r.result).split(",")[1]||""); r.onerror=()=>no(r.error||new Error("read")); r.readAsDataURL(blob); }); }
+// Eine Zeile je Foto. Jede Zeile wird gleich zu einem Blob, damit der Text nicht im Arbeitsspeicher bleibt.
+async function phParts(stop){
+  const L=phSort((await phTx("readonly",st=>st.getAll())||[]).filter(r=>r&&r.id&&(r.blob||r.buf)&&phDateOk(r.date))), out=[];
+  for(let i=0;i<L.length;i++){ if(stop&&stop()) return out; const r=L[i];
+    out.push(new Blob([JSON.stringify({id:String(r.id),date:r.date,t:+r.t||0}).slice(0,-1)+',"b":"',await phB64(r.blob||new Blob([r.buf])),'"}'+(i<L.length-1?",":"")+"\n"])); }
+  return out;
+}
+// Foto aus einer Datei: nur echte JPEG-Bilder in üblicher Größe, sauberes Datum und saubere Kennung. Sonst null.
+function phCheck(x){
+  try{
+    if(!x||typeof x!=="object"||typeof x.b!=="string"||x.b.length>8e6||!phDateOk(x.date)) return null;
+    const id=String(x.id||"").replace(/[^\w-]/g,"").slice(0,60), s=atob(x.b), a=new Uint8Array(s.length); for(let i=0;i<s.length;i++) a[i]=s.charCodeAt(i);
+    if(!id||!phJpg(a)) return null;
+    return { id, date:x.date, t:Number.isFinite(+x.t)?+x.t:0, blob:new Blob([a],{type:"image/jpeg"}) };
+  }catch(e){ return null; }
+}
+// Kopf eines JPEG lesen: Maße höchstens 4096 px (die App speichert 1280) – schützt vor riesigen Bildern in fremden Dateien
+function phJpg(a){
+  if(a[0]!==0xFF||a[1]!==0xD8) return false;
+  for(let i=2;i+9<a.length;){ if(a[i]!==0xFF) return false; const m=a[i+1]; if(m===0xFF){ i++; continue; }
+    if(m>=0xC0&&m<=0xCF&&![0xC4,0xC8,0xCC].includes(m)){ const h=a[i+5]*256+a[i+6], w=a[i+7]*256+a[i+8]; return h>0&&w>0&&h<=4096&&w<=4096; }
+    if(m===0xDA||m===0xD9) return false; i+=2+a[i+2]*256+a[i+3]; }
+  return false;
+}
+// Alle Fotos in einem Schritt speichern (ganz oder gar nicht). Vorhandene bleiben, gleiche Kennung = dasselbe Foto.
+async function phImport(L){
+  try{ await phTx("readwrite",st=>{ L.forEach(r=>st.put(r)); }); }
+  catch(e){ const B=[]; for(const r of L) B.push({id:r.id,date:r.date,t:r.t,buf:await r.blob.arrayBuffer()}); await phTx("readwrite",st=>{ B.forEach(r=>st.put(r)); }); }   // Safari (privater Modus): reine Bilddaten
+  await phLoad();
+}
 
 // ---------- Bild verkleinern ----------
 function phShrink(file){
@@ -153,7 +187,7 @@ function renderPhotos(){
     <div class="pf-grid">${L.slice().reverse().map(p=>`<button class="pf-g" data-act="ph-open" data-id="${esc(p.id)}"><span class="pf-ph"><img src="${p.url}" alt="" loading="lazy" decoding="async"></span><span class="sub notr">${esc(phDate(p.date))}</span></button>`).join("")}</div>`
     :`<div class="card pf-empty"><div class="pf-ic">${PH_CAM}</div><b>Noch keine Fotos</b><div class="sub">Ein Foto pro Woche reicht.</div></div>`}
     <button class="yfertig static" data-act="open" data-type="ph-add">+ Foto</button>
-    <p class="sub pf-hint">🔒 Fotos bleiben nur auf diesem Gerät und sind nicht in der Datensicherung.</p>
+    <p class="sub pf-hint">🔒 Fotos bleiben nur auf diesem Gerät. Sichern kannst du sie im Profil.</p>
     ${PH_ERR?`<p class="sub pf-hint">Fotos konnten nicht geladen werden.</p>`:""}`;
 }
 // Blatt: Foto hinzufügen – Kamera oder aus Fotos

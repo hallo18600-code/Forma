@@ -94,7 +94,8 @@ function foodRank(p,q){
 function rankSort(list,q){ const k=p=>{ const r=foodRank(p,q); return r*1000+(r>=2?Math.min(p.name.length,200):0); }; return list.map((p,i)=>[k(p),i,p]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]); }
 // Letzte Suche merken: Wird der Suchtext nur länger (Buchstabe für Buchstabe), reicht es, die letzten Treffer weiter zu filtern.
 let dbLast=null;
-function dbSearch(q,limit){
+function dbSearch(q,limit){ return dbTop(q,limit).map(i=>dbItem(FOODDB.rows[i])); }
+function dbTop(q,limit){   // Zeilen-Nummern der besten Treffer
   const ts=qTokens(q); if(!ts.length) return [];
   const narrow=dbLast&&dbLast.ts.every(o=>ts.some(t=>t.includes(o)));
   const cand=narrow?dbLast.hit:null, hit=[], n0=cand?cand.length:FOODDB.lc.length, K=limit||30;
@@ -111,7 +112,27 @@ function dbSearch(q,limit){
     add(sc,i);
   }
   dbLast={ts,hit};
-  return top.map(r=>dbItem(FOODDB.rows[r[1]]));
+  return top.map(r=>r[1]);
+}
+// Gleiches Produkt in mehreren Packungen (eigener Barcode, sonst gleich) steht in der Trefferliste nur einmal.
+// Gleich heißt: gleicher Name ohne Packungsgröße, gleiche Marke UND fast gleiche Nährwerte. Der Barcode-Scan findet weiter jede Packung.
+const DUP_SIZE=/\b\d+ ?x ?(?=\d)|\b\d+(?:[.,]\d+)? ?(?:ml|cl|dl|l|liter|litre|g|gr|kg)\b|\b0[.,]0*[1-9]\d*\b(?! ?%)/g, DUP_FIRM=/\b(gmbh|co|kg|ag|ab|srl|spa|sa|nv|services|technical|company|emea|the|deutschland|germany|group|inc|ltd)\b/g, DUP_NOISE=new Set(["original","taste","gout","the","bio","organic"]);
+function dupKey(name,brand){
+  const bw=NORM(brand||"").replace(DUP_FIRM," ").replace(/[^a-z0-9]+/g," ").trim(), B=new Set(bw.split(" ")), W=[...new Set(NORM(name).replace(DUP_SIZE," ").replace(/[^a-z0-9%]+/g," ").trim().split(" "))];
+  const w=W.filter(x=>!B.has(x)&&!DUP_NOISE.has(x)); return { n:(w.length?w:W.filter(x=>!DUP_NOISE.has(x))).sort().join(" ")+(/\b(bio|organic)\b|[a-z]bio\b/.test(W.join(" ")+" "+bw)?" +bio":""), b:bw.replace(/ /g,""), all:W.join("") };
+}
+function dupSame(a,b){   // a, b: { k, v:[kcal,Protein,Kohlenhydrate,Fett,Zucker,Salz] }
+  const A=a.k, B=b.k, inn=(x,y)=>y.length>3&&x.includes(y); if(!(A.b===B.b||inn(A.b,B.b)||inn(B.b,A.b)||inn(A.all,B.b)||inn(B.all,A.b))) return false;
+  const near=(i,t,r)=>{ const x=a.v[i], y=b.v[i]; return x==null||y==null?i>3:Math.abs(x-y)<=Math.max(t,Math.max(x,y)*r)+1e-9; };
+  return near(0,3,.05)&&near(1,.5,.07)&&near(2,.5,.07)&&near(3,.5,.07)&&near(4,.5,.07)&&near(5,.15,.1);
+}
+// idx: Zeilen in Reihenfolge der Treffer, known: schon gezeigte Produkte. Je Gruppe die erste Zeile, bei der Zucker und Salz bekannt sind.
+function dbGroup(idx,known){
+  const M=new Map(), out=[], put=(g)=>{ const L=M.get(g.k.n); if(L) L.push(g); else M.set(g.k.n,[g]); };
+  (known||[]).forEach(p=>put({k:dupKey(p.name,p.brand),v:[p.kcal,p.protein,p.carbs,p.fat,p.sugar,p.salt],full:true}));
+  idx.forEach(i=>{ const r=FOODDB.rows[i], g={k:dupKey(r[1],r[2]),v:[r[3],r[4],r[5],r[6],r[7],r[9]],i,full:r[7]!=null&&r[9]!=null}, h=(M.get(g.k.n)||[]).find(x=>dupSame(x,g));
+    if(!h){ put(g); out.push(g); } else if(!h.full&&g.full){ h.i=i; h.v=g.v; h.full=true; } });
+  return out.map(g=>g.i);
 }
 function dbGet(code){ let i=FOODDB.by.get(code); if(i==null) i=FOODDB.by.get("0"+code); if(i==null&&code.length===13&&code[0]==="0") i=FOODDB.by.get(code.slice(1)); return i==null?null:dbItem(FOODDB.rows[i]); }
 // Schon gespeicherte Datenbank-Produkte mit der neuen Datenbank abgleichen (Nährwerte, Verarbeitungsgrad, Kalorien-Hinweis, Einheit).
