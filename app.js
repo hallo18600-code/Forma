@@ -230,7 +230,8 @@ function stepGoalFor(p){ p=p||state.profile; return Math.min(12000,(STEPS_BY_ACT
 function lastWeight(){ return state.weights.length ? state.weights[state.weights.length-1].kg : state.profile.weight; }
 function bmi(){ const m=state.profile.height/100; return +(lastWeight()/(m*m)).toFixed(1); }
 function bmiLabel(v){ return v<18.5?"Untergewicht":v<25?"Normalbereich":v<30?"Übergewicht":"Adipositas"; }
-function weightSpan(){ const m=state.profile.height/100; return { low:+(21*m*m).toFixed(0), high:+(24*m*m).toFixed(0) }; }
+// Gleicher Bereich wie bmiLabel („Normalbereich“, WHO: BMI 18,5–25), sonst widersprechen sich die Angaben auf einem Bildschirm
+function weightSpan(){ const m=state.profile.height/100; return { low:Math.ceil(18.5*m*m), high:Math.floor(24.9*m*m) }; }
 function goalName(){ return (GOALS.find(g=>g.id===state.profile.goal)||GOALS[0]).name; }
 function showKcal(){ return state.profile.calories; }
 function kcalTxt(n){ return showKcal()? n+" kcal" : ""; }

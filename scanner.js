@@ -191,12 +191,16 @@ function scanResults(){
   // Ohne Suchtext: oben die schlauen Vorschläge (vorschlaege.js), darunter die Grundlebensmittel ohne Doppelte
   // Filter „Alle“: oft Gegessenes oben · Filter „Favoriten“: Favoriten oben (vorschlaege.js). Beim Suchen nichts davon.
   const top=q?"":scanTop(), seen=q||!top?null:scanTopIds();
-  const ts=qTokens(q); const found0=(q?rankSort(pool.filter(p=>{ const x=hay(p); return ts.every(w=>x.includes(w)); }),q):pool.filter(p=>!seen||!seen.has(p.id))).slice(0,12);
+  const ts=qTokens(q), own=t=>pool.filter(p=>{ const x=hay(p); return t.every(w=>x.includes(w)); });
+  // Andere Sprache: auch das deutsche Wort suchen („eggs“ → Ei). In der deutschen App nur, wenn das Wort selbst nichts findet („beef“).
+  let qd=q&&ts.length?qGerman(q):""; if(qd&&LANG==="de"&&own(ts).length) qd="";
+  const rk=p=>qd?Math.min(foodRank(p,q),foodRank(p,qd)):foodRank(p,q);
+  const found0=(q?rankSort([...new Set(own(ts).concat(qd?own(qTokens(qd)):[]))],q,qd):pool.filter(p=>!seen||!seen.has(p.id))).slice(0,12);
   let fzLate=[];
-  if(q&&ts.length&&ts.length<=3&&!found0.some(p=>foodRank(p,q)<=4)){ const fz=pool.filter(p=>!found0.includes(p)&&ts.every(w=>{ const x=hay(p); return x.includes(w)||qFuzzy(w,x); })).slice(0,8); if(isRealWord(q)) fzLate=fz; else found0.push(...fz); }   // Tippfehler
+  if(q&&ts.length&&ts.length<=3&&!found0.some(p=>rk(p)<=4)){ const fz=pool.filter(p=>!found0.includes(p)&&ts.every(w=>{ const x=hay(p); return x.includes(w)||qFuzzy(w,x); })).slice(0,8); if(isRealWord(q)) fzLate=fz; else found0.push(...fz); }   // Tippfehler
   const MORE=`<button class="pill ghost w-full mt-3" data-act="scan-more">Mehr anzeigen</button>`; let found=found0, more=""; if(mode==="text"&&q.length>=2&&BLSDB.ok){ // BLS-Grundnahrungsmittel nach den eigenen Lebensmitteln, vor den Markenprodukten
     const have=new Set(found0.map(p=>p.id)), nm=new Set(found0.map(p=>NORM(p.name).replace(/[^a-z0-9]+/g," ").trim())), lm=Math.round(8*(ui.scanMax||30)/30), b=blsSearch(q,lm).filter(p=>!have.has(p.id)&&!nm.has(NORM(p.name).replace(/[^a-z0-9]+/g," ").trim())); found0.push(...b);
-    const cut=blsCut(q); if(cut.length&&!found0.some(p=>foodRank(p,q)<=1)){ const ci=new Set(cut.map(p=>p.id)); found0.splice(0,found0.length,...cut,...found0.filter(p=>!ci.has(p.id))); }
+    const cut=blsCut(q); if(cut.length&&!found0.some(p=>rk(p)<=1)){ const ci=new Set(cut.map(p=>p.id)); found0.splice(0,found0.length,...cut,...found0.filter(p=>!ci.has(p.id))); }
     found=found0; if(b.length>=lm) more=MORE; }
   if(mode==="text"&&q.length>=2&&FOODDB.ok){ const lim=ui.scanMax||30, ids=new Set(found0.map(p=>p.id)), d=dbSearch(q,lim); found=found0.concat(d.filter(p=>!ids.has(p.id))); if(d.length>=lim) more=`<button class="pill ghost w-full mt-3" data-act="scan-more">Mehr anzeigen</button>`; }
   if(fzLate.length) found=found.concat(fzLate.filter(p=>!found.includes(p)));

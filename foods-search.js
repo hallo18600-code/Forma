@@ -84,7 +84,12 @@ function dlDist(a,b,max){ const m=a.length,n=b.length; if(Math.abs(m-n)>max) ret
     if(p2&&i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1]) v=Math.min(v,p2[j-2]+1); c[j]=v; if(v<lo) lo=v; } if(lo>max) return max+1; p2=p; p=c; } return p[n]; }
 function qFuzzy(t,x){ if(t.length<4) return false; const tol=t.length>=8?2:1;
   for(const w of x.split(/[^a-z0-9]+/)){ if(w.length<3||w[0]!==t[0]) continue; for(let L=t.length>=6?t.length-1:t.length;L<=t.length+1&&L<=w.length;L++) if(dlDist(t,w.slice(0,L),tol)<=tol) return true; } return false; }
-function hay(p){ return NORM(p.name+" "+(p.brand||"")+" "+((p.al||[]).join(" "))).replace(/'/g,""); }
+// In anderen Sprachen zählt auch der angezeigte Name („Salmon fillet“), sonst findet „salmon“ nur Markenprodukte
+const TRN=new Map();
+function trName(p){ if(typeof LANG==="undefined"||LANG==="de"||p.type==="custom") return ""; let t=TRN.get(p.name); if(t===undefined){ t=NORM(T(p.name)); TRN.set(p.name,t); } return t; }
+// Suchwort auf Deutsch („eggs“ → „eier“, „oeufs“ → „eier“). Leer, wenn es nichts zu übersetzen gibt.
+function qGerman(q){ if(typeof teLang!=="function"||!q) return ""; const n=NORM(q).replace(/[^a-z0-9œ% ]+/g," ").replace(/\s+/g," ").trim(), g=teLang(" "+n+" ").replace(/\s+/g," ").trim(); return g&&g!==n?g:""; }
+function hay(p){ return (NORM(p.name+" "+(p.brand||"")+" "+((p.al||[]).join(" ")))+" "+trName(p)).replace(/'/g,""); }
 // Ähnliche Wörter (Tippfehler) erst nach den echten Treffern zeigen, wenn es das gesuchte Wort wirklich gibt:
 // „Hirse“ ist nicht „Hirtenkäse“, „Apfelkuchen“ nicht „Apfelschorle“, „Milka“ nicht „Milchshake“
 function isRealWord(q){ const t=NORM(q).replace(/[^a-z0-9% ]+/g," ").trim(); if(t.length<4) return false;
@@ -98,11 +103,11 @@ function splitFind(q,pool){ const t=qTokens(q); if(t.length!==1||t[0].length<8) 
   return [...new Set(out)]; }
 function foodRank(p,q){
   const qn=NORM(q).trim(); if(!qn) return 5;
-  const n=NORM(p.name), als=(p.al||[]).map(NORM);
+  const n=NORM(p.name), als=(p.al||[]).map(NORM), tn=trName(p); if(tn) als.push(tn);
   if(n===qn) return 0; if(als.includes(qn)) return 1; if(n.startsWith(qn)) return 2; if(als.some(a=>a.startsWith(qn))) return 3;
-  if(n.split(" ").some(w=>w.startsWith(qn))) return 4; return 5;
+  if((n+" "+tn).split(" ").some(w=>w.startsWith(qn))) return 4; return 5;
 }
-function rankSort(list,q){ const k=p=>{ const r=foodRank(p,q); return r*1000+(r>=2?Math.min(p.name.length,200):0); }; return list.map((p,i)=>[k(p),i,p]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]); }
+function rankSort(list,q,q2){ const k=p=>{ const r=q2?Math.min(foodRank(p,q),foodRank(p,q2)):foodRank(p,q); return r*1000+(r>=2?Math.min(p.name.length,200):0); }; return list.map((p,i)=>[k(p),i,p]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]); }
 // Letzte Suche merken: Wird der Suchtext nur länger (Buchstabe für Buchstabe), reicht es, die letzten Treffer weiter zu filtern.
 let dbLast=null;
 function dbSearch(q,limit){

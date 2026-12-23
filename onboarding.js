@@ -53,7 +53,9 @@ function obSteps(){
   S.push({id:"adult",sec:"Start",kind:"adult",q:"Bist du 18 oder älter?"});
   S.push({id:"terms",sec:"Start",kind:"terms",q:"Kurz vorab"});
   S.push({id:"name",sec:"Über dich",kind:"text",k:"name",q:"Wie heißt du?"});
-  S.push({id:"sex",sec:"Über dich",kind:"single",req:1,q:"Dein Geschlecht",opts:list([["m","Mann","👨"],["w","Frau","👩"]]), get:()=>obProf("sex"), set:v=>{ p.sex=v; obMark("sex"); }});
+  S.push({id:"sex",sec:"Über dich",kind:"single",req:1,q:"Dein Geschlecht",opts:list([["m","Mann","👨"],["w","Frau","👩"]]), get:()=>obProf("sex"), set:v=>{ p.sex=v; obMark("sex");
+    // Startwerte passend zum Geschlecht, solange nichts eingegeben ist (sonst sieht eine Frau mit 165 cm zuerst „BMI 27,9“)
+    if(!state.ob.height) p.height=v==="w"?166:178; if(!state.ob.weight) p.weight=v==="w"?64:76; }});
   num("age","Über dich","Wie alt bist du?",18,90,1,"Jahre");
   num("height","Über dich","Wie groß bist du?",140,220,1,"cm");
   num("weight","Über dich","Wie viel wiegst du?",40,200,0.5,"kg");
