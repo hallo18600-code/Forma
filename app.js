@@ -339,6 +339,8 @@ function safetyNote(){
   const p=state.profile, m=p.height/100, tb=p.target/(m*m), nb=(+p.weight||70)/(m*m), lose=p.goal==="lose", fl=kcalFloor(p), M=[];
   const reached=lose&&+p.target>0&&(+p.weight||0)<=+p.target;
   if(lose&&nb<18.5) M.push("Dein BMI liegt im Untergewicht ("+de(nb,1)+"). Abnehmen wird nicht empfohlen. Die App rechnet deshalb ohne Defizit. Besprich dein Ziel bitte mit Ärzt:in.");
+  // Deutliches Untergewicht (BMI unter 17,5, auch Grenzwert in ICD-10 F50.0): bei jedem Ziel einmal ruhig ansprechen
+  else if(nb<17.5) M.push("Dein BMI liegt deutlich im Untergewicht ("+de(nb,1)+"). Das kann viele Gründe haben. Lass es bitte ärztlich abklären.");
   else if(tb<18.5) M.push("Dein Zielgewicht liegt im Untergewicht (BMI "+de(tb,1)+"). Besprich so ein Ziel bitte mit Ärzt:in.");
   else if(reached) M.push("Zielgewicht erreicht – stark! Die App rechnet jetzt mit Halten. Ein neues Ziel kannst du im Profil setzen.");
   else {

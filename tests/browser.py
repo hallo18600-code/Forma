@@ -153,6 +153,9 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
    state.tab="profil"; render(); const sc=()=>root.querySelector(".scroll"); sc().scrollTop=300; ui.dash="stats"; render(); ui.dash=null; render(); ok("Rollposition nach Unterseite verloren",Math.abs(sc().scrollTop-300)<2); state.tab="heute"; render(); ok("Neuer Tab beginnt nicht oben",sc().scrollTop===0); }
  // Datenbank in Häppchen gelesen = am Stück gelesen
  { const t=await (await fetch("bls.json")).text(), L=[]; await jsonRows(t,x=>L.push(...x)); ok("Datenbank in Häppchen anders gelesen",JSON.stringify(L)===JSON.stringify(JSON.parse(t).rows)); const t2='{"rows": [["a",1],["b",2]]}', M=[]; await jsonRows(t2,x=>M.push(...x)); ok("Datenbank in anderer Schreibweise",M.length===2); }
+ // Deutliches Untergewicht: Hinweis bei jedem Ziel, genau einmal, sonst nicht
+ { back(); const S=(g,w)=>{ Object.assign(state.profile,{goal:g,weight:w,height:180,target:g==="lose"?60:70}); return safetyNote(); };
+   for(const g of ["lose","muscle","skin","energy"]){ const h=S(g,54); ok("Untergewicht "+g,(h.match(/class="warn"/g)||[]).length===1&&/ärztlich|Ärzt/.test(h)); } ok("Kein Hinweis bei Normalgewicht",!S("muscle",68)&&!S("energy",60.5)); }
  // Richtwert-Fenster: Zähler und Text passen zur Rechnung in bedarf.js
  { back(); const T0=todayIso(), det=()=>{ openModal("details"); return document.querySelector(".sheet").innerText; }, fill=(n,ws)=>{ state.days={}; state.weights=[]; state.adapt={week:weekStart(T0),ratio:1,ok:false}; for(let i=1;i<=n;i++) day(addDays(T0,-i)).meals=[{uid:uid(),id:"reis",portion:1900,slot:"lunch"}]; ws.forEach(i=>state.weights.unshift({date:addDays(T0,-i),kg:84+i*.01})); };
    fill(4,[1,3]); let t=det(); ok("Bedarf: Zähler",/4 \/ 10/.test(t)&&/2 \/ 6/.test(t)&&/teilweise/.test(t)); fill(12,[1,2,3,4,5,9]); t=det(); ok("Bedarf: Abstand der Wiegungen",/10 \/ 10/.test(t)&&/6 \/ 6/.test(t)&&/bisher sind es 8/.test(t));
