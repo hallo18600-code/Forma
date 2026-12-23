@@ -4,12 +4,6 @@ granola-3.jpg	https://www.pexels.com/photo/6133454/
 granola-4.jpg	https://www.pexels.com/photo/3872437/
 granola-6.jpg	https://www.pexels.com/photo/4397293/
 granola-7.jpg	https://www.pexels.com/photo/19143771/
-juice-1.jpg	https://www.pexels.com/photo/5668181/
-juice-2.jpg	https://www.pexels.com/photo/4958852/
-juice-3.jpg	https://www.pexels.com/photo/9273070/
-juice-4.jpg	https://www.pexels.com/photo/6414118/
-juice-5.jpg	https://www.pexels.com/photo/17612820/
-juice-6.jpg	https://www.pexels.com/photo/14510445/
 cerealbar-1.jpg	https://www.pexels.com/photo/13111782/
 cerealbar-3.jpg	https://www.pexels.com/photo/6208145/
 cerealbar-4.jpg	https://www.pexels.com/photo/3026806/
@@ -26,12 +20,8 @@ ricecakes-2.jpg	https://www.pexels.com/photo/13392726/
 ricecakes-3.jpg	https://www.pexels.com/photo/17453032/
 ricecakes-4.jpg	https://www.pexels.com/photo/36165606/
 butter-5.jpg	https://www.pexels.com/photo/10165696/
-butter-6.jpg	https://www.pexels.com/photo/8188934/
 butter-7.jpg	https://www.pexels.com/photo/12162627/
 butter-8.jpg	https://www.pexels.com/photo/17198758/
-butter-9.jpg	https://www.pexels.com/photo/7966386/
-butter-10.jpg	https://www.pexels.com/photo/15703465/
-butter-11.jpg	https://www.pexels.com/photo/3821250/
 mussels-6.jpg	https://www.pexels.com/photo/33653255/
 mussels-7.jpg	https://www.pexels.com/photo/30910212/
 mussels-8.jpg	https://www.pexels.com/photo/8352388/
@@ -42,7 +32,6 @@ lamb-5.jpg	https://www.pexels.com/photo/37080275/
 lamb-8.jpg	https://www.pexels.com/photo/5410460/
 lamb-9.jpg	https://www.pexels.com/photo/7741798/
 lamb-10.jpg	https://www.pexels.com/photo/36630826/
-yogurt-7.jpg	https://www.pexels.com/photo/38928050/
 mackerel-7.jpg	https://www.pexels.com/photo/39118581/
 mackerel-8.jpg	https://www.pexels.com/photo/9143774/
 mackerel-9.jpg	https://www.pexels.com/photo/20121102/
@@ -111,7 +100,6 @@ greentea-4.jpg	https://www.pexels.com/photo/8330245/
 greentea-5.jpg	https://www.pexels.com/photo/8329305/
 greentea-6.jpg	https://www.pexels.com/photo/7565515/
 mint-1.jpg	https://www.pexels.com/photo/17138078/
-mint-2.jpg	https://www.pexels.com/photo/10805330/
 mint-3.jpg	https://www.pexels.com/photo/36228280/
 mint-4.jpg	https://www.pexels.com/photo/36228279/
 mint-5.jpg	https://www.pexels.com/photo/531260/

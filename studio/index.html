@@ -1372,7 +1372,7 @@ function renderCmp(ctx, sl) {
   applyGrade(ctx, st.grade);
   const size = W * .056;
   [0, 1].forEach(i => {
-    const text = sl.labels[i], flag = sl.flags && sl.flags[i], cy = i * (hh + g) + H * .07;
+    const text = sl.labels[i], flag = sl.flags && sl.flags[i], cy = i * (hh + g) + H * .095;   // unter TikToks oberer Leiste
     ctx.save(); ctx.font = capFont(size); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     const tw = ctx.measureText(text).width, fw = flag ? size * 1.5 : 0, fh = fw * 2 / 3, gap = flag ? size * .45 : 0;
     const x0 = (W - tw - fw - gap) / 2;
@@ -1610,33 +1610,37 @@ const KINGDRAW = {
     kText(ctx, sl.hook, W / 2, H * .135, serifFont, W * .088, W * .84, '#3b0d16');
     const f = kFoods(sl).slice(0, 8), cw = W * .43, ch = H * .135, x0 = W * .075;
     const cap = t => de ? t : t.replace(/\b\w/g, c => c.toUpperCase());
+    const it4 = s => `italic 400 ${s}px "DM Serif Display", Georgia, serif`, maxN = cw * .5;
+    const nameOf = it => { const id = it.food && it.food.id, fd = FOODS[id]; return (MENUNAME[id] && MENUNAME[id][de ? 1 : 0]) || (fd ? cap(de ? fd.de : fd.en) : ''); };
+    ctx.font = it4(W * .042);
+    const names = f.map(it => { const n = nameOf(it); return ctx.measureText(n).width <= maxN ? [n] : n.split(/ |(?<=-)/); });   // zu lang → zweizeilig
+    let ns = W * .042; while (names.flat().some(t => ctx.measureText(t).width > maxN) && ns > W * .03) { ns *= .97; ctx.font = it4(ns); }
     f.forEach((it, i) => { const x = x0 + (i % 2) * cw, y = H * .2 + Math.floor(i / 2) * ch;
       drawCut(ctx, it.img, x, y, cw * .46, ch, { pad: .06 });
-      const id = it.food && it.food.id, fd = FOODS[id], nm = (MENUNAME[id] && MENUNAME[id][de ? 1 : 0]) || (fd ? cap(de ? fd.de : fd.en) : '');
-      kText(ctx, nm, x + cw * .49, y + ch / 2, s => `italic 400 ${s}px "DM Serif Display", Georgia, serif`, W * .042, cw * .5, '#3b0d16', 'left'); });
+      const nm = names[i]; nm.forEach((t, k) => kText(ctx, t, x + cw * .49, y + ch / 2 + (k - (nm.length - 1) / 2) * ns * 1.1, it4, ns, maxN, '#3b0d16', 'left')); });
     if (sl.figure) drawFigureBox(ctx, sl.figure, W * .56, H * .745, W * .4, H * .235, 'center');
   },
-  // Marmor: Statue in der Mitte, Lebensmittel als Ring drumherum
+  // Marmor: Statue unten in der Mitte (Schnittkante am Bildrand), Lebensmittel oben und an beiden Seiten
   marble(ctx, sl) {
     const R = seedRnd(sl.hook + 'm');
     ctx.fillStyle = '#f4f2ee'; ctx.fillRect(0, 0, W, H);
     for (let i = 0; i < 14; i++) { ctx.strokeStyle = `rgba(120,120,120,${.08 + R() * .12})`; ctx.lineWidth = W * (.001 + R() * .003);
       ctx.beginPath(); let x = R() * W, y = 0; ctx.moveTo(x, y); while (y < H) { x += (R() - .5) * W * .11; y += H * .042; ctx.lineTo(x, y); } ctx.stroke(); }
-    kText(ctx, sl.hook, W / 2, H * .075, cinzel, W * .074, W * .9, '#1d1d1d');
-    ctx.fillStyle = kGold(ctx, H * .112, H * .118); ctx.fillRect(W * .3, H * .113, W * .4, H * .0035);
-    if (sl.figure) drawFigureBox(ctx, sl.figure, W * .3, H * .3, W * .4, H * .52, 'center');
-    const pos = [[.17, .24], [.5, .21], [.83, .24], [.13, .44], [.87, .44], [.13, .64], [.87, .64], [.17, .86], [.5, .89], [.83, .86]];
-    const mf = kFoods(sl).slice(0, 10), mp = mf.length >= 10 ? pos : Array.from({ length: mf.length }, (_, i) => pos[Math.round(i * 9 / Math.max(1, mf.length - 1))]);
-    mf.forEach((it, i) => { const [px, py] = mp[i];
-      drawCut(ctx, it.img, px * W - W * .15, py * H - H * .095, W * .3, H * .19, { pad: .04 }); });
+    kText(ctx, sl.hook, W / 2, H * .095, cinzel, W * .074, W * .9, '#1d1d1d');
+    ctx.fillStyle = kGold(ctx, H * .13, H * .136); ctx.fillRect(W * .3, H * .131, W * .4, H * .0035);
+    const mf = kFoods(sl).slice(0, 11), n = mf.length, top = n % 2 ? 3 : 2, rows = Math.max(1, (n - top) / 2);
+    const mp = [...(top === 3 ? [[.18, .24], [.5, .225], [.82, .24]] : [[.27, .235], [.73, .235]]), ...Array.from({ length: n - top }, (_, i) => [i % 2 ? .855 : .145, .42 + Math.floor(i / 2) * (.47 / Math.max(1, rows - 1))])];
+    if (sl.figure) drawFigureBox(ctx, sl.figure, W * .26, H * .36, W * .48, H * .64, 'center');
+    mf.forEach((it, i) => { const [px, py] = mp[i], big = i < top;
+      drawCut(ctx, it.img, px * W - W * (big ? .165 : .135), py * H - H * (big ? .085 : .07), W * (big ? .33 : .27), H * (big ? .17 : .14), { pad: .03 }); });
   },
   // Split: König oben, Untertan unten, goldene Linie in der Mitte (nur eine Folie)
   split(ctx, sl) {
     ctx.fillStyle = '#f3efe9'; ctx.fillRect(0, 0, W, H / 2); ctx.fillStyle = '#d2d0cc'; ctx.fillRect(0, H / 2, W, H / 2);
     ctx.fillStyle = kGold(ctx, H / 2 - W * .006, H / 2 + W * .006); ctx.fillRect(0, H / 2 - W * .005, W, W * .01);
     const st = sl.style;
-    kText(ctx, sl.hook, W * .06, H * .06, serifFont, W * .074, W * .6, '#5b1322', 'left');
-    kGrid(ctx, kFoods(sl).slice(0, 6), W * .02, H * .1, W * .6, H * .385, 3, st);
+    kText(ctx, sl.hook, W * .06, H * .085, serifFont, W * .074, W * .6, '#5b1322', 'left');
+    kGrid(ctx, kFoods(sl).slice(0, 6), W * .02, H * .125, W * .6, H * .36, 3, st);
     if (sl.figure) drawFigureBox(ctx, sl.figure, W * .6, H * .05, W * .4, H * .445, 'center');
     kText(ctx, sl.hook2 || '', W * .06, H * .56, serifFont, W * .074, W * .88, '#333', 'left');
     kGrid(ctx, kFoods(sl, 'x').slice(0, 6), W * .37, H * .6, W * .61, H * .385, 3, st);
@@ -1739,17 +1743,17 @@ function renderMetoo(ctx, sl) {
 const RING = {
   // cx, cy, w, h (Anteile)
   12: [[.17, .115, .32, .2], [.5, .115, .3, .2], [.83, .115, .32, .2],
-       [.15, .315, .29, .19], [.85, .315, .29, .19], [.15, .5, .29, .18], [.85, .5, .29, .18], [.15, .685, .29, .19], [.85, .685, .29, .19],
+       [.15, .315, .29, .19], [.85, .315, .29, .19], [.135, .5, .26, .18], [.865, .5, .26, .18], [.15, .685, .29, .19], [.85, .685, .29, .19],
        [.17, .885, .32, .2], [.5, .885, .3, .2], [.83, .885, .32, .2]],
   7: [[.2, .14, .36, .22], [.8, .14, .36, .22], [.14, .42, .27, .2], [.86, .42, .27, .2],
       [.18, .84, .34, .24], [.5, .87, .3, .2], [.82, .84, .34, .24]],
   // weniger Arten → weniger, dafür größere Plätze, immer gleichmäßig verteilt
-  6: [[.25, .19, .44, .24], [.75, .19, .44, .24], [.155, .5, .3, .2], [.845, .5, .3, .2], [.25, .81, .44, .24], [.75, .81, .44, .24]],
-  '7r': [[.25, .17, .44, .24], [.75, .17, .44, .24], [.155, .48, .3, .21], [.845, .48, .3, .21], [.17, .8, .32, .22], [.5, .84, .31, .22], [.83, .8, .32, .22]],
-  8: [[.17, .18, .32, .22], [.5, .14, .31, .22], [.83, .18, .32, .22], [.155, .5, .3, .21], [.845, .5, .3, .21], [.17, .82, .32, .22], [.5, .86, .31, .22], [.83, .82, .32, .22]],
+  6: [[.25, .19, .44, .24], [.75, .19, .44, .24], [.135, .5, .26, .2], [.865, .5, .26, .2], [.25, .81, .44, .24], [.75, .81, .44, .24]],
+  '7r': [[.25, .17, .44, .24], [.75, .17, .44, .24], [.135, .48, .26, .21], [.865, .48, .26, .21], [.17, .8, .32, .22], [.5, .84, .31, .22], [.83, .8, .32, .22]],
+  8: [[.17, .18, .32, .22], [.5, .14, .31, .22], [.83, .18, .32, .22], [.135, .5, .26, .21], [.865, .5, .26, .21], [.17, .82, .32, .22], [.5, .86, .31, .22], [.83, .82, .32, .22]],
   9: [[.25, .14, .42, .21], [.75, .14, .42, .21], [.155, .375, .3, .2], [.845, .375, .3, .2], [.155, .61, .3, .2], [.845, .61, .3, .2], [.17, .85, .32, .21], [.5, .86, .31, .21], [.83, .85, .32, .21]],
   10: [[.17, .14, .32, .21], [.5, .13, .31, .21], [.83, .14, .32, .21], [.155, .38, .3, .2], [.845, .38, .3, .2], [.155, .62, .3, .2], [.845, .62, .3, .2], [.17, .86, .32, .21], [.5, .87, .31, .21], [.83, .86, .32, .21]],
-  11: [[.25, .115, .42, .19], [.75, .115, .42, .19], [.15, .315, .29, .19], [.85, .315, .29, .19], [.15, .5, .29, .18], [.85, .5, .29, .18], [.15, .685, .29, .19], [.85, .685, .29, .19],
+  11: [[.25, .115, .42, .19], [.75, .115, .42, .19], [.15, .315, .29, .19], [.85, .315, .29, .19], [.135, .5, .26, .18], [.865, .5, .26, .18], [.15, .685, .29, .19], [.85, .685, .29, .19],
        [.17, .885, .32, .2], [.5, .885, .3, .2], [.83, .885, .32, .2]],
   // „Fixes 100%…“: oben Mitte, links/rechts oben, links/rechts unten, unten Mitte – Mitte frei für den Satz
   one: [[.5, .17, .36, .3], [.21, .37, .36, .2], [.8, .37, .34, .2], [.21, .72, .34, .3], [.82, .72, .3, .2], [.55, .88, .34, .18]],
