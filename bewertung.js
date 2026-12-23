@@ -1441,7 +1441,7 @@ function rateOut(score,pros,cons){
 function rateList(sc){
   const g=sc.good||[], b=sc.bad||[];
   if(!g.length&&!b.length) return `<p class="sub">${esc((sc.reasons||[]).join(" "))}</p>`;
-  return `<div class="rpc">${g.map(t=>`<div class="rp"><i>✓</i><span>${esc(t)}</span></div>`).join("")}${b.map(t=>`<div class="rc"><i>✕</i><span>${esc(t)}</span></div>`).join("")}</div>`;
+  return `<div class="rpc">${g.map(t=>`<div class="rp"><i>✓</i><span>${esc(noKc(t))}</span></div>`).join("")}${b.map(t=>`<div class="rc"><i>✕</i><span>${esc(noKc(t))}</span></div>`).join("")}</div>`;
 }
 
 // Qualität: Bio, Weide, Freiland, Wildfang leicht besser; einfache Haltung (nur wenn auf der Packung) leicht schlechter.

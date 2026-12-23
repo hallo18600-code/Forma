@@ -284,7 +284,7 @@ function renderObPlan(){
   const stack = state.obDone||(state.ob||{}).sups ? state.stack : [];   // beim ersten Durchlauf ohne Antwort bleibt der Stack leer
   const sups = (stack.length?stack:recommendStack().map(r=>r.id)).map(id=>(SUPS.find(x=>x.id===id)||{}).name).filter(Boolean);
   return `<div class="obp-hero">
-      <div class="obp-k">${de(t.kcal)} kcal</div>
+      ${showKcal()?`<div class="obp-k">${de(t.kcal)} kcal</div>`:""}
       <div class="obp-row"><div><b>${t.protein} g</b><span>Protein</span></div><div><b>${p.waterManual?p.waterTarget:waterGoal()}</b><span>Gläser</span></div><div><b>${de(p.stepGoal&&!p.stepAuto?p.stepGoal:stepGoalFor())}</b><span>Schritte</span></div></div>
       <div class="obp-mac">${t.carbs} g Kohlenhydrate · ${t.fat} g Fett</div>
     </div>

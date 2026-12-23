@@ -167,11 +167,11 @@ function editCard(it){
 }
 function fv(x,g){ if(x==null) return "–"; return numIn(Math.round(x*(g/100)*10)/10)+" g"; }
 function fMacros(it,g){
-  return [[Math.round((it.kcal||0)*g/100)+" kcal","Kalorien"],[fv(it.carbs||0,g),"Kohlenhydrate"],[fv(it.protein||0,g),"Eiweiß"],[fv(it.fat||0,g),"Fett"]].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join("");
+  return (showKcal()?[[Math.round((it.kcal||0)*g/100)+" kcal","Kalorien"]]:[]).concat([[fv(it.carbs||0,g),"Kohlenhydrate"],[fv(it.protein||0,g),"Eiweiß"],[fv(it.fat||0,g),"Fett"]]).map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join("");
 }
 function fTable(it,g){
   const row=(l,v,sub)=>`<div class="frow${sub?" sub2":""}"><span>${l}</span><b>${v}</b></div>`;
-  return row("Kalorien",Math.round((it.kcal||0)*g/100)+" kcal")+row("Eiweiß",fv(it.protein||0,g))+row("Kohlenhydrate",fv(it.carbs||0,g))+row("davon Zucker",fv(it.sugar,g),1)+row("Ballaststoffe",fv(it.fiber,g),1)+row("Fett",fv(it.fat||0,g))+row("davon gesättigte Fettsäuren",fv(it.sat,g),1)+row("Salz",fv(it.salt,g));
+  return (showKcal()?row("Kalorien",Math.round((it.kcal||0)*g/100)+" kcal"):"")+row("Eiweiß",fv(it.protein||0,g))+row("Kohlenhydrate",fv(it.carbs||0,g))+row("davon Zucker",fv(it.sugar,g),1)+row("Ballaststoffe",fv(it.fiber,g),1)+row("Fett",fv(it.fat||0,g))+row("davon gesättigte Fettsäuren",fv(it.sat,g),1)+row("Salz",fv(it.salt,g));
 }
 // Farbstufe für Ring und Balken (eigene Klassen, die Score-Badges haben einen Hintergrund)
 function qClass(n){ return scoreClass(n).replace("s-","q-"); }
@@ -200,7 +200,7 @@ function foodSheet(it,sc){
   const src=it.src==="off"?"Quelle: Open Food Facts":it.src==="bls"?"Quelle: Bundeslebensmittelschlüssel 4.0, Max Rubner-Institut (CC BY 4.0), gerundet":it.type==="custom"?"Eigene Angaben":it.bls?"Quelle: Bundeslebensmittelschlüssel 4.0, Max Rubner-Institut (CC BY 4.0), gerundet":"Basisdaten";
   const all=scoreAllGoals(it), order=[main].concat(GOALS.map(x=>x.id).filter(x=>x!==main));
   const intol=((state.coach.answers.gesundheit||{}).intol||[]).some(x=>x!=="Nein, alles okay");
-  const list=(arr,cls)=>arr.map(t=>`<li class="${cls}">${esc(t)}</li>`).join("");
+  const list=(arr,cls)=>arr.map(t=>`<li class="${cls}">${esc(noKc(t))}</li>`).join("");
   const fav=favOn(it.id);
   return `<div class="yhead"><button class="yback" aria-label="Zurück" data-act="${ui.altBack?"alt-back":ui.editUid?"close":ui.from&&ui.from.type==="scan"?"back-scan":"back-from"}">‹</button><b>${slot?slot.name+dayTag():"Lebensmittel"}</b><button class="yfav ${fav?"on":""}" data-act="fav" data-id="${it.id}" aria-pressed="${fav}" aria-label="${fav?"Aus den Favoriten":"Zu den Favoriten"}">${fav?"★":"☆"}</button></div>
     ${ui.editUid?slotSeg():""}
@@ -218,13 +218,13 @@ function foodSheet(it,sc){
     ${intol?`<p class="sub fnote">Unverträglichkeiten erkennt die App nur am Namen. Bitte Zutaten prüfen.</p>`:""}
     ${sc.score!=null&&it.type!=="sup"?`<p class="sub fnote">Einschätzung der App nach eigenen Regeln aus den Nährwerten${it.src==="off"?" (Open Food Facts)":""}. Kein Test und keine Aussage über die Marke.</p>`:""}
     <div class="fcard"><b class="fcard-t">Makros <span class="sub">· <span id="fgram">${g}</span> g</span></b>
-      <div class="fmacros" id="fmacros">${fMacros(it,g)}</div>
+      <div class="fmacros ${showKcal()?"":"k3"}" id="fmacros">${fMacros(it,g)}</div>
       <div class="ftable" id="ftable">${fTable(it,g)}</div>
     </div>
     ${micCard(it)}
     <p class="sub fnote">${src}${it.fill&&Object.keys(it.fill).length?" · "+(it.fill.sugar!=null&&it.fill.salt!=null?"Zucker und Salz von dir ergänzt":it.fill.sugar!=null?"Zucker von dir ergänzt":"Salz von dir ergänzt"):""}${(sc.unknown||[]).length?" · Keine Angabe: "+sc.unknown.join(", "):""}</p>
     ${sc.warn&&!(sc.implaus||[]).length?`<p class="sub fnote">⚠️ Kalorien und Makros passen hier nicht ganz zusammen. Bitte mit der Packung vergleichen.</p>`:""}
-    ${(()=>{ const d=typeof rDupKcal==="function"&&!(sc.implaus||[]).length&&!it.ok?rDupKcal(it):null; return d?`<p class="sub fnote">ℹ️ Dieses Produkt steht auch mit anderen Werten in der Datenbank (${[...new Set(d)].slice(0,2).join(" bzw. ")} kcal). Bitte kurz mit der Packung vergleichen.</p>`:""; })()}
+    ${(()=>{ const d=typeof rDupKcal==="function"&&!(sc.implaus||[]).length&&!it.ok?rDupKcal(it):null; return d?`<p class="sub fnote">ℹ️ Dieses Produkt steht auch mit anderen Werten in der Datenbank${showKcal()?` (${[...new Set(d)].slice(0,2).join(" bzw. ")} kcal)`:""}. Bitte kurz mit der Packung vergleichen.</p>`:""; })()}
     <div class="amt ${ui.amtOpen?"open":""}" ${ui.amtOpen?`data-once="amt"`:""}>
       <button class="amt-grab" data-act="amt-toggle" aria-label="Menge"></button>
       <div class="amt-compact" id="amt-compact">${amtCompact(it)}</div>

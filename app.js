@@ -235,6 +235,10 @@ function bmiLabel(v){ return v<18.5?"Untergewicht":v<25?"Normalbereich":v<30?"Ü
 function weightSpan(){ const m=state.profile.height/100; return { low:+(21*m*m).toFixed(0), high:+(24*m*m).toFixed(0) }; }
 function goalName(){ return (GOALS.find(g=>g.id===state.profile.goal)||GOALS[0]).name; }
 function showKcal(){ return state.profile.calories; }
+// Rechte Spalte in Trefferlisten: Kalorien oder – wenn ausgeblendet – Eiweiß
+function kcOrP(kc,pro){ return `<span class="ykc">${showKcal()?kc+" kcal":Math.round(pro||0)+" g Eiweiß"}</span>`; }
+// Bewertungs-Texte mit Kalorien-Zahl („Sehr kalorienreich (539 kcal)“): Zahl weglassen, wenn Kalorien ausgeblendet sind
+function noKc(t){ return showKcal()?t:String(t).replace(/^Nur \d+ kcal pro 100 g$/,"Wenig Kalorien").replace(/ \(\d+ kcal\)/,""); }
 function kcalTxt(n){ return showKcal()? n+" kcal" : ""; }
 
 function line(item, portion){
@@ -1522,7 +1526,7 @@ document.getElementById("app").addEventListener("input", e=>{
     if(it.water) it.glasses=Math.max(1,Math.round(it.grams/250));
     ui.aiOv=ui.aiOv||{}; ui.aiOv[it.key]=Object.assign(ui.aiOv[it.key]||{},{grams:it.grams});
     const fo=ui.aiRes.filter(x=>!x.water), kc=document.getElementById("ai-k"+k), tt=document.getElementById("ai-tot"), tp=document.getElementById("ai-pro");
-    if(kc) kc.textContent=aiK(it); if(tt) tt.textContent=fo.reduce((t,x)=>t+aiK(x),0); if(tp) tp.textContent=Math.round(fo.reduce((t,x)=>t+x.protein*x.grams/100,0));
+    if(kc) kc.textContent=showKcal()?aiK(it):aiP(it); if(tt) tt.textContent=fo.reduce((t,x)=>t+aiK(x),0); if(tp) tp.textContent=Math.round(fo.reduce((t,x)=>t+x.protein*x.grams/100,0));
   }
   if(el.dataset.act==="portion-in"){ ui.unit="g"; ui.qty=null; ui.portion=Math.max(0,+String(el.value).replace(DE_THOUS,x=>x.replace(/[.,]/g,"")).replace(",",".")||0); if(ui.portion>MAX_G){ ui.portion=MAX_G; el.value=MAX_G; } const it=allItems().find(p=>p.id===el.dataset.id); if(it) amtSync(it); }
   if(el.dataset.act==="w-kg"){ const v=+String(el.value).replace(DE_THOUS,x=>x.replace(/\./g,"")).replace(",","."); if(v) ui.draftKg=v; }

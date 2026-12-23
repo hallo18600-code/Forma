@@ -639,6 +639,7 @@ p { margin:var(--s-2) 0; }
 .ftitle { text-align:center; margin:var(--s-2) 0 var(--s-4); }
 .ftitle h2 { font-size:var(--fs-l); margin:var(--s-1) 0; }
 .fmacros { display:grid; grid-template-columns:repeat(4,1fr); text-align:center; gap:var(--s-1); padding:var(--s-4) 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+.fmacros.k3 { grid-template-columns:repeat(3,1fr); }
 .fmacros b { display:block; font-size:var(--fs-m); }
 .fmacros span { font-size:var(--fs-s); color:var(--ink-2); }
 .frate { margin:var(--s-4) 0; padding:var(--s-4); border-radius:var(--r-xl); background:var(--fill-2); }

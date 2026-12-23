@@ -68,7 +68,7 @@ function lastAmount(id, slot){
 function sugDefault(p){ const d=unitsFor(p).find(x=>x.d); return d?{portion:d.g,u:d.k,q:1}:{portion:100}; }
 function sugRow(p,amt){
   const sc=scored(p).score, kc=line(p,amt.portion).kcal, fav=favOn(p.id);
-  return `<div class="yrow"><button class="grow ynm" data-act="open" data-type="product" data-id="${p.id}"><b>${fav?`<i class="yfav-dot" aria-hidden="true">★</i>`:""}${esc(p.name)}</b><div class="sub notr">${esc(amtTxt(p,amt))}</div></button>${showKcal()?`<span class="ykc">${kc} kcal</span>`:""}${scoreChip(sc)}<button class="yplus" data-act="sug-add" data-id="${p.id}" aria-label="${esc(p.name)} hinzufügen">+</button></div>`;
+  return `<div class="yrow"><button class="grow ynm" data-act="open" data-type="product" data-id="${p.id}"><b>${fav?`<i class="yfav-dot" aria-hidden="true">★</i>`:""}${esc(p.name)}</b><div class="sub notr">${esc(amtTxt(p,amt))}</div></button>${kcOrP(kc,line(p,amt.portion).protein)}${scoreChip(sc)}<button class="yplus" data-act="sug-add" data-id="${p.id}" aria-label="${esc(p.name)} hinzufügen">+</button></div>`;
 }
 
 // ---------- Favoriten ----------
@@ -87,7 +87,7 @@ function dishes(){ return Array.isArray(state.dishes)?state.dishes:[]; }
 function dishItems(d){ return (d.items||[]).map(m=>({m,p:sugFood(m.id)})).filter(x=>x.p); }
 function dishSum(L){ return L.reduce((a,{m,p})=>{ const l=line(p,m.portion); a.kcal+=l.kcal; a.protein+=l.protein; return a; },{kcal:0,protein:0}); }
 function dishRow(d){ const L=dishItems(d), s=dishSum(L); if(!L.length) return "";
-  return `<div class="yrow"><button class="grow ynm" data-act="open" data-type="dish" data-id="${d.id}"><b class="notr">${esc(d.name)}</b><div class="sub">${L.length} Lebensmittel</div></button>${showKcal()?`<span class="ykc">${Math.round(s.kcal)} kcal</span>`:""}<button class="yplus" data-act="dish-add" data-id="${d.id}" aria-label="${esc(d.name)} hinzufügen">+</button></div>`; }
+  return `<div class="yrow"><button class="grow ynm" data-act="open" data-type="dish" data-id="${d.id}"><b class="notr">${esc(d.name)}</b><div class="sub">${L.length} Lebensmittel</div></button>${kcOrP(Math.round(s.kcal),s.protein)}<button class="yplus" data-act="dish-add" data-id="${d.id}" aria-label="${esc(d.name)} hinzufügen">+</button></div>`; }
 function dishBlock(q){ const n=q?NORM(q):"", L=dishes().filter(d=>!n||NORM(d.name).includes(n)).map(dishRow).filter(Boolean); return L.length?`<div class="ylabel">Deine Mahlzeiten</div>${L.join("")}`:""; }
 function dishSheet(id){ const d=dishes().find(x=>x.id===id); if(!d) return ""; const L=dishItems(d), s=dishSum(L);
   return `<h2 class="notr">${esc(d.name)}</h2><p class="sub">${showKcal()?Math.round(s.kcal)+" kcal · ":""}${Math.round(s.protein)} g Protein</p>
