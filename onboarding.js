@@ -318,10 +318,11 @@ function renderObPlan(){
 
 // ---------- Aktionen ----------
 function obGo(n){ const S=obSteps(); state.step=Math.max(0,Math.min(S.length-1,(state.step||0)+n)); save(); }
-function obClampNum(k){
+// mark=false (Zurück): nur voreingestellte Werte gelten nicht als Antwort, damit sie noch zu Geschlecht und Ziel passen
+function obClampNum(k,mark){
   const st=obNumDef(k); if(!st) return;
   const p=state.profile; let v=+p[k]; if(!isFinite(v)||!v) v=st.min;
-  p[k]=Math.max(st.min,Math.min(st.max,+v.toFixed(1))); obMark(k);
+  p[k]=Math.max(st.min,Math.min(st.max,+v.toFixed(1))); if(mark!==false) obMark(k);
   if(k==="weight"&&!state.ob.target) p.target=obDefaultTarget();
 }
 function obPick(v,k){
@@ -357,7 +358,7 @@ function obNext(){
   if(st.kind==="terms"&&!termsOk()) return;
   if(st.kind==="adult"&&state.demoNext){ seedDemo(); toast("Beispieldaten geladen"); return; }   // kam über "Mit Beispieldaten ansehen"
   if(st.kind==="num"){ if(obNumBad(st.k)) return; obClampNum(st.k); }
-  if(st.kind==="nums"){ if(st.nums.some(obNumBad)) return; st.nums.forEach(obClampNum); }
+  if(st.kind==="nums"){ if(st.nums.some(obNumBad)) return; st.nums.forEach(k=>obClampNum(k)); }
   if([st].concat(st.more||[]).some(x=>x.req&&!hasVal(x.get()))) return;
   obGo(1);
 }
@@ -384,8 +385,8 @@ function obRedoKeep(){
 }
 function obBack(){
   const st=obSteps()[state.step];
-  if(st&&st.kind==="num"&&!obNumBad(st.k)) obClampNum(st.k);
-  if(st&&st.kind==="nums") st.nums.filter(k=>!obNumBad(k)).forEach(obClampNum);
+  if(st&&st.kind==="num"&&!obNumBad(st.k)) obClampNum(st.k,false);
+  if(st&&st.kind==="nums") st.nums.filter(k=>!obNumBad(k)).forEach(k=>obClampNum(k,false));
   // Fragebogen neu gemacht: am Anfang „Zurück“ schließt ihn (nicht zur Startseite mit „Beispieldaten“ – die würden alles ersetzen)
   if(!state.step&&state.obRedo&&!state.profile.adult) return;   // „unter 18“ angegeben: nicht zurück in die App
   if(!state.step&&state.obRedo){ obRedoKeep(); state.obRedo=false; state.onboarded=true; state.step=null; }
@@ -396,7 +397,7 @@ function obFinish(){
   const p=state.profile; if(!p.adult) return;
   if(OB_RANGE_KEYS.some(obNumBad)){ const i=obSteps().findIndex(x=>x.id==="body"); if(i>=0){ state.step=i; save(); } return; }
   const first=!state.obDone;
-  ["age","height","weight","target"].forEach(obClampNum);
+  ["age","height","weight","target"].forEach(k=>obClampNum(k));
   if(!state.ob.target) p.target=obDefaultTarget();
   p.target=Math.max(obMinTarget(),p.target);
   if(!state.weights.length||Math.abs(lastWeight()-p.weight)>0.05)

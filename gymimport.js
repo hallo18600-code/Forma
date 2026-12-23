@@ -343,8 +343,8 @@ function gymPlanDays(){
       w.exercises.forEach(e=>{ const S=(e.sets||[]).filter(s=>s.done).map(setCopy); if(S.length) ex.set(e.id,(ex.get(e.id)||[]).concat(S).slice(0,10)); });
       return { name:gymClean(w.name), exercises:[...ex].map(([id,sets])=>({id,sets})) }; }).filter(d=>d.exercises.length);
 }
-// Was noch nicht als Routine da ist (sonst entstünden Doppelte)
-function gymPlanOffer(){ const L=gymPlanDays(), k=d=>d.name.toLowerCase(); return L.length&&!(state.routines||[]).some(r=>{ const S=new Set((r.days||[]).map(k)); return L.every(d=>S.has(k(d))); })?L:[]; }
+// Was noch nicht als Routine da ist (sonst entstünden Doppelte). Unveränderte Vorlagen zählen nicht: Ihre Tage heißen auch „Push“ und „Pull“, sind aber nicht der Plan aus der anderen App
+function gymPlanOffer(){ const L=gymPlanDays(), k=d=>d.name.toLowerCase(); return L.length&&!(state.routines||[]).some(r=>{ if(isTplPlan(r)) return false; const S=new Set((r.days||[]).map(k)); return L.every(d=>S.has(k(d))); })?L:[]; }
 // Übernehmen: eine Routine mit einem Trainingstag je Plan. Eigene Routinen bleiben, nur ein nie benutzter Startplan wird ersetzt.
 function gymPlanTake(){
   const L=gymPlanOffer(); if(!L.length) return false;

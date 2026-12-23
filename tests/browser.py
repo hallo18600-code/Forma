@@ -310,6 +310,18 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
    reset(); gymTake(gymParse(csv),false); gymPlanTake(); state.routines[0].days[0].name="Brust"; gymUndo(); ok("Geänderter Plan und seine Übung bleiben",state.routines.length===1&&state.routines[0].days[0].name==="Brust"&&state.customEx.length===1);
    reset(); state.workouts=[{id:"e",date:D(1),name:"Push Pull Legs · Push",exercises:[]}]; gymTake(gymParse(csv),false); gymPlanTake(); ok("Benutzter Startplan bleibt",state.routines.length===2&&state.routines[1].id==="ppl");
    reset(); gymTake(gymParse("title,start_time,exercise_title,set_type,weight_kg,reps\nPush,"+D(400)+" 10:00,"+B+",normal,50,5\nPush,"+D(390)+" 10:00,"+B+",normal,50,5"),false); ok("Alte Pläne nicht anbieten",!gymPlanOffer().length); state=JSON.parse(K); ui.gymRes=ui.gymRaw=null; ui.gymPlanOk=false; ui.modal=null; ui.toast=null; }
+ // Letzte Gegenprüfung: Nahtstellen zwischen den neuen Funktionen
+ { back(); const K=JSON.stringify(state), D=n=>addDays(todayIso(),-n), rows=[24,17,10].flatMap(n=>["Push,"+D(n)+" 10:00,Bench Press (Barbell),normal,50,5","Pull,"+D(n-1)+" 10:00,Bench Press (Barbell),normal,50,5"]);
+   state.workouts=[]; state.customEx=[]; state.routines=defaultRoutines(); delete state.planPicked; delete state.gymU; ui.gymRes=ui.gymRaw=null; ui.gymPlanOk=false;
+   gymTake(gymParse("title,start_time,exercise_title,set_type,weight_kg,reps\n"+rows.join("\n")),false); ok("Hevy „Push“/„Pull“ trotz gleichnamigem Startplan anbieten",gymPlanOffer().length===2); gymPlanTake(); ok("Danach nicht noch einmal",!gymPlanOffer().length&&state.routines.length===1);
+   state=JSON.parse(K); ui.gymRes=ui.gymRaw=null; ui.gymPlanOk=false; const p=state.profile, at=id=>{ state.step=obSteps().findIndex(s=>s.id===id); }, set=(id,v)=>obSteps().find(s=>s.id===id).set(v);
+   state.onboarded=false; state.ob={}; set("sex","m"); at("body"); obBack(); set("sex","w"); ok("Zurück macht Startwerte nicht zur Antwort",p.height===166&&p.weight===64); set("goal","lose"); at("target"); obBack(); set("goal","muscle"); ok("Zurück: Wunschgewicht passt zum neuen Ziel",p.target>p.weight);
+   at("body"); obNext(); const w0=p.weight; set("sex","m"); ok("Weiter macht sie zur Antwort",p.weight===w0&&p.height===166);
+   state=JSON.parse(K); state.ob={}; state.profile.height=181; state.tab="profil"; ui.modal=null; ui.dash=null; render(); document.querySelector('[data-act="ob-redo"]').click(); obSteps().find(s=>s.id==="sex").set("m"); ok("Fragebogen neu: eingetragene Größe bleibt",state.profile.height===181);
+   state=JSON.parse(K); render(); }
+ { back(); const pg=t=>smartParse(t).items.map(i=>i.name.replace(/ \(roh\)|,? roh| gekocht/g,"")+" "+i.grams).join(" + ");
+   if(BLSDB.ok&&FOODDB.ok) [["Shake mit 30 g Whey und 300 ml Milch","Proteinpulver 30 + Vollmilch 300"],["Statt Reis hatte ich Quinoa, dazu Hähnchenbrust","Quinoa 150 + Hähnchenbrust 150"],["Statt Kaffee gab es heute einen Tee","Tee 250"],["Quinoa statt Reis","Quinoa 150"]].forEach(([t,w])=>ok("Text „"+t+"“: "+pg(t),pg(t)===w));
+   if(BLSDB.ok) ok("Gewürzgurke ist ein Stück, kein Teelöffel Gewürz: "+pg("eine Gewürzgurke"),/ 40$/.test(pg("eine Gewürzgurke"))); }
  back(); save(); render(); return F.slice(0,12); }"""
 
 def run():
@@ -344,6 +356,9 @@ def run():
                         g.evaluate("()=>openModal('scan')"); g.wait_for_timeout(700); g.evaluate("()=>history.back()"); g.wait_for_timeout(500)
                         if g.evaluate("()=>!!ui.modal") or g.url.split("?")[0] != URL: bad.append(f"{eng}: Zurück schließt das Fenster nicht")
                     except Exception as e: bad.append(f"{eng}: App durch schnelles Tippen verlassen ({str(e)[:60]})")
+                if theme == "light":   # Sicherung aus einer anderen Sprache: gilt sofort, nicht erst nach dem nächsten Start
+                    g.evaluate("()=>{ const d=JSON.parse(JSON.stringify(state)); d.profile.lang='fr'; ui.importData=normalize(d); ui.importPh=[]; openModal('import'); document.querySelector('[data-act=\"import-go\"]').click(); }"); g.wait_for_timeout(1500)
+                    if g.evaluate("()=>LANG") != "fr": bad.append(f"{eng}: Sprache aus der Sicherung gilt nicht sofort")
                 if errs: bad.append(f"{eng} {theme}: JavaScript-Fehler {errs[:3]}")
                 c.close()
             b.close()
