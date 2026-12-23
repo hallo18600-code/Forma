@@ -1819,10 +1819,12 @@ function renderLove(ctx, sl) {
     if (fig) drawFigureBox(ctx, fig, x + w * .005, y + ph * .06, w * .35, ph * .94, 'center');
     let size = W * .06; ctx.font = capFont(size);
     while (ctx.measureText(sl.hook).width > w * .6 && size > W * .035) { size *= .95; ctx.font = capFont(size); }
-    ctx.fillStyle = '#111'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(sl.hook, x + w * .68, y + ph * .12);
+    ctx.fillStyle = '#111'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(sl.hook, x + w * .68, y + ph * .2);   // oberster Streifen: Text unter TikToks oberer Leiste
     const foods = sl.items.filter(it => it.img && it.role === role);
-    const slots = foods.length >= 5 ? [[.37, .2, .21, .44], [.58, .2, .2, .44], [.78, .2, .21, .44], [.42, .6, .28, .4], [.7, .6, .28, .4]]
-      : [[.37, .2, .31, .42], [.68, .2, .31, .42], [.37, .59, .31, .41], [.68, .59, .31, .41]];
+    const slots = foods.length >= 5 ? [[.37, .27, .21, .38], [.58, .27, .2, .38], [.78, .27, .21, .38], [.42, .63, .28, .36], [.7, .63, .28, .36]]
+      : foods.length === 3 ? [[.37, .27, .31, .36], [.68, .27, .31, .36], [.525, .63, .31, .36]]
+      : foods.length < 3 ? [[.37, .32, .31, .56], [.68, .32, .31, .56]]   // wenige Arten: größer und mittig statt halb leer
+      : [[.37, .27, .31, .36], [.68, .27, .31, .36], [.37, .63, .31, .36], [.68, .63, .31, .36]];
     foods.slice(0, slots.length).forEach((it, i) => { const [sx, sy, sw, sh] = slots[i]; drawCut(ctx, it.img, x + sx * w, y + sy * ph, sw * w, sh * ph, { pad: .01, scale: 1.04 }); });
     ctx.restore();
   });
@@ -2070,9 +2072,11 @@ function pickFresh(list, key) {
   return [...shuffle(fresh), ...shuffle(old.slice(0, h)), ...shuffle(old.slice(h))];
 }
 // Alter eines Fotos als Zufallszahl: lange nicht gezeigte eher vorn, aber keine feste Reihenfolge
+// Kleine Fotos (in 4K weich) kommen etwas seltener dran
 function ageKeys(ids) {
+  const soft = id => { const z = sizes[String(id).replace(/^lib\//, '')]; return z && Math.max(1080 / z[0], 1920 / z[1]) > 1.7 ? .35 : 0; };
   const useT = recent.use || {}, o = [...ids].sort((a, b) => (useT[a] || 0) - (useT[b] || 0));
-  return new Map(o.map((id, i) => [id, (useT[id] ? 1 + i / Math.max(1, o.length) : 0) + rnd() * .5]));
+  return new Map(o.map((id, i) => [id, (useT[id] ? 1 + i / Math.max(1, o.length) : 0) + rnd() * .5 + soft(id)]));
 }
 function planSlides(series, n, lang) {
   const specs = [];

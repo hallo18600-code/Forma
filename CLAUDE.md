@@ -20,6 +20,7 @@ Server im Projektordner starten: `python3 -m http.server 8766`, dann `export APP
 - Funktionen und Klick-Test: `python3 tests/funktionen.py`, `python3 tests/pruefung.py`
 - Bewertungen: `python3 tests/werte.py`, `rangfolge.py`, `alternativen.py`, `bewertung_daten.py`
 - Schnelligkeit: `python3 tests/tempo.py`
+- Nach Änderungen im Ordner `studio/`: `python3 tests/studio.py`
 - Nur nach Änderungen an Hautanalyse oder Bewertung: `python3 tests/hautanalyse.py` (dauert über 15 Minuten)
 - Neue Logik bekommt eine Prüfung in `tests/browser.py`.
 
