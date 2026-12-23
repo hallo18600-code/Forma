@@ -269,6 +269,14 @@ function amtInit(it){
   if(d){ ui.unit=d.k; ui.qty=1; ui.portion=d.g; }
   else { ui.unit="g"; ui.qty=null; ui.portion=100; }
 }
+// Anzahl ändern: Stückware (Ei, Scheibe, Riegel) und kleine Einheiten ab 1 in ganzen Schritten, darunter ½.
+// Teller, Schale, Löffel usw. in halben. Halbe Stücke (1½) gehen über das Eingabefeld.
+const U_WHOLE=["stueck","stueck_k","stueck_g","scheibe","riegel","stueckchen","reihe","tafel","zehe","spalte"];
+function qtyStep(u,q,d){
+  if(!(u.g<10||U_WHOLE.includes(u.k))) return q+d*.5;
+  return d>0?(q<1?1:Math.floor(q)+1):(q<=1?.5:Math.ceil(q)-1);
+}
+function qtySet(u,q){ ui.qty=Math.min(50,Math.floor(MAX_G/u.g*2)/2,Math.max(.5,Math.round(q*2)/2)); ui.portion=Math.round(u.g*ui.qty); }
 function amtUnit(it){ const us=unitsFor(it); return us.find(x=>x.k===ui.unit)||us[us.length-1]; }
 // Zugeklappte Leiste: Menge auf einen Blick, Umschalter Einheit ↔ Gramm, bei Gramm direkt eintippen
 const CHEV_DOWN='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg>';
@@ -294,10 +302,10 @@ function amtBody(it,pop){
        <div class="famt"><input id="portion" type="text" autocomplete="off" inputmode="decimal" aria-label="Menge" value="${g}" data-act="portion-in" data-id="${it.id}"><span class="notr">${esc(gName(us))}</span></div>`
     : `<div class="qty">
         <button class="qbtn" data-act="qty" data-v="-1" data-id="${it.id}" aria-label="Weniger" ${q<=.5?"disabled":""}>−</button>
-        <div class="qmid ${pop?"pop":""}"><b>${qtyTxt(q)}</b><span class="notr">${esc(uName(u.k,q))}</span></div>
+        <div class="qmid ${pop?"pop":""}"><input id="qty-in" type="text" inputmode="decimal" autocomplete="off" maxlength="4" aria-label="Menge" value="${numIn(q)}" data-act="qty-in" data-id="${it.id}"><span class="notr" id="qty-u">${esc(uName(u.k,q))}</span></div>
         <button class="qbtn plus" data-act="qty" data-v="1" data-id="${it.id}" aria-label="Mehr">+</button>
       </div>
-      <div class="qsum notr"><span>≈ ${g} ${gu}</span><span class="k">${kc}</span></div>`;
+      <div class="qsum notr"><span id="qty-g">≈ ${g} ${gu}</span><span class="k" id="qty-kc">${kc}</span></div>`;
   return `<div class="amt-head"><b class="amt-t">Wie viel?</b><button class="amt-x" data-act="amt-toggle" aria-label="Zuklappen">${CHEV_DOWN}</button></div><div class="units">${cards}</div>${pick}`;
 }
 // Nach Änderung der Menge: nur die betroffenen Teile neu zeichnen (Blatt bleibt offen, kein Springen)
@@ -313,6 +321,6 @@ function amtSync(it){
   set("fmacros",fMacros(it,ui.portion||0)); set("ftable",fTable(it,ui.portion||0));
   const txt=(id,t)=>{ const e=document.getElementById(id); if(e) e.textContent=t; };
   txt("fgram",g); txt("amt-sum",u.k==="g"?`${kc}`:`${g} ${gu} · ${kc}`);
-  if(u.k!=="g") txt("amt-val",`${qtyTxt(ui.qty||1)} ${uName(u.k,ui.qty||1)}`);
+  if(u.k!=="g"){ txt("amt-val",`${qtyTxt(ui.qty||1)} ${uName(u.k,ui.qty||1)}`); txt("qty-u",uName(u.k,ui.qty||1)); txt("qty-g",`≈ ${g} ${gu}`); txt("qty-kc",kc); }
   ["portion","portion-c"].forEach(id=>{ const i=document.getElementById(id); if(i&&i!==document.activeElement) i.value=g; });
 }

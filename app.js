@@ -1095,10 +1095,7 @@ document.getElementById("app").addEventListener("click", e=>{
       else { ui.unit=u.k; ui.qty=1; ui.portion=u.g; }
     } else {
       const u=us.find(x=>x.k===ui.unit); if(!u) return;
-      // halbe Schritte (½ Teller), bei kleinen Einheiten (Stückchen, Bonbon) ganze
-      const step=u.g<10&&(ui.qty||1)>=1?1:.5;
-      ui.qty=Math.min(50,Math.floor(MAX_G/u.g*2)/2,Math.max(.5,Math.round(((ui.qty||1)+ +el.dataset.v*step)*2)/2));
-      ui.portion=Math.round(u.g*ui.qty);
+      qtySet(u,qtyStep(u,ui.qty||1,+el.dataset.v));
     }
     amtRefresh(it,act==="qty"); return;
   }
@@ -1511,6 +1508,8 @@ document.getElementById("app").addEventListener("click", e=>{
   }
   render();
 });
+// Anzahl fertig getippt (2,3 → 2½, leer → alter Wert): Anzeige nachziehen
+document.getElementById("app").addEventListener("change", e=>{ if(e.target.id!=="qty-in"||!ui.qty) return; e.target.value=numIn(ui.qty); });
 document.getElementById("app").addEventListener("input", e=>{
   const el=e.target.closest("[data-act]"); if(!el) return;
   if(el.dataset.act==="input"){ state.profile[el.dataset.k]=el.value; save(); }
@@ -1538,6 +1537,7 @@ document.getElementById("app").addEventListener("input", e=>{
     const fo=ui.aiRes.filter(x=>!x.water), kc=document.getElementById("ai-k"+k), tt=document.getElementById("ai-tot"), tp=document.getElementById("ai-pro");
     if(kc) kc.textContent=showKcal()?aiK(it):aiP(it); if(tt) tt.textContent=fo.reduce((t,x)=>t+aiK(x),0); if(tp) tp.textContent=Math.round(fo.reduce((t,x)=>t+x.protein*x.grams/100,0));
   }
+  if(el.dataset.act==="qty-in"){ const it=allItems().find(p=>p.id===el.dataset.id), u=it&&unitsFor(it).find(x=>x.k===ui.unit), v=+String(el.value).replace(",","."); if(u&&v>0){ qtySet(u,v); amtSync(it); } }
   if(el.dataset.act==="portion-in"){ ui.unit="g"; ui.qty=null; ui.portion=Math.max(0,+String(el.value).replace(DE_THOUS,x=>x.replace(/[.,]/g,"")).replace(",",".")||0); if(ui.portion>MAX_G){ ui.portion=MAX_G; el.value=MAX_G; } const it=allItems().find(p=>p.id===el.dataset.id); if(it) amtSync(it); }
   if(el.dataset.act==="w-kg"){ const v=+String(el.value).replace(DE_THOUS,x=>x.replace(/\./g,"")).replace(",","."); if(v) ui.draftKg=v; }
   if(el.dataset.act==="wo-f"&&ui.woEdit){ ui.woEdit[el.dataset.k]=el.value; }

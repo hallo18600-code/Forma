@@ -715,14 +715,14 @@ p { margin:var(--s-2) 0; }
 .qbtn:active { transform:scale(.9); }
 .qbtn:disabled { opacity:.35; }
 .qmid { flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; }
-.qmid b { font-size:var(--fs-xl); line-height:var(--lh-tight); font-variant-numeric:tabular-nums; }
+.qmid input { width:96px; min-height:var(--tap); padding:0; border:0; background:none; color:var(--ink); text-align:center; font-weight:700; font-size:var(--fs-xl); line-height:var(--lh-tight); font-variant-numeric:tabular-nums; }
 .qmid span { color:var(--ink-2); font-size:var(--fs-s); font-weight:700; text-align:center; }
-.qmid.pop b { animation:qpop .22s ease-out; }
+.qmid.pop input { animation:qpop .22s ease-out; }
 @keyframes qpop { from { transform:scale(.8); opacity:.4; } to { transform:none; opacity:1; } }
 .qsum { display:flex; justify-content:center; gap:var(--s-2); margin:var(--s-3) 0 var(--s-2); }
 .qsum span { padding:var(--s-1) var(--s-3); border-radius:var(--r-full); background:var(--fill); color:var(--ink-2); font-size:var(--fs-s); font-weight:700; font-variant-numeric:tabular-nums; }
 .qsum span.k { background:var(--accent-soft); color:var(--on-accent-soft); }
-@media (prefers-reduced-motion: reduce) { .qmid.pop b, .amt.open { animation:none; } .unit, .qbtn { transition:none; } }
+@media (prefers-reduced-motion: reduce) { .qmid.pop input, .amt.open { animation:none; } .unit, .qbtn { transition:none; } }
 .amt .yfertig { margin-top:var(--s-3); }
 
 /* ---------- 6c. Training ---------- */

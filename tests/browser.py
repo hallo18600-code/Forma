@@ -249,6 +249,11 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
    openModal("custom"); inp("c-name","Mein Müsli"); bg(); ok("Hintergrund verwirft Formular",!!ui.modal&&document.getElementById("c-name").value==="Mein Müsli"); document.querySelector(".sheet-x").click(); ok("✕ schließt Formular",!ui.modal); ui.fDraft=null;
    openModal("steps"); bg(); ok("Hintergrund schließt leeres Formular",!ui.modal); openModal("steps"); inp("st-input","1234"); bg(); ok("Hintergrund verwirft Schritte",!!ui.modal); ui.modal=null;
    openModal("scan"); ui.scanView="list"; render(); bg(); ok("Hintergrund schließt die Suche",!ui.modal); }
+ // Menge: Stückware ab 1 in ganzen Schritten, ½ und 1½ gehen weiter; Teller in halben
+ { back(); ui.addSlot="snack"; openModal("product","ei"); ui.unit="stueck"; ui.qty=1; ui.amtOpen=true; render(); const t=v=>{ document.querySelector('.qbtn[data-v="'+v+'"]').click(); return ui.qty; }, I=()=>document.getElementById("qty-in");
+   ok("Ei in ganzen Schritten",t(1)===2&&t(1)===3&&t(-1)===2&&t(-1)===1&&t(-1)===.5&&t(1)===1); I().value="1,5"; I().dispatchEvent(new Event("input",{bubbles:true})); const g=unitsFor(foods().find(x=>x.id==="ei")).find(u=>u.k==="stueck").g;
+   ok("1½ Eier über das Feld",ui.qty===1.5&&ui.portion===Math.round(g*1.5)&&document.getElementById("qty-g").textContent.includes(ui.portion)); ok("Von 1½ auf ganze Stücke",t(1)===2&&I().value==="2"); I().value=""; I().dispatchEvent(new Event("input",{bubbles:true})); ok("Leeres Anzahl-Feld ändert nichts",ui.qty===2);
+   ok("Teller in halben Schritten",qtyStep({k:"teller",g:300},1,1)===1.5&&qtyStep({k:"scheibe",g:50},1.5,-1)===1&&qtyStep({k:"riegel",g:40},2,-1)===1); }
  back(); save(); render(); return F.slice(0,12); }"""
 
 def run():
