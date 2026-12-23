@@ -956,7 +956,7 @@ function scoreFood0(item,goal){
     else if(p==="%"){ if(fa<10) return; t=t.slice(1); }
     fn(t,w0-i);
   });
-  const aniFat=id==="goodfat"&&fa>=60&&(+item.sat>0?+item.sat/fa>=0.35:/(ghee|butterschmalz|schmalz|talg)/.test(h)&&!/gans/.test(h));
+  const aniFat=id==="goodfat"&&fa>=60&&/(ghee|butterschmalz|butter ?reinfett|schmalz|talg|clarified butter|tallow|\blard\b)/.test(h)&&!/(gans|goose|ente)/.test(h)&&!(+item.sat>0&&+item.sat/fa<0.35);
   // 1) Grundwert der Art (Wissen: naturbelassen, Primal, typische Mikronährstoffe)
   if(cat){
     // Tierische Kochfette (Butterschmalz, Talg, Schweineschmalz) sind überwiegend gesättigt: wie Butter und Kokosöl einordnen, nicht wie Olivenöl

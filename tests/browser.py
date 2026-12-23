@@ -35,7 +35,7 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
    state.coach.answers.gesundheit={stil:"Primal"}; R_SC.clear();
    const note=n=>scoreFood(foods().find(x=>x.name===n),"muscle").notes.some(x=>/Getreide/.test(x));
    ok("Primal: Getreide-Hinweis bei Brot und Haferflocken, nicht bei Kartoffeln",note("Vollkornbrot")&&note("Toastbrot")&&note("Haferflocken")&&!note("Kartoffeln gekocht")); back(); }
- // Startroutine: ohne Haut-Problem keine Skincare; Plan „Zuhause“ ersetzt den unveränderten Startplan; Tagesziel ohne Supplements erreichbar
+ // Startroutine: ohne Haut-Problem keine Skincare
  { back(); state.coach.answers={gesundheit:{stil:"Ausgewogen"},haut:{stoert:["Nichts Bestimmtes"]}}; state.profile.goal="lose"; state.profile.areas=[]; ok("Skincare in der Routine ohne Haut-Problem",!buildRoutine().some(r=>r.id==="ob-haut"));
    state.coach.answers.haut={stoert:["Unreinheiten"]}; ok("Skincare fehlt trotz Unreinheiten",buildRoutine().some(r=>r.id==="ob-haut")); back(); }
  // Makros passen immer zu den Kalorien, auch mit eigenem Richtwert
