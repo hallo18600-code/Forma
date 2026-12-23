@@ -131,3 +131,4 @@ Object.assign(I18N.en,{"Samenöle": "Seed oils", "Samenöle meiden": "Avoid seed
 Object.assign(I18N.en,{"Samenöle erkennt die App nur am Namen. Bitte Zutaten prüfen.": "The app detects seed oils by name only. Please check the ingredients."});
 Object.assign(I18N.en,{"Deine Körperdaten": "Your body data", "Wo trainierst du?": "Where do you train?", "Gym": "Gym"});
 Object.assign(I18N.en,{"Größe": "Height"});
+Object.assign(I18N.en,{"Deinen Plan übernehmen": "Use your plan", "Deine Pläne übernehmen": "Use your plans", "Dein Plan liegt im Training-Tab.": "Your plan is in the Training tab.", "Mein Plan": "My plan"});

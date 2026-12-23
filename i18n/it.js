@@ -131,3 +131,4 @@ Object.assign(I18N.it,{"Samenöle": "Oli di semi", "Samenöle meiden": "Evitare 
 Object.assign(I18N.it,{"Samenöle erkennt die App nur am Namen. Bitte Zutaten prüfen.": "L'app riconosce gli oli di semi solo dal nome. Controlla gli ingredienti."});
 Object.assign(I18N.it,{"Deine Körperdaten": "I tuoi dati corporei", "Wo trainierst du?": "Dove ti alleni?", "Gym": "Palestra"});
 Object.assign(I18N.it,{"Größe": "Altezza"});
+Object.assign(I18N.it,{"Deinen Plan übernehmen": "Usa il tuo piano", "Deine Pläne übernehmen": "Usa i tuoi piani", "Dein Plan liegt im Training-Tab.": "Il tuo piano è nella scheda Allenamento.", "Mein Plan": "Il mio piano"});

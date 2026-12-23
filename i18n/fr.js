@@ -131,3 +131,4 @@ Object.assign(I18N.fr,{"Samenöle": "Huiles de graines", "Samenöle meiden": "É
 Object.assign(I18N.fr,{"Samenöle erkennt die App nur am Namen. Bitte Zutaten prüfen.": "L'app ne repère les huiles de graines que par le nom. Vérifie les ingrédients."});
 Object.assign(I18N.fr,{"Deine Körperdaten": "Tes données corporelles", "Wo trainierst du?": "Où t'entraînes-tu ?", "Gym": "Salle de sport"});
 Object.assign(I18N.fr,{"Größe": "Taille"});
+Object.assign(I18N.fr,{"Deinen Plan übernehmen": "Reprendre ton plan", "Deine Pläne übernehmen": "Reprendre tes plans", "Dein Plan liegt im Training-Tab.": "Ton plan est dans l'onglet Entraînement.", "Mein Plan": "Mon plan"});

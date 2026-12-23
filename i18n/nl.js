@@ -130,3 +130,4 @@ Object.assign(I18N.nl,{"Samenöle": "Zaadoliën", "Samenöle meiden": "Zaadolië
 Object.assign(I18N.nl,{"Samenöle erkennt die App nur am Namen. Bitte Zutaten prüfen.": "De app herkent zaadoliën alleen op naam. Controleer de ingrediënten."});
 Object.assign(I18N.nl,{"Deine Körperdaten": "Je lichaamsgegevens", "Wo trainierst du?": "Waar train je?", "Gym": "Sportschool"});
 Object.assign(I18N.nl,{"Größe": "Lengte"});
+Object.assign(I18N.nl,{"Deinen Plan übernehmen": "Je plan overnemen", "Deine Pläne übernehmen": "Je plannen overnemen", "Dein Plan liegt im Training-Tab.": "Je plan staat in het tabblad Training.", "Mein Plan": "Mijn plan"});

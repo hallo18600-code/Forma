@@ -944,8 +944,9 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="ob-skip"){ obSkip(); }
   else if(act==="gym-pick"){ gymPickFile(); return; }
   else if(act==="gym-unit"){ const v=el.dataset.v==="1"; if(ui.gymRaw&&ui.gymRes&&!!ui.gymRes.lbs!==v) gymTake(ui.gymRaw,v); return; }
+  else if(act==="gym-plan"){ if(gymPlanTake()) ui.gymPlanOk=true; }
   else if(act==="gym-undo"){ if(!ui.gymAsk) ui.gymAsk=true; else { ui.gymAsk=false; const n=gymUndo(); if(n){ toast(n===1?"1 Training entfernt":n+" Trainings entfernt"); return; } } }
-  else if(act==="gym-app"){ ui.gymAsk=false; ui.gymRes=null; ui.gymErr=false; openModal("gym", el.dataset.v); return; }
+  else if(act==="gym-app"){ ui.gymAsk=false; ui.gymPlanOk=false; ui.gymRes=null; ui.gymErr=false; openModal("gym", el.dataset.v); return; }
   else if(act==="ob-nudge"){ obNudge(+el.dataset.d,el.dataset.k); }
   else if(act==="ob-finish"){ obFinish(); }
   else if(act==="ob-close"){ if(!p.adult) return; obRedoKeep(); state.obRedo=false; state.onboarded=true; state.step=null; save(); }

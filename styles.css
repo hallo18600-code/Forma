@@ -764,6 +764,10 @@ p { margin:var(--s-2) 0; }
 .calnav .navd[disabled] { opacity:.35; }
 .ymon { text-align:left; width:100%; align-self:start; }
 .calnav { margin:var(--s-3) 0 var(--s-2); } .calnav .month-h { margin:0; }
+.gi-take { padding:var(--s-3) var(--s-4); }
+.gi-take > span > b, .gi-take > span > span { display:block; overflow-wrap:anywhere; }
+.gi-take > span > span { font-size:var(--fs-s); font-weight:600; margin-top:2px; }
+.gi-plan { color:var(--accent-text); font-weight:700; margin-top:var(--s-3); }
 .gi-unit { width:min(220px,100%); margin:var(--s-2) auto 0; }
 .wo-ex { margin:var(--s-4) 0 var(--s-5); }
 .ex-tools { display:flex; flex-wrap:wrap; gap:var(--s-2); margin-top:var(--s-2); }

@@ -315,6 +315,8 @@ function gymText(buf){
 // Trainings übernehmen und speichern. Passt es nicht in den Speicher, bleibt alles wie vorher.
 // lbs=true: gleiche Datei noch einmal, Gewichte als lbs gelesen (Knopf im Ergebnis, wenn die Einheit nicht in der Datei steht)
 function gymTake(res,lbs){
+  // Andere Einheit (kg/lbs) nach dem Übernehmen der Pläne: Pläne mit den neuen Gewichten noch einmal anlegen
+  const replan=!!(ui.gymRes&&ui.gymRaw===res&&state.gymU&&state.gymU.plan), rk=[state.routines,state.planPicked,state.gymU&&state.gymU.plan]; if(replan) gymPlanUndo();
   const again=ui.gymRes&&ui.gymRes.ids&&ui.gymRaw===res?ui.gymRes:null, keep=[state.workouts,state.customEx,ui.gymRes,state.gymU], chk={};
   if(again) state.workouts=state.workouts.filter(w=>!again.ids.includes(w.id)); else state.workouts=state.workouts.slice();
   state.customEx=(state.customEx||[]).slice();
@@ -323,13 +325,53 @@ function gymTake(res,lbs){
   // Für „Import rückgängig“: was dazukam und an welchen Tagen Sport schon vorher abgehakt war
   if(r.added) state.gymU={ d:todayIso(), ids:r.ids, ex:r.exIds, on:again&&keep[3]?keep[3].on:Object.keys(chk).filter(s=>chk[s]) };
   ui.gymErr=false; ui.gymRaw=res; ui.gymRes=Object.assign(r,{unit:res.unit,lbs});
-  if(!save()){ [state.workouts,state.customEx,ui.gymRes,state.gymU]=keep; if(!state.gymU) delete state.gymU; Object.keys(chk).forEach(s=>{ state.days[s].checks.sport=chk[s]; }); save(); toast("Die Datei ist zu groß für den Speicher. Deine bisherigen Daten bleiben."); }
+  ui.gymPlanOk=replan&&gymPlanTake();
+  if(!save()){ [state.workouts,state.customEx,ui.gymRes,state.gymU]=keep; if(replan){ [state.routines,state.planPicked]=rk; if(state.gymU) state.gymU.plan=rk[2]; ui.gymPlanOk=true; } if(!state.gymU) delete state.gymU; Object.keys(chk).forEach(s=>{ state.days[s].checks.sport=chk[s]; }); save(); toast("Die Datei ist zu groß für den Speicher. Deine bisherigen Daten bleiben."); }
   render();
+}
+// Eigene Pläne aus übernommenen Trainings: gleicher Name, mindestens 2× in den letzten 6 Monaten und zuletzt noch aktuell
+// (höchstens 60 Tage vor dem neuesten Training). Reihenfolge wie beim ersten Mal, höchstens 7. Übungen und Sätze vom letzten Mal.
+const GYM_NONAME=/^((early |late )?(morning|midday|noon|lunch|lunchtime|afternoon|evening|night) (workout|training|session)|(früh|morgen|vormittags?|mittags?|nachmittags?|abend|nacht)s? ?(workout|training|einheit)|(training|workout|session|einheit|quick workout|new workout|empty workout|leeres training|schnelles training|neues training|entrenamiento|allenamento|entraînement|séance)( ?\d+)?|(entraînement|séance|entrenamiento|allenamento) .*(matin|midi|soir|nuit|mañana|tarde|noche|mattina|pomeriggio|sera|notte).*|(ochtend|middag|avond|nacht)(training|workout))$/;
+function gymPlanDays(){
+  const G=new Map(), key=n=>String(n).toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim(), from=addDays(todayIso(),-180), W=state.workouts.filter(w=>w.imp&&(w.exercises||[]).length);
+  W.forEach((w,i)=>{ const k=key(w.name); if(!k||GYM_NONAME.test(k)) return; const g=G.get(k)||{first:i,L:[]}; g.L.push(w); G.set(k,g); });
+  const last=W.length?addDays(W[W.length-1].date,-60):"";
+  return [...G.values()].map(g=>({first:g.first, L:g.L.filter(w=>w.date>=from)})).filter(g=>g.L.length>1&&g.L[g.L.length-1].date>=last)
+    .sort((a,b)=>b.L.length-a.L.length).slice(0,7).sort((a,b)=>a.first-b.first).map(g=>{
+      // Letztes Training – außer es wurde deutlich früher abgebrochen als die beiden davor
+      const R=g.L.slice(-3).reverse(), n=w=>w.exercises.length, max=Math.max(...R.map(n)), w=R.find(x=>n(x)>=max*.6), ex=new Map();
+      w.exercises.forEach(e=>{ const S=(e.sets||[]).filter(s=>s.done).map(setCopy); if(S.length) ex.set(e.id,(ex.get(e.id)||[]).concat(S).slice(0,10)); });
+      return { name:gymClean(w.name), exercises:[...ex].map(([id,sets])=>({id,sets})) }; }).filter(d=>d.exercises.length);
+}
+// Was noch nicht als Routine da ist (sonst entstünden Doppelte)
+function gymPlanOffer(){ const L=gymPlanDays(), k=d=>d.name.toLowerCase(); return L.length&&!(state.routines||[]).some(r=>{ const S=new Set((r.days||[]).map(k)); return L.every(d=>S.has(k(d))); })?L:[]; }
+// Übernehmen: eine Routine mit einem Trainingstag je Plan. Eigene Routinen bleiben, nur ein nie benutzter Startplan wird ersetzt.
+function gymPlanTake(){
+  const L=gymPlanOffer(); if(!L.length) return false;
+  const r={ id:"g-"+uid(), name:"Mein Plan", days:L.map(d=>({id:uid(),...d})) }, was=plansFree()?state.routines[0].id:"", keep=[state.routines,state.planPicked];
+  state.routines=[r].concat(was?[]:state.routines||[]);
+  if(gymUndoInfo()) state.gymU.plan={ id:r.id, was, sig:JSON.stringify(r), pick:state.planPicked||"" };
+  if(!state.planPicked) state.planPicked="none";   // Vorschlag im Training-Tab ist damit erledigt
+  if(!save()){ [state.routines,state.planPicked]=keep; if(state.gymU) delete state.gymU.plan; save(); return false; }
+  return true;
+}
+// Mit dem Import wieder weg, solange der Plan nicht geändert und nicht damit trainiert wurde. Ein ersetzter Startplan kommt zurück.
+function gymPlanUndo(){
+  const u=state.gymU&&state.gymU.plan; if(!u) return; delete state.gymU.plan;
+  const r=(state.routines||[]).find(x=>x.id===u.id); if(!r||JSON.stringify(r)!==u.sig||state.workouts.some(w=>!w.imp&&String(w.name).startsWith(r.name+" · "))) return;
+  state.routines=state.routines.filter(x=>x!==r);
+  if(["ppl","gk","tl","home"].includes(u.was)&&!state.routines.length) state.routines=[coachPlan(u.was)];
+  if(u.pick) state.planPicked=u.pick; else delete state.planPicked;
+}
+function gymPlanBtn(){
+  if(ui.gymPlanOk) return `<p class="sub gi-plan" role="status">✓ <span>Dein Plan liegt im Training-Tab.</span></p>`;
+  const L=gymPlanOffer(); return L.length?`<button class="pill primary mt-3 gi-take" data-act="gym-plan"><span><b>${L.length===1?"Deinen Plan übernehmen":"Deine Pläne übernehmen"}</b><span class="notr">${L.map(d=>esc(d.name)).join(", ")}</span></span></button>`:"";
 }
 // Letzten Import rückgängig: 7 Tage lang möglich, solange noch Trainings daraus da sind
 function gymUndoInfo(){ const u=state.gymU; if(!u||u.d<addDays(todayIso(),-7)) return null; const S=new Set(u.ids), n=state.workouts.filter(w=>S.has(w.id)).length; return n?{n,d:u.d,S}:null; }
 function gymUndo(){
   const i=gymUndoInfo(), u=state.gymU; if(!i) return 0;
+  gymPlanUndo(); ui.gymPlanOk=false;
   const days=new Set(state.workouts.filter(w=>i.S.has(w.id)).map(w=>w.date)); state.workouts=state.workouts.filter(w=>!i.S.has(w.id));
   days.forEach(s=>{ syncSport(s); if(state.days[s]&&u.on.includes(s)) state.days[s].checks.sport=1; });
   // Dabei angelegte Übungen nur entfernen, wenn sie sonst nirgends vorkommen (Plan, anderes Training)
@@ -372,6 +414,7 @@ function gymBody(app){
       <div class="seg gi-unit">${[["kg",false],["lbs",true]].map(([l,v])=>`<button class="${!!r.lbs===v?"on":""}" data-act="gym-unit" data-v="${v?1:0}" aria-pressed="${!!r.lbs===v}">${l}</button>`).join("")}</div>`:""}
       ${r.skipped?`<p class="sub">Schon vorhanden: ${de(r.skipped)}</p>`:""}
       ${r.bad?`<p class="sub">Nicht lesbare Zeilen: ${de(r.bad)}</p>`:""}
+      ${gymPlanBtn()}
       ${r.added?gymUndoBtn():""}
     </div>`;
   return `<div class="gi-app"><span class="gi-emo">${A.emo}</span><b>${A.name}</b><span class="gi-arrow">→</span><img class="gi-emo gi-hm" src="icon-192.png" alt=""><b>Life Maxxing</b></div>
