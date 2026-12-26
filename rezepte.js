@@ -239,7 +239,7 @@ function rzDetail(id){
     <div class="rz-mac ${showKcal()?"":"k3"}">${showKcal()?tile(de(x.s.kcal),"kcal"):""}${tile(Math.round(x.s.p)+" g","Eiweiß")}${tile(Math.round(x.s.c)+" g","Kohlenh.")}${tile(Math.round(x.s.f)+" g","Fett")}</div>
     ${why.length?`<div class="rz-box">${why.map(w=>`<span class="rz-why">${w}</span>`).join("")}</div>`:""}
     <div class="row space mt-3"><b>Zutaten</b><div class="seg rz-pers" role="group" aria-label="Portionen">${[1,2,3,4].map(n=>`<button class="${n===N?"on":""}" data-act="rz-pers" data-v="${n}" aria-pressed="${n===N}" aria-label="${n===1?"1 Portion":n+" Portionen"}">${n}×</button>`).join("")}</div></div>
-    ${x.L.map(i=>`<div class="rz-z"><span>${RZ_EN[i.f.id]&&!i.u?RZ_EN[i.f.id]:esc(i.f.name)}${i===side&&sides.length>1?`<button class="link rz-sw" data-act="rz-side" data-id="${r.id}">Tauschen</button>`:""}</span><b><span class="notr">${esc(amt(i))}</span>${RZ_DRY[i.f.id]?` <small>ca. ${Math.max(5,Math.round(i.g*N*RZ_DRY[i.f.id]/5)*5)} g trocken</small>`:""}</b></div>`).join("")}
+    ${x.L.map(i=>`<div class="rz-z"><span>${RZ_EN[i.f.id]&&(!i.u||LANG==="de"&&i.q*N>1)?RZ_EN[i.f.id]:esc(i.f.name)}${i===side&&sides.length>1?`<button class="link rz-sw" data-act="rz-side" data-id="${r.id}">Tauschen</button>`:""}</span><b><span class="notr">${esc(amt(i))}</span>${RZ_DRY[i.f.id]?` <small>ca. ${Math.max(5,Math.round(i.g*N*RZ_DRY[i.f.id]/5)*5)} g trocken</small>`:""}</b></div>`).join("")}
     <b class="rz-h">So geht’s</b><ol class="rz-ol">${r.a.map(s=>`<li>${s}</li>`).join("")}</ol>
     ${inn.length?`<p class="sub"><span>Enthält:</span> ${inn.map(k=>`<span>${k}</span>`).join(", ")}</p>`:""}
     <p class="sub">Gewürze sind nicht mitgerechnet. Bei Allergien bitte die Packungen prüfen. Das Foto ist ein Beispiel.</p>
