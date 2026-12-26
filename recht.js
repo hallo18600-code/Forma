@@ -3,8 +3,9 @@
 // Anbieter-Angaben hier zentral pflegen.
 // strasse/ort: KEINE Wohnadresse eintragen. Sobald es eine Adresse von einem Impressum-Service gibt,
 // hier eintragen (z. B. strasse:"c/o Firma XY, Musterstr. 1", ort:"12345 Stadt"). Leere Felder werden nicht angezeigt.
+// tel: zweiter schneller Kontaktweg neben der E-Mail (§ 5 DDG), z. B. eine eigene Prepaid-Nummer. Leer = wird nicht angezeigt.
 // Anbieter = Sebastian Spieß (Store-Konten, Impressum, Haftung). Simon Spieß entwickelt die App (nur Nennung, siehe ENTWICKLER).
-const ANBIETER={ name:"Sebastian Spieß", strasse:"", ort:"", land:"Deutschland", mail:"health.maxxing10@gmail.com" };
+const ANBIETER={ name:"Sebastian Spieß", strasse:"", ort:"", land:"Deutschland", tel:"", mail:"health.maxxing10@gmail.com" };
 const ENTWICKLER="Simon Spieß";
 const anbieterHtml=()=>[ANBIETER.name,ANBIETER.strasse,ANBIETER.ort,ANBIETER.land].filter(Boolean).join("<br>");
 // Läuft das hier als installierte Store-App (Capacitor) oder im Browser?
@@ -18,13 +19,15 @@ function impressumSheet(inApp=true){
   // Rechtstext bleibt vollständig deutsch (verbindliche Fassung), statt halb übersetzt
   return (typeof LANG!=="undefined"&&LANG!=="de"?`<p class="sub">Legal text in German (binding version).</p>`:"")+`<div class="notr"><h2>Impressum</h2>
     ${li("Anbieter",anbieterHtml())}
-    ${li("Kontakt","E-Mail: "+ANBIETER.mail)}
+    ${li("Kontakt",(ANBIETER.tel?"Telefon: "+ANBIETER.tel+"<br>":"")+"E-Mail: "+ANBIETER.mail)}
     ${li("Verantwortlich für den Inhalt",ANBIETER.name+(ANBIETER.strasse?", Anschrift wie oben":""))}
     ${li("Entwicklung",ENTWICKLER)}
     ${li("Nährwerte von Grundnahrungsmitteln und Gerichten","Aus dem Bundeslebensmittelschlüssel (BLS) 4.0: Max Rubner-Institut (2025), Deutsche Nährstoffdatenbank, Lizenz CC BY 4.0 (creativecommons.org/licenses/by/4.0/deed.de), blsdb.de. Es ist eine Auswahl, die Werte sind gerundet, Salz und Nährstoffe teils in andere Einheiten umgerechnet. Das Max Rubner-Institut steht in keiner Verbindung zu dieser App.")}
     ${li("Produktdaten","Markenprodukte aus Open Food Facts (© Open Food Facts-Mitwirkende, Lizenz ODbL 1.0, opendatacommons.org/licenses/odbl/1-0, openfoodfacts.org). Die daraus abgeleitete Produktdatenbank der App steht ebenfalls unter der ODbL 1.0 und ist hier abrufbar: github.com/hallo18600-code/forma/blob/main/foods.json. Open Food Facts steht in keiner Verbindung zu dieser App. Angaben ohne Gewähr, sie können Fehler enthalten. Maßgeblich ist die Packung.")}
     ${li("Hinweis","Alle Angaben in der App sind allgemeine Richtwerte für gesunde Erwachsene und keine medizinische Beratung. Sie ersetzen keinen Arzt. Die App ist kein Medizinprodukt und dient nicht dazu, Krankheiten zu erkennen, zu behandeln, zu heilen oder zu verhindern. Nicht geeignet bei Essstörungen, in Schwangerschaft oder Stillzeit.")}
     ${li("Bewertungen","Die Scores sind eine Einschätzung der App nach eigenen Regeln aus den Nährwerten und Angaben auf der Packung. Sie sind kein Test und kein Urteil über einzelne Marken oder Hersteller. Fehler in Produktdaten oder Bewertungen bitte an die E-Mail oben melden, wir korrigieren sie.")}
+    ${li("Keine künstliche Intelligenz","Scores, Rezepte, Coach-Tipps und Hautanalyse entstehen auf deinem Gerät nach festen Rechenregeln. Die App enthält kein KI-System im Sinne der KI-Verordnung (EU) 2024/1689.")}
+    ${li("Sicherheitslücken","Hast du eine Sicherheitslücke gefunden, schreib bitte an die E-Mail oben. Wir kümmern uns zuerst darum.")}
     ${li("Haftung","Wir haften unbeschränkt bei Vorsatz und grober Fahrlässigkeit, bei Verletzung von Leben, Körper oder Gesundheit sowie nach dem Produkthaftungsgesetz. Im Übrigen haften wir nur bei Verletzung wesentlicher Pflichten, begrenzt auf den vorhersehbaren, typischen Schaden.")}
     ${li("So rechnet die App","Grundumsatz nach der Mifflin-St-Jeor-Formel, mal Aktivitätsfaktor, plus Training nach MET-Werten. BMI-Einteilung nach WHO. Abnehmen je nach gewähltem Tempo mit ca. 0,25 bis 1 % des Körpergewichts pro Woche (voreingestellt 0,5 %), mit einer Obergrenze für das Defizit und nie unter 1.500 kcal (Männer) bzw. 1.200 kcal (Frauen). Liegt der eigene Bedarf schon darunter, rechnet die App mit Halten. Bei Untergewicht kein Defizit. Alles sind Schätzwerte, keine Messung.")}
     ${li("Open-Source-Software","Barcode-Scanner: ZXing (© ZXing-Autoren), Apache License 2.0, apache.org/licenses/LICENSE-2.0. Quellcode: github.com/zxing-js/library. Darin enthalten: ts-custom-error (© 2019 Adrien Gibrat), MIT-Lizenz. Lizenztexte: github.com/hallo18600-code/forma/blob/main/vendor/zxing-LICENSE.txt")}
@@ -68,7 +71,8 @@ function privacySheet(inApp=true,de=false){
     ${li("Spracheingabe","Nur wenn du „Sprechen“ tippst und vorher zugestimmt hast. Das Gesprochene verarbeitet die Spracherkennung deines Browsers bzw. Handys (z. B. Google oder Apple, eventuell auch in den USA) nach deren Regeln. Die App selbst speichert keine Aufnahme. Rechtsgrundlage: deine Einwilligung (Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a DSGVO). Widerrufen kannst du sie jederzeit in der App unter Profil → Datenschutz. Was bis dahin verarbeitet wurde, bleibt rechtmäßig.")}
     ${mic?`<button class="pill ghost w-full" data-act="mic-revoke">Einwilligung widerrufen</button>`:""}
     ${li("Kontakt per E-Mail","Schreibst du uns, nutzen wir deine E-Mail-Adresse und Nachricht nur für die Antwort (Art. 6 Abs. 1 lit. b bzw. f DSGVO) und löschen sie, wenn sie nicht mehr gebraucht werden."+(gmail?`</div><div class="sub">Unser Postfach liegt bei Google (Gmail). Google kann die Nachricht dabei auch in den USA verarbeiten.`:""))}
-    ${li("Speicher auf dem Gerät","Die App nutzt den Speicher deines Geräts (localStorage, IndexedDB und Offline-Dateien), weil sie sonst nicht funktioniert (§ 25 Abs. 2 Nr. 2 TDDDG). Deine Daten bleiben, bis du sie löschst.")}
+    ${li("Keine künstliche Intelligenz","Scores, Rezepte und Tipps rechnet die App nach festen Regeln auf deinem Gerät. Es gibt keine automatisierte Entscheidung mit rechtlicher Wirkung (Art. 22 DSGVO).")}
+    ${li("Speicher auf dem Gerät","Die App nutzt den Speicher deines Geräts (localStorage, IndexedDB und Offline-Dateien), weil sie sonst nicht funktioniert (§ 25 Abs. 2 Nr. 2 TDDDG). Deine Daten bleiben, bis du sie löschst oder dein Browser bzw. Handy den Speicher leert. Sichere sie deshalb ab und zu als Datei.")}
     ${app?li("App-Store-Version",storeApp):inApp?li("Hosting",webHosting):li("Web-Version",webHosting)+li("App-Store-Version",storeApp)}
     ${li("Exportieren und löschen","Profil → Daten exportieren. Profil → Alles löschen entfernt alles sofort und endgültig.")}
     ${li("Deine Rechte",`Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung und Datenübertragung (Art. 15–20 DSGVO). Schreib dafür an die E-Mail oben. Du kannst dich auch bei einer Aufsichtsbehörde beschweren, zum Beispiel beim Bayerischen Landesamt für Datenschutzaufsicht (lda.bayern.de) oder an deinem Wohnort.</div><div class="sub"><b>Widerspruch:</b> <span>Beruht eine Verarbeitung auf Art. 6 Abs. 1 lit. f DSGVO, kannst du aus Gründen deiner besonderen Situation jederzeit widersprechen (Art. 21 DSGVO).</span>`)}

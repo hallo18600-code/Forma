@@ -7,7 +7,7 @@ Jedes Szenario erzeugt hunderte zufällige Tagebücher, in denen wir den „echt
   - Zucker + wenig Schlaf zusammen → Kombination oder beide einzeln.
   - Sehr gute Ernährung macht Haut besser → soll als Plus erkannt werden.
 Außerdem bei jedem Lauf: Richtung stimmt, höchstens 3 Einträge, keine kaputten Zahlen.
-Grenzen: Bei Zufall darf in höchstens ~5 % der Tagebücher etwas erscheinen (7 % inkl. Messschwankung bei 150 Läufen).
+Grenzen: Bei Zufall darf in höchstens ~5 % der Tagebücher etwas erscheinen (7 % inkl. Messschwankung; 1.000 Läufe je Szenario, damit der Zufall das Ergebnis nicht kippt).
 Die Trefferquoten sind bewusst realistisch: Die Analyse ist vorsichtig und zeigt lieber nichts als etwas Falsches.
 
 Lokal starten (im Repo-Ordner):
@@ -86,7 +86,7 @@ JS = r"""(cfg)=>{
  return out;
 }"""
 
-BASE = dict(runs=150, dmin=14, dmax=45, pSugar=.35, pFast=.2, pClean=.3, pLog=.85, pSleep=.85, pRate=.85, base=6.5, noise=1.2, dairyWithSugar=False)
+BASE = dict(runs=1000, dmin=14, dmax=45, pSugar=.35, pFast=.2, pClean=.3, pLog=.85, pSleep=.85, pRate=.85, base=6.5, noise=1.2, dairyWithSugar=False)
 # Nov 2026: Der Zufallsvergleich ist strenger (97,5 % statt 95 %). Reiner Zufall darf jetzt höchstens in 5 % der Tagebücher  (Grenze im Test 7 %: bei 150 Läufen schwankt der Anteil um ±2 Punkte, sonst schlägt der Test zufällig fehl)
 # etwas anzeigen (vorher 7 %). Dafür werden schwache echte Zusammenhänge etwas seltener gefunden – lieber nichts zeigen als etwas Falsches.
 SZ = [

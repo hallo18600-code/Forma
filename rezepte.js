@@ -2,141 +2,253 @@
 // Texte selbst geschrieben, Fotos von Pexels (rezepte/QUELLEN.txt). Nährwerte werden aus den Zutaten (BASE_FOODS) gerechnet, nichts ist geschätzt.
 //
 // Zutat: [Lebensmittel-ID, Menge für 1 Portion in g, Rolle]
+// sw = Beilage, die sich tauschen lässt (RZ_SIDES), ov = steht über Nacht im Kühlschrank
 // Rollen: p = Eiweiß-Teil, c = Beilage, f = Fett/Topping, v = Gemüse/Obst (bleibt gleich). Jede Rolle wird getrennt größer oder kleiner.
 const RZ=[
  {id:"porridge",n:"Porridge mit Blaubeeren und Walnüssen",t:10,s:["breakfast"],z:[["hafer",55,"c"],["g-vollmilch",200,"p"],["banane",60,"v"],["beeren",60,"v"],["g-walnusse",12,"f"]],a:["Haferflocken mit der Milch aufkochen.","Bei kleiner Hitze 5 Minuten rühren, bis der Brei cremig ist.","Mit Blaubeeren, Bananenscheiben und Walnüssen belegen."]},
- {id:"bananen",n:"Bananen-Porridge",t:10,s:["breakfast"],z:[["hafer",70,"c"],["banane",120,"v"],["g-leinsamen",10,"f"]],a:["Haferflocken und Leinsamen mit der dreifachen Menge Wasser aufkochen.","Bei kleiner Hitze 5 Minuten rühren, bis der Brei cremig ist.","Banane in Scheiben schneiden und mit etwas Zimt darauf geben."]},
+ {id:"bananen",n:"Porridge mit gebratener Banane",t:10,s:["breakfast"],z:[["hafer",70,"c"],["banane",120,"v"],["mandeln",12,"f"],["g-kokosol",4,"f"]],a:["Haferflocken mit der dreifachen Menge Wasser aufkochen.","Bei kleiner Hitze 5 Minuten rühren, bis der Brei cremig ist.","Banane längs halbieren, in Kokosöl kurz anbraten und mit gehackten Mandeln darauf geben."]},
+ {id:"oats",n:"Overnight Oats mit Brombeeren",t:5,ov:1,s:["breakfast"],z:[["hafer",55,"c"],["g-vollmilch",120,"p"],["joghurt",100,"p"],["g-chiasamen",10,"f"],["g-brombeeren",100,"v"]],a:["Haferflocken, Chiasamen, Milch und Joghurt in einem Glas verrühren.","Über Nacht in den Kühlschrank stellen.","Morgens umrühren und mit Brombeeren belegen."]},
  {id:"skyr",n:"Skyr-Bowl mit Erdbeeren und Mandeln",t:5,s:["breakfast","snack"],z:[["skyr",250,"p"],["g-erdbeeren",120,"v"],["g-granatapfel",30,"v"],["hafer",30,"c"],["mandeln",12,"f"]],a:["Skyr in eine Schale geben und glatt rühren.","Erdbeeren waschen und in Stücke schneiden.","Mit Haferflocken, Granatapfelkernen und Mandeln bestreuen."]},
- {id:"ruehrei",n:"Rührei mit Toast und Salat",t:10,s:["breakfast","dinner"],z:[["ei",3,"p","st"],["g-vollkorntoast",2,"c","st"],["g-salat",50,"v"],["g-butter",8,"f"]],a:["Eier verquirlen und mit Salz und Pfeffer würzen.","Butter in der Pfanne schmelzen und die Eier bei mittlerer Hitze stocken lassen.","Mit geröstetem Vollkorntoast und Salat servieren."]},
+ {id:"huettenkaese",n:"Hüttenkäse mit Erdbeeren",t:5,s:["breakfast","snack"],z:[["g-huttenkase",200,"p"],["g-erdbeeren",150,"v"],["beeren",40,"v"],["g-honig",8,"c"]],a:["Hüttenkäse in eine Schale geben.","Erdbeeren waschen und in Scheiben schneiden.","Mit den Blaubeeren daraufgeben und mit Honig beträufeln."]},
+ {id:"pancakes",n:"Bananen-Pfannkuchen mit Blaubeeren",t:15,s:["breakfast"],z:[["ei",2,"p","st"],["banane",120,"c"],["hafer",40,"c"],["beeren",60,"v"],["g-butter",5,"f"]],a:["Banane zerdrücken und mit Eiern und Haferflocken verrühren.","Kleine Pfannkuchen in Butter bei mittlerer Hitze von jeder Seite 2–3 Minuten braten.","Mit Blaubeeren servieren."]},
+ {id:"ruehrei",n:"Rührei mit Vollkorntoast",t:10,s:["breakfast","dinner"],z:[["ei",3,"p","st"],["g-vollkorntoast",2,"c","st"],["g-vollmilch",20,"v"],["g-butter",8,"f"]],a:["Eier mit der Milch verquirlen und mit Salz und Pfeffer würzen.","Butter in der Pfanne schmelzen und die Eier bei mittlerer Hitze stocken lassen.","Mit geröstetem Vollkorntoast servieren."]},
  {id:"omelett",n:"Omelett mit Pilzen und Feta",t:15,s:["breakfast","lunch","dinner"],z:[["ei",3,"p","st"],["g-champignons",60,"v"],["g-feta",40,"f"],["g-gurke",80,"v"],["g-tomate",80,"v"],["g-butter",6,"f"]],a:["Eier verquirlen und mit Salz und Pfeffer würzen.","Pilze in Butter anbraten, Eier darübergeben und stocken lassen.","Mit Feta, Gurke und Tomate servieren."]},
+ {id:"eier",n:"Eier-Teller mit Gemüse und Walnüssen",t:15,s:["breakfast","lunch","snack"],z:[["ei",2,"p","st"],["g-gurke",100,"v"],["g-karotte",60,"v"],["g-tomate",60,"v"],["g-rucola",30,"v"],["g-walnusse",15,"f"]],a:["Eier 7–9 Minuten kochen, abschrecken und schälen.","Gurke und Karotte in Stifte schneiden.","Mit Rucola, Tomaten, halbierten Eiern und Walnüssen anrichten."]},
  {id:"avobrot",n:"Vollkornbrot mit Avocado und Ei",t:15,s:["breakfast","dinner"],z:[["brot",2,"c","st"],["avocado",80,"f"],["ei",2,"p","st"],["g-sonnenblumenkerne",8,"f"]],a:["Eier 9 Minuten kochen, abschrecken und schälen.","Brot toasten und mit Avocado belegen.","Eier halbieren, darauflegen und mit Kernen, Salz und Pfeffer bestreuen."]},
- {id:"eiteller",n:"Rührei-Teller mit Avocado und Walnüssen",t:10,s:["breakfast","lunch"],z:[["ei",3,"p","st"],["avocado",80,"f"],["g-salat",60,"v"],["beeren",50,"v"],["g-walnusse",12,"f"],["g-butter",5,"f"]],a:["Eier verquirlen und mit Salz und Pfeffer würzen.","Butter in der Pfanne schmelzen und die Eier bei mittlerer Hitze stocken lassen.","Mit Avocado, Salat, Blaubeeren und Walnüssen anrichten."]},
+ {id:"nussbrot",n:"Vollkornbrot mit Erdnussbutter und Banane",t:5,s:["breakfast","snack"],z:[["brot",2,"c","st"],["erdnuss",25,"p"],["banane",80,"v"],["mandeln",8,"f"]],a:["Brot toasten und mit Erdnussbutter bestreichen.","Banane in Scheiben schneiden und darauflegen.","Mit gehackten Mandeln und etwas Zimt bestreuen."]},
+ {id:"steakei",n:"Steak mit Spiegeleiern und Spinat",t:15,s:["breakfast","lunch","dinner"],z:[["g-rindersteak",150,"p"],["ei",2,"p","st"],["g-spinat",100,"v"],["g-olivenol",10,"f"]],a:["Steak in der heißen Pfanne von jeder Seite 2–4 Minuten braten, dann 5 Minuten ruhen lassen.","Eier in Olivenöl braten, bis das Eiweiß fest ist.","Spinat kurz in der Pfanne zusammenfallen lassen und alles zusammen servieren."]},
+ {id:"shakshuka",n:"Shakshuka",t:25,s:["breakfast","lunch","dinner"],z:[["ei",3,"p","st"],["g-tomate",300,"v"],["g-paprika",100,"v"],["g-zwiebel",50,"v"],["g-feta",25,"f"],["g-olivenol",8,"f"]],a:["Zwiebel und Paprika klein schneiden und in Olivenöl anbraten.","Gehackte Tomaten dazugeben, mit Kreuzkümmel, Salz und Paprikapulver würzen und 10 Minuten köcheln lassen.","Eier hineinschlagen, zugedeckt garen, bis das Eiweiß fest ist, und mit Feta bestreuen."]},
  {id:"lachs",n:"Lachs mit Kartoffeln und grünen Bohnen",t:25,s:["lunch","dinner"],z:[["lachs",150,"p"],["kartoffel",250,"c"],["g-grune-bohnen",150,"v"],["g-olivenol",8,"f"]],a:["Kartoffeln und Bohnen in Salzwasser garen.","Lachs in Olivenöl von jeder Seite 3–4 Minuten braten, bis er innen nicht mehr glasig ist.","Kartoffeln kurz in der Pfanne anrösten und alles zusammen servieren."]},
+ {id:"lachsspargel",n:"Lachs mit grünem Spargel",t:20,s:["lunch","dinner"],z:[["lachs",160,"p"],["g-spargel",200,"v"],["kartoffel",100,"c"],["g-butter",8,"f"],["g-zitrone",15,"v"]],a:["Kartoffeln in Salzwasser garen.","Lachs und Spargel in Butter 8–10 Minuten braten, bis der Lachs innen nicht mehr glasig ist.","Mit Zitronensaft, Salz und Pfeffer würzen und zusammen servieren."]},
+ {id:"kabeljau",n:"Kabeljau mit Kartoffeln und Gemüse",t:30,s:["lunch","dinner"],z:[["g-kabeljau",200,"p"],["kartoffel",200,"c"],["g-grune-bohnen",80,"v"],["g-karotte",60,"v"],["g-sahne",40,"f"],["g-butter",5,"f"]],a:["Kartoffeln, Karotten und Bohnen in Salzwasser garen.","Kabeljau in Butter von jeder Seite 3–4 Minuten braten, bis er sich leicht zerteilen lässt.","Sahne mit etwas Kochwasser, Salz und Kurkuma kurz einkochen und dazugeben."]},
+ {id:"garnelen",n:"Gebratener Reis mit Garnelen",t:20,s:["lunch","dinner"],z:[["g-garnelen",180,"p"],["reis",200,"c"],["g-paprika",80,"v"],["g-lauch",40,"v"],["g-knoblauch",5,"v"],["g-olivenol",8,"f"]],a:["Reis nach Packung kochen.","Paprika, Lauch und Knoblauch in Olivenöl 5 Minuten anbraten.","Garnelen dazugeben, 3–4 Minuten braten, bis sie rosa sind, und mit dem Reis mischen."]},
+ {id:"thunbowl",n:"Thunfisch-Bowl mit Ei und Kichererbsen",t:15,s:["lunch","dinner"],z:[["thunfisch",120,"p"],["ei",1,"p","st"],["g-kichererbsen",100,"c"],["g-salat",60,"v"],["g-rotkohl",50,"v"],["g-zwiebel",30,"v"],["g-olivenol",10,"f"]],a:["Ei 9 Minuten kochen, abschrecken und schälen.","Kichererbsen abspülen, Thunfisch abtropfen lassen und Zwiebel würfeln.","Alles mit Salat und Rotkohl anrichten und mit Olivenöl, Salz und Pfeffer würzen."]},
  {id:"steaksalat",n:"Steak auf buntem Salat",t:20,s:["lunch","dinner"],z:[["g-rindersteak",180,"p"],["kartoffel",120,"c"],["g-salat",80,"v"],["g-tomate",120,"v"],["g-zwiebel",30,"v"],["g-olivenol",12,"f"]],a:["Kartoffeln garen und halbieren.","Steak in der heißen Pfanne von jeder Seite 2–4 Minuten braten, dann 5 Minuten ruhen lassen.","Salat, Tomate und Zwiebel mit Olivenöl mischen und das Steak in Streifen darauflegen."]},
- {id:"steakofen",n:"Steak mit Ofenkartoffeln",t:40,s:["lunch","dinner"],z:[["g-rindersteak",200,"p"],["kartoffel",300,"c"],["g-kurbis",100,"v"],["g-olivenol",10,"f"]],a:["Kartoffeln und Kürbis in Stücke schneiden und mit Olivenöl und Salz mischen.","Bei 200 °C etwa 30 Minuten im Ofen rösten.","Steak in der heißen Pfanne von jeder Seite 2–4 Minuten braten, dann 5 Minuten ruhen lassen."]},
- {id:"hreis",n:"Hähnchen-Paprika-Pfanne mit Reis",t:25,s:["lunch","dinner"],z:[["huhn",160,"p"],["reis",180,"c"],["g-paprika",120,"v"],["g-lauch",50,"v"],["g-olivenol",8,"f"]],a:["Reis nach Packung kochen.","Hähnchen in Streifen schneiden und in Olivenöl braten, bis es innen nicht mehr rosa ist.","Gemüse dazugeben, 5 Minuten mitbraten, würzen und mit dem Reis servieren."]},
- {id:"rindreis",n:"Rindfleisch-Pfanne mit Paprika und Reis",t:25,s:["lunch","dinner"],z:[["g-rindersteak",150,"p"],["reis",180,"c"],["g-paprika",150,"v"],["g-zwiebel",50,"v"],["g-olivenol",8,"f"]],a:["Reis nach Packung kochen.","Rindfleisch in dünne Streifen schneiden und in heißem Olivenöl scharf anbraten.","Gemüse dazugeben, 5 Minuten mitbraten, würzen und mit dem Reis servieren."]},
- {id:"haehnchen",n:"Hähnchenschenkel mit Ofengemüse",t:50,s:["lunch","dinner"],z:[["g-hahnchenschenkel",180,"p"],["kartoffel",200,"c"],["brokkoli",100,"v"],["g-karotte",100,"v"],["g-champignons",60,"v"],["g-olivenol",5,"f"]],a:["Hähnchen (ohne Knochen gewogen), Kartoffeln und Karotten mit Olivenöl, Salz und Paprikapulver mischen.","Bei 200 °C etwa 40 Minuten im Ofen garen, bis das Fleisch innen nicht mehr rosa ist.","Brokkoli und Pilze die letzten 15 Minuten mitgaren."]},
+ {id:"steakofen",n:"Steak mit Ofenkartoffeln",t:40,s:["lunch","dinner"],z:[["g-rindersteak",200,"p"],["kartoffel",300,"c"],["g-tomate",60,"v"],["g-gurke",60,"v"],["g-olivenol",10,"f"]],a:["Kartoffeln in Spalten schneiden und mit Olivenöl und Salz mischen.","Bei 200 °C etwa 30 Minuten im Ofen rösten.","Steak in der heißen Pfanne von jeder Seite 2–4 Minuten braten, 5 Minuten ruhen lassen und mit Tomate und Gurke servieren."]},
+ {id:"rindbowl",n:"Rinderhack mit Reis und Spiegelei",t:20,s:["lunch","dinner"],z:[["rind",120,"p"],["reis",180,"c"],["ei",1,"p","st"],["g-paprika",60,"v"],["g-knoblauch",5,"v"],["g-sojasauce",8,"v"]],a:["Reis nach Packung kochen.","Hackfleisch ohne Öl krümelig braten, bis es durch ist, dann Paprika und Knoblauch mitbraten und mit Sojasauce würzen.","Ei braten, bis das Eiweiß fest ist, und alles auf dem Reis anrichten."]},
+ {id:"suess",n:"Gefüllte Süßkartoffel mit Hackfleisch",t:50,s:["lunch","dinner"],z:[["g-susskartoffel",300,"c"],["rind",120,"p"],["g-spinat",80,"v"],["g-champignons",60,"v"],["g-grune-bohnen",80,"v"],["joghurt",40,"f"]],a:["Süßkartoffel einstechen und bei 200 °C etwa 45 Minuten im Ofen backen.","Hackfleisch ohne Öl krümelig braten, bis es durch ist, dann Pilze und Spinat mitbraten. Bohnen in Salzwasser garen.","Süßkartoffel aufschneiden, füllen und mit gewürztem Joghurt beträufeln."]},
+ {id:"rindbrokkoli",n:"Rindfleisch mit Brokkoli",t:20,s:["lunch","dinner"],z:[["g-rindersteak",180,"p"],["brokkoli",250,"v"],["g-paprika",80,"v"],["g-knoblauch",5,"v"],["g-olivenol",12,"f"]],a:["Rindfleisch in dünne Streifen schneiden und in heißem Olivenöl scharf anbraten, dann herausnehmen.","Brokkoli, Paprika und Knoblauch mit einem Schuss Wasser 6–8 Minuten garen.","Fleisch wieder dazugeben und mit Salz, Pfeffer und Chili würzen."]},
+ {id:"rindreis",n:"Rindfleisch-Pfanne mit Paprika",t:25,s:["lunch","dinner"],sw:"reis",z:[["g-rindersteak",150,"p"],["reis",180,"c"],["g-paprika",150,"v"],["g-karotte",60,"v"],["g-zwiebel",50,"v"],["g-olivenol",8,"f"]],a:["Reis nach Packung kochen.","Rindfleisch würfeln und in heißem Olivenöl scharf anbraten.","Gemüse dazugeben, 5–8 Minuten mitbraten, würzen und mit der Beilage servieren."]},
+ {id:"roellchen",n:"Hackröllchen mit Kartoffelpüree",t:35,s:["lunch","dinner"],z:[["rind",150,"p"],["g-kartoffelpuree",250,"c"],["g-rotkohl",80,"v"],["g-zwiebel",30,"v"],["g-zitrone",15,"v"]],a:["Hackfleisch mit gewürfelter Zwiebel, Salz, Pfeffer und Kreuzkümmel verkneten und zu Röllchen formen.","In der heißen Pfanne ohne Öl rundum etwa 10 Minuten braten, bis sie durch sind.","Mit Kartoffelpüree, Rotkohl und Zitrone servieren."]},
  {id:"bolo",n:"Vollkornnudeln Bolognese",t:30,s:["lunch","dinner"],z:[["rind",120,"p"],["g-vollkornnudeln-gekocht",220,"c"],["g-tomate",200,"v"],["g-zwiebel",40,"v"],["g-karotte",40,"v"],["g-parmesan",10,"f"],["g-olivenol",5,"f"]],a:["Nudeln nach Packung kochen.","Hackfleisch in Olivenöl krümelig braten, bis es durch ist, dann Zwiebel und Karotte mitbraten.","Gehackte Tomaten dazugeben, 15 Minuten köcheln lassen und mit Parmesan servieren."]},
- {id:"garnelen",n:"Garnelen mit Reis und Karotten",t:20,s:["lunch","dinner"],z:[["g-garnelen",180,"p"],["reis",200,"c"],["g-karotte",100,"v"],["g-lauch",30,"v"],["g-knoblauch",5,"v"],["g-olivenol",8,"f"]],a:["Reis nach Packung kochen.","Karotten, Lauch und Knoblauch in Olivenöl 5 Minuten anbraten.","Garnelen dazugeben, 3–4 Minuten braten, bis sie rosa sind, und mit dem Reis mischen."]},
+ {id:"hreis",n:"Hähnchen-Paprika-Pfanne",t:25,s:["lunch","dinner"],sw:"reis",z:[["huhn",160,"p"],["reis",180,"c"],["g-paprika",120,"v"],["g-lauch",50,"v"],["g-olivenol",8,"f"]],a:["Reis nach Packung kochen.","Hähnchen in Streifen schneiden und in Olivenöl braten, bis es innen nicht mehr rosa ist.","Gemüse dazugeben, 5 Minuten mitbraten, würzen und mit der Beilage servieren."]},
+ {id:"brokkolireis",n:"Hähnchen mit Brokkoli",t:25,s:["lunch","dinner"],sw:"reis",z:[["huhn",180,"p"],["reis",180,"c"],["brokkoli",200,"v"],["g-olivenol",8,"f"],["g-sojasauce",10,"v"],["g-honig",5,"v"]],a:["Reis nach Packung kochen.","Hähnchen in Streifen schneiden und in Olivenöl braten, bis es innen nicht mehr rosa ist. Sojasauce und Honig kurz mit einkochen.","Brokkoli 5 Minuten dämpfen und alles mit der Beilage servieren."]},
+ {id:"ananas",n:"Hähnchen-Bowl mit Ananas und Avocado",t:20,s:["lunch","dinner"],z:[["huhn",180,"p"],["g-ananas",150,"c"],["avocado",80,"f"],["g-tomate",100,"v"],["g-salat",60,"v"],["g-olivenol",5,"f"]],a:["Hähnchen mit Salz und Paprikapulver würzen und in Olivenöl braten, bis es innen nicht mehr rosa ist.","Ananas in Scheiben schneiden und in derselben Pfanne kurz anbraten.","Mit Avocado, Tomaten und Salat anrichten."]},
+ {id:"haehnchensalat",n:"Hähnchensalat mit Feta",t:20,s:["lunch","dinner"],z:[["huhn",180,"p"],["g-feta",40,"f"],["g-salat",80,"v"],["g-gurke",120,"v"],["g-tomate",80,"v"],["g-olivenol",10,"f"]],a:["Hähnchen würzen und in etwas Olivenöl braten, bis es innen nicht mehr rosa ist.","Salat, Gurke und Tomate klein schneiden und mit dem übrigen Olivenöl mischen.","Feta würfeln und mit dem Hähnchen darauflegen."]},
+ {id:"haehnchen",n:"Hähnchenschenkel mit Ofengemüse",t:50,s:["lunch","dinner"],z:[["g-hahnchenschenkel",180,"p"],["kartoffel",200,"c"],["brokkoli",100,"v"],["g-karotte",100,"v"],["g-champignons",60,"v"],["g-olivenol",5,"f"]],a:["Hähnchen (ohne Knochen gewogen), Kartoffeln und Karotten mit Olivenöl, Salz und Paprikapulver mischen.","Bei 200 °C etwa 40 Minuten im Ofen garen, bis das Fleisch innen nicht mehr rosa ist.","Brokkoli und Pilze die letzten 15 Minuten mitgaren."]},
+ {id:"ofenkartoffel",n:"Ofenkartoffeln mit Kräuterquark",t:45,s:["lunch","dinner"],z:[["kartoffel",350,"c"],["quark",200,"p"],["g-olivenol",10,"f"],["g-knoblauch",3,"v"]],a:["Kartoffeln halbieren, mit Olivenöl, Salz und Rosmarin mischen.","Bei 200 °C etwa 35 Minuten im Ofen rösten.","Quark mit Knoblauch, Kräutern, Salz und einem Schuss Wasser glatt rühren und dazu servieren."]},
+ {id:"grsalat",n:"Griechischer Salat mit Brot",t:10,s:["lunch","dinner"],z:[["g-feta",80,"p"],["brot",1,"c","st"],["g-tomate",150,"v"],["g-gurke",100,"v"],["g-paprika",80,"v"],["g-zwiebel",30,"v"],["g-oliven",30,"f"],["g-olivenol",8,"f"]],a:["Tomate, Gurke, Paprika und Zwiebel klein schneiden.","Mit Oliven und Olivenöl mischen.","Feta darüberlegen und mit dem Brot servieren."]},
+ {id:"caprese",n:"Tomate mit Mozzarella",t:5,s:["lunch","dinner","snack"],z:[["g-mozzarella",125,"p"],["g-tomate",250,"v"],["g-olivenol",8,"f"]],a:["Tomaten und Mozzarella in Scheiben schneiden.","Abwechselnd auf einen Teller legen.","Mit Olivenöl, Salz, Pfeffer und frischem Basilikum würzen."]},
+ {id:"suppe",n:"Kürbissuppe mit Kürbiskernen",t:35,s:["lunch","dinner"],z:[["g-kurbis",350,"c"],["kartoffel",100,"c"],["g-zwiebel",50,"v"],["g-sahne",30,"f"],["g-kurbiskerne",15,"p"],["g-butter",5,"f"]],a:["Kürbis, Kartoffel und Zwiebel klein schneiden und in Butter anbraten.","Mit Wasser bedecken, 20 Minuten köcheln lassen und fein pürieren.","Sahne unterrühren, mit Salz und Muskat würzen und mit Kürbiskernen bestreuen."]},
  {id:"linsen",n:"Linsensuppe",t:30,s:["lunch","dinner"],z:[["linsen",250,"p"],["kartoffel",100,"c"],["g-karotte",100,"v"],["g-zwiebel",50,"v"],["g-tomate",100,"v"],["g-olivenol",10,"f"]],a:["Zwiebel, Karotte und Kartoffel klein schneiden und in Olivenöl anbraten.","Linsen, Tomate und Wasser dazugeben und 20 Minuten köcheln lassen.","Pürieren oder stückig lassen und mit Salz, Pfeffer und Kreuzkümmel würzen."]},
+ {id:"linsencurry",n:"Linsen-Curry",t:30,s:["lunch","dinner"],sw:"reis",z:[["linsen",220,"p"],["reis",150,"c"],["g-tomate",120,"v"],["g-spinat",50,"v"],["g-zwiebel",50,"v"],["g-kokosol",10,"f"]],a:["Reis nach Packung kochen.","Zwiebel in Kokosöl anbraten, Currypulver kurz mitrösten, dann Linsen, Tomaten und etwas Wasser dazugeben.","15 Minuten köcheln lassen, Spinat unterrühren, salzen und mit der Beilage servieren."]},
+ {id:"curry",n:"Kichererbsen-Curry",t:30,s:["lunch","dinner"],sw:"reis",z:[["g-kichererbsen",200,"p"],["reis",150,"c"],["g-tomate",200,"v"],["g-zwiebel",60,"v"],["g-knoblauch",5,"v"],["g-kokosol",10,"f"]],a:["Reis nach Packung kochen.","Zwiebel und Knoblauch in Kokosöl anbraten und Currypulver kurz mitrösten.","Gehackte Tomaten und Kichererbsen dazugeben, 15 Minuten köcheln lassen, salzen und mit der Beilage servieren."]},
  {id:"chili",n:"Bohnen-Chili mit Mais",t:30,s:["lunch","dinner"],z:[["g-kidneybohnen",200,"p"],["g-mais",80,"c"],["g-tomate",250,"v"],["g-paprika",100,"v"],["g-zwiebel",50,"v"],["g-olivenol",10,"f"]],a:["Zwiebel und Paprika in Olivenöl anbraten.","Bohnen, Mais und Tomaten dazugeben und 20 Minuten köcheln lassen.","Mit Salz, Chili und Paprikapulver abschmecken."]},
- {id:"grsalat",n:"Griechischer Salat mit Brot",t:10,s:["lunch","dinner"],z:[["g-feta",80,"p"],["brot",1,"c","st"],["g-tomate",150,"v"],["g-gurke",150,"v"],["g-salat",50,"v"],["g-zwiebel",30,"v"],["g-oliven",30,"f"],["g-olivenol",8,"f"]],a:["Tomate, Gurke und Zwiebel klein schneiden.","Mit Salat, Oliven und Olivenöl mischen.","Feta in Würfeln darübergeben und mit dem Brot servieren."]},
  {id:"kicher",n:"Kichererbsen-Salat mit Tomaten",t:10,s:["lunch","dinner"],z:[["g-kichererbsen",200,"p"],["g-tomate",150,"v"],["g-paprika",80,"v"],["g-zitrone",15,"v"],["g-olivenol",10,"f"]],a:["Kichererbsen abspülen und abtropfen lassen.","Tomaten und Paprika klein schneiden und untermischen.","Mit Olivenöl, Zitronensaft, Salz und Kreuzkümmel würzen."]},
  {id:"bowl",n:"Süßkartoffel-Bowl mit Kichererbsen",t:35,s:["lunch","dinner"],z:[["g-susskartoffel",180,"c"],["g-kichererbsen",120,"p"],["g-quinoa-gekocht",100,"c"],["avocado",60,"f"],["g-spinat",40,"v"],["g-zitrone",10,"v"]],a:["Süßkartoffel würfeln und bei 200 °C etwa 25 Minuten im Ofen rösten.","Quinoa nach Packung kochen.","Alles mit Kichererbsen, Spinat und Avocado anrichten und mit Zitronensaft beträufeln."]},
+ {id:"tofupfanne",n:"Tofu-Pfanne mit Pilzen und Paprika",t:25,s:["lunch","dinner"],sw:"reis",z:[["tofu",180,"p"],["reis",180,"c"],["g-champignons",100,"v"],["g-paprika",120,"v"],["g-lauch",50,"v"],["g-olivenol",10,"f"]],a:["Reis nach Packung kochen.","Tofu würfeln und in der Hälfte des Olivenöls goldbraun braten, dann herausnehmen.","Pilze, Paprika und Lauch im restlichen Öl weich braten, Tofu dazugeben, würzen und mit der Beilage servieren."]},
+ {id:"tofubowl",n:"Tofu-Bowl mit Avocado und Mais",t:25,s:["lunch","dinner"],sw:"reis",z:[["tofu",180,"p"],["reis",150,"c"],["avocado",60,"f"],["g-mais",50,"v"],["g-radieschen",40,"v"],["g-rotkohl",50,"v"],["g-olivenol",5,"f"]],a:["Reis nach Packung kochen.","Tofu würfeln und in Olivenöl goldbraun braten.","Radieschen und Avocado schneiden und alles in einer Schale anrichten."]},
  {id:"quark",n:"Quark mit Himbeeren und Honig",t:5,s:["snack","breakfast"],z:[["quark",200,"p"],["g-himbeeren",100,"v"],["g-honig",8,"c"],["g-walnusse",8,"f"]],a:["Quark mit einem Schuss Mineralwasser cremig rühren.","Himbeeren darauf verteilen.","Mit Honig und gehackten Walnüssen servieren."]},
- {id:"joghurt",n:"Griechischer Joghurt mit Walnüssen",t:5,s:["snack"],z:[["g-griechischer-joghurt",150,"p"],["g-walnusse",12,"f"],["g-honig",8,"c"]],a:["Joghurt in eine Schale geben.","Walnüsse grob hacken und darüberstreuen.","Mit Honig beträufeln."]},
- {id:"apfel",n:"Apfelspalten mit Cashewkernen",t:5,s:["snack"],z:[["apfel",150,"c"],["g-cashewkerne",20,"f"]],a:["Apfel waschen und in Spalten schneiden.","Mit den Cashewkernen servieren."]},
+ {id:"joghurt",n:"Griechischer Joghurt mit Kiwi und Zimt",t:5,s:["snack","breakfast"],z:[["g-griechischer-joghurt",150,"p"],["g-kiwi",120,"v"],["g-walnusse",10,"f"]],a:["Kiwi schälen und in Scheiben schneiden.","Joghurt darübergeben.","Mit gehackten Walnüssen und etwas Zimt bestreuen."]},
+ {id:"chia",n:"Chia-Pudding mit Mango",t:5,ov:1,s:["breakfast","snack"],z:[["g-chiasamen",25,"f"],["g-vollmilch",150,"p"],["joghurt",80,"p"],["g-mango",120,"c"],["hafer",10,"c"]],a:["Chiasamen mit der Milch verrühren und nach 10 Minuten noch einmal umrühren.","Über Nacht in den Kühlschrank stellen.","Mit Haferflocken, Mango und Joghurt schichten."]},
  {id:"beerenbowl",n:"Beeren-Bowl mit Chiasamen",t:10,s:["breakfast","snack"],z:[["banane",150,"c"],["beeren",100,"v"],["g-brombeeren",80,"v"],["g-chiasamen",20,"f"]],a:["Banane, die Hälfte der Beeren und einen Schuss Wasser fein pürieren.","In eine Schale geben.","Mit den übrigen Beeren und den Chiasamen bestreuen."]},
- {id:"hummus",n:"Gemüsesticks mit Hummus",t:10,s:["snack"],z:[["g-hummus",60,"p"],["g-karotte",80,"v"],["g-gurke",80,"v"],["g-paprika",80,"v"]],a:["Karotte, Gurke und Paprika in Streifen schneiden.","Mit dem Hummus zum Dippen servieren."]},
- {id:"tofupfanne",n:"Tofu-Pfanne mit Aubergine und Reis",t:25,s:["lunch","dinner"],z:[["tofu",180,"p"],["reis",180,"c"],["g-aubergine",150,"v"],["g-paprika",100,"v"],["g-olivenol",10,"f"]],a:["Reis nach Packung kochen.","Tofu würfeln und in der Hälfte des Olivenöls goldbraun braten, dann herausnehmen.","Aubergine und Paprika im restlichen Öl weich braten, Tofu dazugeben, würzen und mit dem Reis servieren."]},
- {id:"tofubowl",n:"Tofu-Bowl mit Quinoa",t:25,s:["lunch","dinner"],z:[["tofu",180,"p"],["g-quinoa-gekocht",180,"c"],["g-karotte",80,"v"],["g-champignons",60,"v"],["g-salat",50,"v"],["g-olivenol",8,"f"]],a:["Quinoa nach Packung kochen.","Tofu in Scheiben schneiden und mit den Pilzen in Olivenöl goldbraun braten.","Karotte raspeln und alles mit dem Salat in einer Schale anrichten."]},
- {id:"obst",n:"Obstsalat",t:10,s:["snack","breakfast"],z:[["g-kiwi",80,"c"],["g-erdbeeren",100,"c"],["banane",60,"c"],["g-orange",80,"c"]],a:["Obst waschen, schälen und klein schneiden.","Mischen und sofort servieren."]}
+ {id:"datteln",n:"Datteln mit Erdnussbutter und Banane",t:5,s:["snack"],z:[["g-datteln",30,"c"],["banane",60,"c"],["erdnuss",15,"f"],["g-cashewkerne",8,"f"]],a:["Banane in Stücke schneiden.","Datteln entkernen.","Mit der Erdnussbutter zum Dippen und den Cashewkernen servieren."]},
+ {id:"apfel",n:"Ofenapfel mit Walnüssen",t:25,s:["snack"],z:[["apfel",200,"c"],["g-walnusse",15,"f"]],a:["Apfel in dünne Scheiben schneiden und mit Zimt bestreuen.","Bei 180 °C etwa 20 Minuten im Ofen backen.","Mit den Walnüssen servieren."]},
+ {id:"hummus",n:"Gemüsesticks mit Hummus",t:10,s:["snack"],z:[["g-hummus",60,"p"],["g-karotte",80,"v"],["g-gurke",80,"v"],["g-tomate",60,"v"],["g-knackebrot",1,"c","st"]],a:["Karotte und Gurke in Streifen schneiden.","Mit Tomaten und Knäckebrot auf einen Teller legen.","Mit dem Hummus zum Dippen servieren."]},
+ {id:"obst",n:"Obstsalat",t:10,s:["snack","breakfast"],z:[["g-kiwi",100,"c"],["g-mandarine",100,"c"],["beeren",80,"c"]],a:["Obst waschen, schälen und klein schneiden.","Mischen und sofort servieren."]}
 ];
 // Was steckt drin? (für Ernährungsform, Unverträglichkeiten und die Zeile „Enthält“)
 const RZ_IN={
-  Milch:["g-vollmilch","skyr","g-butter","g-feta","g-parmesan","quark","g-griechischer-joghurt"], Ei:["ei"],
-  Gluten:["hafer","g-vollkorntoast","brot","g-vollkornnudeln-gekocht"], Nüsse:["g-walnusse","mandeln","g-cashewkerne"],
-  Fisch:["lachs"], Krebstiere:["g-garnelen"], Soja:["tofu"], Sesam:["g-hummus"], Fleisch:["huhn","g-rindersteak","rind","g-hahnchenschenkel"], Rot:["g-rindersteak","rind"], Honig:["g-honig"] };
+  Milch:["g-vollmilch","skyr","joghurt","g-butter","g-feta","g-parmesan","g-mozzarella","g-huttenkase","g-sahne","g-kartoffelpuree","quark","g-griechischer-joghurt"], Ei:["ei"],
+  Gluten:["hafer","g-vollkorntoast","brot","g-knackebrot","g-vollkornnudeln-gekocht","g-sojasauce"], Nüsse:["g-walnusse","mandeln","g-cashewkerne"], Erdnüsse:["erdnuss"],
+  Fisch:["lachs","g-kabeljau","thunfisch"], Krebstiere:["g-garnelen"], Soja:["tofu","g-sojasauce"], Sesam:["g-hummus"], Fleisch:["huhn","g-rindersteak","rind","g-hahnchenschenkel"], Rot:["g-rindersteak","rind"], Honig:["g-honig"] };
 const rzHas=(r,k)=>r.z.some(x=>RZ_IN[k].includes(x[0]));
+// Beilagen, die sich tauschen lassen (gleiche Kalorien), jeweils mit dem passenden ersten Kochschritt
+const RZ_SIDES={ reis:"Reis nach Packung kochen.", kartoffel:"Kartoffeln schälen, klein schneiden und in Salzwasser garen.", "g-susskartoffel":"Süßkartoffel schälen, klein schneiden und in Salzwasser garen.",
+  "g-quinoa-gekocht":"Quinoa nach Packung kochen.", "g-vollkornnudeln-gekocht":"Vollkornnudeln nach Packung kochen." };
+const RZ_EN={ kartoffel:"Kartoffeln", "g-tomate":"Tomaten", ei:"Eier" };   // Mehrzahl klingt in der Zutatenliste natürlicher
 function rzOk(r,d){
   d=d||dietCtx();
   if(d.veg&&["Fleisch","Fisch","Krebstiere"].some(k=>rzHas(r,k))) return false;
   if(d.vegan&&["Milch","Ei","Honig"].some(k=>rzHas(r,k))) return false;
-  if(d.noRed&&rzHas(r,"Rot")||d.noMilk&&rzHas(r,"Milch")||d.noSoy&&rzHas(r,"Soja")||d.noNuts&&rzHas(r,"Nüsse")||d.noGluten&&rzHas(r,"Gluten")||d.noSugar&&rzHas(r,"Honig")) return false;
+  if(d.noEgg&&rzHas(r,"Ei")||d.noFish&&(rzHas(r,"Fisch")||rzHas(r,"Krebstiere"))) return false;
+  if(d.noRed&&rzHas(r,"Rot")||d.noMilk&&rzHas(r,"Milch")||d.noSoy&&rzHas(r,"Soja")||d.noNuts&&(rzHas(r,"Nüsse")||rzHas(r,"Erdnüsse"))||d.noGluten&&rzHas(r,"Gluten")||d.noSugar&&rzHas(r,"Honig")) return false;
   return true;
 }
+// Eigene Auswahl: gemerkte Rezepte, ausgeblendete, getauschte Beilagen und was zuletzt gekocht wurde
+function rzMem(){ const o=x=>x&&typeof x==="object"&&!Array.isArray(x), A=x=>Array.isArray(x)?x:[]; let m=state.rz; if(!o(m)) m=state.rz={};
+  const known=id=>RZ.some(r=>r.id===id); m.fav=A(m.fav).filter(known); m.no=A(m.no).filter(known); m.side=o(m.side)?m.side:{}; m.log=A(m.log).filter(x=>o(x)&&known(x.id)&&typeof x.d==="string").slice(-60); return m; }
+// Rezept mit der gewählten Beilage (gleich viele Kalorien wie die ursprüngliche)
+function rzWith(r){
+  const w=r.sw&&rzMem().side[r.id]; if(!w||w===r.sw||!RZ_SIDES[w]) return r;
+  const a=rzFood(r.sw), b=rzFood(w); if(!a||!b) return r;
+  const x=Object.assign({},r,{ z:r.z.map(i=>i[0]===r.sw?[w,Math.round(i[1]*a.kcal/b.kcal/10)*10,i[2]]:i), a:[RZ_SIDES[w],...r.a.slice(1)] });
+  return rzOk(x)?x:r;
+}
+function rzSideList(r){ const d=dietCtx(); return r.sw?Object.keys(RZ_SIDES).filter(k=>!(d.noGluten&&RZ_IN.Gluten.includes(k))):[]; }
 // Gekocht gewogen → wie viel trocken? (Verhältnis der kcal-Werte roh/gekocht aus dem BLS)
 const RZ_DRY={reis:.33,"g-vollkornnudeln-gekocht":.37,"g-quinoa-gekocht":.29,linsen:.38};
 const rzFood=id=>BASE_FOODS.find(f=>f.id===id);
 const rzStep=g=>g<20?1:g<60?5:10;
 // Zutatenliste mit Faktoren je Rolle → [{f,g,u,q}], gerundet auf küchentaugliche Mengen
-function rzScale(r,k){
-  return r.z.map(([id,n,role,st])=>{ const f=rzFood(id), x=n*(k[role]||1);
-    if(st){ const u=unitsFor(f).find(y=>y.d&&y.k!=="g")||{g:60,k:"g"}, q=Math.max(1,Math.round(x)); return {f,g:Math.round(u.g*q),u:u.k,q}; }
-    const s=rzStep(x); return {f,g:Math.max(s,Math.round(x/s)*s)}; });
+function rzItem([id,n,role,st],k){
+  const f=rzFood(id), x=n*k;
+  if(st){ const u=unitsFor(f).find(y=>y.d&&y.k!=="g")||{g:60,k:"g"}, q=Math.min(id==="ei"?4:3,Math.max(1,Math.round(x))); return {f,g:Math.round(u.g*q),u:u.k,q,role}; }
+  const s=rzStep(x), g=Math.max(s,Math.round(x/s)*s); return {f,g:RZ_IN.Fleisch.includes(id)||RZ_IN.Fisch.includes(id)?Math.min(250,g):g,role};   // Fleisch und Fisch: höchstens 250 g pro Portion
 }
-function rzSum(L){ return L.reduce((a,x)=>{ const l=line(x.f,x.g); a.kcal+=l.kcal; a.p+=l.protein; a.c+=l.carbs; a.f+=l.fat; return a; },{kcal:0,p:0,c:0,f:0}); }
-// Beste Mengen für Ziel-kcal T und Ziel-Eiweiß P: nah an den kcal, genug Eiweiß, aber immer noch dasselbe Gericht
-function rzFit(r,T,P){
-  let best=null;
-  for(let p=.6;p<1.65;p+=.1) for(let c=.3;c<1.75;c+=.1) for(let f=.5;f<1.45;f+=.3){
-    const L=rzScale(r,{p,c,f}), s=rzSum(L);
-    const cost=Math.abs(s.kcal-T)/T*10+Math.max(0,P-s.p)/Math.max(10,P)*2+(p-c)*(p-c)*.5+(f-1)*(f-1)*.4+(p-1)*(p-1)*.15;
-    if(!best||cost<best.cost) best={L,s,cost};
+function rzScale(r,k){ return r.z.map(z=>rzItem(z,k[z[2]]||1)); }
+function rzSum(L){ return L.reduce((a,x)=>{ const l=line(x.f,x.g); a.kcal+=l.kcal; a.p+=l.protein; a.c+=l.carbs; a.f+=l.fat; a.g+=x.g; return a; },{kcal:0,p:0,c:0,f:0,g:0}); }
+const rzRange=(a,b,s)=>{ const o=[]; for(let x=a;x<b;x+=s) o.push(x); return o; }, RZ_K={p:rzRange(.6,1.65,.1),c:rzRange(.3,1.75,.1),f:rzRange(.5,1.45,.3),v:[1]};
+// Beste Mengen für Ziel-kcal T, Ziel-Eiweiß P und Fett-Rahmen Fm: nah an den kcal, genug Eiweiß, aber immer noch dasselbe Gericht.
+// Jede Rolle wird einmal je Stufe gerechnet, danach nur noch addiert (schnell, auch bei vielen Rezepten).
+function rzFit(r,T,P,Fm){
+  const by={}; for(const role of ["p","c","f","v"]){ const Z=r.z.filter(z=>z[2]===role); by[role]=(Z.length?RZ_K[role]:[1]).map(k=>({k,s:rzSum(Z.map(z=>rzItem(z,k)))})); }
+  const v=by.v[0].s; let best=null;
+  for(const p of by.p) for(const c of by.c) for(const f of by.f){
+    const kcal=p.s.kcal+c.s.kcal+f.s.kcal+v.kcal, pr=p.s.p+c.s.p+f.s.p+v.p, ft=p.s.f+c.s.f+f.s.f+v.f;
+    const cost=Math.abs(kcal-T)/T*10+Math.max(0,P-pr)/Math.max(10,P)*2+(Fm?Math.max(0,ft-Fm*1.15)/Math.max(15,Fm)*1.2:0)+(p.k-c.k)**2*.5+(f.k-1)**2*.4+(p.k-1)**2*.15;
+    if(!best||cost<best.cost) best={k:{p:p.k,c:c.k,f:f.k,v:1},kcal,cost};
   }
   // Kleiner als das Ziel ist in Ordnung (Portion bleibt realistisch), deutlich größer nie
-  return best.s.kcal-T<=Math.max(40,T*.1)?Object.assign(best,{r}):null;
+  if(best.kcal-T>Math.max(40,T*.1)) return null;
+  const L=rzScale(r,best.k); return {r,L,s:rzSum(L),cost:best.cost};
 }
 // Mahlzeit schon gegessen? Ein Apfel zum Abendessen zählt noch nicht als Abendessen (unter 40 % des üblichen Anteils)
 function rzDone(slot){ const sh=SLOTS.find(s=>s.id===slot).share*targets().kcal; return day().meals.filter(m=>m.slot===slot).reduce((n,m)=>{ const f=foods().find(x=>x.id===m.id); return n+(f?line(f,m.portion).kcal:0); },0)>=sh*.4; }
 // Welche Mahlzeit ist dran? Die nächste offene ab der Uhrzeit, sonst ein Snack
+const rzHour=()=>new Date().getHours()+new Date().getMinutes()/60;
 function rzNextSlot(){
-  const h=new Date().getHours()+new Date().getMinutes()/60, from=h<10.5?0:h<15?1:2, M=["breakfast","lunch","dinner"];
+  const h=rzHour(), from=h<10.5?0:h<15?1:2, M=["breakfast","lunch","dinner"];
   for(let i=from;i<3;i++) if(!rzDone(M[i])) return M[i];
   return "snack";
 }
 // Ziel für eine Mahlzeit: Anteil an dem, was heute übrig ist – aufgeteilt auf alle Mahlzeiten, die noch kommen. Nie unrealistisch groß.
 function rzTarget(slot){
-  const t=targets(), tot=totals(), left=Math.round(t.kcal-tot.kcal), pLeft=Math.max(0,t.protein-tot.protein), M=["breakfast","lunch","dinner"];
+  const t=targets(), tot=totals(), left=Math.round(t.kcal-tot.kcal), pLeft=Math.max(0,t.protein-tot.protein), fLeft=Math.max(0,t.fat-tot.fat), M=["breakfast","lunch","dinner"];
   const sh=id=>SLOTS.find(s=>s.id===id).share, next=rzNextSlot(), i0=next==="snack"?3:M.indexOf(next);
   const open=[...M.filter((m,i)=>i>=i0),"snack"].filter(m=>m===slot||!rzDone(m)); if(!open.includes(slot)) open.push(slot);
   const part=sh(slot)/open.reduce((n,m)=>n+sh(m),0), done=left<120;
   const cap=slot==="snack"?Math.min(350,t.kcal*.2):Math.min(slot==="breakfast"?700:850,t.kcal*.45);
   const T=done?(slot==="snack"?150:300):Math.max(120,Math.min(cap,left*part));
-  return {T:Math.round(T), P:Math.min(60,pLeft*part), left, pLeft:Math.round(pLeft), done};
+  return {T:Math.round(T), P:Math.min(60,pLeft*part), F:Math.min(fLeft*part,T*.55/9), left, pLeft:Math.round(pLeft), done};
 }
-let RZ_MEMO={k:"",v:null};
+// ---------- Persönlich: was die App aus deinen Einträgen weiß ----------
+// likes: wie oft welche Zutat in den letzten 60 Tagen · recent: Hauptzutaten von gestern und vorgestern · trained: heute trainiert
+// milk/sugar: Auffälligkeit aus der eigenen Hautanalyse
+function rzYou(){
+  const base=state.date, likes=new Map(), recent=new Map();
+  for(let i=1;i<=60;i++){ const d=state.days[addDays(base,-i)]; if(!d||!Array.isArray(d.meals)) continue; new Set(d.meals.map(m=>m&&m.id)).forEach(id=>{ likes.set(id,(likes.get(id)||0)+1); if(i<=2&&!recent.has(id)) recent.set(id,i); }); }
+  let milk=false, sugar=false; try{ (skinInsights()||[]).forEach(x=>{ if(x.diff<0&&!x.combo){ if(x.id==="dairy") milk=true; if(x.id==="sugar") sugar=true; } }); }catch(e){}
+  return {likes,recent,milk,sugar,trained:state.workouts.some(w=>w.date===base)};
+}
 const rzHash=s=>{ let h=7; for(const c of s) h=(h*31+c.charCodeAt(0))%9973; return h/9973; };
-// Passende Rezepte, beste zuerst: Kalorien und Eiweiß treffen, Zutaten gut fürs Ziel, jeden Tag etwas gemischt, nicht zweimal dasselbe an einem Tag
+const rzMain=r=>{ const m=r.z.find(i=>i[2]==="p"); return m&&m[0]; };
+// Score des ganzen Gerichts, gerechnet wie der Tages-Score (nach Kalorien gewichtet)
+function rzScore(L){ let w=0,n=0; L.forEach(i=>{ const s=scored(i.f).score; if(s==null) return; const k=Math.max(DS_MIN_W,line(i.f,i.g).kcal); w+=s*k; n+=k; }); return n?Math.round(w/n):null; }
+// Anteil an der Tagesmenge (EU-Referenzwert) aus den Zutaten mit BLS-Angaben – Mindestwert, da der BLS-Auszug nur größere Mengen nennt
+function rzMic(L,k){ return L.reduce((a,i)=>a+((i.f.mic||{})[k]||0)*i.g/100,0)/MIC[k][1]; }
+let RZ_MEMO={k:"",v:null};
+// Passende Rezepte, beste zuerst: Kalorien und Eiweiß treffen, Zutaten gut fürs Ziel, Vorlieben, Training und Hautanalyse
+// berücksichtigt, jeden Tag etwas gemischt, nicht zweimal dasselbe hintereinander
 function rzList(slot){
-  const z=rzTarget(slot), d=dietCtx(), eaten=day().meals.map(m=>m.id), key=[slot,z.T,Math.round(z.P),state.date,state.profile.goal,JSON.stringify(d),eaten.join()].join("|");
+  const z=rzTarget(slot), d=dietCtx(), m=rzMem(), Y=rzYou(), eaten=day().meals.map(x=>x.id), late=slot==="dinner"&&state.date===todayIso()&&rzHour()>=20;
+  const key=[slot,z.T,Math.round(z.P),Math.round(z.F),state.date,state.profile.goal,JSON.stringify(d),eaten.join(),JSON.stringify(m),[...Y.likes].length,[...Y.recent.keys()].join(),Y.milk,Y.sugar,Y.trained,late,LANG].join("|");
   if(RZ_MEMO.k===key) return RZ_MEMO.v;
-  let F=RZ.filter(r=>r.s.includes(slot)&&rzOk(r,d)).map(r=>rzFit(r,z.T,z.P)).filter(Boolean);
+  const ok=RZ.filter(r=>rzOk(r,d)&&!m.no.includes(r.id)).map(rzWith);
+  const fit=L=>L.map(r=>rzFit(r,z.T,z.P,z.F)).filter(Boolean);
+  let F=fit(ok.filter(r=>r.s.includes(slot)));
   // Viel zu kleine nur zeigen, wenn es nichts Passenderes gibt; bei sehr wenig übrig helfen die Snacks aus
   const gut=F.filter(x=>x.s.kcal>=z.T*.6); if(gut.length) F=gut;
-  if(!F.length) F=RZ.filter(r=>r.s.includes("snack")&&rzOk(r,d)).map(r=>rzFit(r,z.T,z.P)).filter(Boolean);
-  const L=F.map(x=>{
-    let w=0,n=0; x.L.forEach(i=>{ const s=scored(i.f).score, k=line(i.f,i.g).kcal; if(s!=null&&k){ w+=s*k; n+=k; } });
-    const main=x.r.z.find(i=>i[2]==="p"); x.rank=x.cost-(n?w/n:60)/25+(main&&eaten.includes(main[0])?1.2:0)+rzHash(state.date+x.r.id)*1.2; return x; }).sort((a,b)=>a.rank-b.rank);
-  const v={z,L}; RZ_MEMO={k:key,v}; return v;
+  if(!F.length) F=fit(ok.filter(r=>r.s.includes("snack")));
+  if(!F.length) F=fit(RZ.filter(r=>r.s.includes("snack")&&rzOk(r,d)));
+  F.forEach(x=>{ x.score=rzScore(x.L); });
+  // Nur gesunde Vorschläge: unter 55 Punkten fällt weg, solange noch genug andere passen
+  { const ok55=F.filter(x=>x.score==null||x.score>=55); if(ok55.length>=3) F=ok55; }
+  F.forEach(x=>{
+    const r=x.r, main=rzMain(r), ids=r.z.filter(i=>i[2]!=="v"||i[1]>=80).map(i=>i[0]), liked=ids.filter(i=>(Y.likes.get(i)||0)>=3);
+    x.liked=liked.length;
+    const last=m.log.filter(l=>l.id===r.id&&((state.days[l.d]||{}).meals||[]).some(e=>e.uid===l.u)).map(l=>l.d).sort().pop(), ago=last?Math.round((parseIso(state.date)-parseIso(last))/864e5):99;
+    x.rank=x.cost-(x.score==null?60:x.score)/22
+      -Math.min(3,liked.length)*.25-(m.fav.includes(r.id)?.7:0)
+      +(main&&eaten.includes(main)?1.2:0)+(main&&Y.recent.has(main)?.9/Y.recent.get(main):0)+(ago>=0&&ago<=1?2:ago<=4?1:0)
+      +(Y.milk&&rzHas(r,"Milch")?1:0)+(Y.sugar&&rzHas(r,"Honig")?.8:0)
+      -(d.primal&&!d.veg&&(rzHas(r,"Fleisch")||rzHas(r,"Fisch")||rzHas(r,"Ei"))?.6:0)+(d.primal&&(rzHas(r,"Gluten")||rzHas(r,"Soja"))?.6:0)
+      -(d.fishRare&&rzHas(r,"Fisch")?.5:0)-(Y.trained&&x.s.p>=30&&x.s.c>=40?.5:0)
+      +(late&&r.t>25?.8:0)+(slot==="snack"&&r.t>15?.4:0)+(r.ov?1.5:0)
+      +rzHash(state.date+r.id)*1.1;
+  });
+  const v={z,d,Y,L:F.sort((a,b)=>a.rank-b.rank)}; RZ_MEMO={k:key,v}; return v;
 }
-const rzImg=(r,c)=>`<img class="${c}" src="rezepte/${r.id}.jpg" alt="" width="720" height="540" loading="lazy" decoding="async">`;
-const rzMeta=x=>`<span>${x.r.t} Min.</span>${showKcal()?` · <span>${de(x.s.kcal)} kcal</span>`:""} · <span>${Math.round(x.s.p)} g Eiweiß</span>`;
+// Warum passt das? Kurze Gründe aus den eigenen Daten, wichtigste zuerst
+function rzWhy(x,v,n){
+  const {z,d,Y}=v, r=x.r, W=[], p=Math.round(x.s.p), g=state.profile.goal, h=(k,a)=>rzMic(x.L,k)>=a;
+  if(z.pLeft>=20&&p>=15&&!z.done) W.push(p>=z.pLeft?"Deckt dein restliches Eiweiß für heute":`Bringt ${p} von ${z.pLeft} g Eiweiß, die heute noch fehlen`);
+  if(Y.trained&&p>=30&&x.s.c>=40) W.push("Eiweiß und Kohlenhydrate nach deinem Training");
+  if(Y.milk&&!rzHas(r,"Milch")) W.push("Ohne Milchprodukte, die in deiner Hautanalyse auffallen");
+  if(d.fishRare&&!d.noFish&&rzHas(r,"Fisch")) W.push("Fisch isst du bisher eher selten");
+  if(x.liked>=2) W.push("Mit Zutaten, die du oft isst");
+  if(g==="lose"&&x.s.g>=350&&x.s.kcal<=700&&x.s.kcal/x.s.g<1.15) W.push(`Große Portion: ${de(Math.round(x.s.g/10)*10)} g`);
+  if(g==="muscle"&&p>=35) W.push("Proteine tragen zur Zunahme an Muskelmasse bei");
+  if(g==="skin"&&h("Zn",.3)) W.push("Zink trägt zur Erhaltung normaler Haut bei"); else if(g==="skin"&&h("C",.3)) W.push("Vitamin C trägt zu einer normalen Kollagenbildung für die Haut bei");
+  if(g==="energy"&&h("Fe",.3)) W.push("Eisen trägt zur Verringerung von Müdigkeit bei"); else if(g==="energy"&&h("Mg",.3)) W.push("Magnesium trägt zur Verringerung von Müdigkeit bei");
+  if(r.t<=10&&!r.ov) W.push(`In ${r.t} Minuten fertig`);
+  if(!W.length&&x.score>=80) W.push("Wenig verarbeitete Zutaten");
+  return W.slice(0,n);
+}
+const rzImg=(r,c,eager)=>`<img class="${c}" src="rezepte/${r.id}.webp" alt="" width="960" height="720" ${eager?"":`loading="lazy" `}decoding="async">`;
+const rzTime=r=>r.ov?"Über Nacht":`${r.t} Min.`;
+const rzMeta=x=>`<span>${rzTime(x.r)}</span>${showKcal()?` · <span>${de(x.s.kcal)} kcal</span>`:""} · <span>${Math.round(x.s.p)} g Eiweiß</span>`;
 // Zeile auf „Heute“
 function rzRow(){
   if(state.date!==todayIso()) return "";
-  const z=rzTarget(rzNextSlot());
-  return `<button class="dsrow" data-act="open" data-type="rezepte"><div class="rz-ico" aria-hidden="true">🍳</div><div class="grow"><b>Was passt heute noch?</b><div class="sub">${showKcal()&&!z.done?`Rezepte für deine übrigen ${de(z.left)} kcal`:"Rezepte passend zu deinem Tag"}</div></div><span class="chev">›</span></button>`;
+  const s=rzNextSlot(), z=rzTarget(s), pic={breakfast:"eier",lunch:"ananas",dinner:"lachs",snack:"skyr"}[s], d=dietCtx(), alt=RZ.find(r=>r.id===pic&&rzOk(r,d))||RZ.find(r=>r.s.includes(s)&&rzOk(r,d))||RZ[RZ.length-1];
+  return `<button class="dsrow" data-act="open" data-type="rezepte">${rzImg(alt,"rz-th",1)}<div class="grow"><b>Was passt heute noch?</b><div class="sub">${showKcal()&&!z.done?`Rezepte für deine übrigen ${de(z.left)} kcal`:"Rezepte passend zu deinem Tag"}</div></div><span class="chev">›</span></button>`;
+}
+const RZ_FILTER={ fast:["Bis 15 Min.",x=>x.r.t<=15&&!x.r.ov], prot:["Viel Eiweiß",x=>x.s.p>=Math.max(20,x.s.kcal*.075)], fish:["Mit Fisch",x=>rzHas(x.r,"Fisch")], fav:["Gemerkt",x=>rzMem().fav.includes(x.r.id)] };
+const rzHeart=(id,c)=>{ const on=rzMem().fav.includes(id); return `<button class="rz-fav ${c||""} ${on?"on":""}" data-act="rz-fav" data-id="${id}" aria-pressed="${on}" aria-label="${on?"Nicht mehr merken":"Rezept merken"}"><svg width="20" height="20" viewBox="0 0 24 24" fill="${on?"currentColor":"none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5S3.5 15.6 3.5 9.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.5 2.4c0 6.2-8.5 11.1-8.5 11.1z"/></svg></button>`; };
+function rzCard(x,v,big){
+  const why=big?rzWhy(x,v,2):[];
+  return `<div class="rz-card ${big?"big":""}"><button class="rz-open" data-act="open" data-type="rezept" data-id="${x.r.id}"><span class="rz-ph">${rzImg(x.r,"rz-pic",big)}${x.score!=null?`<span class="score ${scoreClass(x.score)}" aria-label="Score ${x.score}">${x.score}</span>`:""}</span><span class="rz-tx">${big?`<em>Passt am besten</em>`:""}<b>${x.r.n}</b><span class="sub">${big?rzMeta(x):`<span>${rzTime(x.r)}</span> · <span>${showKcal()?de(x.s.kcal)+" kcal":Math.round(x.s.p)+" g Eiweiß"}</span>`}</span>${why.map(w=>`<span class="rz-why">${w}</span>`).join("")}</span></button>${rzHeart(x.r.id)}</div>`;
 }
 function rzSheet(){
-  const slot=ui.rzSlot||(ui.rzSlot=rzNextSlot()), {z,L}=rzList(slot), n=ui.rzMore?L.length:3;
+  const slot=ui.rzSlot||(ui.rzSlot=rzNextSlot()), v=rzList(slot), z=v.z, m=rzMem(), cnt=k=>v.L.filter(RZ_FILTER[k][1]).length;
+  const f=RZ_FILTER[ui.rzF]&&(ui.rzF==="fav"?m.fav.length:cnt(ui.rzF))?ui.rzF:null, L=f?v.L.filter(RZ_FILTER[f][1]):v.L, n=ui.rzMore?L.length:5;
+  const chips=Object.keys(RZ_FILTER).filter(k=>k==="fav"?m.fav.length:k==="fish"?f==="fish":cnt(k)>0&&cnt(k)<v.L.length);
   return `<h2>Was passt heute noch?</h2>
     <p class="sub">${z.done?"Dein Richtwert für heute ist erreicht. Wenn du noch Hunger hast, hier etwas Leichtes.":showKcal()?`Noch ${de(z.left)} kcal und ${z.pLeft} g Eiweiß übrig`:`Noch ${z.pLeft} g Eiweiß übrig`}</p>
     <div class="seg rz-seg">${SLOTS.map(s=>`<button class="${s.id===slot?"on":""}" data-act="rz-slot" data-v="${s.id}" aria-pressed="${s.id===slot}">${{breakfast:"Frühstück",lunch:"Mittag",dinner:"Abend",snack:"Snack"}[s.id]}</button>`).join("")}</div>
-    ${L.slice(0,n).map(x=>`<button class="rz-card" data-act="open" data-type="rezept" data-id="${x.r.id}">${rzImg(x.r,"rz-pic")}<span class="rz-tx"><b>${x.r.n}</b><span class="sub">${rzMeta(x)}</span></span></button>`).join("")||`<p class="sub li">Dafür gibt es gerade kein passendes Rezept. Probier eine andere Mahlzeit.</p>`}
-    ${L.length>n?`<button class="pill ghost w-full mt-3" data-act="rz-more">Mehr Ideen</button>`:""}`;
+    ${chips.length?`<div class="yfilter rz-chips">${chips.map(k=>`<button class="${f===k?"on":""}" data-act="rz-filter" data-v="${k}" aria-pressed="${f===k}">${RZ_FILTER[k][0]}</button>`).join("")}</div>`:""}
+    ${L.length?rzCard(L[0],v,true)+(L.length>1?`<div class="rz-grid">${L.slice(1,n).map(x=>rzCard(x,v)).join("")}</div>`:""):`<p class="sub li">${f==="fav"?"Keines deiner gemerkten Rezepte passt gerade zu dieser Mahlzeit.":"Dafür gibt es gerade kein passendes Rezept. Probier eine andere Mahlzeit."}</p>`}
+    ${L.length>n?`<button class="pill ghost w-full mt-3" data-act="rz-more">Mehr Ideen</button>`:m.no.length?`<button class="link rz-undo" data-act="rz-allback">Ausgeblendete Rezepte wieder zeigen</button>`:""}`;
 }
 function rzDetail(id){
-  const slot=ui.rzSlot||(ui.rzSlot=rzNextSlot()), x=rzList(slot).L.find(y=>y.r.id===id); if(!x) return rzSheet();
-  const r=x.r, N=ui.rzP||1, inn=["Milch","Ei","Gluten","Nüsse","Fisch","Krebstiere","Soja","Sesam"].filter(k=>rzHas(r,k));
+  const slot=ui.rzSlot||(ui.rzSlot=rzNextSlot()), v=rzList(slot), x=v.L.find(y=>y.r.id===id); if(!x) return rzSheet();
+  const r=x.r, N=ui.rzP||1, inn=["Milch","Ei","Gluten","Nüsse","Erdnüsse","Fisch","Krebstiere","Soja","Sesam"].filter(k=>rzHas(r,k)), why=rzWhy(x,v,3), side=r.sw?x.L.find(i=>RZ_SIDES[i.f.id]&&i.role==="c"):null, sides=rzSideList(r);
   const amt=i=>{ const g=i.g*N; return i.u&&i.u!=="g"?amtTxt(i.f,{portion:g,u:i.u,q:i.q*N}):de(g)+(i.f.liquid||i.f.id==="g-vollmilch"?" ml":" g"); };
+  const tile=(a,b)=>`<div><b>${a}</b><span>${b}</span></div>`;
   return `<button class="link rz-back" data-act="open" data-type="rezepte" data-keep="1">‹ <span>Alle Ideen</span></button>
-    ${rzImg(r,"rz-hero")}
-    <h2 class="mt-3">${r.n}</h2><p class="sub">${rzMeta(x)}</p>
+    <div class="rz-ph rz-top">${rzImg(r,"rz-hero",1)}${x.score!=null?`<span class="score ${scoreClass(x.score)}" aria-label="Score ${x.score}">${x.score}</span>`:""}${rzHeart(r.id)}</div>
+    <h2 class="mt-3">${r.n}</h2><p class="sub">${r.ov?"<span>5 Min. am Abend vorher</span>":`<span>${r.t} Min.</span>`}</p>
+    <div class="rz-mac ${showKcal()?"":"k3"}">${showKcal()?tile(de(x.s.kcal),"kcal"):""}${tile(Math.round(x.s.p)+" g","Eiweiß")}${tile(Math.round(x.s.c)+" g","Kohlenh.")}${tile(Math.round(x.s.f)+" g","Fett")}</div>
+    ${why.length?`<div class="rz-box">${why.map(w=>`<span class="rz-why">${w}</span>`).join("")}</div>`:""}
     <div class="row space mt-3"><b>Zutaten</b><div class="seg rz-pers" role="group" aria-label="Portionen">${[1,2,3,4].map(n=>`<button class="${n===N?"on":""}" data-act="rz-pers" data-v="${n}" aria-pressed="${n===N}" aria-label="${n===1?"1 Portion":n+" Portionen"}">${n}×</button>`).join("")}</div></div>
-    ${x.L.map(i=>`<div class="rz-z"><span>${i.f.id==="kartoffel"?"Kartoffeln":esc(i.f.name)}</span><b><span class="notr">${esc(amt(i))}</span>${RZ_DRY[i.f.id]?` <small>ca. ${Math.max(5,Math.round(i.g*N*RZ_DRY[i.f.id]/5)*5)} g trocken</small>`:""}</b></div>`).join("")}
+    ${x.L.map(i=>`<div class="rz-z"><span>${RZ_EN[i.f.id]&&!i.u?RZ_EN[i.f.id]:esc(i.f.name)}${i===side&&sides.length>1?`<button class="link rz-sw" data-act="rz-side" data-id="${r.id}">Tauschen</button>`:""}</span><b><span class="notr">${esc(amt(i))}</span>${RZ_DRY[i.f.id]?` <small>ca. ${Math.max(5,Math.round(i.g*N*RZ_DRY[i.f.id]/5)*5)} g trocken</small>`:""}</b></div>`).join("")}
     <b class="rz-h">So geht’s</b><ol class="rz-ol">${r.a.map(s=>`<li>${s}</li>`).join("")}</ol>
     ${inn.length?`<p class="sub"><span>Enthält:</span> ${inn.map(k=>`<span>${k}</span>`).join(", ")}</p>`:""}
-    <p class="sub">Gewürze sind nicht mitgerechnet. Bei Allergien bitte die Packungen prüfen.</p>
-    <button class="pill primary w-full mt-3" data-act="rz-add" data-id="${r.id}">1 Portion eintragen</button>`;
+    <p class="sub">Gewürze sind nicht mitgerechnet. Bei Allergien bitte die Packungen prüfen. Das Foto ist ein Beispiel.</p>
+    <button class="pill primary w-full mt-3" data-act="rz-add" data-id="${r.id}">1 Portion eintragen</button>
+    <button class="link rz-undo" data-act="rz-hide" data-id="${r.id}">Nicht mehr vorschlagen</button>`;
 }
+// Merken, Ausblenden, Beilage tauschen
+function rzFav(id){ const m=rzMem(), on=m.fav.includes(id); m.fav=on?m.fav.filter(x=>x!==id):[id,...m.fav]; return !on; }
+function rzHide(id){ const m=rzMem(); if(!m.no.includes(id)) m.no.push(id); m.fav=m.fav.filter(x=>x!==id); return ()=>{ rzMem().no=rzMem().no.filter(x=>x!==id); }; }
+function rzSwap(id){ const r=RZ.find(x=>x.id===id); if(!r||!r.sw) return; const S=rzSideList(r), m=rzMem(), i=S.indexOf(m.side[id]||r.sw); m.side[id]=S[(i+1)%S.length]; }
 // 1 Portion ins Tagebuch: jede Zutat einzeln, damit Nährwerte, Score und Zusammenhänge stimmen
 function rzAdd(id){
   const slot=ui.rzSlot||rzNextSlot(), x=rzList(slot).L.find(y=>y.r.id===id); if(!x) return null;
-  const N=x.L.map(i=>Object.assign({uid:uid(),id:i.f.id,slot,portion:i.g},i.u&&i.u!=="g"?{u:i.u,q:i.q}:{})); day().meals.push(...N); return N.map(m=>m.uid);
+  const N=x.L.map(i=>Object.assign({uid:uid(),id:i.f.id,slot,portion:i.g},i.u&&i.u!=="g"?{u:i.u,q:i.q}:{})); day().meals.push(...N); rzMem().log.push({id,d:state.date,u:N[0].uid}); return N.map(m=>m.uid);
 }
-// Fotos einmal im Hintergrund laden (zusammen ca. 1,6 MB), damit sie auch ohne Netz da sind. Fehlt doch eines: leere Fläche statt „kaputtes Bild“-Symbol.
+// Fotos einmal im Hintergrund laden (zusammen ca. 3,5 MB), damit sie auch ohne Netz da sind. Fehlt doch eines: leere Fläche statt „kaputtes Bild“-Symbol.
 document.addEventListener("error",e=>{ const i=e.target; if(i&&i.tagName==="IMG"&&/^rz-/.test(i.className)) i.style.visibility="hidden"; },true);
 setTimeout(async()=>{ try{ if(!window.caches||!navigator.serviceWorker||!navigator.serviceWorker.controller||navigator.onLine===false||(navigator.connection||{}).saveData) return;
-  for(const r of RZ){ const u="rezepte/"+r.id+".jpg"; if(!await caches.match(u)) await fetch(u); } }catch(e){} },8000);
+  for(const r of RZ){ const u="rezepte/"+r.id+".webp"; if(!await caches.match(u)) await fetch(u); } }catch(e){} },8000);

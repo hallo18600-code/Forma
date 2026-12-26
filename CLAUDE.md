@@ -21,11 +21,14 @@ Server im Projektordner starten: `python3 -m http.server 8766`, dann `export APP
 - Bewertungen: `python3 tests/werte.py`, `rangfolge.py`, `alternativen.py`, `bewertung_daten.py`
 - Schnelligkeit: `python3 tests/tempo.py`
 - Nach Änderungen im Ordner `studio/`: `python3 tests/studio.py`
-- Nur nach Änderungen an Hautanalyse oder Bewertung: `python3 tests/hautanalyse.py` (dauert über 15 Minuten)
+- Nur nach Änderungen an Hautanalyse oder Bewertung: `python3 tests/hautanalyse.py` (dauert etwa 1 Minute)
 - Neue Logik bekommt eine Prüfung in `tests/browser.py`.
 
 ## Feste Regeln
 - Rezepte (`rezepte.js`): Texte selbst schreiben, nur frei nutzbare Fotos, Quelle in `rezepte/QUELLEN.txt`. Nährwerte immer aus den Zutaten rechnen.
+  Fotos als `.webp` (960×720). Neue Zutat: Allergene in `RZ_IN` eintragen. Fleisch und Fisch höchstens 250 g pro Portion.
+- Unverträglichkeiten (Laktose, Gluten, Nüsse, Ei, Fisch) gelten überall: Rezepte, Coach-Tipps, Scores. Immer über `dietCtx()` prüfen.
+- Grundlebensmittel: Werte aus dem BLS mit `tools/bls_basis.py` erzeugen, `bls-basis.js` nie von Hand ändern.
 - Alle Daten bleiben auf dem Gerät. Kein Server, kein Konto, kein Tracking.
 - Nur für Erwachsene. Keine medizinischen Versprechen, keine Arzneimittel-Empfehlungen.
 - Nährwerte nie erfinden oder schätzen. Fehlt Zucker oder Salz, gibt es keinen Score (Ausnahme: reine Supplements).

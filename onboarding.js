@@ -97,7 +97,7 @@ function obSteps(){
   const gq=coachQuiz("gesundheit"), veg=["Vegan","Vegetarisch"].includes(obAns("gesundheit").stil);
   quizStep("gesundheit","Ernährung",gq.find(q=>q.k==="stil"),{opt:0,req:1,
     set:v=>{ obAns("gesundheit").stil=v; if(["Vegan","Vegetarisch"].includes(v)){ p.fish="wenig"; obMark("fish"); } }});
-  quizStep("gesundheit","Ernährung",gq.find(q=>q.k==="intol"),{opt:0,req:1,two:1,more:veg?[]:[{id:"fish",req:1,q:"Wie oft isst du Fisch?",
+  quizStep("gesundheit","Ernährung",gq.find(q=>q.k==="intol"),{opt:0,req:1,two:1,set:v=>{ obAns("gesundheit").intol=v; if((v||[]).includes("Fisch")){ p.fish="wenig"; obMark("fish"); } }, more:veg||(obAns("gesundheit").intol||[]).includes("Fisch")?[]:[{id:"fish",req:1,q:"Wie oft isst du Fisch?",
     opts:list([["wenig","Selten","🥦"],["oft","Jede Woche","🐟"]]), get:()=>obProf("fish"), set:v=>{ p.fish=v; obMark("fish"); }}]});
   quizStep("gesundheit","Ernährung",gq.find(q=>q.k==="meiden"),{opt:0});
   // Haut-Probleme fragen wir alle: fließt in jede Lebensmittel-Bewertung ein
@@ -332,7 +332,7 @@ function obPick(v,k){
   st.set(v); save();   // nur auswählen – weiter geht es erst mit "Weiter"
 }
 // Hinweise vor der Nutzung (Version hochzählen, wenn sich der Text wesentlich ändert – dann bestätigen alle neu)
-const TERMS_V=1;
+const TERMS_V=2;
 function termsOk(){ return (+state.profile.termsOk||0)>=TERMS_V; }
 function termsBody(){
   const pt=(e,t)=>`<div class="terms-li"><span>${e}</span><p>${t}</p></div>`;
@@ -340,6 +340,7 @@ function termsBody(){
       ${pt("📊","Alle Werte sind Richtwerte für gesunde Erwachsene. Keine medizinische Beratung.")}
       ${pt("🩺","Nicht geeignet bei Essstörungen, in Schwangerschaft oder Stillzeit. Bei Erkrankungen oder Medikamenten vorher ärztlich abklären.")}
       ${pt("🤝","Bei Essstörungen hilft ein Gespräch mit Ärzt:in oder einer Beratungsstelle.")}
+      ${pt("🥜","Bei Allergien: Zutaten immer selbst auf der Packung prüfen, auch bei Rezepten und Vorschlägen.")}
       ${pt("✅","Du nutzt die Empfehlungen auf eigene Verantwortung.")}
     </div>
     <div class="ob-opts">${obOpt({v:"1",l:"Gelesen und verstanden",e:"👍"},termsOk(),false,"ob-terms")}</div>

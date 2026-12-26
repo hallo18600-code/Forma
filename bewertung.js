@@ -1175,6 +1175,8 @@ function rPersonal(c,AA){
   if(intol.includes("Gluten")&&glu&&!/glutenfrei/.test(h)) add(hard,-25,"Kann Gluten enthalten","Unverträglichkeit: Gluten");
   else if(intol.includes("Gluten")&&id==="oats"&&!/glutenfrei/.test(h)) add(hard,-12,"Nur als glutenfrei gekennzeichneten Hafer wählen","Unverträglichkeit: Gluten");
   if(intol.includes("Nüsse")&&nutA) add(hard,-30,"Kann Nüsse enthalten","Unverträglichkeit: Nüsse");
+  if(intol.includes("Ei")&&!plant&&!["honey","sugar","fruit","ricecake"].includes(id)&&!/(eifrei|ohne ei |vegan|reiswaffel|maiswaffel|linsenwaffel)/.test(h)&&(id==="egg"||foodHas(item,"egg")||R_EGG.test(h))) add(hard,-30,"Kann Ei enthalten","Unverträglichkeit: Ei");
+  if(intol.includes("Fisch")&&!plant&&!/(vegan|veggie|vegetar)/.test(h)&&(["fattyfish","leanfish"].includes(id)||R_FISH.test(h))) add(hard,-30,"Kann Fisch oder Meeresfrüchte enthalten","Unverträglichkeit: Fisch");
   // Haut (beim Ziel Haut voll, sonst halb)
   const hp=[].concat(ha.stoert||[]), hk=g==="skin"?1:0.5, H=(v,t,src)=>add(soft,v*hk,t,"Haut: "+src);
   const dairyAni=["protdairy","kefir","dairy","cheese","whey","coffeemilk"].includes(id)&&!plant;
@@ -1231,7 +1233,7 @@ function rPersonal(c,AA){
   // Profil: Fisch, Alter, Training
   // Omega-3: wer kaum Fisch isst – vegetarisch/vegan pflanzlich (ALA aus Lein, Walnuss, Chia)
   // (Ernährungsform ändert die Zahl von Fleisch/Fisch nicht – nur Hinweis, siehe oben)
-  if(P.fish==="wenig"&&id==="fattyfish"&&!heavy) add(soft,5,"Omega-3, das dir sonst fehlt","Profil: wenig Fisch");
+  if(P.fish==="wenig"&&!intol.includes("Fisch")&&id==="fattyfish"&&!heavy) add(soft,5,"Omega-3, das dir sonst fehlt","Profil: wenig Fisch");
   if(vegi&&!heavy&&/(leinol|leinsamen|walnuss|walnut|chia|hanfsamen|hanfol|rapsol|flax|linseed)/.test(h)) add(soft,3,"Pflanzliches Omega-3 (ALA)","Profil: "+ea.stil.toLowerCase());
   // Ab 50 lässt die Muskelproteinsynthese nach (PROT-AGE): proteinreiche Lebensmittel (≥ 8 g je 100 kcal) wichtiger
   const age=+P.age||0, protDense=pr>=10&&kc>0&&pr/kc>=0.08;
@@ -1354,6 +1356,9 @@ function rFill(pros,cons,score,c){
   return out;
 }
 // Typische Nährwert-Bewertung je Art (Median aus 100.000 Produkten), Reihenfolge: Muskeln, Abnehmen, Haut, Energie
+// Allergien nach dem Namen: übliche Gerichte mit Ei bzw. Fisch und Meeresfrüchten (h = normalisierter Name mit Leerzeichen)
+const R_EGG=/( ei | eier| eigelb| eiklar| egg|omelet|ruhrei|spiegelei|pfannkuchen|eierkuchen|pancake|crepe|kaiserschmarr|spatzle|quiche|tortilla espan|carbonara|mayonnais|mayo |remoulade|hollandaise|baiser|meringue|biskuit|tiramisu|kuchen|muffin|waffel|brownie|donut|berliner|krapfen|croissant|paniert|schnitzel|frikadelle|hackbraten|bulette|cevapcici|knodel|klosse|maultasche|ravioli|tortellini|kroketten|kartoffelpuffer|reibekuchen|lasagne|kartoffelsalat|nudelsalat|burger|nuggets|backfisch|fischstabchen|mousse|eierlikor)/;
+const R_FISH=/( fisch|fisch |fischst|backfisch|lachs|forelle|thunfisch|tuna|salmon|kabeljau|dorsch|seelachs|hering|matjes|makrele|sardine|sardelle|anchov|zander|scholle|pangasius|heilbutt|rotbarsch|garnele|shrimp|prawn|krabbe|krebs|hummer|muschel|tintenfisch|calamar|surimi|kaviar|sushi|austern|meeresfr|poke bowl|worcester)/;
 const R_MED={_0:[38,44,80,15],_1:[51,42,85,36],_2:[1,-7,73,0],_3:[37,47,82,15],_4:[29,44,79,12],alcohol:[1,54,73,0],avocado:[10,48,100,28],banana:[11,49,51,12],berries:[9,55,57,9],broth:[42,85,85,9],butter:[1,-27,95,15],cereal:[30,14,65,24],cheese:[56,36,82,14],chips:[28,9,87,29],coconut:[7,40,95,19],coffeemilk:[16,59,57,5],dairy:[20,56,80,6],darkchoc:[6,-14,77,16],driedfruit:[-28,-15,-15,-38],egg:[58,62,95,30],ersatz:[42,53,87,22],fastfood:[47,46,85,28],fattyfish:[75,61,95,30],fermentedveg:[9,69,85,10],fruit:[5,50,48,4],goodfat:[0,-28,95,15],honey:[-59,-38,-50,-60],juice:[3,53,46,1],kefir:[17,66,75,6],leanfish:[86,77,85,15],legume:[56,58,95,37],margarine:[1,-10,73,0],mixedmeal:[35,53,83,18],nectar:[1,50,42,0],nuts:[38,4,100,37],oats:[53,39,90,49],organ:[85,76,94,26],peanut:[43,8,93,25],plantmilk:[8,60,72,7],potato:[32,57,84,28],poultry:[87,77,85,15],processedmeat:[50,42,81,13],protdairy:[78,79,85,15],proteinbar:[78,49,85,23],pseudograin:[55,36,90,50],readymeal:[37,51,82,20],redmeat:[81,66,95,29],refined:[53,37,83,44],rice:[46,26,77,38],ricecake:[45,20,75,36],sauce:[10,34,75,5],seedoil:[0,-28,73,0],skinveg:[10,66,67,9],softdrink:[0,52,45,0],soy:[65,68,87,19],spice:[31,56,85,13],sugar:[-41,-16,-30,-55],sweetpotato:[23,50,75,18],sweets:[-8,-18,30,-20],tea:[87,75,85,32],veg:[11,62,81,8],vegjuice:[5,62,54,5],vitc:[2,54,49,1],water:[3,58,85,1],whey:[90,46,85,16],wholewheat:[57,42,97,55]};
 // Feste Texte einer Art passen nicht zu jedem Produkt (z. B. "kaum Fett" bei Thunfisch in Öl).
 // Was die Nährwerte dieses Produkts widerlegen, fliegt raus; Zucker-Texte werden bei wenig Zucker neutral umformuliert.

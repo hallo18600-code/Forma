@@ -49,6 +49,13 @@ function renderProfil(){
   </div>`;
 }
 
+// Erinnerung ans Sichern: Die Daten liegen nur auf dem Gerät. Erst ab 21 Tagen mit Einträgen, höchstens alle 30 Tage, wegtippbar.
+const BK_DAYS=21, BK_EVERY=30;
+function bkNote(){
+  const t=todayIso(), old=d=>!d||d<=addDays(t,-BK_EVERY); if(state.date!==t||!old(state.bk)||!old(state.bkSeen)) return "";
+  let n=0; for(const k in state.days){ const d=state.days[k]; if(d&&((d.meals||[]).length||d.skin!=null)&&++n>=BK_DAYS) break; } if(n<BK_DAYS) return "";
+  return `<div class="adnote"><button class="grow adnote-go" data-act="backup"><span aria-hidden="true">💾</span><span class="grow"><b>Daten sichern</b><span class="sub">Sie liegen nur auf diesem Gerät</span></span><span class="chev">›</span></button><button class="x" data-act="bk-seen" aria-label="Hinweis schließen">×</button></div>`;
+}
 // Ruhige Zeile beim Export: wann zuletzt gesichert wurde
 function bkLast(){ if(!state.bk) return "Noch nie gesichert"; const l=labelDate(state.bk);
   return `<span>Zuletzt gesichert</span>: <span${/^(Heute|Gestern)$/.test(l)?"":` class="notr"`}>${l}</span>`; }

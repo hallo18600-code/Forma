@@ -94,6 +94,7 @@ function normalize(s){
       s.workouts=A(s.workouts).filter(w=>O(w)&&D(w.date)); s.workouts.forEach(w=>{ if(w.id==null) w.id=uid(); w.name=String(w.name||"Training"); w.exercises=A(w.exercises).filter(e=>O(e)&&e.id!=null); w.exercises.forEach(e=>{ e.sets=A(e.sets).filter(O); }); });
       s.customs=A(s.customs); s.customEx=A(s.customEx).filter(x=>O(x)&&x.id!=null); s.stack=A(s.stack); }
     if(s.bk!=null&&!(typeof s.bk==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s.bk)&&s.bk<=todayIso()&&iso(parseIso(s.bk))===s.bk)) delete s.bk;   // Tag der letzten Sicherung
+    if(s.bkSeen!=null&&!(typeof s.bkSeen==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s.bkSeen)&&s.bkSeen<=todayIso())) delete s.bkSeen;   // „Daten sichern“ weggetippt
     if(s.gymU!=null&&!(typeof s.gymU==="object"&&typeof s.gymU.d==="string"&&["ids","ex","on"].every(k=>Array.isArray(s.gymU[k])))) delete s.gymU;   // letzter Gym-Import (gymimport.js)
     s.hDel=(s.hDel&&typeof s.hDel==="object"&&!Array.isArray(s.hDel))?s.hDel:{};
     s.date = s.date || todayIso(); s.ob = s.ob||{}; migrateCoach(s);
@@ -317,8 +318,8 @@ function proteinFoods(n){
   const noDairy=vegan||mei.includes("Milchprodukte"), noSoy=mei.includes("Soja"), noNuts=intol.includes("Nüsse");
   const L=[];
   if(!noDairy) L.push(intol.includes("Laktose")?"laktosefreier Skyr":"Skyr");
-  if(!vegan) L.push("Eier");
-  if(!veg) L.push("Hähnchen", "Fisch");
+  if(!vegan&&!intol.includes("Ei")) L.push("Eier");
+  if(!veg) L.push("Hähnchen"); if(!veg&&!intol.includes("Fisch")) L.push("Fisch");
   if(!noSoy) L.push("Tofu");
   L.push("Linsen", "Kichererbsen");
   if(!noNuts) L.push("Erdnüsse");
@@ -395,6 +396,7 @@ function supScore(id,goal){
   if(id==="whey"&&vegan) notes.push("Enthält Milch – passt nicht zu deiner veganen Ernährung");
   else if(id==="whey"&&(ea.meiden||[]).includes("Milchprodukte")) notes.push("Milcheiweiß – du willst Milchprodukte meiden. Pflanzliches Proteinpulver passt besser");
   else if(id==="whey"&&(ea.intol||[]).includes("Laktose")) notes.push("Enthält Laktose – wenn, dann laktosefreies Isolat oder pflanzliches Pulver");
+  if(id==="o3"&&(ea.intol||[]).includes("Fisch")) notes.push("Meist aus Fisch – bei Fischallergie nur Algenöl");
   if(id==="col"&&(vegan||ea.stil==="Vegetarisch")) notes.push("Kollagen ist tierisch – passt nicht zu deiner Ernährung");
   if(id==="whey"){
     const pimples=[].concat(((state.coach.answers||{}).haut||{}).stoert||[]).includes("Unreinheiten");
@@ -762,8 +764,8 @@ function renderModal(){
     ${[["age","Alter",state.profile.age,18,90,1],["height","Größe cm",state.profile.height,140,220,1],["target","Zielgewicht",state.profile.target,obMinTarget(),200,0.5],["waterTarget","Wassergläser",state.profile.waterTarget,4,14,1]].map(([k,l,v,min,max,step])=>`<div class="field"><label>${l}</label><div class="stepper"><button class="plus" aria-label="${l}: weniger" data-act="nudge" data-k="${k}" data-d="-${step}" data-min="${min}" data-max="${max}">−</button><b>${v}</b><button class="plus" aria-label="${l}: mehr" data-act="nudge" data-k="${k}" data-d="${step}" data-min="${min}" data-max="${max}">+</button></div></div>`).join("")}
     <div class="field"><label>Training pro Woche</label></div>
     <div class="opts">${[["Gar nicht","Gar nicht"],["1–2× pro Woche","1–2×"],["3–4× pro Woche","3–4×"],["5× oder öfter","5× +"]].map(([v,l])=>`<button class="chip ${state.profile.trainFreq===v?"on":""}" data-act="set" data-k="trainFreq" data-v="${v}">${l}</button>`).join("")}</div>
-    <div class="field"><label>Fisch</label></div>
-    <div class="opts">${[["wenig","Selten"],["oft","Oft"]].map(([v,l])=>`<button class="chip ${state.profile.fish===v?"on":""}" data-act="set" data-k="fish" data-v="${v}">${l}</button>`).join("")}</div>
+    ${dietCtx().noFish?"":`<div class="field"><label>Fisch</label></div>
+    <div class="opts">${[["wenig","Selten"],["oft","Oft"]].map(([v,l])=>`<button class="chip ${state.profile.fish===v?"on":""}" data-act="set" data-k="fish" data-v="${v}">${l}</button>`).join("")}</div>`}
     <div class="gap"></div><button class="pill primary" data-act="close">Fertig</button>`;
   if(type==="weigh") inner=weighSheet();
   if(type==="legal") inner=`<h2>Hinweise</h2><p class="sub">Nur für Erwachsene. Richtwerte, keine medizinische Beratung.</p><p class="sub">Die App ist kein Medizinprodukt. Sie dient nicht dazu, Krankheiten zu erkennen, zu behandeln, zu heilen oder zu verhindern. Bei Beschwerden bitte ärztlich abklären.</p><p class="sub">Supplements ersetzen kein Essen.</p><p class="sub">Nährwerte aus dem Bundeslebensmittelschlüssel 4.0 (Max Rubner-Institut, CC BY 4.0) und von Open Food Facts (© Open Food Facts-Mitwirkende, ODbL 1.0).</p><p class="sub">Deine Daten bleiben auf diesem Gerät.</p><p class="sub">Die Scores sind eine Einschätzung der App nach eigenen Regeln. Sie sind kein Test und kein Urteil über einzelne Marken.</p><button class="pill ghost w-full" data-act="open" data-type="quellen">Quellen ansehen</button><div class="gap"></div><button class="pill primary" data-act="close">OK</button>`;
@@ -981,7 +983,7 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="dash"){ ui.dash=el.dataset.id; ui.modal=null; }
   else if(act==="open"){
     if(el.dataset.slot) ui.addSlot=el.dataset.slot;
-    if(el.dataset.type==="rezepte"&&!el.dataset.keep){ ui.rzSlot=rzNextSlot(); ui.rzMore=false; }
+    if(el.dataset.type==="rezepte"&&!el.dataset.keep){ ui.rzSlot=rzNextSlot(); ui.rzMore=false; ui.rzF=null; state.date=todayIso(); const f=el.dataset.f; if(f&&RZ_FILTER[f]){ const has=s=>rzList(s).L.some(RZ_FILTER[f][1]); if(!has(ui.rzSlot)) ui.rzSlot=["dinner","lunch"].find(has)||ui.rzSlot; if(has(ui.rzSlot)) ui.rzF=f; } }
     if(el.dataset.type==="rezept") ui.rzP=1;
     if(el.dataset.type==="rueckblick"){ ui.rb={mode:"w",off:0}; ui.rbImg=null; }
     if(el.dataset.type==="gym"){ ui.gymRes=null; ui.gymErr=false; }
@@ -1019,9 +1021,14 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="dish-del"){ if(ui.dishDel!==el.dataset.id) ui.dishDel=el.dataset.id; else { state.dishes=dishes().filter(x=>x.id!==el.dataset.id); ui.dishDel=null; ui.modal=null; save(); toast("Gelöscht"); } }
   else if(act==="rz-slot"){ ui.rzSlot=el.dataset.v; ui.rzMore=false; }
   else if(act==="rz-more"){ ui.rzMore=true; }
+  else if(act==="rz-filter"){ ui.rzF=ui.rzF===el.dataset.v?null:el.dataset.v; ui.rzMore=false; }
+  else if(act==="rz-fav"){ rzFav(el.dataset.id); save(); }
+  else if(act==="rz-side"){ rzSwap(el.dataset.id); save(); }
+  else if(act==="rz-hide"){ const back=rzHide(el.dataset.id); save(); openModal("rezepte"); toast("Wird nicht mehr vorgeschlagen",{fn:back}); return; }
+  else if(act==="rz-allback"){ rzMem().no=[]; save(); }
   else if(act==="rz-pers"){ ui.rzP=+el.dataset.v||1; }
   else if(act==="rz-add"){ const n=rzAdd(el.dataset.id); if(!n) return; ui.modal=null; syncAuto(state.date); save(); toast("Im Tagebuch",addedUndo(n)); }
-  else if(act==="undo-meal"){ const u=ui.undo; ui.undo=null; ui.toast=null; if(u&&u.uids){ const d=day(u.date); d.meals=d.meals.filter(x=>!u.uids.includes(x.uid)); if(u.water) d.water=Math.max(0,(d.water||0)-u.water); syncAuto(u.date); save(); } else if(u&&u.m){ day(u.date).meals.splice(Math.min(u.i,day(u.date).meals.length),0,u.m); syncAuto(u.date); save(); } }
+  else if(act==="undo-meal"){ const u=ui.undo; ui.undo=null; ui.toast=null; if(u&&u.fn){ u.fn(); save(); } else if(u&&u.uids){ const d=day(u.date); d.meals=d.meals.filter(x=>!u.uids.includes(x.uid)); if(u.water) d.water=Math.max(0,(d.water||0)-u.water); syncAuto(u.date); save(); } else if(u&&u.m){ day(u.date).meals.splice(Math.min(u.i,day(u.date).meals.length),0,u.m); syncAuto(u.date); save(); } }
   else if(act==="scan-tab"){ ui.scanTab=el.dataset.v==="fav"?"fav":"alle"; }
   else if(act==="fav"){ const on=favToggle(el.dataset.id); toast(on?"Zu den Favoriten":"Aus den Favoriten"); return; }
   else if(act==="ai-mic"){ if(!p.micOk&&!ui.listening){ ui.aiText=(document.getElementById("ai-text")||{}).value||ui.aiText; openModal("micok"); return; } aiMic(); return; }
@@ -1291,6 +1298,7 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="own-toggle"){ p.kcalOwnOn=!p.kcalOwnOn; if(p.kcalOwnOn&&!+p.kcalOwn) p.kcalOwn=targets(true).kcal; save(); }
   else if(act==="own-nudge"){ p.kcalOwn=(ownKcal()||targets(true).kcal)+(+el.dataset.d); p.kcalOwn=ownKcal(); save(); }
   else if(act==="adapt-seen"){ if(state.adapt){ state.adapt.seen=true; save(); } }
+  else if(act==="bk-seen"){ state.bkSeen=todayIso(); save(); }
   else if(act==="set-lang"){ p.lang=el.dataset.v; ui.modal=null; save(); render(); setTimeout(()=>location.reload(),60); return; }
   else if(act==="theme"){ p.theme=el.dataset.v; save(); applyTheme(); }
   else if(act==="start-empty"){

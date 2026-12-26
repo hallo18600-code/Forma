@@ -19,7 +19,7 @@ function renderHeute(){
       </div>
     </div>
     ${dayScoreRow()}
-    ${adaptNote()}
+    ${adaptNote()||bkNote()}
     <div class="section"><h2>Mahlzeiten</h2><button class="link" data-act="open" data-type="custom">Mehr</button></div>
     <div class="card meals">
       ${SLOTS.map(slot=>{

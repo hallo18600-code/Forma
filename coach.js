@@ -148,7 +148,7 @@ function coachQuiz(id){
       {k:"energie", q:"Wie ist deine Energie am Nachmittag?", opts:["Konstant","Tief nach dem Essen","Ständig müde"], emo:{"Konstant":"⚡","Tief nach dem Essen":"🥱","Ständig müde":"😴"}},
       {k:"gemuese", q:"Wie oft isst du Gemüse oder Salat?", opts:["Selten","1× am Tag","2× am Tag oder öfter"], emo:{"Selten":"🫥","1× am Tag":"🥕","2× am Tag oder öfter":"🥦"}},
       {k:"bauch", q:"Fühlt sich dein Bauch oft aufgebläht an?", opts:["Oft","Manchmal","Selten"], emo:{"Oft":"🎈","Manchmal":"🙂","Selten":"👍"}},
-      {k:"intol", q:"Verträgst du etwas nicht?", multi:true, none:"Nein, alles okay", opts:["Laktose","Gluten","Nüsse","Nein, alles okay"], emo:{"Laktose":"🥛","Gluten":"🌾","Nüsse":"🥜","Nein, alles okay":"👍"}},
+      {k:"intol", q:"Verträgst du etwas nicht?", multi:true, none:"Nein, alles okay", opts:["Laktose","Gluten","Nüsse","Ei","Fisch","Nein, alles okay"], emo:{"Laktose":"🥛","Gluten":"🌾","Nüsse":"🥜","Ei":"🥚","Fisch":"🐟","Nein, alles okay":"👍"}},
       {k:"wasser", q:"Wie viel trinkst du am Tag?", opts:["Unter 1 Liter","1–2 Liter","Über 2 Liter"], emo:{"Unter 1 Liter":"🥤","1–2 Liter":"💧","Über 2 Liter":"🌊"}},
       {k:"trink", q:"Wie oft trinkst du Zuckergetränke?", opts:["Täglich","Manchmal","Nie"]},
       {k:"alk", q:"Wie oft trinkst du Alkohol?", opts:["Mehrmals pro Woche","Am Wochenende","Selten oder nie"]}
@@ -691,7 +691,7 @@ function schlafAdvice(a){
   const enough=ms?(ms.v>=7&&ms.short<=ms.n*0.4):(a.stunden==="7–8"||a.stunden==="Über 8"), short=ms?(ms.v<7||ms.short>=ms.n*0.5):(a.stunden==="Unter 6"||a.stunden==="6–7");
   const wkDebt=sw&&sw.wd<7&&sw.we-sw.wd>=1.5;
   const sway=!!(sv&&(sv.sd>=1.5||sv.max-sv.min>=4));
-  if(sway) g.push([tip("Feste Schlafzeiten",`Schlaf schwankt stark (${de(sv.min,1)}–${de(sv.max,1)} h)`,LK.sleepFood?`Nach kurzen Nächten Tages-Score Ø ${LK.sleepFood.short} statt ${LK.sleepFood.ok}. Snacks vorher planen: ${foodList([["Eier",!dietCtx().vegan],["Obst",true],["Nüsse",!dietCtx().noNuts],["Hummus",dietCtx().vegan]],3)}.`:"Möglichst gleiche Zeiten helfen der inneren Uhr, auch bei wechselnden Diensten.",{data:1})]);
+  if(sway) g.push([tip("Feste Schlafzeiten",`Schlaf schwankt stark (${de(sv.min,1)}–${de(sv.max,1)} h)`,LK.sleepFood?`Nach kurzen Nächten Tages-Score Ø ${LK.sleepFood.short} statt ${LK.sleepFood.ok}. Snacks vorher planen: ${foodList([["Eier",!dietCtx().noEgg],["Obst",true],["Nüsse",!dietCtx().noNuts],["Hummus",dietCtx().vegan]],3)}.`:"Möglichst gleiche Zeiten helfen der inneren Uhr, auch bei wechselnden Diensten.",{data:1})]);
   if(wkDebt) g.push([tip("Unter der Woche früher",`Unter der Woche Ø ${de(sw.wd,1)} h`,`Am Wochenende Ø ${de(sw.we,1)} h. 30 Min früher ins Bett statt nachschlafen.`,{data:1})]);
   if(a.morgen==="Gerädert"&&enough)
     g.push([tip(null,"Schnarchen? Ärztlich abklären","Wer trotz genug Schlaf müde ist, hat manchmal nächtliche Atemaussetzer.",{must:1})]);
@@ -865,7 +865,7 @@ function gesundheitAdvice(a){
   const dc=dietCtx();
   if(a.energie==="Ständig müde") g.push([tip(null,"Blutwerte ärztlich prüfen lassen","Z. B. Ferritin, B12, Vitamin D und Schilddrüse – häufige Ursachen für dauerhafte Müdigkeit.",{must:1}),
     dc.veg?tip("Eisen",dc.noGluten?"Linsen, Quinoa, Kürbiskerne mit Paprika oder Zitrone":"Linsen, Hafer, Kürbiskerne mit Paprika oder Zitrone","Eisen aus Pflanzen wird schlechter aufgenommen. Vitamin C in derselben Mahlzeit hilft.",{e:"🫘"})
-      :tip("Eisen & B12",dc.noRed?"Fisch, Geflügel und Hülsenfrüchte mit Vitamin C":"Rotes Fleisch 1–2× pro Woche, Leber gelegentlich",dc.noRed?"Liefern Eisen, Fisch dazu B12. Vitamin C aus Paprika oder Zitrone hilft bei der Aufnahme.":"Eisen aus Fleisch nimmt der Körper deutlich besser auf als aus Pflanzen. Leber ist sehr reich an Vitamin A, darum nur gelegentlich.",{e:"🥩"}),
+      :tip("Eisen & B12",dc.noRed?(dc.noFish?"Geflügel und Hülsenfrüchte mit Vitamin C":"Fisch, Geflügel und Hülsenfrüchte mit Vitamin C"):"Rotes Fleisch 1–2× pro Woche, Leber gelegentlich",dc.noRed?dc.noFish?"Liefern Eisen. Vitamin C aus Paprika oder Zitrone hilft bei der Aufnahme.":"Liefern Eisen, Fisch dazu B12. Vitamin C aus Paprika oder Zitrone hilft bei der Aufnahme.":"Eisen aus Fleisch nimmt der Körper deutlich besser auf als aus Pflanzen. Leber ist sehr reich an Vitamin A, darum nur gelegentlich.",{e:"🥩"}),
     tip("Tageslicht am Morgen","Morgens 10 Min raus","Tageslicht macht wach.")]);
   if(a.energie==="Tief nach dem Essen") g.push([tip("Erst Gemüse & Protein","Erst Gemüse & Protein, dann Beilage","Der Blutzucker steigt langsamer, das Tief danach ist kleiner."),
     tip("10 Min gehen","10 Min gehen nach dem Essen","Bewegung senkt den Blutzucker nach dem Essen.")]);
@@ -906,7 +906,7 @@ function gesundheitAdvice(a){
     const noMilk=intol.includes("Laktose")||(a.meiden||[]).includes("Milchprodukte");
     // Bei „Ständig müde“ steht der Eisen-Tipp schon oben
     g.push([a.energie==="Ständig müde"?null:tip("Eisen + Vitamin C",intol.includes("Gluten")||dietCtx().noGluten?"Linsen & Quinoa mit Paprika/Zitrone":"Linsen & Hafer mit Paprika/Zitrone","Vitamin C verbessert die Aufnahme von Eisen."),
-      tip("B12 im Blick",noMilk?"Täglich Eier":"Täglich Milch, Ei oder Käse","Sonst B12 als Supplement ergänzen.",{sup:"b12"})]);
+      tip("B12 im Blick",noMilk?(dietCtx().noEgg?"Vitamin B12 ergänzen":"Täglich Eier"):dietCtx().noEgg?"Täglich Milch oder Käse":"Täglich Milch, Ei oder Käse","Sonst B12 als Supplement ergänzen.",{sup:"b12"})]);
   }
   const d=dietCtx();
   // Fisch selten: Omega-3 (nicht bei vegetarisch, das deckt omegaTip mit Pflanzen/Algen ab)
@@ -914,9 +914,9 @@ function gesundheitAdvice(a){
   if(d.primal||(a.meiden||[]).includes("Fertigprodukte")) g.push([
     (()=>{ const c=coachData(); return pwLow||c.protein&&c.protein.v>=targets().protein*0.9; })()?null:tip("Protein zuerst","Jede Mahlzeit um "+proteinFoodTxt(d)+" bauen","Eiweiß sättigt am stärksten. So bleibt weniger Hunger auf Snacks.",{e:"🍳"}),
     tip("Echte Lebensmittel","Einkaufen: wenige Zutaten, kaum Verpackung",upfTxt(),{e:"🥩"})]);
-  if(d.primal&&!d.veg&&!d.noMilk) g.push([tip("Echte Fette","Butter, Olivenöl, Eier statt Light-Produkte","Natürliche Fette machen satt und liefern fettlösliche Vitamine (A, D, E, K).",{e:"🧈"})]);
+  if(d.primal&&!d.veg&&!d.noMilk&&!d.noEgg) g.push([tip("Echte Fette","Butter, Olivenöl, Eier statt Light-Produkte","Natürliche Fette machen satt und liefern fettlösliche Vitamine (A, D, E, K).",{e:"🧈"})]);
   let items=pickTips(g,4);
-  if(!items.length) items=[tip("Echte Lebensmittel","Weiter so: "+(d.veg?"Gemüse, Hülsenfrüchte, Obst":"Fleisch, Fisch, Eier, Obst, Gemüse"),"Naturbelassene Lebensmittel sind die beste Grundlage.",{e:"🥗"})];
+  if(!items.length) items=[tip("Echte Lebensmittel","Weiter so: "+(d.veg?"Gemüse, Hülsenfrüchte, Obst":d.noFish||d.noEgg?"Fleisch, Obst, Gemüse":"Fleisch, Fisch, Eier, Obst, Gemüse"),"Naturbelassene Lebensmittel sind die beste Grundlage.",{e:"🥗"})];
   return {lead:`${a.stil||"–"} · Energie: ${a.energie||"–"}`, routine:sumRoutine("Gesundheit",items,"",`${glasses} Gläser Wasser`), items, note};
 }
 // ---------- Von innen: Ernährung passend zum Thema ----------
@@ -926,7 +926,7 @@ function dietCtx(){
   const e=(state.coach.answers||{}).gesundheit||{}, m=e.meiden||[], i=e.intol||[];
   const vegan=e.stil==="Vegan", veg=vegan||e.stil==="Vegetarisch";
   return { vegan, veg, primal:["Primal","Whole Foods"].includes(e.stil), noRed:veg||m.includes("Rotes Fleisch"), noPork:m.includes("Schweinefleisch"),
-    noMilk:vegan||m.includes("Milchprodukte")||i.includes("Laktose"), noNuts:i.includes("Nüsse"), noSugar:m.includes("Zucker"),
+    noMilk:vegan||m.includes("Milchprodukte")||i.includes("Laktose"), noNuts:i.includes("Nüsse"), noEgg:vegan||i.includes("Ei"), noFish:veg||i.includes("Fisch"), noSugar:m.includes("Zucker"),
     fishRare:(()=>{ const x=(coachData()||{}).diet; return x&&x.fishWk!=null?x.fishWk<2:state.profile.fish!=="oft"; })(), noProc:m.includes("Fertigprodukte"), noSoy:m.includes("Soja"), noGluten:i.includes("Gluten")||m.includes("Gluten") };
 }
 // Liste aus [Text, Bedingung] → "A, B und C" (nur erlaubte, höchstens n)
@@ -935,11 +935,11 @@ function foodList(pairs,n){ let l=pairs.filter(([,ok])=>ok!==false).map(([t])=>t
   const loc=typeof LANG!=="undefined"&&LANG!=="de"; if(loc) l=l.map(t=>tr(t).toLowerCase());
   const und=loc?tr("und"):"und"; return l.length>1?l.slice(0,-1).join(", ")+" "+und+" "+l[l.length-1]:l[0]||""; }
 function omegaTip(d,why){
-  if(d.veg) return tip("Omega-3",d.vegan?(d.noNuts?"Algenöl oder täglich Leinöl":"Algenöl oder täglich Leinöl & Walnüsse"):(d.noNuts?"Leinöl und Omega-3-Eier":"Leinöl, Walnüsse, Omega-3-Eier"),`${why} Pflanzen liefern nur die Vorstufe, Algenöl enthält EPA und DHA direkt.`,{e:"🐟",sup:"o3"});
+  if(d.noFish) return tip("Omega-3",d.noEgg?(d.noNuts?"Algenöl oder täglich Leinöl":"Algenöl oder täglich Leinöl & Walnüsse"):(d.noNuts?"Leinöl und Omega-3-Eier":"Leinöl, Walnüsse, Omega-3-Eier"),`${why} Pflanzen liefern nur die Vorstufe, Algenöl enthält EPA und DHA direkt.`,{e:"🐟",sup:"o3"});
   return tip("Fetter Fisch","2× pro Woche fetter Fisch","Lachs, Makrele, Hering oder Sardinen. "+why,{e:"🐟"});
 }
 function proteinFoodTxt(d){
-  return foodList([["Eier",!d.vegan],["Rindfleisch",!d.noRed],["Fisch",!d.veg],["Hähnchen",!d.veg],["Skyr oder Quark",!d.noMilk],["Linsen",d.veg],["Tofu",d.vegan&&!d.noSoy],["Bohnen",d.vegan]],3);
+  return foodList([["Eier",!d.noEgg],["Rindfleisch",!d.noRed],["Fisch",!d.noFish],["Hähnchen",!d.veg],["Skyr oder Quark",!d.noMilk],["Linsen",d.veg],["Tofu",d.vegan&&!d.noSoy],["Bohnen",d.vegan]],3);
 }
 function foodTips(id,a){
   const d=dietCtx(), out=[];
@@ -966,7 +966,7 @@ function foodTips(id,a){
       if(L.length) out.push(tip("4-Wochen-Test","4 Wochen wenig "+L.join(" und "),dTxt+`Bei manchen Menschen hängen Unreinheiten mit ${[d.noSugar?null:"stark zuckerhaltigem Essen", d.noMilk?null:"Milch"].filter(Boolean).join(" und ")} zusammen. Der Test zeigt, ob das bei dir so ist.`,{e:L[0]==="Milch"?"🥛":"🍬"}));
     }
     if(st.includes("Unreinheiten")||st.includes("Glänzt / große Poren"))
-      out.push(tip("Zink aus dem Essen","Zinkreich essen: "+foodList([["Rindfleisch",!d.noRed],["Austern",!d.veg],["Eier",!d.vegan],["Kürbiskerne",true],["Linsen",d.veg]],3),"Zink trägt zur Erhaltung normaler Haut bei.",{e:d.noRed?"🫘":"🥩"}));
+      out.push(tip("Zink aus dem Essen","Zinkreich essen: "+foodList([["Rindfleisch",!d.noRed],["Austern",!d.noFish],["Eier",!d.noEgg],["Kürbiskerne",true],["Linsen",d.veg]],3),"Zink trägt zur Erhaltung normaler Haut bei.",{e:d.noRed?"🫘":"🥩"}));
     if(st.some(x=>["Trockenheit","Wirkt stumpf","Rötung"].includes(x)))
       out.push(omegaTip(d,d.veg?"Omega-3 gehört zu den lebensnotwendigen Fetten.":"Fetter Fisch liefert Omega-3 (EPA und DHA)."));
     if(st.some(x=>["Erste Fältchen","Pigmentflecken","Wirkt stumpf"].includes(x)))
@@ -984,7 +984,7 @@ function foodTips(id,a){
     // Eisen nur bei gleichmäßig dünner werdendem Haar (dort kann Eisenmangel mitspielen) – nicht bei Spliss oder Geheimratsecken
     if(a.stoert==="Fallen viel aus"&&a.ausfall==="Überall dünner")
       out.push(d.noRed&&d.veg?tip("Eisen","Linsen & Kürbiskerne mit Paprika oder Zitrone","Eisen trägt zu einem normalen Sauerstofftransport bei. Vitamin C erhöht die Eisenaufnahme. Bei starkem Haarausfall Ferritin ärztlich prüfen lassen.",{e:"🫘"})
-        :tip("Eisen",d.noRed?"Eier, Fisch, Linsen mit Vitamin C":"1–2× pro Woche rotes Fleisch",d.noRed?"Eisen trägt zu einem normalen Sauerstofftransport bei. Bei starkem Haarausfall Ferritin ärztlich prüfen lassen.":"Eisen aus Fleisch nimmt der Körper deutlich besser auf als aus Pflanzen. Bei starkem Haarausfall Ferritin ärztlich prüfen lassen.",{e:"🥩"}));
+        :tip("Eisen",d.noRed?(d.noEgg||d.noFish?"Linsen & Kürbiskerne mit Paprika oder Zitrone":"Eier, Fisch, Linsen mit Vitamin C"):"1–2× pro Woche rotes Fleisch",d.noRed?"Eisen trägt zu einem normalen Sauerstofftransport bei. Bei starkem Haarausfall Ferritin ärztlich prüfen lassen.":"Eisen aus Fleisch nimmt der Körper deutlich besser auf als aus Pflanzen. Bei starkem Haarausfall Ferritin ärztlich prüfen lassen.",{e:"🥩"}));
   }
   if(id==="schlaf"){
     if(a.ein!=="Geht schnell"||a.morgen==="Gerädert")
@@ -1040,10 +1040,10 @@ function coachToday(){
   // Abnehmziel erreicht: zuerst feiern und auf ein neues Ziel hinweisen (die App rechnet ab jetzt mit Halten)
   { const p=state.profile; if(isToday&&p.goal==="lose"&&+p.target>0&&(+p.weight||0)<=+p.target) hints.push({e:"🎉",t:"Zielgewicht erreicht",d:"Jetzt halten oder neues Ziel setzen",go:"profil"}); }
   if(!d.meals.length) hints.push({e:"🍽️",t:"Erste Mahlzeit eintragen",d:"Dann passen die Tipps zu deinem Tag",go:"heute"});
-  else if(wo.length&&gap>15) hints.push({e:"💪",t:`Noch ${gap} g Protein`,d:food,bar:pBar,go:"heute"});
+  else if(wo.length&&gap>15) hints.push({e:"💪",t:`Noch ${gap} g Protein`,d:food,bar:pBar,go:"heute",rz:isToday&&"prot"});
   else{ // Erwarteter Anteil bis jetzt (morgens nicht schon „zu wenig“ melden)
     const h=isToday?new Date().getHours():24, exp=h<11?0.25:h<15?0.5:h<19?0.75:1;
-    if(tot.protein<t.protein*exp*0.6) hints.push({e:"🥚",t:`Protein ${Math.round(tot.protein)} / ${t.protein} g`,d:food,bar:pBar,go:"heute"}); }
+    if(tot.protein<t.protein*exp*0.6) hints.push({e:"🥚",t:`Protein ${Math.round(tot.protein)} / ${t.protein} g`,d:food,bar:pBar,go:"heute",rz:isToday&&"prot"}); }
   let train=null;
   if(!wo.length){
     const last=[...state.workouts].filter(w=>w.date<=state.date).sort((a,b)=>a.date<b.date?1:-1)[0];
@@ -1074,7 +1074,7 @@ function renderCoach(){
   const tip = coachToday()[0];
   return `<div class="scroll pad">
     <div class="topbar"><div><h1>Coach</h1><div class="sub">Ein paar Fragen, dann ein einfacher Plan</div></div></div>
-    ${tip?`<button class="card tipcard" ${tip.area?`data-act="open" data-type="area" data-id="${tip.area}"`:`data-act="tab" data-v="${tip.go}"`}><span class="tip-ico">${tip.e}</span><span class="grow"><span class="tipk">Tipp für heute</span><b>${tip.t}</b>${tip.bar!=null?`<span class="tip-bar"><i style="width:${Math.round(tip.bar*100)}%"></i></span>`:""}<span class="sub">${tip.d}</span></span><span class="chev">›</span></button>`:""}
+    ${tip?`<button class="card tipcard" ${tip.rz?`data-act="open" data-type="rezepte" data-f="${tip.rz}"`:tip.area?`data-act="open" data-type="area" data-id="${tip.area}"`:`data-act="tab" data-v="${tip.go}"`}><span class="tip-ico">${tip.e}</span><span class="grow"><span class="tipk">Tipp für heute</span><b>${tip.t}</b>${tip.bar!=null?`<span class="tip-bar"><i style="width:${Math.round(tip.bar*100)}%"></i></span>`:""}<span class="sub">${tip.d}</span></span><span class="chev">›</span></button>`:""}
     <div class="section"><h2>Deine Themen</h2></div>
     <div class="card meals">
     ${coachTopics().sort((a,b)=>coachPrio(b.id)-coachPrio(a.id)).map(t=>{
@@ -1292,7 +1292,8 @@ function areaSheet(id){
     if(i.grp&&i.grp!==grp){ grp=i.grp; rows.push(`<div class="tipgrp">${esc(grp)}</div>`); }
     const label=tipLabel(i), prod=i.product&&allItems().some(x=>x.id===i.product);
     const more=`${label!==i.title?`<b>${esc(i.title)}</b>`:""}${i.detail?`<span>„${esc(i.detail)}“</span>`:""}`
-      +(i.act?`<button class="link" data-act="${i.act}" data-v="${i.v}">${i.label} ›</button>`:prod?`<button class="link" data-act="open" data-type="product" data-id="${i.product}">Produkt ansehen ›</button>`:"");
+      +(i.act?`<button class="link" data-act="${i.act}" data-v="${i.v}">${i.label} ›</button>`:prod?`<button class="link" data-act="open" data-type="product" data-id="${i.product}">Produkt ansehen ›</button>`:"")
+      +(rzF=>rzF?`<button class="link" data-act="open" data-type="rezepte" data-f="${rzF}">Passende Rezepte ›</button>`:"")(i.act||prod?"":/Fisch|Omega-3/.test((i.k||"")+i.title)?(dietCtx().noFish?"":"fish"):/Protein/.test((i.k||"")+i.title)?"prot":"");
     rows.push(fold(i.e||tipIcon(i,id),label,"",more));
   });
   if(advice.note) rows.push(fold("⚠️",/arzt/i.test(advice.note)?"Wann zum Arzt":"Wichtig","",`<span>${esc(advice.note)}</span>`));
@@ -1332,7 +1333,7 @@ function supsSheet(){
   const rec=recommendStack();
   const rest=SUPS.filter(p=>!rec.some(r=>r.id===p.id));
   return `<h2>Dein Stack</h2>
-    <p class="sub">${goalName()} · Protein heute ${Math.round(totals().protein)} / ${targets().protein} g · Fisch: ${state.profile.fish==="oft"?"jede Woche":"selten"}</p>
+    <p class="sub">${goalName()} · Protein heute ${Math.round(totals().protein)} / ${targets().protein} g${dietCtx().noFish?"":` · Fisch: ${state.profile.fish==="oft"?"jede Woche":"selten"}`}</p>
     ${rec.map(r=>{ const p=SUPS.find(x=>x.id===r.id); return `<button class="food" data-act="open" data-type="product" data-id="${p.id}">
       <div class="thumb">${esc(p.emoji)}</div><div class="grow"><b>${p.name}</b><div class="sub">${r.why}</div></div>
       <div class="score ${scoreClass(r.score)}">${r.score}</div></button>`; }).join("")}
