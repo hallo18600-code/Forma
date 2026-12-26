@@ -795,6 +795,7 @@ function renderModal(){
   if(type==="dish") inner=dishSheet(payload);
   if(type==="rezepte") inner=rzSheet();
   if(type==="rezept") inner=rzDetail(payload);
+  if(type==="rz-zutaten"){ ui.rzAll=false; inner=rzPickSheet(); }
   if(type==="dish-save") inner=dishSaveSheet();
   if(type==="broken") inner=`<h2>Daten nicht lesbar</h2><p class="sub">Deine gespeicherten Daten ließen sich nicht öffnen. Die App hat eine Kopie aufgehoben.</p><p class="sub">Sichere sie als Datei und schick sie an diese Adresse, dann können wir helfen: <b class="notr nw">${ANBIETER.mail}</b></p><p class="sub">Achtung: Darin stehen deine Einträge.</p><div class="gap"></div><button class="pill primary" data-act="broken-save">Kopie sichern</button><div class="gap"></div><button class="pill ghost w-full" data-act="close">Später</button>`;
   if(type==="micok") inner=`<h2>Spracheingabe</h2><p class="sub">Das Gesprochene verarbeitet die Spracherkennung deines Geräts oder Browsers, z. B. Apple oder Google, eventuell auch in den USA. Daraus können Angaben zu deiner Ernährung hervorgehen. Die App selbst speichert keine Aufnahme.</p><p class="sub">Freiwillig. Widerrufen kannst du jederzeit unter Profil → Datenschutz.</p><div class="gap"></div><button class="pill primary" data-act="mic-ok">Einverstanden</button><div class="gap"></div><button class="pill ghost w-full" data-act="mic-no">Lieber tippen</button>`;
@@ -821,7 +822,7 @@ function render(){ try{ ensureRoutine(); }catch(e){} try{ adaptCheck(); }catch(e
   if(ui.toast) html += `<div class="toast" role="status">${esc(ui.toast)}${ui.undo?` <button class="toast-undo" data-act="undo-meal">Rückgängig</button>`:""}</div>`;
   // Scroll-Positionen merken, damit ein Neuaufbau (Tipp, Toast, Timer) nicht nach oben springt
   // Jede Art von Scroll-Bereich einzeln merken (auch Übungs-Detailseite und Leisten zum Wischen)
-  const SCR=[".scroll",".sheet-card",".exi-scroll",".units"];
+  const SCR=[".scroll",".sheet-card",".exi-scroll",".units",".rz-chips"];
   const keep=SCR.map(q=>[...root.querySelectorAll(q)].map(n=>[n.scrollTop,n.scrollLeft]));
   const view=!state.onboarded?"ob:"+state.step:ui.workout?"w":ui.plan?"p":ui.dash?"d:"+ui.dash:"t:"+state.tab;
   const was=ui._view, had=!!ui._modal, same=was===view, exSame=ui._exi===(ui.exInfo&&ui.exInfo.id), mSame=ui._modal===(ui.modal&&ui.modal.type);
@@ -923,7 +924,7 @@ function modalBack(){
     const f=ui.from; if(f.type==="scan") ui.scanView="list"; openModal(f.type,f.payload); return true;
   }
   if(m.type==="scan"&&ui.scanView&&ui.scanView!=="list"){ stopCam(); ui.scanView="list"; render(); return true; }
-  if(m.type==="rezept"){ openModal("rezepte"); return true; }
+  if(m.type==="rezept"||m.type==="rz-zutaten"){ openModal("rezepte"); return true; }
   if(m.type==="backup"&&ui.bk&&ui.bk.back){ bkBack(); return true; }
   return false;
 }
@@ -983,7 +984,7 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="dash"){ ui.dash=el.dataset.id; ui.modal=null; }
   else if(act==="open"){
     if(el.dataset.slot) ui.addSlot=el.dataset.slot;
-    if(el.dataset.type==="rezepte"&&!el.dataset.keep){ ui.rzSlot=rzNextSlot(); ui.rzMore=false; ui.rzF=null; state.date=todayIso(); const f=el.dataset.f; if(f&&RZ_FILTER[f]){ const has=s=>rzList(s).L.some(RZ_FILTER[f][1]); if(!has(ui.rzSlot)) ui.rzSlot=["dinner","lunch"].find(has)||ui.rzSlot; if(has(ui.rzSlot)) ui.rzF=f; } }
+    if(el.dataset.type==="rezepte"&&!el.dataset.keep){ ui.rzSlot=rzNextSlot(); ui.rzMore=false; ui.rzF=null; ui.rzRate=false; state.date=todayIso(); const f=el.dataset.f; ui.rzAll=!!f; if(f&&RZ_FILTER[f]){ const has=s=>rzList(s).L.some(RZ_FILTER[f][1]); if(!has(ui.rzSlot)) ui.rzSlot=["dinner","lunch"].find(has)||ui.rzSlot; if(has(ui.rzSlot)) ui.rzF=[f]; } }
     if(el.dataset.type==="rezept") ui.rzP=1;
     if(el.dataset.type==="rueckblick"){ ui.rb={mode:"w",off:0}; ui.rbImg=null; }
     if(el.dataset.type==="gym"){ ui.gymRes=null; ui.gymErr=false; }
@@ -1021,7 +1022,9 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="dish-del"){ if(ui.dishDel!==el.dataset.id) ui.dishDel=el.dataset.id; else { state.dishes=dishes().filter(x=>x.id!==el.dataset.id); ui.dishDel=null; ui.modal=null; save(); toast("Gelöscht"); } }
   else if(act==="rz-slot"){ ui.rzSlot=el.dataset.v; ui.rzMore=false; }
   else if(act==="rz-more"){ ui.rzMore=true; }
-  else if(act==="rz-filter"){ ui.rzF=ui.rzF===el.dataset.v?null:el.dataset.v; ui.rzMore=false; }
+  else if(act==="rz-filter"){ const F=rzFs(), k=el.dataset.v; ui.rzF=F.includes(k)?F.filter(x=>x!==k):[...F,k]; ui.rzMore=false; }
+  else if(act==="rz-have"){ rzHaveToggle(el.dataset.v); save(); }
+  else if(act==="rz-have0"){ rzMem().have=[]; ui.rzMore=false; save(); }
   else if(act==="rz-fav"){ rzFav(el.dataset.id); save(); }
   else if(act==="rz-side"){ rzSwap(el.dataset.id); save(); }
   else if(act==="rz-hide"){ const back=rzHide(el.dataset.id); save(); openModal("rezepte"); toast("Wird nicht mehr vorgeschlagen",{fn:back}); return; }

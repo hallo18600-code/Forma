@@ -84,10 +84,30 @@ function rzOk(r,d){
 }
 // Eigene Auswahl: gemerkte Rezepte, ausgeblendete, getauschte Beilagen und was zuletzt gekocht wurde
 function rzMem(){ const o=x=>x&&typeof x==="object"&&!Array.isArray(x), A=x=>Array.isArray(x)?x:[]; let m=state.rz; if(!o(m)) m=state.rz={};
-  const known=id=>RZ.some(r=>r.id===id); m.fav=A(m.fav).filter(known); m.no=A(m.no).filter(known); m.side=o(m.side)?m.side:{}; m.log=A(m.log).filter(x=>o(x)&&known(x.id)&&typeof x.d==="string").slice(-60); return m; }
-// Rezept mit der gewählten Beilage (gleich viele Kalorien wie die ursprüngliche)
+  const known=id=>RZ.some(r=>r.id===id); m.fav=A(m.fav).filter(known); m.no=A(m.no).filter(known); m.have=A(m.have).filter((x,i,L)=>typeof x==="string"&&RZ_NAME[x]&&L.indexOf(x)===i); m.side=o(m.side)?m.side:{}; m.log=A(m.log).filter(x=>o(x)&&known(x.id)&&typeof x.d==="string").slice(-60); return m; }
+// ---------- „Was hast du da?“: Zutaten zum Antippen ----------
+// [id, kurzer Name, Emoji, weitere Zutaten, die damit auch als vorhanden gelten]
+const RZ_PICK=[
+  ["Fleisch, Fisch und Ei",[["huhn","Hähnchen","🍗",["g-hahnchenschenkel"]],["rind","Hackfleisch","🥩"],["g-rindersteak","Steak","🥩"],["lachs","Lachs","🐟"],["g-kabeljau","Kabeljau","🐟"],["thunfisch","Thunfisch","🐟"],["g-garnelen","Garnelen","🦐"],["ei","Eier","🥚"]]],
+  ["Tofu und Hülsenfrüchte",[["tofu","Tofu","🥢"],["g-kichererbsen","Kichererbsen","🫛"],["linsen","Linsen","🫘"],["g-kidneybohnen","Kidneybohnen","🫘"],["g-hummus","Hummus","🥣"]]],
+  ["Beilagen und Getreide",[["reis","Reis","🍚"],["kartoffel","Kartoffeln","🥔",["g-kartoffelpuree"]],["g-susskartoffel","Süßkartoffel","🍠"],["g-vollkornnudeln-gekocht","Vollkornnudeln","🍝"],["g-quinoa-gekocht","Quinoa","🌾"],["hafer","Haferflocken","🥣"],["brot","Vollkornbrot","🍞",["g-vollkorntoast","g-knackebrot"]]]],
+  ["Gemüse",[["g-tomate","Tomaten","🍅"],["g-paprika","Paprika","🫑"],["brokkoli","Brokkoli","🥦"],["g-karotte","Karotten","🥕"],["g-gurke","Gurke","🥒"],["g-salat","Salat","🥬",["g-rucola"]],["g-spinat","Spinat","🥬"],["avocado","Avocado","🥑"],["g-champignons","Champignons","🍄"],["g-grune-bohnen","Grüne Bohnen","🫛"],["g-lauch","Lauch","🥬"],["g-aubergine","Aubergine","🍆"],["g-kurbis","Kürbis","🎃"],["g-mais","Mais","🌽"],["g-spargel","Spargel","🌱"],["g-rotkohl","Rotkohl","🥬"],["g-radieschen","Radieschen","🌱"],["g-oliven","Oliven","🫒"]]],
+  ["Obst",[["banane","Banane","🍌"],["apfel","Apfel","🍎"],["beeren","Blaubeeren","🫐"],["g-erdbeeren","Erdbeeren","🍓"],["g-himbeeren","Himbeeren","🍓"],["g-brombeeren","Brombeeren","🫐"],["g-kiwi","Kiwi","🥝"],["g-mango","Mango","🥭"],["g-ananas","Ananas","🍍"],["g-granatapfel","Granatapfel","🍎"],["g-datteln","Datteln","🌴",["g-rosinen"]]]],
+  ["Milch und Käse",[["skyr","Skyr","🥛"],["quark","Quark","🥛"],["joghurt","Joghurt","🥛",["g-griechischer-joghurt"]],["g-huttenkase","Hüttenkäse","🧀"],["g-feta","Feta","🧀"],["g-mozzarella","Mozzarella","🧀"],["g-parmesan","Parmesan","🧀"],["g-vollmilch","Milch","🥛"],["g-sahne","Sahne","🥛"],["g-sojadrink","Sojadrink","🥛"]]],
+  ["Nüsse und Kerne",[["g-walnusse","Walnüsse","🌰"],["mandeln","Mandeln","🌰"],["g-cashewkerne","Cashewkerne","🥜"],["erdnuss","Erdnussbutter","🥜"],["g-chiasamen","Chiasamen","🌱"],["g-kurbiskerne","Kürbiskerne","🎃",["g-sonnenblumenkerne"]]]] ];
+const RZ_NAME={}; RZ_PICK.forEach(([,L])=>L.forEach(([id,n,e,al])=>[id,...(al||[])].forEach(x=>RZ_NAME[x]={id,n,e})));
+// Hat fast jeder zu Hause und wird nie als „fehlt“ gezählt
+const RZ_BASIS=["g-olivenol","g-kokosol","g-butter","g-zwiebel","g-knoblauch","g-zitrone","g-honig","g-sojasauce"];
+const rzHave=()=>ui.rzAll?[]:rzMem().have;
+// Was fehlt für dieses Rezept? w = Gewicht (fehlendes Fleisch zählt mehr als ein paar Radieschen)
+function rzNeed(r,H){
+  const seen=new Set(), hit=[], miss=[]; let w=0, all=0;
+  r.z.forEach(([id,n,role])=>{ const x=RZ_NAME[id]; if(!x||RZ_BASIS.includes(id)||seen.has(x.id)) return; seen.add(x.id); const g=role==="p"?2:role==="c"?1.5:n>=60?1:.5; all+=g; if(H.includes(x.id)) hit.push(x); else { miss.push(x); w+=g; } });
+  return {hit,miss,w:all?w/all:0};
+}
+// Rezept mit der gewählten Beilage (gleich viele Kalorien wie die ursprüngliche). Ohne eigene Wahl: eine Beilage, die da ist
 function rzWith(r){
-  const w=r.sw&&rzMem().side[r.id]; if(!w||w===r.sw||!RZ_SIDES[w]) return r;
+  const H=rzHave(), own=r.sw&&rzMem().side[r.id], w=own||(r.sw&&H.length&&!H.includes(r.sw)?rzSideList(r).find(k=>H.includes(k)):""); if(!w||w===r.sw||!RZ_SIDES[w]) return r;
   const a=rzFood(r.sw), b=rzFood(w); if(!a||!b) return r;
   const x=Object.assign({},r,{ z:r.z.map(i=>i[0]===r.sw?[w,Math.round(i[1]*a.kcal/b.kcal/10)*10,i[2]]:i), a:[RZ_SIDES[w],...r.a.slice(1)] });
   return rzOk(x)?x:r;
@@ -154,23 +174,53 @@ const rzMain=r=>{ const m=r.z.find(i=>i[2]==="p"); return m&&m[0]; };
 function rzScore(L){ let w=0,n=0; L.forEach(i=>{ const s=scored(i.f).score; if(s==null) return; const k=Math.max(DS_MIN_W,line(i.f,i.g).kcal); w+=s*k; n+=k; }); return n?Math.round(w/n):null; }
 // Anteil an der Tagesmenge (EU-Referenzwert) aus den Zutaten mit BLS-Angaben – Mindestwert, da der BLS-Auszug nur größere Mengen nennt
 function rzMic(L,k){ return L.reduce((a,i)=>a+((i.f.mic||{})[k]||0)*i.g/100,0)/MIC[k][1]; }
+// ---------- Was steckt drin? Merkmale mit festen Grenzen, gerechnet aus den Zutaten ----------
+// Viel Eiweiß: ab 20 % der Kalorien (EU-Grenze für „hoher Proteingehalt“) · Langsame Carbs: mindestens die Hälfte aus Vollkorn, Hafer,
+// Hülsenfrüchten, Quinoa oder Süßkartoffel · Gute Fette: mindestens zwei Drittel ungesättigt · Ballaststoffe: ab 8 g (Richtwert 30 g am Tag, DGE)
+const RZ_SLOW=["hafer","brot","g-vollkorntoast","g-knackebrot","g-vollkornnudeln-gekocht","g-quinoa-gekocht","linsen","g-kichererbsen","g-kidneybohnen","g-hummus","g-susskartoffel"];
+const RZ_GREEN=RZ_PICK.filter(g=>g[0]==="Gemüse"||g[0]==="Obst").flatMap(g=>g[1].flatMap(x=>[x[0],...(x[3]||[])])).filter(x=>!["g-oliven","g-datteln","g-rosinen"].includes(x));
+const RZ_TR={ prot:["Viel Eiweiß","💪","var(--c-protein)"], slow:["Langsame Carbs","🌾","var(--c-carbs)"], fat:["Gute Fette","🥑","var(--c-fat)"], fib:["Ballaststoffe","🫘","#a0703c"], veg:["Viel Gemüse","🥦","#4c9a3f"], omega:["Omega-3","🐟","#2f8fa8"] };
+function rzTraits(x){
+  const L=x.L, s=x.s, T=targets(), pc=v=>Math.round(v*100), O=[], sum=k=>L.reduce((a,i)=>a+(+i.f[k]||0)*i.g/100,0), short=i=>(RZ_NAME[i.f.id]||{n:i.f.name}).n;
+  const from=(ids,k)=>L.filter(i=>ids?ids.includes(i.f.id):true).map(i=>[short(i),(+i.f[k]||0)*i.g]).sort((a,b)=>b[1]-a[1]).filter(a=>a[1]>0).slice(0,2).map(a=>`<span class="rz-nm">${a[0]}</span>`).join(" + ");
+  const add=(k,sub,v)=>O.push({k,t:RZ_TR[k][0],e:RZ_TR[k][1],c:RZ_TR[k][2],sub,v:Math.max(.06,Math.min(1,v))});
+  if(s.p>=12&&s.p*4>=s.kcal*.2) add("prot",`<span>${Math.round(s.p)} g</span> · <span>${pc(s.p/T.protein)} % vom Tagesziel</span>`,s.p/T.protein);
+  const slow=L.reduce((a,i)=>a+(RZ_SLOW.includes(i.f.id)?i.f.carbs*i.g/100:0),0);
+  if(slow>=18&&slow>=s.c*.5) add("slow",from(RZ_SLOW,"carbs"),slow/s.c);
+  const unk=L.some(i=>i.f.sat==null&&i.f.fat*i.g/100>2), uns=s.f-sum("sat");
+  if(!unk&&s.f>=8&&s.f*9>=s.kcal*.2&&uns>=s.f*.66) add("fat",from(null,"fat"),uns/s.f);
+  if(L.some(i=>i.f.id==="lachs"&&i.g>=80)) add("omega",'<span class="rz-nm">Lachs</span>',1);
+  const fib=sum("fiber"); if(fib>=8) add("fib",`<span>${de(Math.round(fib))} g</span> · <span>${pc(fib/30)} % vom Richtwert</span>`,fib/30);
+  const g=L.filter(i=>RZ_GREEN.includes(i.f.id)), gg=g.reduce((a,i)=>a+i.g,0), fruit=g.filter(i=>RZ_NAME[i.f.id]&&RZ_PICK[4][1].some(y=>y[0]===RZ_NAME[i.f.id].id)).reduce((a,i)=>a+i.g,0);
+  if(gg>=200){ add("veg",`<span>${de(Math.round(gg/10)*10)} g</span>`,gg/550); if(fruit>gg/2) O[O.length-1].t="Viel Obst"; }
+  return O;
+}
+// Bewertung des ganzen Gerichts für alle vier Ziele (gleiche Rechnung wie rzScore)
+function rzGoals(x){
+  const o={}; R_GOALS.forEach(g=>{ let w=0,n=0; x.L.forEach(i=>{ const s=scoreAllGoals(i.f)[g]; if(s==null||!Number.isFinite(+s)) return; const k=Math.max(DS_MIN_W,line(i.f,i.g).kcal); w+=s*k; n+=k; }); o[g]=n?Math.round(w/n):null; });
+  if(x.score!=null) o[state.profile.goal]=x.score; return o;
+}
 let RZ_MEMO={k:"",v:null};
 // Passende Rezepte, beste zuerst: Kalorien und Eiweiß treffen, Zutaten gut fürs Ziel, Vorlieben, Training und Hautanalyse
 // berücksichtigt, jeden Tag etwas gemischt, nicht zweimal dasselbe hintereinander
 function rzList(slot){
   const z=rzTarget(slot), d=dietCtx(), m=rzMem(), Y=rzYou(), eaten=day().meals.map(x=>x.id), late=slot==="dinner"&&state.date===todayIso()&&rzHour()>=20;
-  const key=[slot,z.T,Math.round(z.P),Math.round(z.F),state.date,state.profile.goal,JSON.stringify(d),eaten.join(),JSON.stringify(m),[...Y.likes].length,[...Y.recent.keys()].join(),Y.milk,Y.sugar,Y.trained,late,LANG].join("|");
+  const key=[slot,z.T,Math.round(z.P),Math.round(z.F),state.date,state.profile.goal,JSON.stringify(d),eaten.join(),JSON.stringify(m),[...Y.likes].length,[...Y.recent.keys()].join(),Y.milk,Y.sugar,Y.trained,late,LANG,!!ui.rzAll].join("|");
   if(RZ_MEMO.k===key) return RZ_MEMO.v;
   const ok=RZ.filter(r=>rzOk(r,d)&&!m.no.includes(r.id)).map(rzWith);
   const fit=L=>L.map(r=>rzFit(r,z.T,z.P,z.F)).filter(Boolean);
   let F=fit(ok.filter(r=>r.s.includes(slot)));
+  // Mit eigener Zutaten-Auswahl: nur Rezepte, für die etwas davon da ist. Passt in dieser Mahlzeit keins, auch aus den anderen
+  const H=rzHave(); let own=0;
+  if(H.length){ const da=x=>rzNeed(x.r,H).hit.length>0; let G=F.filter(da); if(!G.length){ G=fit(ok.filter(r=>!r.s.includes(slot))).filter(da); own=G.length?2:0; } else own=1; if(G.length) F=G; else own=3; }
   // Viel zu kleine nur zeigen, wenn es nichts Passenderes gibt; bei sehr wenig übrig helfen die Snacks aus
-  const gut=F.filter(x=>x.s.kcal>=z.T*.6); if(gut.length) F=gut;
+  const gut=F.filter(x=>x.s.kcal>=z.T*.6); if(gut.length&&(!H.length||gut.length>=3)) F=gut;
   if(!F.length) F=fit(ok.filter(r=>r.s.includes("snack")));
   if(!F.length) F=fit(RZ.filter(r=>r.s.includes("snack")&&rzOk(r,d)));
   F.forEach(x=>{ x.score=rzScore(x.L); });
   // Nur gesunde Vorschläge: unter 55 Punkten fällt weg, solange noch genug andere passen
   { const ok55=F.filter(x=>x.score==null||x.score>=55); if(ok55.length>=3) F=ok55; }
+  F.forEach(x=>{ x.need=H.length&&own!==3?rzNeed(x.r,H):null; x.tr=rzTraits(x); });
   F.forEach(x=>{
     const r=x.r, main=rzMain(r), ids=r.z.filter(i=>i[2]!=="v"||i[1]>=80).map(i=>i[0]), liked=ids.filter(i=>(Y.likes.get(i)||0)>=3);
     x.liked=liked.length;
@@ -182,9 +232,10 @@ function rzList(slot){
       -(d.primal&&!d.veg&&(rzHas(r,"Fleisch")||rzHas(r,"Fisch")||rzHas(r,"Ei"))?.6:0)+(d.primal&&(rzHas(r,"Gluten")||rzHas(r,"Soja"))?.6:0)
       -(d.fishRare&&rzHas(r,"Fisch")?.5:0)-(Y.trained&&x.s.p>=30&&x.s.c>=40?.5:0)
       +(late&&r.t>25?.8:0)+(slot==="snack"&&r.t>15?.4:0)+(r.ov?1.5:0)
+      +(x.need?x.need.w*9-Math.min(4,x.need.hit.length)*.5:0)
       +rzHash(state.date+r.id)*1.1;
   });
-  const v={z,d,Y,L:F.sort((a,b)=>a.rank-b.rank)}; RZ_MEMO={k:key,v}; return v;
+  const v={z,d,Y,own,L:F.sort((a,b)=>a.rank-b.rank)}; RZ_MEMO={k:key,v}; return v;
 }
 // Warum passt das? Kurze Gründe aus den eigenen Daten, wichtigste zuerst
 function rzWhy(x,v,n){
@@ -211,35 +262,68 @@ function rzRow(){
   const s=rzNextSlot(), z=rzTarget(s), pic={breakfast:"eier",lunch:"ananas",dinner:"lachs",snack:"skyr"}[s], d=dietCtx(), alt=RZ.find(r=>r.id===pic&&rzOk(r,d))||RZ.find(r=>r.s.includes(s)&&rzOk(r,d))||RZ[RZ.length-1];
   return `<button class="dsrow" data-act="open" data-type="rezepte">${rzImg(alt,"rz-th",1)}<div class="grow"><b>Was passt heute noch?</b><div class="sub">${showKcal()&&!z.done?`Rezepte für deine übrigen ${de(z.left)} kcal`:"Rezepte passend zu deinem Tag"}</div></div><span class="chev">›</span></button>`;
 }
-const RZ_FILTER={ fast:["Bis 15 Min.",x=>x.r.t<=15&&!x.r.ov], prot:["Viel Eiweiß",x=>x.s.p>=Math.max(20,x.s.kcal*.075)], fish:["Mit Fisch",x=>rzHas(x.r,"Fisch")], fav:["Gemerkt",x=>rzMem().fav.includes(x.r.id)] };
+const rzT=k=>x=>x.tr.some(t=>t.k===k);
+const RZ_FILTER={ prot:["Viel Eiweiß",rzT("prot"),"💪"], slow:["Langsame Carbs",rzT("slow"),"🌾"], fat:["Gute Fette",rzT("fat"),"🥑"], veg:["Viel Gemüse",x=>x.tr.some(t=>t.k==="veg"&&t.t==="Viel Gemüse"),"🥦"], fib:["Ballaststoffe",rzT("fib"),"🫘"], fast:["Bis 15 Min.",x=>x.r.t<=15&&!x.r.ov,"⏱️"], fish:["Mit Fisch",x=>rzHas(x.r,"Fisch"),"🐟"], fav:["Gemerkt",x=>rzMem().fav.includes(x.r.id),"❤️"] };
+const rzFs=()=>(Array.isArray(ui.rzF)?ui.rzF:ui.rzF?[ui.rzF]:[]).filter(k=>RZ_FILTER[k]);
 const rzHeart=(id,c)=>{ const on=rzMem().fav.includes(id); return `<button class="rz-fav ${c||""} ${on?"on":""}" data-act="rz-fav" data-id="${id}" aria-pressed="${on}" aria-label="${on?"Nicht mehr merken":"Rezept merken"}"><svg width="20" height="20" viewBox="0 0 24 24" fill="${on?"currentColor":"none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5S3.5 15.6 3.5 9.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.5 2.4c0 6.2-8.5 11.1-8.5 11.1z"/></svg></button>`; };
 function rzCard(x,v,big){
-  const why=big?rzWhy(x,v,2):[];
-  return `<div class="rz-card ${big?"big":""}"><button class="rz-open" data-act="open" data-type="rezept" data-id="${x.r.id}"><span class="rz-ph">${rzImg(x.r,"rz-pic",big)}${x.score!=null?`<span class="score ${scoreClass(x.score)}" aria-label="Score ${x.score}">${x.score}</span>`:""}</span><span class="rz-tx">${big?`<em>Passt am besten</em>`:""}<b>${x.r.n}</b><span class="sub">${big?rzMeta(x):`<span>${rzTime(x.r)}</span> · <span>${showKcal()?de(x.s.kcal)+" kcal":Math.round(x.s.p)+" g Eiweiß"}</span>`}</span>${why.map(w=>`<span class="rz-why">${w}</span>`).join("")}</span></button>${rzHeart(x.r.id)}</div>`;
+  const why=big?rzWhy(x,v,2):[], N=x.need, tr=x.tr.slice(0,3);
+  return `<div class="rz-card ${big?"big":""}"><button class="rz-open" data-act="open" data-type="rezept" data-id="${x.r.id}"><span class="rz-ph">${rzImg(x.r,"rz-pic",big)}${x.score!=null?`<span class="score ${scoreClass(x.score)}" aria-label="Score ${x.score}">${x.score}</span>`:""}${!big&&tr.length?`<span class="rz-ics">${tr.map(t=>`<i style="--tc:${t.c}" role="img" aria-label="${t.t}">${t.e}</i>`).join("")}</span>`:""}</span><span class="rz-tx">${big?`<em>Passt am besten</em>`:""}<b>${x.r.n}</b><span class="sub">${big?rzMeta(x):`<span>${rzTime(x.r)}</span> · <span>${showKcal()?de(x.s.kcal)+" kcal":Math.round(x.s.p)+" g Eiweiß"}</span>`}</span>${N?`<span class="rz-need ${N.miss.length?"":"ok"}">${N.miss.length===0?"Alles da":N.miss.length<=(big?3:1)?`<span>Fehlt:</span> ${N.miss.map(m=>`<span class="rz-nm">${m.n}</span>`).join(", ")}`:`<span>${N.miss.length} Zutaten fehlen</span>`}</span>`:""}${big&&tr.length?`<span class="rz-tags">${tr.map(t=>`<span class="rz-tag" style="--tc:${t.c}"><i aria-hidden="true">${t.e}</i><span>${t.t}</span></span>`).join("")}</span>`:""}${why.map(w=>`<span class="rz-why">${w}</span>`).join("")}</span></button>${rzHeart(x.r.id)}</div>`;
 }
+// Leiste „Was hast du da?“ über den Ideen
+function rzHaveBar(H){
+  const P=H.map(id=>RZ_NAME[id]), pics=(P.length?P:[RZ_NAME.huhn,RZ_NAME.brokkoli,RZ_NAME.reis].filter(x=>x)).slice(0,3);
+  if(!P.length&&dietCtx().veg) pics[0]=RZ_NAME.tofu;
+  return `<button class="rz-have ${P.length?"on":""}" data-act="open" data-type="rz-zutaten"><span class="rz-pics" aria-hidden="true">${pics.map(x=>`<i>${x.e}</i>`).join("")}</span><span class="grow"><b>${P.length?"Deine Zutaten":"Was hast du da?"}</b><span class="sub">${P.length?P.slice(0,3).map(x=>`<span class="rz-nm">${x.n}</span>`).join(", ")+(P.length>3?` <span class="notr">+${P.length-3}</span>`:""):"Rezepte aus deinen Zutaten"}</span></span><span class="chev">›</span></button>`;
+}
+// Auswahl-Blatt: nur Zutaten, die in passenden Rezepten vorkommen (Ernährungsform und Unverträglichkeiten beachtet)
+function rzPickSheet(){
+  const m=rzMem(), H=m.have, slot=ui.rzSlot||(ui.rzSlot=rzNextSlot()), d=dietCtx(), can=new Set(); RZ.forEach(r=>{ if(rzOk(r,d)) r.z.forEach(z=>{ if(RZ_NAME[z[0]]) can.add(RZ_NAME[z[0]].id); if(r.sw) rzSideList(r).forEach(k=>can.add(k)); }); });
+  const v=rzList(slot), n=v.own===3?0:v.L.length;
+  return `<h2>Was hast du da?</h2><p class="sub">Öl, Butter, Zwiebeln, Knoblauch und Gewürze zählen immer als vorhanden.</p>
+    ${RZ_PICK.map(([t,L])=>{ const K=L.filter(x=>can.has(x[0])||H.includes(x[0])); return K.length?`<b class="rz-gt">${t}</b><div class="rz-pick">${K.map(([id,nm,e])=>`<button class="${H.includes(id)?"on":""}" data-act="rz-have" data-v="${id}" aria-pressed="${H.includes(id)}"><i aria-hidden="true">${e}</i><span>${nm}</span></button>`).join("")}</div>`:""; }).join("")}
+    <div class="rz-foot">${H.length?`<button class="pill ghost" data-act="rz-have0">Leeren</button>`:""}<button class="pill primary" data-act="open" data-type="rezepte" data-keep="1">${!H.length?"Fertig":n===0?"Andere Ideen zeigen":n===1?"1 Rezept zeigen":`${n} Rezepte zeigen`}</button></div>`;
+}
+function rzHaveToggle(id){ const m=rzMem(); if(!RZ_NAME[id]) return; m.have=m.have.includes(id)?m.have.filter(x=>x!==id):[...m.have,id]; ui.rzAll=false; ui.rzMore=false; ui.rzF=null; }
+// Gesamtbewertung wie bei Lebensmitteln: Ring, Einstufung, alle Ziele und die einzelnen Zutaten
+function rzRate(x){
+  if(x.score==null) return "";
+  const n=x.score, c=qClass(n), r=52, C=2*Math.PI*r, G=rzGoals(x), I=x.L.map(i=>({i,s:scored(i.f).score,k:line(i.f,i.g).kcal})).filter(a=>a.s!=null&&a.k>=10).sort((a,b)=>b.s-a.s||b.k-a.k), nm=a=>`<span class="rz-nm">${(RZ_NAME[a.i.f.id]||{n:esc(a.i.f.name)}).n}</span>`;
+  return `<details class="fcard rz-rate" ${ui.rzRate?"open":""}><summary><span class="fring ${c}"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="${r}" class="trk"/><circle cx="60" cy="60" r="${r}" class="val" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1-n/100)).toFixed(1)}"/></svg><span class="fring-t"><b>${n}</b></span></span>
+    <span class="grow"><span class="sub">Gesamtbewertung</span><b class="${c}">${dsLabel(n)}</b>${I.length>1?`<span class="sub"><span>Top:</span> ${nm(I[0])}</span>${I[I.length-1].s<I[0].s?`<span class="sub"><span>Schwächste:</span> ${nm(I[I.length-1])}</span>`:""}`:""}</span><span class="chev">›</span></summary>
+    <b class="fcard-t mt-3">Deine Ziele</b>${R_GOALS.slice().sort((a,b)=>(b===state.profile.goal)-(a===state.profile.goal)).map(g=>G[g]==null?"":`<div class="fgoal ${g===state.profile.goal?"main":""}"><span>${GOAL_SHORT[g]}</span><i class="${qClass(G[g])}"><u style="width:${G[g]}%"></u></i><b class="${qClass(G[g])}">${G[g]}</b></div>`).join("")}
+    <b class="fcard-t mt-3">Zutaten</b>${I.map(a=>`<div class="rz-is">${nm(a)}<span class="score ${scoreClass(a.s)}">${a.s}</span></div>`).join("")}
+    <p class="sub">Durchschnitt der Zutaten, gewichtet nach Kalorien.</p></details>`;
+}
+function rzTraitTiles(x){ return x.tr.length?`<div class="rz-trs">${x.tr.slice(0,x.tr.length>3?4:x.tr.length).map(t=>`<div class="rz-tr" style="--tc:${t.c}"><i aria-hidden="true">${t.e}</i><b>${t.t}</b><span class="sub">${t.sub}</span><u><s style="width:${Math.round(t.v*100)}%"></s></u></div>`).join("")}</div>`:""; }
 function rzSheet(){
-  const slot=ui.rzSlot||(ui.rzSlot=rzNextSlot()), v=rzList(slot), z=v.z, m=rzMem(), cnt=k=>v.L.filter(RZ_FILTER[k][1]).length;
-  const f=RZ_FILTER[ui.rzF]&&(ui.rzF==="fav"?m.fav.length:cnt(ui.rzF))?ui.rzF:null, L=f?v.L.filter(RZ_FILTER[f][1]):v.L, n=ui.rzMore?L.length:5;
-  const chips=Object.keys(RZ_FILTER).filter(k=>k==="fav"?m.fav.length:k==="fish"?f==="fish":cnt(k)>0&&cnt(k)<v.L.length);
+  const slot=ui.rzSlot||(ui.rzSlot=rzNextSlot()), v=rzList(slot), z=v.z, m=rzMem(), H=rzHave();
+  // Mehrere Merkmale gleichzeitig: angeboten wird nur, was zusammen noch etwas findet
+  const run=fs=>v.L.filter(x=>fs.every(k=>RZ_FILTER[k][1](x))), fs=rzFs().filter(k=>k==="fav"?m.fav.length:run([k]).length), L=run(fs), n=ui.rzMore?L.length:5;
+  const chips=Object.keys(RZ_FILTER).filter(k=>fs.includes(k)||(k==="fav"?m.fav.length:k!=="fish"&&(c=>c>0&&c<L.length)(run([...fs,k]).length)));
   return `<h2>Was passt heute noch?</h2>
     <p class="sub">${z.done?"Dein Richtwert für heute ist erreicht. Wenn du noch Hunger hast, hier etwas Leichtes.":showKcal()?`Noch ${de(z.left)} kcal und ${z.pLeft} g Eiweiß übrig`:`Noch ${z.pLeft} g Eiweiß übrig`}</p>
     <div class="seg rz-seg">${SLOTS.map(s=>`<button class="${s.id===slot?"on":""}" data-act="rz-slot" data-v="${s.id}" aria-pressed="${s.id===slot}">${{breakfast:"Frühstück",lunch:"Mittag",dinner:"Abend",snack:"Snack"}[s.id]}</button>`).join("")}</div>
-    ${chips.length?`<div class="yfilter rz-chips">${chips.map(k=>`<button class="${f===k?"on":""}" data-act="rz-filter" data-v="${k}" aria-pressed="${f===k}">${RZ_FILTER[k][0]}</button>`).join("")}</div>`:""}
-    ${L.length?rzCard(L[0],v,true)+(L.length>1?`<div class="rz-grid">${L.slice(1,n).map(x=>rzCard(x,v)).join("")}</div>`:""):`<p class="sub li">${f==="fav"?"Keines deiner gemerkten Rezepte passt gerade zu dieser Mahlzeit.":"Dafür gibt es gerade kein passendes Rezept. Probier eine andere Mahlzeit."}</p>`}
+    ${rzHaveBar(H)}
+    ${chips.length?`<div class="yfilter rz-chips">${chips.map(k=>`<button class="${fs.includes(k)?"on":""}" data-act="rz-filter" data-v="${k}" aria-pressed="${fs.includes(k)}"><span aria-hidden="true">${RZ_FILTER[k][2]}</span><span>${RZ_FILTER[k][0]}</span></button>`).join("")}</div>`:""}
+    ${v.own===3?`<p class="sub rz-hint">Mit diesen Zutaten passt gerade kein Rezept. Hier sind andere Ideen.</p>`:v.own===2?`<p class="sub rz-hint">Für diese Mahlzeit ist nichts dabei. Das hier passt zu deinen Zutaten.</p>`:""}
+    ${L.length?rzCard(L[0],v,true)+(L.length>1?`<div class="rz-grid">${L.slice(1,n).map(x=>rzCard(x,v)).join("")}</div>`:""):`<p class="sub li">${fs.includes("fav")?"Keines deiner gemerkten Rezepte passt gerade zu dieser Mahlzeit.":"Dafür gibt es gerade kein passendes Rezept. Probier eine andere Mahlzeit."}</p>`}
     ${L.length>n?`<button class="pill ghost w-full mt-3" data-act="rz-more">Mehr Ideen</button>`:m.no.length?`<button class="link rz-undo" data-act="rz-allback">Ausgeblendete Rezepte wieder zeigen</button>`:""}`;
 }
 function rzDetail(id){
   const slot=ui.rzSlot||(ui.rzSlot=rzNextSlot()), v=rzList(slot), x=v.L.find(y=>y.r.id===id); if(!x) return rzSheet();
   const r=x.r, N=ui.rzP||1, inn=["Milch","Ei","Gluten","Nüsse","Erdnüsse","Fisch","Krebstiere","Soja","Sesam"].filter(k=>rzHas(r,k)), why=rzWhy(x,v,3), side=r.sw?x.L.find(i=>RZ_SIDES[i.f.id]&&i.role==="c"):null, sides=rzSideList(r);
   const amt=i=>{ const g=i.g*N; return i.u&&i.u!=="g"?amtTxt(i.f,{portion:g,u:i.u,q:i.q*N}):de(g)+(i.f.liquid||i.f.id==="g-vollmilch"||i.f.id==="g-sojadrink"?" ml":" g"); };
-  const tile=(a,b)=>`<div><b>${a}</b><span>${b}</span></div>`;
+  const tile=(a,b,c)=>`<div${c?` style="--tc:var(--c-${c})"`:""}><b>${a}</b><span>${b}</span></div>`;
   return `<button class="link rz-back" data-act="open" data-type="rezepte" data-keep="1">‹ <span>Alle Ideen</span></button>
-    <div class="rz-ph rz-top">${rzImg(r,"rz-hero",1)}${x.score!=null?`<span class="score ${scoreClass(x.score)}" aria-label="Score ${x.score}">${x.score}</span>`:""}${rzHeart(r.id)}</div>
+    <div class="rz-ph rz-top">${rzImg(r,"rz-hero",1)}${rzHeart(r.id)}</div>
     <h2 class="mt-3">${r.n}</h2><p class="sub">${r.ov?"<span>5 Min. am Abend vorher</span>":`<span>${r.t} Min.</span>`}</p>
-    <div class="rz-mac ${showKcal()?"":"k3"}">${showKcal()?tile(de(x.s.kcal),"kcal"):""}${tile(Math.round(x.s.p)+" g","Eiweiß")}${tile(Math.round(x.s.c)+" g","Kohlenh.")}${tile(Math.round(x.s.f)+" g","Fett")}</div>
+    ${rzRate(x)}${rzTraitTiles(x)}
+    <div class="rz-bar" aria-hidden="true">${[["protein",x.s.p*4],["carbs",x.s.c*4],["fat",x.s.f*9]].map(([k,n])=>`<i style="flex:${Math.max(1,Math.round(n))};background:var(--c-${k})"></i>`).join("")}</div>
+    <div class="rz-mac ${showKcal()?"":"k3"}">${showKcal()?tile(de(x.s.kcal),"kcal"):""}${tile(Math.round(x.s.p)+" g","Eiweiß","protein")}${tile(Math.round(x.s.c)+" g","Kohlenh.","carbs")}${tile(Math.round(x.s.f)+" g","Fett","fat")}</div>
     ${why.length?`<div class="rz-box">${why.map(w=>`<span class="rz-why">${w}</span>`).join("")}</div>`:""}
     <div class="row space mt-3"><b>Zutaten</b><div class="seg rz-pers" role="group" aria-label="Portionen">${[1,2,3,4].map(n=>`<button class="${n===N?"on":""}" data-act="rz-pers" data-v="${n}" aria-pressed="${n===N}" aria-label="${n===1?"1 Portion":n+" Portionen"}">${n}×</button>`).join("")}</div></div>
-    ${x.L.map(i=>`<div class="rz-z"><span>${RZ_EN[i.f.id]&&(!i.u||LANG==="de"&&i.q*N>1)?RZ_EN[i.f.id]:esc(i.f.name)}${i===side&&sides.length>1?`<button class="link rz-sw" data-act="rz-side" data-id="${r.id}">Tauschen</button>`:""}</span><b><span class="notr">${esc(amt(i))}</span>${RZ_DRY[i.f.id]?` <small>ca. ${Math.max(5,Math.round(i.g*N*RZ_DRY[i.f.id]/5)*5)} g trocken</small>`:""}</b></div>`).join("")}
+    ${x.L.map(i=>`<div class="rz-z"><span>${RZ_EN[i.f.id]&&(!i.u||LANG==="de"&&i.q*N>1)?RZ_EN[i.f.id]:esc(i.f.name)}${i===side&&sides.length>1?`<button class="link rz-sw" data-act="rz-side" data-id="${r.id}">Tauschen</button>`:""}${x.need&&RZ_NAME[i.f.id]&&x.need.miss.includes(RZ_NAME[i.f.id])?`<span class="rz-miss">Fehlt</span>`:""}</span><b><span class="notr">${esc(amt(i))}</span>${RZ_DRY[i.f.id]?` <small>ca. ${Math.max(5,Math.round(i.g*N*RZ_DRY[i.f.id]/5)*5)} g trocken</small>`:""}</b></div>`).join("")}
     <b class="rz-h">So geht’s</b><ol class="rz-ol">${r.a.map(s=>`<li>${s}</li>`).join("")}</ol>
     ${inn.length?`<p class="sub"><span>Enthält:</span> ${inn.map(k=>`<span>${k}</span>`).join(", ")}</p>`:""}
     <p class="sub">Gewürze sind nicht mitgerechnet. Bei Allergien bitte die Packungen prüfen. Das Foto ist ein Beispiel.</p>
@@ -256,6 +340,7 @@ function rzAdd(id){
   const N=x.L.map(i=>Object.assign({uid:uid(),id:i.f.id,slot,portion:i.g},i.u&&i.u!=="g"?{u:i.u,q:i.q}:{})); day().meals.push(...N); rzMem().log.push({id,d:state.date,u:N[0].uid}); return N.map(m=>m.uid);
 }
 // Fotos einmal im Hintergrund laden (zusammen ca. 3,5 MB), damit sie auch ohne Netz da sind. Fehlt doch eines: leere Fläche statt „kaputtes Bild“-Symbol.
+document.addEventListener("toggle",e=>{ if(e.target.classList&&e.target.classList.contains("rz-rate")) ui.rzRate=e.target.open; },true);
 document.addEventListener("error",e=>{ const i=e.target; if(i&&i.tagName==="IMG"&&/^rz-/.test(i.className)) i.style.visibility="hidden"; },true);
 setTimeout(async()=>{ try{ if(!window.caches||!navigator.serviceWorker||!navigator.serviceWorker.controller||navigator.onLine===false||(navigator.connection||{}).saveData) return;
   for(const r of RZ){ const u="rezepte/"+r.id+".webp"; if(!await caches.match(u)) await fetch(u); } }catch(e){} },8000);

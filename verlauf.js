@@ -64,7 +64,7 @@ function weightView(){
   return `<div class="card">
     <div class="row gap-3"><div class="bubble">⚖️</div><b class="grow">Gewicht</b><button class="link" data-act="open" data-type="entries">Einträge</button></div>
     <div class="wgrid">
-      <div class="wside"><span class="sub">BMI</span><b>${de(bmi(),1)}</b><span class="sub">${bmiLabel(bmi())}</span></div>
+      <div class="wside"><span class="sub">BMI</span><b>${de(bmi(),1)}</b><span class="sub">${leanStated()&&bmi()>=25?"Muskulös":bmiLabel(bmi())}</span></div>
       <div class="wring">
         <svg viewBox="0 0 168 168">
           <circle cx="84" cy="84" r="70" fill="none" stroke="${tc("track")}" stroke-width="12"/>
