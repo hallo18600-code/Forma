@@ -795,6 +795,8 @@ function renderModal(){
   if(type==="dish") inner=dishSheet(payload);
   if(type==="rezepte") inner=rzSheet();
   if(type==="rezept") inner=rzDetail(payload);
+  if(type==="rz-plan"){ if(ui.rzCtx) ui.rzCtx=null; inner=epSheet(); }
+  if(type==="rz-einkauf") inner=epDays().length?epShopSheet():epSheet();
   if(type==="rz-zutaten"){ ui.rzAll=false; inner=rzPickSheet(); }
   if(type==="dish-save") inner=dishSaveSheet();
   if(type==="broken") inner=`<h2>Daten nicht lesbar</h2><p class="sub">Deine gespeicherten Daten ließen sich nicht öffnen. Die App hat eine Kopie aufgehoben.</p><p class="sub">Sichere sie als Datei und schick sie an diese Adresse, dann können wir helfen: <b class="notr nw">${ANBIETER.mail}</b></p><p class="sub">Achtung: Darin stehen deine Einträge.</p><div class="gap"></div><button class="pill primary" data-act="broken-save">Kopie sichern</button><div class="gap"></div><button class="pill ghost w-full" data-act="close">Später</button>`;
@@ -924,7 +926,8 @@ function modalBack(){
     const f=ui.from; if(f.type==="scan") ui.scanView="list"; openModal(f.type,f.payload); return true;
   }
   if(m.type==="scan"&&ui.scanView&&ui.scanView!=="list"){ stopCam(); ui.scanView="list"; render(); return true; }
-  if(m.type==="rezept"||m.type==="rz-zutaten"){ openModal("rezepte"); return true; }
+  if(m.type==="rz-einkauf"||m.type==="rezept"&&ui.rzCtx){ openModal("rz-plan"); return true; }
+  if(["rezept","rz-zutaten","rz-plan"].includes(m.type)){ openModal("rezepte"); return true; }
   if(m.type==="backup"&&ui.bk&&ui.bk.back){ bkBack(); return true; }
   return false;
 }
@@ -985,7 +988,9 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="open"){
     if(el.dataset.slot) ui.addSlot=el.dataset.slot;
     if(el.dataset.type==="rezepte"&&!el.dataset.keep){ ui.rzSlot=rzNextSlot(); ui.rzMore=false; ui.rzF=null; ui.rzRate=false; state.date=todayIso(); const f=el.dataset.f; ui.rzAll=!!f; if(f&&RZ_FILTER[f]){ const has=s=>rzList(s).L.some(RZ_FILTER[f][1]); if(!has(ui.rzSlot)) ui.rzSlot=["dinner","lunch"].find(has)||ui.rzSlot; if(has(ui.rzSlot)) ui.rzF=[f]; } }
-    if(el.dataset.type==="rezept") ui.rzP=1;
+    if(el.dataset.type==="rezept"){ ui.rzP=1; ui.rzEd=null; ui.rzRate=false; ui.rzCtx=el.dataset.pd?{d:el.dataset.pd,s:el.dataset.ps}:null; }
+    if(el.dataset.type==="rz-zutaten") ui.rzPick="have";
+    if(el.dataset.type==="rz-plan"&&!el.dataset.keep){ state.date=todayIso(); ui.epNew=false; if(el.dataset.today) ui.epD=todayIso(); }
     if(el.dataset.type==="rueckblick"){ ui.rb={mode:"w",off:0}; ui.rbImg=null; }
     if(el.dataset.type==="gym"){ ui.gymRes=null; ui.gymErr=false; }
     if(el.dataset.type==="scan"){ ui.query=""; ui.scanView="list"; ui.scanTab="alle"; }
@@ -1024,10 +1029,15 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="rz-more"){ ui.rzMore=true; }
   else if(act==="rz-filter"){ const F=rzFs(), k=el.dataset.v; ui.rzF=F.includes(k)?F.filter(x=>x!==k):[...F,k]; ui.rzMore=false; }
   else if(act==="rz-have"){ rzHaveToggle(el.dataset.v); save(); }
-  else if(act==="rz-have0"){ rzMem().have=[]; ui.rzMore=false; save(); }
+  else if(act==="rz-pick"){ ui.rzPick=el.dataset.v; }
+  else if(act==="rz-step"){ rzStepBy(el.dataset.id,+el.dataset.v); }
+  else if(act==="rz-ed"){ const id=(ui.modal||{}).payload; ui.rzEd=ui.rzEd&&ui.rzEd.id===id?Object.assign(ui.rzEd,{on:!ui.rzEd.on}):{id,g:{},on:true}; }
+  else if(act==="rz-ed0"){ ui.rzEd=null; const c=ui.rzCtx; if(c){ delete ((epMem().d[c.d]||{})[c.s]||{}).g; save(); } }
+  else if(/^ep-/.test(act)){ if(act==="ep-swap"&&ui.modal&&ui.modal.type==="rezept"){ epAct(act,el); openModal("rz-plan"); return; } epAct(act,el); }
+  else if(act==="rz-have0"){ rzMem()[ui.rzPick==="no"?"nope":"have"]=[]; ui.rzMore=false; save(); }
   else if(act==="rz-fav"){ rzFav(el.dataset.id); save(); }
   else if(act==="rz-side"){ rzSwap(el.dataset.id); save(); }
-  else if(act==="rz-hide"){ const back=rzHide(el.dataset.id); save(); openModal("rezepte"); toast("Wird nicht mehr vorgeschlagen",{fn:back}); return; }
+  else if(act==="rz-hide"){ const c=ui.rzCtx, back=rzHide(el.dataset.id); if(c) epSwap(c.d,c.s); save(); openModal(c?"rz-plan":"rezepte"); toast("Wird nicht mehr vorgeschlagen",{fn:back}); return; }
   else if(act==="rz-allback"){ rzMem().no=[]; save(); }
   else if(act==="rz-pers"){ ui.rzP=+el.dataset.v||1; }
   else if(act==="rz-add"){ const n=rzAdd(el.dataset.id); if(!n) return; ui.modal=null; syncAuto(state.date); save(); toast("Im Tagebuch",addedUndo(n)); }

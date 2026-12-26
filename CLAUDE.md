@@ -29,6 +29,7 @@ Server im Projektordner starten: `python3 -m http.server 8766`, dann `export APP
 - Rezepte (`rezepte.js`): Texte selbst schreiben, nur frei nutzbare Fotos, Quelle in `rezepte/QUELLEN.txt`. Nährwerte immer aus den Zutaten rechnen.
   Fotos als `.webp` (960×720). Neue Zutat: Allergene in `RZ_IN` eintragen. Fleisch und Fisch höchstens 250 g pro Portion.
 - Essens-Ideen: Merkmale (Viel Eiweiß, Langsame Carbs, Gute Fette …) nur mit festen Grenzen in `rzTraits`, nie von Hand am Rezept. Neue Zutat auch in `RZ_PICK` eintragen.
+- Essensplan (`essensplan.js`): gespeichert wird nur Rezept + Tag, die Mengen werden bei jeder Anzeige neu gerechnet. Ein geplanter Tag muss die Kalorien auf ±6 % treffen (Test).
 - Mögliche Hauterkrankungen (Knoten, dauerhafte Rötung, schuppige Stellen): nur zum Hautarzt schicken, keine Anwendung empfehlen.
 - Unverträglichkeiten (Laktose, Gluten, Nüsse, Ei, Fisch) gelten überall: Rezepte, Coach-Tipps, Scores. Immer über `dietCtx()` prüfen.
 - Grundlebensmittel: Werte aus dem BLS mit `tools/bls_basis.py` erzeugen, `bls-basis.js` nie von Hand ändern.

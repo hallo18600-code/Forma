@@ -25,7 +25,7 @@ function renderHeute(){
       ${SLOTS.map(slot=>{
         const items=d.meals.filter(m=>m.slot===slot.id);
         const k=items.reduce((n,m)=>{ const p=foods().find(x=>x.id===m.id); return n+(p?line(p,m.portion).kcal:0); },0);
-        const goal=Math.round(goalK*slot.share);
+        const goal=Math.round(goalK*slotShare(slot.id));
         const marks={breakfast:"☕", lunch:"🍝", dinner:"🥗", snack:"🍎"};
         return `<div class="meal-row">
           <div class="bubble">${marks[slot.id]}</div>
@@ -100,7 +100,7 @@ function renderMealPage(){
   const tot=items.reduce((a,{m,p})=>{ const l=line(p,m.portion); a.kcal+=l.kcal; a.protein+=l.protein; a.carbs+=l.carbs; a.fat+=l.fat; return a; },{kcal:0,protein:0,carbs:0,fat:0});
   const f=v=>numIn(Math.round(v*10)/10)+" g";
   const marks={breakfast:"☕",lunch:"🍝",dinner:"🥗",snack:"🍎"};
-  const goal=Math.round(targets().kcal*slot.share);
+  const goal=Math.round(targets().kcal*slotShare(slot.id));
   return `<div class="calhead"><button class="navd" data-act="dash-close" aria-label="Zurück">‹</button><h1>${slot.name}${dayTag()}</h1><span class="tap-sp"></span></div>
     <div class="card mhead">
       <div class="row gap-3"><span class="bubble mbig s-${slot.id}">${marks[slot.id]}</span>
