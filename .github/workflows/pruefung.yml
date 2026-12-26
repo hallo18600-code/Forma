@@ -23,4 +23,5 @@ jobs:
           python tests/werte.py
           python tests/tempo.py
           python tests/rangfolge.py
+          python tests/sprachen.py
           python tests/browser.py

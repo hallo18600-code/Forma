@@ -479,12 +479,11 @@ function hautProblem(st,a,c){
         tip(null,"Hitze, Alkohol, Scharfes meiden","Das sind häufige Auslöser für Rötungen."), lsf("Sonne ist der häufigste Auslöser.")];
       P.note="Bis zum Termin nur milde Produkte ohne Duft.";
     } else if(rot==="Schuppig an Nase / Brauen"){
-      P.cream="Creme ohne Öle";
-      // Zinkpyrithion ist in Kosmetik in der EU seit März 2022 verboten → nur erlaubte Wirkstoffe nennen
-      P.items=[tip("Schuppen-Maske","Anti-Schuppen-Shampoo 2×/Woche als Maske","Mit Piroctone Olamine oder Climbazol, 3 Minuten einwirken lassen, dann abwaschen."),
-        tip(null,"Leichte Creme, keine Öle","Reichhaltige, ölige Cremes können schuppige Stellen verstärken."), tip(null,"Kopfhaut mitbehandeln","Häufig hat beides dieselbe Ursache.")];
-      P.items.unshift(tip(null,"Ursache ärztlich klären","Schuppige, gerötete Stellen an Nase und Brauen können verschiedene Ursachen haben. Das klärt der Hautarzt.",{must:1}));
-      P.spot.push("Schuppen-Maske 2×/Wo."); P.note="Bessert es sich nicht oder breitet es sich aus: Hautarzt.";
+      // Kann eine Hauterkrankung sein: nur ärztlich abklären lassen, keine Anwendung empfehlen (sonst wäre die App ein Behandlungs-Ratgeber)
+      P.mild=true; P.cream="Creme ohne Öle";
+      P.items=[tip(null,"Ursache ärztlich klären","Schuppige, gerötete Stellen an Nase und Brauen können verschiedene Ursachen haben. Das klärt der Hautarzt.",{must:1}),
+        tip(null,"Leichte Creme, keine Öle","Reichhaltige, ölige Cremes können schuppige Stellen verstärken."), tip(null,"Milde Pflege ohne Duft","Bis zum Termin nichts Reizendes ausprobieren.")];
+      P.note="Bis zum Termin nur milde Produkte ohne Duft.";
     } else {
       P.calm=true; P.wash="Waschmilch"; P.cream="Ceramid-Creme"; P.spf="Mineral-LSF";
       P.items=[tip("Nur 3 Produkte","2 Wochen nur Reinigung, Creme, LSF","So kann sich die Hautbarriere erholen."),
@@ -572,7 +571,7 @@ function hautAdvice(a){
   const doc=notes.filter(x=>/: Hautarzt\.$/.test(x)).map(x=>x.replace(/: Hautarzt\.$/,""));
   if(doc.length>1) notes=notes.filter(x=>!/: Hautarzt\.$/.test(x)).concat(`Hautarzt, wenn: ${doc.join(" · ")}`);
   // Kosmetische Pflege, keine Behandlung: immer dazuschreiben (MDR / keine Heilversprechen)
-  return {lead:`Hautbild ${typ.toLowerCase()} · ${lead}`, routine, items, note:(()=>{ const n0=notes.slice(0,2); return n0.concat(/hautarzt/i.test(n0.join(" "))?"Pflege-Tipps, keine Behandlung von Hautkrankheiten.":"Pflege-Tipps, keine Behandlung von Hautkrankheiten. Bei starken oder anhaltenden Beschwerden: Hautarzt.").join(" "); })()};
+  return {lead:`Hautbild ${typ.toLowerCase()} · ${lead}`, routine, items, note:(()=>{ const n0=notes.slice(0,2); return n0.map(x=>/[.!?]$/.test(x)?x:x+".").concat(/hautarzt/i.test(n0.join(" "))?"Pflege-Tipps, keine Behandlung von Hautkrankheiten.":"Pflege-Tipps, keine Behandlung von Hautkrankheiten. Bei starken oder anhaltenden Beschwerden: Hautarzt.").join(" "); })()};
 }
 
 // ---------- Haare ----------
