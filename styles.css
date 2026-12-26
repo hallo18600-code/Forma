@@ -621,7 +621,8 @@ p { margin:var(--s-2) 0; }
 .fcard-h { display:flex; justify-content:space-between; align-items:baseline; gap:var(--s-2); margin-bottom:var(--s-2); }
 .fcard-h .sub { text-align:right; }
 .fcard-t { display:block; font-size:var(--fs-m); margin-bottom:var(--s-2); }
-.fgoal { display:grid; grid-template-columns:1fr 42% 34px; align-items:center; gap:var(--s-3); padding:7px 0; font-size:var(--fs-m); }
+.fgoal { display:grid; grid-template-columns:minmax(0,1fr) 42% minmax(34px,auto); align-items:center; gap:var(--s-3); padding:7px 0; font-size:var(--fs-m); }
+.fgoal span { overflow-wrap:anywhere; hyphens:auto; }
 .fgoal.main span { font-weight:700; }
 .fgoal i { display:block; height:8px; border-radius:var(--r-full); background:var(--line); overflow:hidden; }
 .fgoal i u { display:block; height:100%; border-radius:inherit; background:var(--accent); }
@@ -1378,7 +1379,7 @@ details.tip[open] .chev { transform:rotate(90deg); }
 .rz-pick button.on::after { content:"✓"; position:absolute; top:4px; right:4px; width:18px; height:18px; display:grid; place-items:center; border-radius:50%; background:var(--accent-strong); color:var(--on-accent); font-size:11px; font-weight:800; }
 .rz-foot { position:sticky; bottom:calc(-1 * (var(--s-6) + var(--safe-b))); z-index:2; display:flex; gap:var(--s-2); margin:var(--s-5) calc(-1 * var(--s-4)) calc(-1 * (var(--s-6) + var(--safe-b))); padding:var(--s-3) var(--s-4) calc(var(--s-5) + var(--safe-b)); background:var(--surface-sheet); }
 .rz-foot::before { content:""; position:absolute; left:0; right:0; bottom:100%; height:16px; background:linear-gradient(to top,var(--surface-sheet),transparent); pointer-events:none; }
-.rz-foot .primary { flex:1; }
+.rz-foot { flex-wrap:wrap; } .rz-foot .pill { width:auto; } .rz-foot .primary { flex:1 1 0; min-width:min-content; }
 .rz-need { display:block; margin-top:var(--s-1); font-size:var(--fs-s); line-height:1.3; color:var(--ink-2); } .rz-need.ok { color:var(--accent-text); font-weight:700; }
 .rz-miss { margin-left:var(--s-2); padding:1px 8px; border-radius:var(--r-full); background:var(--fill); color:var(--ink-2); font-size:var(--fs-s); font-weight:600; }
 /* Merkmale: farbige Zeichen auf der Karte, Kacheln im Rezept */
@@ -1393,7 +1394,7 @@ details.tip[open] .chev { transform:rotate(90deg); }
 /* Gesamtbewertung: gleicher Ring wie bei Lebensmitteln, antippen für Details */
 .rz-rate { margin:var(--s-3) 0 0; } .rz-rate summary { display:flex; align-items:center; gap:var(--s-4); list-style:none; cursor:pointer; } .rz-rate summary::-webkit-details-marker { display:none; }
 .rz-rate .fring { display:block; flex:none; width:92px; height:92px; margin:0; } .rz-rate .fring-t b { font-size:30px; }
-.rz-rate .grow { min-width:0; } .rz-rate .grow > * { display:block; } .rz-rate .grow > b { font-size:var(--fs-l); letter-spacing:-.02em; }
+.rz-rate .grow { min-width:0; } .rz-rate .grow > * { display:block; overflow-wrap:anywhere; hyphens:auto; } .rz-rate .grow > b { font-size:var(--fs-l); letter-spacing:-.02em; }
 .rz-rate .grow > b.q-good { color:var(--accent-text); } .rz-rate .grow > b.q-mid { color:var(--on-warn-soft); } .rz-rate .grow > b.q-bad { color:var(--bad-text); }
 .rz-rate .chev { transition:transform .2s; } .rz-rate[open] .chev { transform:rotate(90deg); }
 .rz-is { display:flex; justify-content:space-between; align-items:center; gap:var(--s-3); padding:4px 0; } .rz-is .score { width:38px; height:28px; font-size:var(--fs-s); }
