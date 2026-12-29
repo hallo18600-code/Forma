@@ -305,6 +305,13 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
    def("canShare",()=>true); def("share",async()=>{ if(how) throw new DOMException("x",how); }); delete state.bk; ui.toast=null; await bkSend(full); ok("Teilen abgebrochen",!state.bk&&!ui.toast); how=""; await bkSend(full); ok("Teilen gemeldet",state.bk===T0&&ui.toast==="Daten gesichert");
    window.Capacitor={isNativePlatform:()=>true,Plugins:{}}; def("canShare",()=>false); delete state.bk; await bkSend(full); ok("Store-App ohne Teilen",!state.bk&&/nicht möglich/.test(ui.toast));
    let got=""; window.Capacitor.Plugins={Filesystem:{writeFile:async()=>{},appendFile:async o=>{ got+=atob(o.data); },getUri:async()=>({uri:"file://x"})},Share:{share:async()=>{}}}; await bkSend(full); ok("Store-App mit Plugins",state.bk===T0&&got.length===full.size);
+   // Store-App: Rückblick, Monats-Story und Einkaufsliste gehen ebenfalls über das Teilen-Menü des Handys (Android hat dort kein navigator.share)
+   { const sent=[]; def("share",undefined); window.Capacitor.Plugins.Share={share:async o=>{ sent.push(o.files?"datei":o.text?"text":"leer"); }}; ui.rbImg=null; ui.rb={mode:"w",off:0};
+     await rbShare(); ok("Store-App: Rückblick teilen",sent.join()==="datei"&&!ui.rbImg);
+     await epShare(); ok("Store-App: Einkaufsliste teilen",sent.join()==="datei,text");
+     const D=wrDemo("2026-11"); { ui.wr={m:"2026-11",D,slides:wrSlides(D),i:0,img:[]}; ui.toast=null; await wrShare(false); ok("Store-App: Story teilen",sent.length===3);
+       window.Capacitor.Plugins={}; ui.toast=null; await wrShare(false); ok("Store-App ohne Plugins meldet keinen Download",/klappt hier nicht/.test(ui.toast||"")); ui.wr=null; }
+     ui.toast=null; }
    delete window.Capacitor; def("canShare",nv.canShare); def("share",nv.share); window.matchMedia=mm; ui.toast=null; await phClearAll(); }
  // Coach-Liste: „In deiner Routine ✓“ und „Offen“ nie gleichzeitig
  { back(); state.tab="coach"; ui.modal=null; state.coach.answers={haut:{stoert:["Unreinheiten"]}}; state.coach.routine=[{id:"ob-haut",topic:"haut",title:"X",detail:""}]; const R=[...new DOMParser().parseFromString(renderCoach(),"text/html").querySelectorAll('[data-type="area"].meal-row')];
@@ -406,6 +413,10 @@ def run():
                 if theme == "light":   # Sicherung aus einer anderen Sprache: gilt sofort, nicht erst nach dem nächsten Start
                     g.evaluate("()=>{ const d=JSON.parse(JSON.stringify(state)); d.profile.lang='fr'; ui.importData=normalize(d); ui.importPh=[]; openModal('import'); document.querySelector('[data-act=\"import-go\"]').click(); }"); g.wait_for_timeout(1500)
                     if g.evaluate("()=>LANG") != "fr": bad.append(f"{eng}: Sprache aus der Sicherung gilt nicht sofort")
+                if theme == "light":   # Neuzeichnen im Hintergrund (z. B. Fotos fertig geladen) darf Eingetipptes nicht löschen; nach dem Speichern sind Felder trotzdem leer
+                    g.evaluate("()=>{ui.dash=null;openModal('custom')}"); g.wait_for_timeout(150); g.fill("#c-name", "Mein Brot"); g.evaluate("()=>new Promise(r=>setTimeout(()=>{render();r()},0))")
+                    if g.evaluate("()=>document.getElementById('c-name').value+'|'+document.activeElement.id") != "Mein Brot|c-name": bad.append(f"{eng}: Eingetipptes geht beim Neuzeichnen verloren")
+                    g.evaluate("()=>{ui.modal=null;render()}")
                 if errs: bad.append(f"{eng} {theme}: JavaScript-Fehler {errs[:3]}")
                 c.close()
             b.close()

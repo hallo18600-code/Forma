@@ -297,8 +297,10 @@ async function wrShare(saveOnly){
   // Datei sofort bauen: Teilen muss direkt nach dem Tippen passieren (iPhone)
   try{ const b=atob(url.split(",")[1]), a=new Uint8Array(b.length); for(let i=0;i<b.length;i++) a[i]=b.charCodeAt(i);
     const file=new File([a],name,{type:"image/png"});
+    if(await natShareFile(file)) return;
     if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file]}); return; }
-  }catch(e){ if(e&&e.name==="AbortError") return; }
+  }catch(e){ if(natCancel(e)) return; }
+  if(istStoreApp()){ toast("Teilen klappt hier nicht"); return; }   // in der Store-App gibt es keinen Download
   // Kein Teilen möglich (Computer): herunterladen
   try{ const a=document.createElement("a"); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove(); toast(saveOnly?"Gespeichert":"Bild heruntergeladen – jetzt teilen"); }catch(e){ toast("Bild konnte nicht gespeichert werden"); }
 }

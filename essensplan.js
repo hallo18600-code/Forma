@@ -146,7 +146,7 @@ function epShopSheet(){
 }
 async function epShare(){
   const s=epShop(), T=x=>tr(x.n.replace(/ gekocht$| \(roh\)$/,"")), txt=tr("Einkaufsliste")+"\n"+s.G.map(([t,L])=>{ const M=L.filter(x=>!x.got); return M.length?"\n"+tr(t)+"\n"+M.map(x=>"– "+T(x)+(x.dry?" ("+tr("trocken")+")":"")+": "+x.a.split(" ").map(w=>/\d/.test(w)?w:tr(w)).join(" ")).join("\n"):""; }).filter(Boolean).join("\n");
-  try{ if(navigator.share){ await navigator.share({text:txt}); return; } await navigator.clipboard.writeText(txt); toast("Liste kopiert"); }catch(e){ if(e&&e.name==="AbortError") return; try{ await navigator.clipboard.writeText(txt); toast("Liste kopiert"); }catch(_){ toast("Teilen klappt hier nicht"); } }
+  try{ const S=natPlugins().Share; if(S){ await S.share({text:txt}); return; } if(navigator.share){ await navigator.share({text:txt}); return; } await navigator.clipboard.writeText(txt); toast("Liste kopiert"); }catch(e){ if(natCancel(e)) return; try{ await navigator.clipboard.writeText(txt); toast("Liste kopiert"); }catch(_){ toast("Teilen klappt hier nicht"); } }
 }
 // Aktionen (aus app.js). true = neu zeichnen
 function epAct(act,el){

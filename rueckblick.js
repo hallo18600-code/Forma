@@ -135,8 +135,9 @@ async function rbShare(){
   try{
     const b=atob(url.split(",")[1]), a=new Uint8Array(b.length); for(let i=0;i<b.length;i++) a[i]=b.charCodeAt(i);
     const file=new File([a],(st.mode==="m"?"monatsrueckblick":"wochenrueckblick")+".png",{type:"image/png"});
+    if(await natShareFile(file)) return;
     if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file]}); return; }
-  }catch(e){ if(e&&e.name==="AbortError") return; }
+  }catch(e){ if(natCancel(e)) return; }
   // Kein Teilen möglich (z. B. Computer): Bild im Blatt zeigen, dort lange drücken oder rechts klicken zum Sichern
   ui.rbImg=url; render();
 }

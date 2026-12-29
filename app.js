@@ -599,15 +599,21 @@ function bkSheet(){
     <div class="gap"></div><button class="pill primary" data-act="bk-go" ${B.file?"":"disabled"}>${B.file||B.err?"Datei sichern":"Datei wird vorbereitet…"}</button>
     <div class="gap"></div><button class="pill ghost w-full" data-act="bk-back">Abbrechen</button>`;
 }
+// Store-App mit den Plugins @capacitor/filesystem und @capacitor/share: Datei über das Teilen-Menü des Handys weitergeben
+// (Android kennt in der App kein Teilen aus dem Browser). false = Plugins fehlen, dann den Browser-Weg nehmen. Abbruch wirft einen Fehler.
+function natPlugins(){ return istStoreApp()&&window.Capacitor.Plugins||{}; }
+function natCancel(e){ return /cancel|abort/i.test(String(e&&(e.name+" "+e.message))); }
+async function natShareFile(file){
+  const P=natPlugins(); if(!P.Filesystem||!P.Share) return false;
+  const o={path:file.name,directory:"CACHE"}; await P.Filesystem.writeFile(Object.assign({data:""},o));
+  for(let i=0;i<file.size;i+=1500000) await P.Filesystem.appendFile(Object.assign({data:await phB64(file.slice(i,i+1500000))},o));
+  const u=await P.Filesystem.getUri(o); await P.Share.share({files:[u.uri]}); return true;
+}
 // Handy: Teilen-Menü („In Dateien sichern“). Computer oder Teilen nicht möglich: herunterladen. Gemeldet wird nur, was wirklich passiert ist.
 async function bkSend(file){
-  const nat=istStoreApp(), P=nat&&window.Capacitor.Plugins||{};
+  const nat=istStoreApp();
   try{
-    if(P.Filesystem&&P.Share){   // Store-App mit den Plugins @capacitor/filesystem und @capacitor/share (Android kennt dort kein Teilen aus dem Browser)
-      const o={path:file.name,directory:"CACHE"}; await P.Filesystem.writeFile(Object.assign({data:""},o));
-      for(let i=0;i<file.size;i+=1500000) await P.Filesystem.appendFile(Object.assign({data:await phB64(file.slice(i,i+1500000))},o));
-      const u=await P.Filesystem.getUri(o); await P.Share.share({files:[u.uri]}); bkDone("Daten gesichert"); return;
-    }
+    if(await natShareFile(file)){ bkDone("Daten gesichert"); return; }
     if(navigator.canShare&&navigator.canShare({files:[file]})&&(nat||matchMedia("(pointer:coarse)").matches)){
       try{ await navigator.share({files:[file]}); bkDone("Daten gesichert"); return; }
       catch(e){ if(e&&e.name==="AbortError") return; }   // abgebrochen: nichts melden. Sonst (Dateityp nicht erlaubt): herunterladen
@@ -616,7 +622,7 @@ async function bkSend(file){
     const a=document.createElement("a"); a.href=URL.createObjectURL(file); a.download=file.name;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),60000);
     bkDone("Datei wird heruntergeladen");
-  }catch(e){ if(!/cancel|abort/i.test(String(e&&(e.name+" "+e.message)))) toast("Export fehlgeschlagen"); }
+  }catch(e){ if(!natCancel(e)) toast("Export fehlgeschlagen"); }
 }
 function bkDone(msg){ state.bk=todayIso(); save(); if(ui.modal&&ui.modal.type==="backup") bkBack(); toast(msg); }
 function bkBack(){ const b=ui.bk&&ui.bk.back; ui.bk=null; if(b) openModal(b); else ui.modal=null; }
@@ -839,7 +845,11 @@ function render(){ try{ ensureRoutine(); }catch(e){} try{ adaptCheck(); }catch(e
   // Fokus merken (Tastatur/Screenreader): nach dem Neuaufbau wieder auf denselben Knopf
   const fa=document.activeElement, fk=fa&&root.contains(fa)&&fa.dataset&&fa.dataset.act&&fa.tagName==="BUTTON"?JSON.stringify(fa.dataset):null, fi=fk?[...root.querySelectorAll("button[data-act]")].filter(n=>JSON.stringify(n.dataset)===fk).indexOf(fa):-1;
   if(gone) gone.remove();
+  // Neuaufbau im Hintergrund (Fotos oder Datenbank fertig geladen), während jemand tippt: Eingetipptes und Cursor behalten.
+  // Nicht bei Klicks (window.event): Dort leert die App Felder absichtlich, z. B. nach dem Speichern.
+  const typed=same&&mSame&&!window.event?[...root.querySelectorAll("input[id],textarea[id]")].filter(n=>!/^(range|checkbox|radio|file)$/.test(n.type)&&(n.value!==n.defaultValue||n===fa)).map(n=>[n.id,n.value,n.defaultValue,n===fa,n===fa&&n.selectionStart]):[];
   root.innerHTML = html;
+  typed.forEach(([id,v,d0,f,c])=>{ const n=document.getElementById(id); if(!n||n.defaultValue!==d0) return; if(n.value!==v) n.value=v; if(f) try{ n.focus({preventScroll:true}); if(c!=null) n.setSelectionRange(c,c); }catch(e){} });
   a11y(root);
   if(was&&!same){ const n=root.querySelector(".scroll"); if(n){ const y=/^(d:|w$|p$)/.test(was)&&view.startsWith("t:")?ui._pos[view]:0; if(y) n.scrollTop=y; else n.classList.add("enter"); } }
   if(ui.modal&&!had){ const s=root.querySelector(":scope > .sheet"); if(s) s.classList.add("in"); ui._opener=fk; }
