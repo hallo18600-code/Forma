@@ -30,6 +30,11 @@ LOGIK = '''() => { feedGen++; feed = []; const err = [], N = 150;
       if (s === 'countries') { const f = P.slides.map(x => x.flag); if (new Set(f).size < f.length) err.push('Flagge doppelt'); }
       const k = JSON.stringify(P.slides.map(sl => [sl.hook, sl.items.map(x => x.id), sl.figure && sl.figure.id])); if (k === prev) same++; prev = k; }
     if (same) err.push(s + ': gleicher Post zweimal hintereinander'); }
+  // Caption: immer „Follow“, abwechselnd, nie zweimal dieselbe hintereinander
+  { recent = { series: [], hooks: [], q: [] }; const C = [], M = 300; for (let i = 0; i < M; i++) C.push(captionFor(pick(Object.keys(SERIES)))); const F = C.map(c => c.split('\\n').find(l => /^Follow/.test(l)));
+    if (F.some(x => !x)) err.push('Caption ohne Follow'); if (C.some(c => /better (health|looks)/i.test(c))) err.push('alte Caption'); if (F.some((x, i) => F.slice(Math.max(0, i - 10), i).includes(x))) err.push('Follow-Zeile zu schnell wiederholt');
+    if (new Set(C).size < M * .7) err.push('Captions zu ähnlich ' + new Set(C).size); const n = C.filter(c => /comment|tag someone|send this|save this/i.test(c)).length; if (n < M * .6 || n > M * .9) err.push('Mitmach-Zeilen ' + n);
+    if (Object.keys(ENGAGE_S).some(k => !SERIES[k])) err.push('Caption für unbekanntes Format'); }
   // Statuen: keine feste Reihenfolge
   const nxt = {}; let last = null; for (let i = 0; i < 400; i++) { const f = planPost('questions', 4, 'en').fig.strong.id; if (last) (nxt[last] = nxt[last] || new Set()).add(f); last = f; }
   if (Object.values(nxt).some(s => s.size < 2)) err.push('Statuen immer in derselben Reihenfolge');

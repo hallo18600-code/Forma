@@ -996,7 +996,38 @@ function tagsFor(series, slides) {
   const bubble = shuffle(['#ancestralliving', '#eatrealfood', '#seedoilfree', ...(shown.some(id => ANIMAL.includes(id)) ? ['#animalbased', '#primaldiet'] : [])]);
   return uniq(['#primal', ...topic, ...food.filter(t => !topic.includes(t)).slice(0, 2), ...bubble]).slice(0, 5);
 }
-const descFor = (series, slides) => `Follow for better Looks/Health 🤝\n\n${tagsFor(series, slides).join(' ')}`;
+// Text über den Hashtags: immer eine Zeile mit „Follow“, meist dazu etwas zum Mitmachen (kommentieren, speichern, teilen).
+// Nichts versprechen, was nicht kommt (kein „comment X and I'll send you …“).
+const FOLLOW = ['Follow for more', 'Follow for more 🥩', 'Follow me for more', 'Follow if you want a part 2', 'Follow for more posts like this', 'Follow so you don’t miss the next one', 'Follow if you agree', 'Follow if you eat like this',
+  'Follow for more like this', 'Follow along', 'Follow for the next one', 'Follow if this is you', 'Follow if you learned something', 'Follow me, more coming', 'Follow for more primal food', 'Follow if you eat real food',
+  'Follow and stay primal', 'Follow, new ones coming', 'Follow to see the next one', 'Follow if you’re done with slop', 'Follow me if you made it this far', 'Follow, it’s free', 'Follow for more real food 🤝', 'Follow the page for more'];
+const ENGAGE = ['Comment your favorite one', 'Comment what I should post next', 'Comment “primal” if you’re in', 'Which one are you eating today? Comment below', 'Agree or disagree? Comment', 'Comment what I missed',
+  'What did you eat today? Comment', 'Comment the one you could never give up', 'Rate your diet 1–10 in the comments', 'Tag someone who needs to see this', 'Send this to your gym partner', 'Send this to a friend who eats slop',
+  'Save this for your next grocery run', 'Save this for later', 'Comment your go-to meal', 'Comment “more” if you want a part 2'];
+// Fragen, die genau zum Format passen
+const ENGAGE_S = {
+  tierx: ['Which one would you move up? Comment', 'What’s your S tier? Comment', 'Which tier is wrong? Comment', 'Save this list', 'Comment the next topic'],
+  tier: ['Which tier is wrong? Comment', 'Comment your S tier food', 'What would you move? Comment'],
+  freq: ['What do you eat every day? Comment', 'What’s on your “never” list? Comment', 'What would you change? Comment'],
+  love: ['Top, middle or bottom, which one are you? Comment', 'Comment what I should do next'], metoo: ['Which slide are you? Comment 1 or 2'], year: ['Comment your goal for the new year', 'Send this to who you’re doing it with'],
+  dad: ['What did your dad teach you about food? Comment', 'Send this to your dad'], king: ['King or peasant? Comment', 'What did you eat today, king or peasant? Comment'], lion: ['Which lion are you? Comment 1 or 2'],
+  countries: ['Where are you from? Comment', 'Comment the next country', 'Tag someone from there'], origin: ['Where are you from? Comment', 'Comment which one I should add'], compare: ['USA or Europe? Comment', 'Where do you live? Comment'],
+  day: ['What do you eat in a day? Comment', 'Comment your breakfast'], swap: ['Which swap are you making? Comment', 'Save this for your next grocery run'], underrated: ['Comment the most underrated food', 'What did I forget? Comment'],
+  duel: ['Which side are you on? Comment', 'Comment what I should compare next'], vs: ['Comment what I should compare next', 'Which one do you have at home? Comment'], rules: ['Which rule do you break? Comment', 'Comment your own food rule'],
+  dream: ['What was your favorite food as a kid? Comment', 'What’s your dreamfood? Comment'], one: ['What would you add? Comment', 'Which one do you pick? Comment'], routine: ['What do you eat before training? Comment', 'Save this for your next workout'],
+  problem: ['Comment what I should cover next', 'Save this for later'], questions: ['Comment your question for the next one'], ancestors: ['Would you eat like this for a week? Comment'], nature: ['Favorite fruit? Comment'],
+  faith: ['Comment which one I should add'], mog: ['Comment what I should add'] };
+// Zuletzt benutzte Zeilen kommen erst wieder dran, wenn über die Hälfte der anderen durch ist
+function freshLine(list, key, max) {
+  recent.cta = recent.cta || {}; const last = recent.cta[key] || [], free = list.filter(x => !last.includes(x)), t = pick(free.length ? free : list);
+  recent.cta[key] = [t, ...last.filter(x => x !== t)].slice(0, max); return t;
+}
+function captionFor(series) {
+  const f = freshLine(FOLLOW, 'f', 14); if (rnd() > .75) return f;
+  const own = ENGAGE_S[series], e = own && rnd() < .6 ? freshLine(own, series, Math.floor(own.length / 2)) : freshLine(ENGAGE, 'e', 9);
+  return rnd() < .5 ? f + '\n' + e : e + '\n' + f;
+}
+const descFor = (series, slides) => `${captionFor(series)}\n\n${tagsFor(series, slides).join(' ')}`;
 // „Tier List“ mit Erklärung: Deckblatt, dann je Slide ein Punkt von F bis S (Titel, warum, Foto). Immer Englisch.
 // Inhalte mit Quellen: tier/tier.json. Reihenfolge hier = Reihenfolge in der Themen-Auswahl.
 let TIERX = [];
@@ -2340,7 +2371,7 @@ function planPost(series, n, lang) {
     slides.forEach(sl => { const f = nextFigure(sl.mood, false, 'statue', x => !taken.has(x.id)) || nextFigure(sl.mood, false, 'statue');
       if (f) taken.add(f.id); sl.figure = f || null; });
   }
-  const desc = descFor(series, slides);   // fester Text + Hashtags
+  const desc = descFor(series, slides);   // wechselnder Text + Hashtags
   // fürs nächste Mal merken, was gerade dran war (mehr Abwechslung)
   recent.series = [series, ...recent.series.filter(x => x !== series)].slice(0, 4);
   recent.use = recent.use || {}; const now = Date.now() + Math.random();
@@ -2509,7 +2540,8 @@ function restoreFeed() {
       const src = sl.items[0] && sl.items[0].src, i = src && TIERX.flatMap(t => t.items).find(x => 'tier/' + x.img === src);
       if (i) sl.t = { x: i.tier, title: i.title, p1: i.p1, p2: i.p2 };
     }));
-    feed.forEach(d => { if (d.desc.includes('#lifemaxxing')) d.desc = descFor(d.series, d.slides); });   // alte Entwürfe: neue Hashtags
+    feed.forEach(d => { if (/#lifemaxxing|^Follow for better Looks/.test(d.desc)) d.desc = descFor(d.series, d.slides); });   // alte Entwürfe: neuer Text
+    save('hm2-recent', recent);
     if (!feed.length) return false;
     renderFeed(); pump(); return true;
   } catch (e) { console.error(e); feed = []; return false; }
@@ -2811,7 +2843,7 @@ function bindSettings() {
 }
 
 // Version: bei jeder Änderung hochzählen. Ist online eine neuere Version, lädt das Studio sie automatisch (Browser-Speicher umgehen).
-const BUILD = '2026-12-23 a';
+const BUILD = '2026-12-29 a';
 let updTo = null, updAt = 0;
 function applyUpdate() { sessionStorage.setItem('hm2-upd', updTo); location.replace(location.pathname + '?v=' + Date.now()); }
 async function checkUpdate() {
