@@ -170,6 +170,8 @@ Champignons;Pilze|Champignon;22;3;0.5;0.3;0.3;1.5;;;
 Mais;Dosenmais;85;3;15;1.5;5;3;;;
 Erbsen;;70;5;10;0.4;4;5;;;
 Kidneybohnen;Bohnen|Kidneybohne;100;7;14;0.5;1;6;;;
+Weiße Bohnen;Cannellini|Gartenbohnen;121;8;16;0.6;1;10;;;
+Schwarze Bohnen;Black Beans;121;8;16;0.6;1;10;;;
 Kichererbsen;Kichererbse;120;8;15;2.5;3;6;;;
 Süßkartoffel;Süßkartoffeln;85;1.5;19;0.2;6;3;200;;
 Kürbis;;26;1;4;0.1;3;1;;;
@@ -185,6 +187,9 @@ Sonnenblumenkerne;;584;21;11;51;2.6;8.6;;;
 Kürbiskerne;;588;35.5;2.8;46.3;1.3;8.7;;;
 Chiasamen;Chia;445;17;8;31;0;34;;;
 Leinsamen;;500;18;2;42;1;27;;;
+Sesam;;565;20.9;1.4;50.4;1.2;11.2;;;
+Pekannüsse;Pekannuss|Pecannüsse;723;11;3;72;2.7;9.5;;;
+Kokosraspel;Kokosflocken|Kokoschips;650;6;6;62;6;20;;;
 Zartbitterschokolade;Bitterschokolade|Edelbitter;550;7;40;38;30;10;;;1
 Nutella;Nuss-Nougat-Creme|Nussnougatcreme;540;6;58;31;56;3;;;1
 Gummibärchen;Haribo|Weingummi;340;7;77;0.1;46;0;;;1
@@ -275,6 +280,11 @@ Rosenkohl;;43;3.4;5;0.3;2;4;;;
 Lauch;Porree;27;1.5;3;0.3;2;2.3;;;
 Kohlrabi;;24;2;4;0.1;3.5;1.5;250;;
 Radieschen;;16;1;2;0.1;2;1.5;10;;
+Zuckerschoten;Zuckererbsen|Kaiserschoten;40;3.3;5;0.4;3.7;1.6;;;
+Staudensellerie;Stangensellerie|Bleichsellerie;17;1.2;1.5;0.1;1.4;2.6;;;
+Grünkohl;Kale;38;2.7;2;1.3;1;3.5;;;
+Frühlingszwiebel;Lauchzwiebel;27;1.9;3;0.2;2.8;2.6;;;
+Gewürzgurken;Essiggurken|Saure Gurken|Cornichons;33;0.9;5.5;0;5.5;0.9;;;
 Rucola;Rauke;25;2.6;2;0.7;2;1.6;;;
 Feldsalat;;21;2;1;0.4;0.7;1.5;;;
 Knoblauch;Knoblauchzehe;140;6;28;0.1;1;2;4;;
@@ -311,7 +321,7 @@ Aperol Spritz;Spritz|Hugo;90;0;8;0;7;0;;;
 Schnaps;Wodka|Korn|Obstler|Whisky|Gin|Rum;230;0;0;0;0;0;;;`;
 (function(){
   // Format: Name;Alias|Alias;kcal;Eiweiss;KH;Fett;Zucker;Ballaststoffe;Stueck-g;Scheibe-g;verarbeitet
-  const EMO=[["suppe","🍲"],["eintopf","🍲"],["currywurst","🌭"],["kasekuchen","🍰"],["cheeseburger","🍔"],["burger","🍔"],["sandwich","🥪"],["wrap","🌯"],["burrito","🌯"],["tacos","🌮"],["sushi","🍣"],["bowl","🥗"],["curry","🍛"],["risotto","🍚"],["ramen","🍜"],["nuggets","🍗"],["frikadelle","🍖"],["cevapcici","🍖"],["gyros","🥙"],["backfisch","🐟"],["omelett","🍳"],["bagel","🥯"],["waffel","🧇"],["muffin","🧁"],["brownie","🍫"],["milchreis","🍮"],["griessbrei","🍮"],["kakao","☕"],["espresso","☕"],["milchshake","🥤"],["eistee","🥤"],["limonade","🥤"],["sekt","🥂"],["radler","🍺"],["aperol","🍹"],["schnaps","🥃"],["butter","🧈"],["knoblauch","🧄"],["zitrone","🍋"],["grapefruit","🍊"],["pflaume","🫐"],["aprikose","🍑"],["granatapfel","🍎"],["feige","🍇"],["obst","🍎"],["beeren","🫐"],["gemuse","🥦"],["rotkohl","🥬"],["spargel","🥬"],["grune bohnen","🫛"],["rosenkohl","🥬"],["lauch","🥬"],["kohlrabi","🥬"],["radieschen","🥕"],["rucola","🥬"],["feldsalat","🥬"],["knodel","🥔"],["kartoffelpuffer","🥔"],["kroketten","🥔"],["nuss","🥜"],["studentenfutter","🥜"],["schmand","🥛"],["sahne","🥛"],["creme","🥛"],["kokos","🥥"],["leinol","🫒"],["salzstangen","🥨"],["schokoriegel","🍫"],["auflauf","🧀"],["spatzle","🍝"],["gnocchi","🍝"],["maultasche","🥟"],["ravioli","🥟"],["apfelmus","🍎"],["bulgur","🍚"],["brot","🍞"],["broetchen","🥖"],["brezel","🥨"],["croissant","🥐"],["reis","🍚"],["nudel","🍝"],["spaghetti","🍝"],["pasta","🍝"],["kartoffel","🥔"],["pommes","🍟"],["pizza","🍕"],["doner","🌯"],["wurst","🌭"],["salami","🌭"],["schnitzel","🍖"],["hahn","🍗"],["huhn","🍗"],["pute","🍗"],["steak","🥩"],["fleisch","🥩"],["hack","🥩"],["speck","🥓"],["schinken","🥓"],["lachs","🐟"],["fisch","🐟"],["forelle","🐟"],["kabeljau","🐟"],["hering","🐟"],["garnele","🦐"],["ei","🥚"],["milch","🥛"],["drink","🥛"],["joghurt","🥛"],["quark","🥛"],["kase","🧀"],["mozzarella","🧀"],["feta","🧀"],["camembert","🧀"],["parmesan","🧀"],["sahne","🥛"],["banane","🍌"],["birne","🍐"],["orange","🍊"],["mandarine","🍊"],["trauben","🍇"],["erdbeer","🍓"],["himbeer","🍓"],["kiwi","🥝"],["ananas","🍍"],["mango","🥭"],["melone","🍉"],["pfirsich","🍑"],["kirsche","🍒"],["tomate","🍅"],["gurke","🥒"],["paprika","🫑"],["karotte","🥕"],["blumenkohl","🥦"],["zucchini","🥒"],["aubergine","🍆"],["spinat","🥬"],["salat","🥗"],["zwiebel","🧅"],["champignon","🍄"],["mais","🌽"],["erbse","🫛"],["bohne","🫘"],["kichererbse","🫘"],["tofu","🫘"],["nuss","🥜"],["nusse","🥜"],["mandel","🌰"],["cashew","🥜"],["schokolade","🍫"],["nutella","🍫"],["gummi","🍬"],["keks","🍪"],["kuchen","🍰"],["eis","🍨"],["riegel","🍫"],["honig","🍯"],["donut","🍩"],["popcorn","🍿"],["wasser","💧"],["kaffee","☕"],["cappuccino","☕"],["latte","☕"],["tee","🍵"],["cola","🥤"],["saft","🧃"],["schorle","🧃"],["bier","🍺"],["wein","🍷"],["smoothie","🥤"],["suppe","🍲"],["eintopf","🍲"],["gulasch","🍲"],["chili","🍲"],["lasagne","🍝"],["bolognese","🍝"],["carbonara","🍝"],["ol","🫒"],["oliven","🫒"],["protein","💪"],["muesli","🥣"],["cornflakes","🥣"],["porridge","🥣"],["haferflocken","🥣"]];
+  const EMO=[["weisse bohnen","🫘"],["zuckerschoten","🫛"],["sellerie","🥬"],["grunkohl","🥬"],["pekan","🌰"],["suppe","🍲"],["eintopf","🍲"],["currywurst","🌭"],["kasekuchen","🍰"],["cheeseburger","🍔"],["burger","🍔"],["sandwich","🥪"],["wrap","🌯"],["burrito","🌯"],["tacos","🌮"],["sushi","🍣"],["bowl","🥗"],["curry","🍛"],["risotto","🍚"],["ramen","🍜"],["nuggets","🍗"],["frikadelle","🍖"],["cevapcici","🍖"],["gyros","🥙"],["backfisch","🐟"],["omelett","🍳"],["bagel","🥯"],["waffel","🧇"],["muffin","🧁"],["brownie","🍫"],["milchreis","🍮"],["griessbrei","🍮"],["kakao","☕"],["espresso","☕"],["milchshake","🥤"],["eistee","🥤"],["limonade","🥤"],["sekt","🥂"],["radler","🍺"],["aperol","🍹"],["schnaps","🥃"],["butter","🧈"],["knoblauch","🧄"],["zitrone","🍋"],["grapefruit","🍊"],["pflaume","🫐"],["aprikose","🍑"],["granatapfel","🍎"],["feige","🍇"],["obst","🍎"],["beeren","🫐"],["gemuse","🥦"],["rotkohl","🥬"],["spargel","🥬"],["grune bohnen","🫛"],["rosenkohl","🥬"],["lauch","🥬"],["kohlrabi","🥬"],["radieschen","🥕"],["rucola","🥬"],["feldsalat","🥬"],["knodel","🥔"],["kartoffelpuffer","🥔"],["kroketten","🥔"],["nuss","🥜"],["studentenfutter","🥜"],["schmand","🥛"],["sahne","🥛"],["creme","🥛"],["kokos","🥥"],["leinol","🫒"],["salzstangen","🥨"],["schokoriegel","🍫"],["auflauf","🧀"],["spatzle","🍝"],["gnocchi","🍝"],["maultasche","🥟"],["ravioli","🥟"],["apfelmus","🍎"],["bulgur","🍚"],["brot","🍞"],["broetchen","🥖"],["brezel","🥨"],["croissant","🥐"],["reis","🍚"],["nudel","🍝"],["spaghetti","🍝"],["pasta","🍝"],["kartoffel","🥔"],["pommes","🍟"],["pizza","🍕"],["doner","🌯"],["wurst","🌭"],["salami","🌭"],["schnitzel","🍖"],["hahn","🍗"],["huhn","🍗"],["pute","🍗"],["steak","🥩"],["fleisch","🥩"],["hack","🥩"],["speck","🥓"],["schinken","🥓"],["lachs","🐟"],["fisch","🐟"],["forelle","🐟"],["kabeljau","🐟"],["hering","🐟"],["garnele","🦐"],["ei","🥚"],["milch","🥛"],["drink","🥛"],["joghurt","🥛"],["quark","🥛"],["kase","🧀"],["mozzarella","🧀"],["feta","🧀"],["camembert","🧀"],["parmesan","🧀"],["sahne","🥛"],["banane","🍌"],["birne","🍐"],["orange","🍊"],["mandarine","🍊"],["trauben","🍇"],["erdbeer","🍓"],["himbeer","🍓"],["kiwi","🥝"],["ananas","🍍"],["mango","🥭"],["melone","🍉"],["pfirsich","🍑"],["kirsche","🍒"],["tomate","🍅"],["gurke","🥒"],["paprika","🫑"],["karotte","🥕"],["blumenkohl","🥦"],["zucchini","🥒"],["aubergine","🍆"],["spinat","🥬"],["salat","🥗"],["zwiebel","🧅"],["champignon","🍄"],["mais","🌽"],["erbse","🫛"],["bohne","🫘"],["kichererbse","🫘"],["tofu","🫘"],["nuss","🥜"],["nusse","🥜"],["mandel","🌰"],["cashew","🥜"],["schokolade","🍫"],["nutella","🍫"],["gummi","🍬"],["keks","🍪"],["kuchen","🍰"],["eis","🍨"],["riegel","🍫"],["honig","🍯"],["donut","🍩"],["popcorn","🍿"],["wasser","💧"],["kaffee","☕"],["cappuccino","☕"],["latte","☕"],["tee","🍵"],["cola","🥤"],["saft","🧃"],["schorle","🧃"],["bier","🍺"],["wein","🍷"],["smoothie","🥤"],["suppe","🍲"],["eintopf","🍲"],["gulasch","🍲"],["chili","🍲"],["lasagne","🍝"],["bolognese","🍝"],["carbonara","🍝"],["ol","🫒"],["oliven","🫒"],["protein","💪"],["muesli","🥣"],["cornflakes","🥣"],["porridge","🥣"],["haferflocken","🥣"]];
   const emo=n=>{ const x=NORM(n); for(const [k,e] of EMO){ if(x.includes(k)) return e; } return "🍽️"; };
   const byName=new Map(); BASE_FOODS.forEach(f=>byName.set(NORM(f.name),f));
   const num=v=>{ const n=parseFloat(String(v).replace(",",".")); return isFinite(n)?n:NaN; };

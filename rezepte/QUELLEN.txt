@@ -5,7 +5,7 @@ skyr.webp	https://www.pexels.com/photo/7664373/
 ruehrei.webp	https://www.pexels.com/photo/32695308/
 omelett.webp	https://www.pexels.com/photo/27331092/
 avobrot.webp	https://www.pexels.com/photo/566566/
-nussbrot.webp	https://www.pexels.com/photo/6659695/
+nussbrot.webp	https://www.pexels.com/photo/20605006/
 eier.webp	https://www.pexels.com/photo/15583294/
 steakei.webp	https://www.pexels.com/photo/16556117/
 lachs.webp	https://www.pexels.com/photo/5670958/
@@ -26,9 +26,9 @@ haehnchen.webp	https://www.pexels.com/photo/36351895/
 bolo.webp	https://www.pexels.com/photo/19532090/
 garnelen.webp	https://www.pexels.com/photo/18437694/
 thunbowl.webp	https://www.pexels.com/photo/6632286/
-linsen.webp	https://www.pexels.com/photo/7799796/
+linsen.webp	https://www.pexels.com/photo/15108369/
 linsencurry.webp	https://www.pexels.com/photo/28286241/
-curry.webp	https://www.pexels.com/photo/6544376/
+curry.webp	https://www.pexels.com/photo/7189415/
 chili.webp	https://www.pexels.com/photo/28286253/
 grsalat.webp	https://www.pexels.com/photo/14016727/
 caprese.webp	https://www.pexels.com/photo/15237356/
@@ -40,7 +40,7 @@ ofenkartoffel.webp	https://www.pexels.com/photo/17461583/
 pancakes.webp	https://www.pexels.com/photo/5713424/
 oats.webp	https://www.pexels.com/photo/27850094/
 chia.webp	https://www.pexels.com/photo/5150207/
-quark.webp	https://www.pexels.com/photo/4006362/
+quark.webp	https://www.pexels.com/photo/7485600/
 huettenkaese.webp	https://www.pexels.com/photo/4397312/
 joghurt.webp	https://www.pexels.com/photo/6823331/
 apfel.webp	https://www.pexels.com/photo/6210971/
@@ -57,3 +57,16 @@ hummushuhn.webp	https://www.pexels.com/photo/18363397/
 frikadelle.webp	https://www.pexels.com/photo/10970327/
 kiwibowl.webp	https://www.pexels.com/photo/20175008/
 chiabeeren.webp	https://www.pexels.com/photo/4397288/
+eiavo.webp	https://www.pexels.com/photo/13689979/
+eibrot.webp	https://www.pexels.com/photo/4491279/
+lachssalat.webp	https://www.pexels.com/photo/15782638/
+lachspilz.webp	https://www.pexels.com/photo/13030904/
+gulasch.webp	https://www.pexels.com/photo/30635686/
+rindsuppe.webp	https://www.pexels.com/photo/6166796/
+steakspargel.webp	https://www.pexels.com/photo/36691297/
+garnsalat.webp	https://www.pexels.com/photo/27672710/
+eibowl.webp	https://www.pexels.com/photo/6823322/
+quinoagem.webp	https://www.pexels.com/photo/3872370/
+avofeta.webp	https://www.pexels.com/photo/1213710/
+steakspinat.webp	https://www.pexels.com/photo/37120571/
+ruehravo.webp	https://www.pexels.com/photo/18277226/

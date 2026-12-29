@@ -38,7 +38,8 @@ g-chili-con-carne=Chili con carne (mit Rinderhackfleisch)|g-gemusesuppe=Gemüses
 g-kartoffelsalat=Kartoffelsalat mit Mayonnaise|g-kartoffelpuffer=Kartoffelpuffer/Reibekuchen, gebraten|g-kartoffelknodel=Kartoffelklöße halb und halb|g-kroketten=Kartoffelkroketten|g-bratkartoffeln=Bratkartoffeln aus Pellkartoffeln, mit Zwiebeln|g-gnocchi=Gnocchi gekocht
 g-ravioli=Eier-Frischteigwaren Ravioli (Fleischfüllung) gekocht|g-kasespatzle=Eier-Frischteigwaren Spätzle mit Käse (Käsespätzle)|g-frikadelle=Frikadellen gebraten|g-gyros=Gyros (Schweinefleisch) gebraten
 g-risotto=Risotto mit Butter und Parmesan|g-milchreis=Milchreis gesüßt, mit Milch 3,5 % Fett|g-griessbrei=Grießbrei einfach, gesüßt|g-kaiserschmarrn=Kaiserschmarren (mit Milch 3,5 % Fett) gebraten|g-pfannkuchen=Pfannkuchen/Eierkuchen, ungesüßt, mit Milch 3,5 % Fett, gebraten
-g-apfelmus=Apfelmus|g-studentenfutter=Studentenfutter|g-salzstangen=Salzbrezeln/Salzstangen (Laugendauergebäck)|g-pizza-margherita=Pizza Margherita (mit Tomatensauce, Mozzarella)"""
+g-apfelmus=Apfelmus|g-studentenfutter=Studentenfutter|g-salzstangen=Salzbrezeln/Salzstangen (Laugendauergebäck)|g-weisse-bohnen=Gartenbohne reif, gekocht|g-schwarze-bohnen=Gartenbohne reif, gekocht|g-zuckerschoten=Zuckererbse gekocht|g-staudensellerie=Bleichsellerie roh|g-grunkohl=Grünkohl gekocht|g-fruhlingszwiebel=Frühlingszwiebel/Lauchzwiebel, roh
+g-gewurzgurken=Gurke gesäuert (Gewürzgurke) abgetropft|g-sesam=Sesam|g-pekannusse=Pekannuss|g-kokosraspel=Kokos Fruchtfleisch, geraspelt, getrocknet|g-pizza-margherita=Pizza Margherita (mit Tomatensauce, Mozzarella)"""
 R = {r[1]: r for r in json.load(open("bls.json", encoding="utf-8"))["rows"]}
 out = {}
 for p in MAP.replace("\n", "|").split("|"):

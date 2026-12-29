@@ -1354,7 +1354,7 @@ details.tip[open] .chev { transform:rotate(90deg); }
 .rz-pers button { min-width:40px; padding:0 var(--s-2); }
 .rz-z { display:flex; justify-content:space-between; align-items:baseline; gap:var(--s-3); padding:var(--s-3) 0; border-bottom:1px solid var(--line); }
 .rz-z b { text-align:right; } .rz-z small { display:block; font-weight:500; color:var(--ink-2); }
-.rz-sw { position:relative; margin-left:var(--s-2); font-size:var(--fs-s); } .rz-sw::after { content:""; position:absolute; inset:-12px -8px; }
+.rz-sw::after { content:""; position:absolute; inset:-12px -8px; }
 .rz-h { display:block; margin-top:var(--s-4); }
 .rz-ol { list-style:none; counter-reset:rz; margin:var(--s-1) 0 var(--s-4); padding:0; line-height:1.5; }
 .rz-ol li { position:relative; counter-increment:rz; margin-top:var(--s-3); padding-left:38px; }
@@ -1365,6 +1365,8 @@ details.tip[open] .chev { transform:rotate(90deg); }
 .rz-have { display:flex; align-items:center; gap:var(--s-3); width:100%; min-height:60px; margin-top:var(--s-3); padding:var(--s-3) var(--s-4); border-radius:var(--r-l); background:var(--fill-2); text-align:left; }
 .rz-have .grow { min-width:0; } .rz-have b { display:block; } .rz-have .grow > .sub { display:block; line-height:1.3; }
 .rz-have.on { background:var(--accent-soft); }
+.rz-me { display:flex; align-items:center; gap:var(--s-3); width:100%; min-height:var(--tap); margin-top:var(--s-2); text-align:left; font-size:var(--fs-s); line-height:1.35; color:var(--ink-2); } .rz-me b { color:var(--ink); } .rz-me .grow { min-width:0; } .rz-me .link { flex:none; min-height:0; }
+.rz-mq { flex-wrap:wrap; row-gap:var(--s-2); }
 .rz-two { display:grid; grid-template-columns:1fr 1fr; gap:var(--s-2); margin-top:var(--s-3); }
 .rz-tile { display:flex; flex-direction:column; min-width:0; padding:var(--s-3); border-radius:var(--r-l); background:var(--fill-2); text-align:left; } .rz-tile.on { background:var(--accent-soft); }
 .rz-tile b { margin-top:var(--s-2); line-height:1.25; } .rz-tile > .sub { line-height:1.3; } .rz-tile.on .rz-pics i { border-color:var(--accent-soft); }

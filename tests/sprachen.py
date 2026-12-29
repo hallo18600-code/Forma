@@ -50,7 +50,7 @@ CHECK = [("Vegan", {"stil": "Vegan"}, r"\b(Fleisch|Rindfleisch|Hähnchen|Fisch|L
  ("Soja", {"meiden": ["Soja"]}, r"\b(Tofu|Soja\w*|Edamame|Tempeh)\b"),
  ("Rotes Fleisch", {"meiden": ["Rotes Fleisch"]}, r"\b(Rindfleisch|Steak|[Rr]otes Fleisch)\b"),
  ("Koffein", {"meiden": ["Koffein"]}, r"\b(Kaffee|Espresso)\b")]
-DIET_JS = r"""([ans,re,n])=>{ const keep=JSON.stringify(state), rx=new RegExp(re), out={}; for(let i=0;i<n;i++){ person(keep,ans); pages().forEach(t=>{ if(rx.test(t)&&!Object.values(ans).flat().includes(t)) out[t.slice(0,120)]=1; }); } state=normalize(JSON.parse(keep)); return Object.keys(out); }"""
+DIET_JS = r"""([ans,re,n])=>{ const keep=JSON.stringify(state), rx=new RegExp(re), out={}; for(let i=0;i<n;i++){ person(keep,ans); pages().forEach(t=>{ if(rx.test(t)&&!/^(Ohne|Weniger) \S+( \S+)?$/.test(t)&&!Object.values(ans).flat().includes(t)) out[t.slice(0,120)]=1; }); } state=normalize(JSON.parse(keep)); return Object.keys(out); }"""
 
 
 def main():

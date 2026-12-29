@@ -3,7 +3,7 @@
 // von selbst an: wenn heute etwas anderes gegessen wurde, das Gewicht sich ändert oder ein neues Ziel gilt.
 const EP_M=["breakfast","lunch","dinner","snack"], EP_N={breakfast:"Frühstück",lunch:"Mittag",dinner:"Abend",snack:"Snack"};
 // Gerichte, die am nächsten Tag aufgewärmt noch gut schmecken (für „Doppelt kochen“)
-const EP_PREP=["rindreis","bolo","hreis","brokkolireis","haehnchen","suppe","linsen","bohnensuppe","linsencurry","curry","chili","tofupfanne","kicher","rindbrokkoli"];
+const EP_PREP=["gulasch","rindsuppe","rindreis","bolo","hreis","brokkolireis","haehnchen","suppe","linsen","bohnensuppe","linsencurry","curry","chili","tofupfanne","kicher","rindbrokkoli"];
 function epMem(){
   const m=rzMem(), o=x=>x&&typeof x==="object"&&!Array.isArray(x); let e=m.ep; if(!o(e)) e=m.ep={};
   e.n=[1,3,5,7].includes(e.n)?e.n:3; e.max=[0,15,30].includes(e.max)?e.max:0; e.pers=[1,2,3,4].includes(e.pers)?e.pers:1; e.prep=!!e.prep; e.off=e.off==="weg"?"weg":"frei";
@@ -27,7 +27,7 @@ function epGoal(d){
   const all=open.reduce((n,s)=>n+T[s],0)||1, o={}; open.forEach(s=>{ o[s]={T:Math.max(80,Math.round(T[s])),P:pl*T[s]/all,F:fl*T[s]/all}; });
   return {t,tot,left,o,fix,free:open.filter(s=>!P[s])};
 }
-const epRec=x=>{ const r=RZ.find(y=>y.id===x.id); return x.w?rzSide(r,x.w):r; };
+const epRec=x=>RZ.find(y=>y.id===x.id);
 // Rezept auf ein Ziel zuschneiden. Ist fast nichts mehr übrig, kommt die kleinste sinnvolle Portion
 function epFit(r,g){ const x=rzFit(r,g.T,g.P,g.F); if(x) return x; const L=rzScale(r,{p:.6,c:.3,f:.5,v:1}); return {r,L,s:rzSum(L),cost:20}; }
 // Gericht mit selbst festgelegten Mengen (g: Zutat → Gramm bzw. Stück). all = auch die auf 0 gesetzten
@@ -37,33 +37,32 @@ function epFixed(y){
 }
 let EP_MEMO={};
 function epDay(d){
-  const e=epMem(), P=e.d[d]||{}, G=epGoal(d), k=d+JSON.stringify([P,G,state.profile.goal]); if(EP_MEMO[d]&&EP_MEMO[d].k===k) return EP_MEMO[d].v;
+  const e=epMem(), P=e.d[d]||{}, G=epGoal(d), k=d+JSON.stringify([P,G,state.profile.goal,rzAsk()]); if(EP_MEMO[d]&&EP_MEMO[d].k===k) return EP_MEMO[d].v;
   const X={}, sum={kcal:G.tot.kcal,p:G.tot.protein,c:G.tot.carbs,f:G.tot.fat}; let w=0,n=0;
   const F={}, own=EP_M.filter(s=>P[s]&&G.o[s]); own.forEach(s=>F[s]=epFit(epRec(P[s]),G.o[s]));
   // Gibt ein Rezept nicht so viel her (z. B. Obstsalat), werden die anderen Portionen etwas größer
   for(const s of own.slice().sort((a,b)=>rzCap(b,G.t.kcal)-rzCap(a,G.t.kcal))){ const gap=own.reduce((n,q)=>n+G.o[q].T-F[q].s.kcal,0); if(gap<G.t.kcal*.02) break; const T=Math.min(F[s].s.kcal+gap,rzCap(s,G.t.kcal)*1.15); if(T>F[s].s.kcal+30){ const y=rzFit(epRec(P[s]),T,G.o[s].P,G.o[s].F); if(y&&y.s.kcal>F[s].s.kcal) F[s]=y; } }
-  EP_M.forEach(s=>{ const y=P[s]; if(!y||epEaten(d,y)) return; const x=G.fix[s]||F[s]; x.score=x.L.length?rzScore(x.L):null; x.tr=x.L.length?rzTraits(x):[]; x.need=null; X[s]=x; for(const q of ["kcal","p","c","f"]) sum[q]+=x.s[q]; if(x.score!=null){ w+=x.score*x.s.kcal; n+=x.s.kcal; } });
+  EP_M.forEach(s=>{ const y=P[s]; if(!y||epEaten(d,y)) return; const x=G.fix[s]||F[s]; x.score=x.L.length?rzScore(x.L):null; x.tr=x.L.length?rzTraits(x):[]; x.need=null; x.me=x.L.length?rzFor(x,s,rzAsk()):null; X[s]=x; for(const q of ["kcal","p","c","f"]) sum[q]+=x.s[q]; if(x.score!=null){ w+=x.score*x.s.kcal; n+=x.s.kcal; } });
   const free=G.free.reduce((a,s)=>a+G.o[s].T,0), v={P,X,G,sum,free,score:n?Math.round(w/n):null}; EP_MEMO[d]={k,v}; return v;
 }
 // ---------- Plan erstellen ----------
 // Für jede Mahlzeit die besten Rezepte, dann die Kombination, die den ganzen Tag am besten trifft
 function epTaste(r,Y,d,m){
   const main=rzMain(r), liked=r.z.filter(i=>(Y.likes.get(i[0])||0)>=3).length;
-  return -Math.min(3,liked)*.25-(m.fav.includes(r.id)?.9:0)+(Y.milk&&rzHas(r,"Milch")?1:0)+(Y.sugar&&rzHas(r,"Honig")?.8:0)
-    -(d.primal&&!d.veg&&(rzHas(r,"Fleisch")||rzHas(r,"Fisch")||rzHas(r,"Ei"))?.6:0)+(d.primal&&(rzHas(r,"Gluten")||rzHas(r,"Soja"))?.6:0)+(r.ov?.5:0)+(main?0:.3);
+  return -Math.min(3,liked)*.25-(m.fav.includes(r.id)?.9:0)+(Y.milk&&rzHas(r,"Milch")?1:0)+(Y.sugar&&rzHas(r,"Honig")?.8:0)+(r.ov?.5:0)+(main?0:.3);
 }
 function epCand(slot,g,c){
-  const {e,m,d,Y,seed,use,near,buy,H}=c, all=RZ.filter(r=>r.s.includes(slot)&&!m.no.includes(r.id)).map(rzWith).filter(r=>rzOk(r,d)), lim=e.max?Math.max(e.max,(all.map(r=>r.t).sort((a,b)=>a-b)[2]||0)):999, quick=all.filter(r=>r.t<=lim);   // zu wenig schnelle Rezepte: die drei schnellsten
-  const L=(quick.length?quick:all).map(r=>{ const x=rzFit(r,g.T,g.P,g.F); if(!x) return null; const sc=rzScore(x.L), main=rzMain(r), n=use[r.id]||0, ids=r.z.map(z=>z[0]).filter(i=>!RZ_BASIS.includes(i));
-    x.b=x.cost-(sc==null?60:sc)/22+epTaste(r,Y,d,m)+n*(slot==="breakfast"||slot==="snack"?.7:2)+(near.ids.has(r.id)?slot==="breakfast"||slot==="snack"?.6:1.5:0)+(main&&near.main.has(main)?.7:0)
-      +ids.filter(i=>!buy.has(i)&&!H.includes((RZ_NAME[i]||{}).id)).length*.28+(H.length?rzNeed(r,H).w*3:0)+(e.prep&&slot==="dinner"&&!EP_PREP.includes(r.id)?1.2:0)+(sc!=null&&sc<55?1.5:0)+(slot==="breakfast"&&r.id==="steakei"&&!d.primal?1.2:0)+rzHash(seed+slot+r.id)*1.4;
+  const {e,m,d,Y,seed,use,near,buy,H}=c, all=RZ.filter(r=>r.s.includes(slot)&&!m.no.includes(r.id)).filter(r=>rzOk(r,d)), lim=e.max?Math.max(e.max,(all.map(r=>r.t).sort((a,b)=>a-b)[2]||0)):999, quick=all.filter(r=>r.t<=lim);   // zu wenig schnelle Rezepte: die drei schnellsten
+  const L=rzStyle(quick.length?quick:all,c.A).map(r=>{ const x=rzFit(r,g.T,g.P,g.F); if(!x) return null; const sc=rzScore(x.L), main=rzMain(r), n=use[r.id]||0, ids=r.z.map(z=>z[0]).filter(i=>!RZ_BASIS.includes(i));
+    x.b=x.cost-(sc==null?60:sc)/22+rzFor(x,slot,c.A).c+epTaste(r,Y,d,m)+n*(slot==="breakfast"||slot==="snack"?.7:2)+(near.ids.has(r.id)?slot==="breakfast"||slot==="snack"?.6:1.5:0)+(main&&near.main.has(main)?.7:0)
+      +ids.filter(i=>!buy.has(i)&&!H.includes((RZ_NAME[i]||{}).id)).length*.28+(H.length?rzNeed(r,H).w*3:0)+(e.prep&&slot==="dinner"&&!EP_PREP.includes(r.id)?1.2:0)+(sc!=null&&sc<55?1.5:0)+(slot==="breakfast"&&r.id==="steakei"&&!c.A.primal?1.2:0)+rzHash(seed+slot+r.id)*1.4;
     x.main=main; return x; }).filter(Boolean).sort((a,b)=>a.b-b.b);
   return L.slice(0,7);
 }
 function epMakeDay(d,c,keep){
   const e=c.e, now=d===todayIso(), nx=rzNextSlot(), i0=nx==="snack"?3:EP_M.indexOf(nx), old=e.d[d]||{}, P={};
   EP_M.forEach(s=>{ if(old[s]&&(epEaten(d,old[s])||keep&&keep!==s)) P[s]=old[s]; });
-  const yest=(e.d[addDays(d,-1)]||{}).dinner; if(e.prep&&e.slots.includes("lunch")&&!P.lunch&&yest&&EP_PREP.includes(yest.id)&&!(now&&(i0>1||rzDone("lunch")))) P.lunch={id:yest.id,w:yest.w,rest:1};
+  const yest=(e.d[addDays(d,-1)]||{}).dinner; if(e.prep&&e.slots.includes("lunch")&&!P.lunch&&yest&&EP_PREP.includes(yest.id)&&!(now&&(i0>1||rzDone("lunch")))) P.lunch={id:yest.id,rest:1};
   const want=e.slots.filter(s=>!P[s]&&!(now&&(rzDone(s)||s!=="snack"&&EP_M.indexOf(s)<i0))&&slotShare(s)>=(s==="snack"?0:.06));
   want.forEach(s=>P[s]={id:RZ[0].id}); e.d[d]=P; const G=epGoal(d); want.forEach(s=>delete P[s]);
   const prev=e.d[addDays(d,-1)]||{}; c.near={ids:new Set(Object.values(prev).map(x=>x.id)),main:new Set(Object.values(prev).map(x=>rzMain(RZ.find(r=>r.id===x.id))))};
@@ -73,11 +72,11 @@ function epMakeDay(d,c,keep){
       const cost=b+Math.abs(k-Z.kcal)/Z.kcal*14+Math.max(0,Z.p-p)/Math.max(20,Z.p)*7+Math.max(0,p-Z.p*1.3)/Math.max(20,Z.p)*3+Math.max(0,f-Z.f*1.2)/Math.max(15,Z.f)*3+Math.max(0,25-fb)*.05*(C.length>2?1:0)+Math.max(0,fb-48)*.05+dup; if(!best||cost<best.cost) best={cost,L}; return; }
     if(!C[i].length) return go(i+1,L.concat([]),b+3); C[i].forEach(x=>go(i+1,L.concat([Object.assign(x,{slot:want[i]})]),b+x.b*.6)); };
   if(want.length) go(0,[],0);
-  (best?best.L:[]).forEach(x=>{ const w=x.r.sw?RZ.find(r=>r.id===x.r.id).z.find(z=>z[0]===x.r.sw):null, now2=x.r.z.find(z=>RZ_SIDES[z[0]]&&z[2]==="c"); P[x.slot]={id:x.r.id}; if(w&&now2&&now2[0]!==x.r.sw) P[x.slot].w=now2[0]; });
+  (best?best.L:[]).forEach(x=>{ P[x.slot]={id:x.r.id}; });
   EP_M.forEach(s=>{ if(P[s]){ c.use[P[s].id]=(c.use[P[s].id]||0)+1; epRec(P[s]).z.forEach(z=>c.buy.add(z[0])); } });
   if(Object.keys(P).length) e.d[d]=P; else delete e.d[d];
 }
-function epCtx(seed){ return {e:epMem(),m:rzMem(),d:dietCtx(),Y:rzYou(),seed,use:{},buy:new Set(),H:rzMem().have,near:{ids:new Set(),main:new Set()}}; }
+function epCtx(seed){ return {e:epMem(),m:rzMem(),d:dietCtx(),A:rzAsk(),Y:rzYou(),seed,use:{},buy:new Set(),H:rzMem().have,near:{ids:new Set(),main:new Set()}}; }
 function epMake(){
   const e=epMem(), t=todayIso(), c=epCtx(String(Date.now())), keep=(e.d[t]||{}); e.d={}; e.got=[];
   { const o={}; for(const s in keep) if(epEaten(t,keep[s])) o[s]=keep[s]; if(Object.keys(o).length) e.d[t]=o; }
@@ -90,7 +89,7 @@ function epSwap(d,s){
   const c=epCtx(k+N.length); c.not=N; for(const q in e.d) for(const z in e.d[q]) if(q!==d||z!==s) c.use[e.d[q][z].id]=(c.use[e.d[q][z].id]||0)+1;
   const P=e.d[d], old=P[s], pr=e.prep; if(s==="lunch"&&old.rest) e.prep=false; delete P[s]; e.d[d]=Object.assign({},P,{[s]:old}); epMakeDay(d,c,s); e.prep=pr;
   if(!(e.d[d]||{})[s]){ e.d[d]=Object.assign({},e.d[d],{[s]:old}); ui.epNo[k]=[]; }
-  const nx=e.d[addDays(d,1)]; if(s==="dinner"&&nx&&nx.lunch&&nx.lunch.rest){ const y=e.d[d].dinner; nx.lunch=Object.assign({id:y.id,rest:1},y.w?{w:y.w}:{}); }
+  const nx=e.d[addDays(d,1)]; if(s==="dinner"&&nx&&nx.lunch&&nx.lunch.rest){ const y=e.d[d].dinner; nx.lunch={id:y.id,rest:1}; }
 }
 function epAdd(d,s){
   const x=epDay(d).X[s]; if(!x) return null; const N=rzMeals(x,s); if(!N.length) return null; day().meals.push(...N); epMem().d[d][s].u=N[0].uid; rzMem().log.push({id:x.r.id,d,u:N[0].uid}); return N.map(m=>m.uid);
