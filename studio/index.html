@@ -561,49 +561,49 @@ const CLAIMS = {
 };
 const why = k => Object.keys(CLAIMS[k]);
 const QUESTIONS = [
-  { id: 'sleep', foods: why('sleep'), en: ['why is my sleep so deep?', 'why do I sleep like a baby?', 'why do I fall asleep so fast?', 'why do I wake up so refreshed?', 'why don’t I need an alarm?'], de: ['warum schlafe ich so tief?', 'warum schlafe ich wie ein Baby?', 'warum schlafe ich so schnell ein?', 'warum wache ich so erholt auf?', 'warum brauche ich keinen Wecker?'], niche: ['#sleeptips', '#realfood'] },
-  { id: 'skin', foods: why('skin'), en: ['why is my skin so clear?', 'why does my skin glow?', 'why is my skin glowing?', 'why is my skin so clear without skincare?', 'why does everyone ask about my skincare?'], de: ['warum ist meine Haut so rein?', 'warum strahlt meine Haut so?', 'warum habe ich keine Pickel?', 'warum ist meine Haut ohne Skincare so rein?', 'warum fragen mich alle nach meiner Skincare?'], niche: ['#clearskin', '#glowup'] },
-  { id: 'eyes', foods: why('eyes'), en: ['why are my eyes so bright?', 'why are my eyes so clear?'], de: ['warum strahlen meine Augen so?', 'warum sind meine Augen so klar?'], niche: ['#glowup', '#realfood'] },
-  { id: 'mood', foods: why('mood'), en: ['why am I so happy?', 'why am I always in a good mood?', 'why am I always so positive?'], de: ['warum bin ich so glücklich?', 'warum habe ich immer gute Laune?', 'warum bin ich immer so positiv?'], niche: ['#goodmood', '#realfood'] },
-  { id: 'hair', foods: why('hair'), en: ['why is my hair so thick?', 'why is my hair so healthy?', 'why is my hair so shiny?'], de: ['warum sind meine Haare so dicht?', 'warum sind meine Haare so gesund?', 'warum glänzen meine Haare so?'], niche: ['#hairgrowth', '#glowup'] },
-  { id: 'energy', foods: why('energy'), en: ['why am I never tired?', 'why do I have so much energy?', 'why don’t I need coffee?', 'why am I awake at 6am without coffee?'], de: ['warum bin ich nie müde?', 'warum habe ich so viel Energie?', 'warum brauche ich keinen Kaffee?', 'warum bin ich um 6 Uhr ohne Kaffee wach?'], niche: ['#energy', '#realfood'] },
-  { id: 'strong', foods: why('strong'), en: ['why am I so strong?', 'why do I build muscle so fast?', 'why do I recover so fast?'], de: ['warum bin ich so stark?', 'warum baue ich so schnell Muskeln auf?', 'warum regeneriere ich so schnell?'], niche: ['#protein', '#gymtok'] },
-  { id: 'calm', foods: why('calm'), en: ['why am I so calm?', 'why am I never stressed?', 'why am I so calm under pressure?'], de: ['warum bin ich so entspannt?', 'warum bin ich nie gestresst?', 'warum bleibe ich unter Druck so ruhig?'], niche: ['#lowcortisol', '#realfood'] },
-  { id: 'focus', foods: why('focus'), en: ['why am I so focused?', 'why is my brain so sharp?', 'why can I focus for hours?'], de: ['warum bin ich so konzentriert?', 'warum ist mein Kopf so klar?', 'warum kann ich mich stundenlang konzentrieren?'], niche: ['#focus', '#realfood'] },
-  { id: 'lean', foods: why('lean'), en: ['why am I so lean?', 'why do I stay so lean?', 'why is my jawline so sharp?', 'why do I have abs all year?'], de: ['warum bin ich so definiert?', 'warum bleibe ich so schlank?', 'warum ist meine Jawline so scharf?', 'warum habe ich das ganze Jahr ein Sixpack?'], niche: ['#fatloss', '#realfood'] },
-  { id: 'young', foods: why('young'), en: ['why do I look so young?', 'why don’t I age?', 'why does everyone think I’m younger?'], de: ['warum sehe ich so jung aus?', 'warum altere ich nicht?', 'warum schätzen mich alle jünger?'], niche: ['#glowup', '#antiaging'] },
-  { id: 'testo', foods: why('testo'), en: ['why is my testosterone so high?', 'why do I have so much drive?'], de: ['warum ist mein Testosteron so hoch?', 'warum habe ich so viel Antrieb?'], niche: ['#testosterone', '#gymtok'] },
-  { id: 'immune', foods: why('immune'), en: ['why do I never get sick?', 'why is my immune system so strong?', 'why haven’t I been sick in years?'], de: ['warum werde ich nie krank?', 'warum ist mein Immunsystem so stark?', 'warum war ich seit Jahren nicht krank?'], niche: ['#immunesystem', '#realfood'] },
-  { id: 'gut', foods: why('gut'), en: ['why is my gut so healthy?', 'why is my digestion so good?'], de: ['warum ist mein Darm so gesund?', 'warum ist meine Verdauung so gut?'], niche: ['#guthealth', '#realfood'] },
+  { id: 'sleep', foods: why('sleep'), en: ['why is my sleep so deep?', 'why do I sleep like a baby?', 'why do I fall asleep so fast?', 'why do I wake up so refreshed?', 'why don’t I need an alarm?'], de: ['warum schlafe ich so tief?', 'warum schlafe ich wie ein Baby?', 'warum schlafe ich so schnell ein?', 'warum wache ich so erholt auf?', 'warum brauche ich keinen Wecker?'], niche: ['#sleeptips', '#bettersleep'] },
+  { id: 'skin', foods: why('skin'), en: ['why is my skin so clear?', 'why does my skin glow?', 'why is my skin glowing?', 'why is my skin so clear without skincare?', 'why does everyone ask about my skincare?'], de: ['warum ist meine Haut so rein?', 'warum strahlt meine Haut so?', 'warum habe ich keine Pickel?', 'warum ist meine Haut ohne Skincare so rein?', 'warum fragen mich alle nach meiner Skincare?'], niche: ['#clearskin', '#skinfood'] },
+  { id: 'eyes', foods: why('eyes'), en: ['why are my eyes so bright?', 'why are my eyes so clear?'], de: ['warum strahlen meine Augen so?', 'warum sind meine Augen so klar?'], niche: ['#glowup'] },
+  { id: 'mood', foods: why('mood'), en: ['why am I so happy?', 'why am I always in a good mood?', 'why am I always so positive?'], de: ['warum bin ich so glücklich?', 'warum habe ich immer gute Laune?', 'warum bin ich immer so positiv?'], niche: ['#brainhealth'] },
+  { id: 'hair', foods: why('hair'), en: ['why is my hair so thick?', 'why is my hair so healthy?', 'why is my hair so shiny?'], de: ['warum sind meine Haare so dicht?', 'warum sind meine Haare so gesund?', 'warum glänzen meine Haare so?'], niche: ['#hairgrowth', '#healthyhair'] },
+  { id: 'energy', foods: why('energy'), en: ['why am I never tired?', 'why do I have so much energy?', 'why don’t I need coffee?', 'why am I awake at 6am without coffee?'], de: ['warum bin ich nie müde?', 'warum habe ich so viel Energie?', 'warum brauche ich keinen Kaffee?', 'warum bin ich um 6 Uhr ohne Kaffee wach?'], niche: ['#energyboost'] },
+  { id: 'strong', foods: why('strong'), en: ['why am I so strong?', 'why do I build muscle so fast?', 'why do I recover so fast?'], de: ['warum bin ich so stark?', 'warum baue ich so schnell Muskeln auf?', 'warum regeneriere ich so schnell?'], niche: ['#musclegrowth', '#gymtok'] },
+  { id: 'calm', foods: why('calm'), en: ['why am I so calm?', 'why am I never stressed?', 'why am I so calm under pressure?'], de: ['warum bin ich so entspannt?', 'warum bin ich nie gestresst?', 'warum bleibe ich unter Druck so ruhig?'], niche: ['#cortisol', '#stressrelief'] },
+  { id: 'focus', foods: why('focus'), en: ['why am I so focused?', 'why is my brain so sharp?', 'why can I focus for hours?'], de: ['warum bin ich so konzentriert?', 'warum ist mein Kopf so klar?', 'warum kann ich mich stundenlang konzentrieren?'], niche: ['#brainfood', '#focus'] },
+  { id: 'lean', foods: why('lean'), en: ['why am I so lean?', 'why do I stay so lean?', 'why is my jawline so sharp?', 'why do I have abs all year?'], de: ['warum bin ich so definiert?', 'warum bleibe ich so schlank?', 'warum ist meine Jawline so scharf?', 'warum habe ich das ganze Jahr ein Sixpack?'], niche: ['#fatloss', '#gymtok'] },
+  { id: 'young', foods: why('young'), en: ['why do I look so young?', 'why don’t I age?', 'why does everyone think I’m younger?'], de: ['warum sehe ich so jung aus?', 'warum altere ich nicht?', 'warum schätzen mich alle jünger?'], niche: ['#antiaging', '#skinfood'] },
+  { id: 'testo', foods: why('testo'), en: ['why is my testosterone so high?', 'why do I have so much drive?'], de: ['warum ist mein Testosteron so hoch?', 'warum habe ich so viel Antrieb?'], niche: ['#testosterone', '#menshealth'] },
+  { id: 'immune', foods: why('immune'), en: ['why do I never get sick?', 'why is my immune system so strong?', 'why haven’t I been sick in years?'], de: ['warum werde ich nie krank?', 'warum ist mein Immunsystem so stark?', 'warum war ich seit Jahren nicht krank?'], niche: ['#immunesupport'] },
+  { id: 'gut', foods: why('gut'), en: ['why is my gut so healthy?', 'why is my digestion so good?'], de: ['warum ist mein Darm so gesund?', 'warum ist meine Verdauung so gut?'], niche: ['#guthealth'] },
   { id: 'bloat', foods: why('bloat'), en: ['why am I never bloated?', 'why is my stomach always flat?', 'why am I never bloated after eating?'], de: ['warum habe ich nie Blähbauch?', 'warum ist mein Bauch immer flach?', 'warum bin ich nach dem Essen nie aufgebläht?'], niche: ['#debloat', '#guthealth'] },
-  { id: 'pump', foods: why('pump'), en: ['why is my pump so crazy?', 'why are my veins so visible?'], de: ['warum ist mein Pump so krass?', 'warum sieht man meine Adern so?'], niche: ['#gymtok', '#pump'] },
-  { id: 'bones', foods: why('bones'), en: ['why are my bones so strong?'], de: ['warum sind meine Knochen so stark?'], niche: ['#realfood', '#longevity'] },
+  { id: 'pump', foods: why('pump'), en: ['why is my pump so crazy?', 'why are my veins so visible?'], de: ['warum ist mein Pump so krass?', 'warum sieht man meine Adern so?'], niche: ['#gymtok', '#musclegrowth'] },
+  { id: 'bones', foods: why('bones'), en: ['why are my bones so strong?'], de: ['warum sind meine Knochen so stark?'], niche: ['#longevity'] },
 ];
 // "was es kaputt macht" / "was es repariert"
 const FIXES = [
-  { bad: ['candy', 'soda', 'donut', 'cookies', 'fries', 'pizza', 'chips'], good: why('skin'), claim: 'skin', en: ['what ruins your skin…', '…and what fixes it'], de: ['was deine Haut ruiniert…', '…und was sie repariert'], niche: ['#clearskin', '#skincare'] },
-  { bad: ['beer', 'soda', 'candy', 'cookies', 'pizza', 'donut'], good: why('sleep'), claim: 'sleep', en: ['what ruins your sleep…', '…and what fixes it'], de: ['was deinen Schlaf ruiniert…', '…und was ihn repariert'], niche: ['#sleeptips', '#realfood'] },
-  { bad: ['beer', 'soda', 'fries', 'burger', 'pizza', 'candy', 'coldcuts', 'nuggets'], good: why('testo'), claim: 'testo', en: ['what kills your testosterone…', '…and what boosts it'], de: ['was dein Testosteron killt…', '…und was es boostet'], niche: ['#testosterone', '#gymtok'] },
-  { bad: ['donut', 'soda', 'candy', 'pancakes', 'cookies'], good: why('energy'), claim: 'energy', en: ['what drains your energy…', '…and what gives it back'], de: ['was dir Energie raubt…', '…und was sie zurückgibt'], niche: ['#energy', '#realfood'] },
-  { bad: ['burger', 'fries', 'pizza', 'soda', 'coldcuts', 'chips', 'nuggets', 'beer'], good: why('gut'), claim: 'gut', en: ['what destroys your gut…', '…and what feeds it'], de: ['was deinen Darm zerstört…', '…und was ihn stärkt'], niche: ['#guthealth', '#realfood'] },
-  { bad: ['soda', 'candy', 'donut', 'cookies', 'chips', 'beer'], good: why('focus'), claim: 'focus', en: ['what kills your focus…', '…and what sharpens it'], de: ['was deine Konzentration killt…', '…und was sie schärft'], niche: ['#focus', '#realfood'] },
+  { bad: ['candy', 'soda', 'donut', 'cookies', 'fries', 'pizza', 'chips'], good: why('skin'), claim: 'skin', en: ['what ruins your skin…', '…and what fixes it'], de: ['was deine Haut ruiniert…', '…und was sie repariert'], niche: ['#clearskin', '#skinfood'] },
+  { bad: ['beer', 'soda', 'candy', 'cookies', 'pizza', 'donut'], good: why('sleep'), claim: 'sleep', en: ['what ruins your sleep…', '…and what fixes it'], de: ['was deinen Schlaf ruiniert…', '…und was ihn repariert'], niche: ['#sleeptips', '#bettersleep'] },
+  { bad: ['beer', 'soda', 'fries', 'burger', 'pizza', 'candy', 'coldcuts', 'nuggets'], good: why('testo'), claim: 'testo', en: ['what kills your testosterone…', '…and what boosts it'], de: ['was dein Testosteron killt…', '…und was es boostet'], niche: ['#testosterone', '#menshealth'] },
+  { bad: ['donut', 'soda', 'candy', 'pancakes', 'cookies'], good: why('energy'), claim: 'energy', en: ['what drains your energy…', '…and what gives it back'], de: ['was dir Energie raubt…', '…und was sie zurückgibt'], niche: ['#energyboost'] },
+  { bad: ['burger', 'fries', 'pizza', 'soda', 'coldcuts', 'chips', 'nuggets', 'beer'], good: why('gut'), claim: 'gut', en: ['what destroys your gut…', '…and what feeds it'], de: ['was deinen Darm zerstört…', '…und was ihn stärkt'], niche: ['#guthealth'] },
+  { bad: ['soda', 'candy', 'donut', 'cookies', 'chips', 'beer'], good: why('focus'), claim: 'focus', en: ['what kills your focus…', '…and what sharpens it'], de: ['was deine Konzentration killt…', '…und was sie schärft'], niche: ['#brainfood', '#focus'] },
   { bad: ['soda', 'beer', 'chips', 'pizza', 'candy', 'coldcuts', 'fries'], good: why('bloat'), claim: 'bloat', en: ['what bloats you…', '…and what debloats you'], de: ['was dich aufbläht…', '…und was dagegen hilft'], niche: ['#debloat', '#guthealth'] },
-  { bad: ['soda', 'candy', 'donut', 'beer', 'chips'], good: why('mood'), claim: 'mood', en: ['what kills your mood…', '…and what lifts it'], de: ['was deine Laune killt…', '…und was sie hebt'], niche: ['#goodmood', '#realfood'] },
-  { bad: ['soda', 'beer', 'candy', 'cookies', 'donut'], good: why('calm'), claim: 'calm', en: ['what stresses your body…', '…and what calms it'], de: ['was deinen Körper stresst…', '…und was ihn beruhigt'], niche: ['#lowcortisol', '#realfood'] },
-  { bad: ['soda', 'candy', 'donut', 'cookies', 'pizza', 'fries'], good: why('young'), claim: 'young', en: ['what ages you…', '…and what keeps you young'], de: ['was dich alt aussehen lässt…', '…und was dich jung hält'], niche: ['#antiaging', '#glowup'] },
+  { bad: ['soda', 'candy', 'donut', 'beer', 'chips'], good: why('mood'), claim: 'mood', en: ['what kills your mood…', '…and what lifts it'], de: ['was deine Laune killt…', '…und was sie hebt'], niche: ['#brainhealth'] },
+  { bad: ['soda', 'beer', 'candy', 'cookies', 'donut'], good: why('calm'), claim: 'calm', en: ['what stresses your body…', '…and what calms it'], de: ['was deinen Körper stresst…', '…und was ihn beruhigt'], niche: ['#cortisol', '#stressrelief'] },
+  { bad: ['soda', 'candy', 'donut', 'cookies', 'pizza', 'fries'], good: why('young'), claim: 'young', en: ['what ages you…', '…and what keeps you young'], de: ['was dich alt aussehen lässt…', '…und was dich jung hält'], niche: ['#antiaging', '#skinfood'] },
 ];
 // „NEVER …“: pro Slide ein Thema, 4 passende Lebensmittel, starke Statue davor
 const NEVERS = [
-  { id: 'calm', en: 'never stressed', de: 'nie gestresst', niche: ['#lowcortisol', '#realfood'] },
-  { id: 'energy', en: 'never tired', de: 'nie müde', niche: ['#energy', '#realfood'] },
-  { id: 'sleep', en: 'never sleep badly', de: 'nie schlecht schlafen', niche: ['#sleeptips', '#realfood'] },
-  { id: 'focus', en: 'never unfocused', de: 'nie unkonzentriert', niche: ['#focus', '#realfood'] },
-  { id: 'mood', en: 'never in a bad mood', de: 'nie schlecht gelaunt', niche: ['#goodmood', '#realfood'] },
-  { id: 'strong', en: 'never weak', de: 'nie schwach', niche: ['#protein', '#gymtok'] },
+  { id: 'calm', en: 'never stressed', de: 'nie gestresst', niche: ['#cortisol', '#stressrelief'] },
+  { id: 'energy', en: 'never tired', de: 'nie müde', niche: ['#energyboost'] },
+  { id: 'sleep', en: 'never sleep badly', de: 'nie schlecht schlafen', niche: ['#sleeptips', '#bettersleep'] },
+  { id: 'focus', en: 'never unfocused', de: 'nie unkonzentriert', niche: ['#brainfood', '#focus'] },
+  { id: 'mood', en: 'never in a bad mood', de: 'nie schlecht gelaunt', niche: ['#brainhealth'] },
+  { id: 'strong', en: 'never weak', de: 'nie schwach', niche: ['#musclegrowth', '#gymtok'] },
   { id: 'bloat', en: 'never bloated', de: 'nie Blähbauch', niche: ['#debloat', '#guthealth'] },
-  { id: 'immune', en: 'never sick', de: 'nie krank', niche: ['#immunesystem', '#realfood'] },
-  { id: 'skin', en: 'never breakouts', de: 'nie Pickel', niche: ['#clearskin', '#glowup'] },
-  { id: 'lean', en: 'never soft', de: 'nie schwammig', niche: ['#fatloss', '#looksmaxxing'] },
+  { id: 'immune', en: 'never sick', de: 'nie krank', niche: ['#immunesupport'] },
+  { id: 'skin', en: 'never breakouts', de: 'nie Pickel', niche: ['#clearskin', '#skinfood'] },
+  { id: 'lean', en: 'never soft', de: 'nie schwammig', niche: ['#fatloss', '#gymtok'] },
 ];
 const ROUTINE = [
   { foods: ['eggs', 'oats', 'yogurt', 'blueberries', 'coffee'], en: 'morning', de: 'morgens' },
@@ -821,10 +821,10 @@ const COMPARE = [
   { a: 'eggs_us', b: 'eggs_eu', en: 'eggs', de: 'Eier', g: 'pl' },
 ];
 const CMP_THEMES = [
-  { id: 'us', w: 3, flags: ['us', 'eu'], niche: ['#usavseurope', '#realfood'],
+  { id: 'us', w: 3, flags: ['us', 'eu'], niche: ['#foodcomparison', '#usa'],
     en: c => [`american ${c.en}`, `european ${c.en}`],
     de: c => c.g === 'n' ? [`amerikanisches ${c.de}`, `europäisches ${c.de}`] : [`amerikanische ${c.de}`, `europäische ${c.de}`] },
-  { id: 'farm', w: 1, flags: null, niche: ['#farmfresh', '#realfood'],
+  { id: 'farm', w: 1, flags: null, niche: ['#foodcomparison'],
     en: c => [`supermarket ${c.en}`, `farm ${c.en}`],
     de: c => [`${c.de} aus dem Supermarkt`, `${c.de} vom Bauernhof`] },
 ];
@@ -920,14 +920,14 @@ const DREAM = {
 const STAPLES = ['steak', 'eggs', 'milk', 'honey', 'butter', 'salmon', 'berries', 'kiwi', 'oranges', 'cheese', 'oysters', 'banana', 'potatoes', 'beef'];
 // „zero stress diet“: Ring um schlichten schwarzen Text
 const DIETS = [
-  { id: 'calm', en: 'zero stress diet', de: 'Zero-Stress-\nDiät', foods: [...Object.keys(CLAIMS.calm), 'oranges', 'honey', 'milk', 'kiwi'], niche: ['#lowcortisol', '#stressrelief'] },
-  { id: 'sleep', en: 'deep sleep diet', de: 'Tiefschlaf-\nDiät', foods: [...Object.keys(CLAIMS.sleep), 'honey'], niche: ['#sleeptips', '#primal'] },
-  { id: 'testo', en: 'high testosterone diet', de: 'Testosteron-\nDiät', foods: [...Object.keys(CLAIMS.testo), 'honey', 'potatoes', 'milk', 'oranges', 'butter', 'cheese'], niche: ['#testosterone', '#primal'] },
-  { id: 'skin', en: 'clear skin diet', de: 'Reine-Haut-\nDiät', foods: [...Object.keys(CLAIMS.skin), 'eggs', 'berries', 'oranges', 'pomegranate', 'water'], niche: ['#clearskin', '#glowup'] },
+  { id: 'calm', en: 'zero stress diet', de: 'Zero-Stress-\nDiät', foods: [...Object.keys(CLAIMS.calm), 'oranges', 'honey', 'milk', 'kiwi'], niche: ['#cortisol', '#stressrelief'] },
+  { id: 'sleep', en: 'deep sleep diet', de: 'Tiefschlaf-\nDiät', foods: [...Object.keys(CLAIMS.sleep), 'honey'], niche: ['#sleeptips', '#bettersleep'] },
+  { id: 'testo', en: 'high testosterone diet', de: 'Testosteron-\nDiät', foods: [...Object.keys(CLAIMS.testo), 'honey', 'potatoes', 'milk', 'oranges', 'butter', 'cheese'], niche: ['#testosterone', '#menshealth'] },
+  { id: 'skin', en: 'clear skin diet', de: 'Reine-Haut-\nDiät', foods: [...Object.keys(CLAIMS.skin), 'eggs', 'berries', 'oranges', 'pomegranate', 'water'], niche: ['#clearskin', '#skinfood'] },
   { id: 'bloat', en: 'zero bloat diet', de: 'Anti-Blähbauch-\nDiät', foods: Object.keys(CLAIMS.bloat), niche: ['#debloat', '#guthealth'] },
-  { id: 'energy', en: 'all day energy diet', de: 'Energie-\nDiät', foods: [...Object.keys(CLAIMS.energy), 'honey', 'dates', 'oranges', 'coffee', 'mango'], niche: ['#energy', '#primal'] },
-  { id: 'young', en: 'anti aging diet', de: 'Anti-Aging-\nDiät', foods: [...Object.keys(CLAIMS.young), 'berries', 'eggs', 'kiwi', 'sardines', 'greentea', 'chocolate'], niche: ['#antiaging', '#longevity'] },
-  { id: 'strong', en: 'muscle building diet', de: 'Muskelaufbau-\nDiät', foods: [...Object.keys(CLAIMS.strong), 'potatoes', 'rice', 'honey', 'banana', 'cheese', 'oats'], niche: ['#gymtok', '#protein'] },
+  { id: 'energy', en: 'all day energy diet', de: 'Energie-\nDiät', foods: [...Object.keys(CLAIMS.energy), 'honey', 'dates', 'oranges', 'coffee', 'mango'], niche: ['#energyboost'] },
+  { id: 'young', en: 'anti aging diet', de: 'Anti-Aging-\nDiät', foods: [...Object.keys(CLAIMS.young), 'berries', 'eggs', 'kiwi', 'sardines', 'greentea', 'chocolate'], niche: ['#antiaging', '#skinfood'] },
+  { id: 'strong', en: 'muscle building diet', de: 'Muskelaufbau-\nDiät', foods: [...Object.keys(CLAIMS.strong), 'potatoes', 'rice', 'honey', 'banana', 'cheese', 'oats'], niche: ['#musclegrowth', '#gymtok'] },
 ];
 // „Mog“: gutes Essen um eine selbstbewusste Zeichnung, Junk & Fake-Health-Produkte um eine weinende
 // Löwe: links Buzzcut-Löwe mit Junk, rechts Mähnen-Löwe mit Primal-Essen (alles freigestellt, weißer Hintergrund)
@@ -979,22 +979,27 @@ const METOO = {
   ban: ['burger', 'pizza', 'fries', 'hotdog', 'nuggets', 'donut'],
   real: ['steak', 'beef', 'lamb', 'eggs', 'milk', 'butter', 'salmon', 'asparagus', 'tomatoes', 'sweetpotato', 'carrots', 'cucumber', 'avocado', 'berries', 'blueberries'],
 };
-// Hashtags: Nischenwörter der Primal-Bubble, passend zum gezeigten Essen (Milch → #rawmilk)
-const FOODTAG = { milk: '#rawmilk', cheese: '#rawcheese', yogurt: '#rawdairy', butter: '#grassfedbutter', steak: '#steak', beef: '#grassfedbeef', lamb: '#lamb',
-  eggs: '#pasturedeggs', honey: '#rawhoney', salmon: '#wildcaught', sardines: '#sardines', mackerel: '#wildcaught', tuna: '#wildcaught', oysters: '#oysters',
-  mussels: '#seafood', shrimp: '#seafood', lobster: '#seafood', oliveoil: '#seedoilfree', chocolate: '#darkchocolate', dates: '#medjooldates',
-  berries: '#fruit', blueberries: '#fruit', raspberries: '#fruit', kiwi: '#fruit', mango: '#fruit', oranges: '#fruit', banana: '#fruit', pomegranate: '#fruit', figs: '#fruit',
-  cherries: '#fruit', apples: '#fruit', grapes: '#fruit', watermelon: '#fruit', pineapple: '#fruit', papaya: '#fruit', pears: '#fruit' };
+// Hashtags: nur Wörter, die in der Nische wirklich benutzt werden (ausgezählt an ~1.500 TikToks, Dezember 2026).
+// Nichts wird gewürfelt: Thema bzw. Format des Posts → prägendes Essen → Art des Essens (tierisch oder gemischt).
+const FOODTAG = { milk: '#rawmilk', steak: '#steak', beef: '#grassfedbeef', eggs: '#eggs' };   // Reihenfolge = Vorrang bei Gleichstand
 const ANIMAL = ['milk', 'cheese', 'yogurt', 'butter', 'steak', 'beef', 'lamb', 'eggs', 'salmon', 'sardines', 'mackerel', 'tuna', 'oysters', 'mussels', 'shrimp', 'lobster', 'chicken'];
-// Immer 5 (TikTok-Maximum): #primal · Thema/Format · 2× gezeigtes Essen · Rest aus der Bubble. Nie #lifemaxxing.
+const FRIED = ['fries', 'chips', 'nuggets', 'donut', 'burger'];
+const EXERCISE = ['#biceps', '#chestworkout', '#backworkout', '#shoulderworkout', '#legday'];
+// Immer 5 (TikTok-Maximum), #primal zuerst. Nie #lifemaxxing.
 function tagsFor(series, slides) {
-  const shown = [...new Set(slides.flatMap(sl => sl.items).filter(it => it.role !== 'x' && !isJunk(it.food) && !isFake(it.food)).map(it => it.food.id))];
-  const topic = ((SERIES[series] || {}).niche || (slides.find(sl => sl.niche) || {}).niche || []).filter(t => t !== '#realfood').slice(0, series === 'tierx' ? 2 : 1);
   const uniq = a => [...new Set(a)];
-  const food = uniq(shuffle(shown).map(id => FOODTAG[id]).filter(Boolean))
-    .sort((a, b) => (b === '#rawmilk') - (a === '#rawmilk') || (a === '#fruit') - (b === '#fruit'));   // Rohmilch zuerst, Obst zuletzt
-  const bubble = shuffle(['#ancestralliving', '#eatrealfood', '#seedoilfree', ...(shown.some(id => ANIMAL.includes(id)) ? ['#animalbased', '#primaldiet'] : [])]);
-  return uniq(['#primal', ...topic, ...food.filter(t => !topic.includes(t)).slice(0, 2), ...bubble]).slice(0, 5);
+  const S0 = SERIES[series] || {};
+  // Thema: fester Tag des Formats, sonst das Thema der Folien. Mehrere Themen in einem Post → von den ersten zwei je der wichtigste Tag.
+  const themes = uniq(slides.map(sl => sl.niche).filter(Boolean).map(n => n.join(' '))).map(x => x.split(' '));
+  const topic = S0.niche || (themes.length > 1 ? uniq(themes.map(t => t[0])).slice(0, 2) : (themes[0] || []).slice(0, 2));
+  if (series === 'tierx') return uniq(['#primal', ...topic, '#tierlist', topic.some(t => EXERCISE.includes(t)) ? '#gymtok' : '#realfood', '#wholefoods', '#menshealth']).slice(0, 5);
+  const items = slides.flatMap(sl => uniq(sl.items.filter(it => it.role !== 'x' && !isJunk(it.food) && !isFake(it.food)).map(it => it.food.id)));
+  const count = id => items.filter(x => x === id).length;
+  const main = Object.keys(FOODTAG).filter(count).sort((a, b) => count(b) - count(a)).slice(0, 1).map(id => FOODTAG[id]);
+  const fried = uniq(slides.flatMap(sl => sl.items).map(it => it.food.id).filter(id => FRIED.includes(id))).length > 1 ? ['#seedoils'] : [];
+  const share = items.filter(id => ANIMAL.includes(id)).length / (items.length || 1);
+  const core = share >= .6 ? ['#animalbased', '#primaldiet', '#realfood', '#wholefoods'] : ['#realfood', '#wholefoods', '#ancestraldiet', '#ancestral'];
+  return uniq(['#primal', ...topic, ...main, ...(topic.length < 2 ? fried : []), ...core]).slice(0, 5);
 }
 // Text über den Hashtags: immer eine Zeile mit „Follow“, meist dazu etwas zum Mitmachen (kommentieren, speichern, teilen).
 // Nichts versprechen, was nicht kommt (kein „comment X and I'll send you …“).
@@ -1036,37 +1041,37 @@ const TIERX_PLAN = ['F', 'D', 'C', 'B', 'A', 'A', 'S'];
 const TIERX_COL = { F: '#c0392b', D: '#d9722e', C: '#d9a21b', B: '#93a832', A: '#3f9b4f', S: '#0b8043' };
 const SERIES = {
   tierx: { label: 'Tier List mit Erklärung', ex: 'Sleep, Testosterone, Biceps … · F bis S · immer 8 Slides', w: 5, niche: null },
-  metoo: { label: '„I love food“ – „Me too“', ex: 'Zeichnung + Slop · Chad + echtes Essen · immer 2 Slides', w: 3, niche: ['#seedoils'] },
-  one: { label: 'Ein-Satz-Collage', ex: 'Fixes 100% of your problems btw · immer 1 Slide', w: 3, niche: ['#animalbased'] },
-  freq: { label: 'Everyday / Never', ex: 'Everyday · 3-4 times a week · Never', w: 4, niche: ['#animalbased'], min: 2 },
+  metoo: { label: '„I love food“ – „Me too“', ex: 'Zeichnung + Slop · Chad + echtes Essen · immer 2 Slides', w: 3, niche: null },
+  one: { label: 'Ein-Satz-Collage', ex: 'Fixes 100% of your problems btw · immer 1 Slide', w: 3, niche: null },
+  freq: { label: 'Everyday / Never', ex: 'Everyday · 3-4 times a week · Never', w: 4, niche: null, min: 2 },
   love: { label: '„I love carbs“', ex: 'weinend · weinend · Chad', w: 3.5, niche: null },
   dad: { label: 'Dad, warum …?', ex: '„Dad why am I never sick?“ – Essen im Kreis', w: 4, niche: null },
   diet: { label: 'Diät-Kreis', ex: 'zero stress diet, deep sleep diet', w: 3.5, niche: null },
-  mog: { label: 'Mog-Edit', ex: 'Zeichnung in der Mitte, Essen drumherum', w: 3, niche: ['#looksmaxxing'], min: 2 },
-  king: { label: 'König vs. Untertan', ex: 'Eat like a king: … Not like a peasant:', w: 4, niche: ['#eatlikeaking'], min: 2 },
+  mog: { label: 'Mog-Edit', ex: 'Zeichnung in der Mitte, Essen drumherum', w: 3, niche: ['#mog', '#ascend'], min: 2 },
+  king: { label: 'König vs. Untertan', ex: 'Eat like a king: … Not like a peasant:', w: 4, niche: ['#ancestraldiet'], min: 2 },
   feel: { label: 'Feel-good-Collage', ex: '“why do I feel so good all the time?”', w: 3.5, niche: null },
   problem: { label: 'Problem → Essen', ex: 'always tired? → mussels', w: 3, niche: null },
   questions: { label: 'Fragen', ex: 'why am I so happy?', w: 4, niche: null },
-  real: { label: 'Real', ex: 'real protein, real sugar', w: 2, niche: ['#eatrealfood'] },
-  vs: { label: 'Ungesund vs. gesund', ex: 'this is not healthy… but this is…', w: 2, niche: ['#seedoils'] },
-  rules: { label: 'Regeln', ex: 'Rule 1: eat food, not products.', w: 1.5, niche: ['#eatrealfood'] },
-  countries: { label: 'Länder', ex: 'why are the Dutch so tall?', w: 2.5, niche: ['#ancestraldiet'] },
+  real: { label: 'Real', ex: 'real protein, real sugar', w: 2, niche: null },
+  vs: { label: 'Ungesund vs. gesund', ex: 'this is not healthy… but this is…', w: 2, niche: null },
+  rules: { label: 'Regeln', ex: 'Rule 1: eat food, not products.', w: 1.5, niche: null },
+  countries: { label: 'Länder', ex: 'why are the Dutch so tall?', w: 2.5, niche: ['#ancestraldiet', '#ancestral'] },
   tier: { label: 'Tier-Liste', ex: 'S tier foods … F tier foods', w: 2, niche: ['#tierlist'] },
-  day: { label: 'Ein Tag essen', ex: 'what I eat in a day: breakfast', w: 2, niche: ['#whatieatinaday'] },
-  swap: { label: 'Tausch', ex: 'swap this… for this…', w: 1.5, niche: ['#healthyswaps'] },
-  god: { label: 'Gott vs. Mensch', ex: 'What God gave us', w: 2.5, niche: ['#godmadefood'] },
-  ancestors: { label: 'Früher vs. heute', ex: 'What our ancestors ate', w: 2, niche: ['#ancestraldiet'] },
-  nature: { label: 'Natur', ex: 'nature’s candy', w: 1.5, niche: ['#naturescandy'] },
+  day: { label: 'Ein Tag essen', ex: 'what I eat in a day: breakfast', w: 2, niche: ['#whatieatinaday', '#wieiad'] },
+  swap: { label: 'Tausch', ex: 'swap this… for this…', w: 1.5, niche: ['#healthyswaps', '#foodswaps'] },
+  god: { label: 'Gott vs. Mensch', ex: 'What God gave us', w: 2.5, niche: ['#wholefoods', '#realfood'] },
+  ancestors: { label: 'Früher vs. heute', ex: 'What our ancestors ate', w: 2, niche: ['#ancestraldiet', '#foodhistory'] },
+  nature: { label: 'Natur', ex: 'nature’s candy', w: 1.5, niche: null },
   fix: { label: 'Ruiniert vs. repariert', ex: 'what ruins your skin… and what fixes it', w: 2.5, niche: null },
   never: { label: 'Never …', ex: 'never stressed, never tired', w: 2, niche: null },
-  routine: { label: 'Timing', ex: 'pre-workout, post-workout, before bed', w: 1.5, niche: ['#gymtok'] },
+  routine: { label: 'Timing', ex: 'pre-workout, post-workout, before bed', w: 1.5, niche: ['#gymtok', '#musclegrowth'] },
   compare: { label: 'USA vs. Europa', ex: 'american apples vs european apples', w: 2.5, niche: null },
-  duel: { label: 'Carbs vs. Carbs', ex: 'CARBS VS CARBS · PROTEIN VS PROTEIN', w: 2.5, niche: ['#seedoils'] },
+  duel: { label: 'Carbs vs. Carbs', ex: 'CARBS VS CARBS · PROTEIN VS PROTEIN', w: 2.5, niche: null },
   underrated: { label: 'Unterschätzt', ex: 'underrated protein, underrated fats', w: 2, niche: ['#nutrientdense'] },
-  origin: { label: 'Herkunft', ex: 'average European, average Asian', w: 2, niche: ['#ancestraldiet'] },
-  year: { label: 'Altes Jahr → neues Jahr', ex: '2026: Slop · 2027: Primal · immer 2 Slides', w: 3, niche: ['#newyearreset'], min: 2 },
-  lion: { label: 'Löwe: Slop vs. Primal', ex: 'Buzzcut-Löwe + Junk · Mähnen-Löwe + Fleisch, Milch, Käse', w: 3, niche: ['#animalbased'], min: 2 },
-  dream: { label: 'Dreamfood', ex: 'Dreamfood now · a year ago · as a kid', w: 3, niche: ['#glowup'], min: 2 },
+  origin: { label: 'Herkunft', ex: 'average European, average Asian', w: 2, niche: ['#ancestraldiet', '#ancestral'] },
+  year: { label: 'Altes Jahr → neues Jahr', ex: '2026: Slop · 2027: Primal · immer 2 Slides', w: 3, niche: ['#newyear', '#selfimprovement'], min: 2 },
+  lion: { label: 'Löwe: Slop vs. Primal', ex: 'Buzzcut-Löwe + Junk · Mähnen-Löwe + Fleisch, Milch, Käse', w: 3, niche: ['#animalbased', '#carnivore'], min: 2 },
+  dream: { label: 'Dreamfood', ex: 'Dreamfood now · a year ago · as a kid', w: 3, niche: ['#selfimprovement', '#glowup'], min: 2 },
   faith: { label: 'Religion', ex: 'average Christian, average Muslim', w: 1.5, niche: ['#traditionalfood'] },
 };
 
@@ -2540,7 +2545,7 @@ function restoreFeed() {
       const src = sl.items[0] && sl.items[0].src, i = src && TIERX.flatMap(t => t.items).find(x => 'tier/' + x.img === src);
       if (i) sl.t = { x: i.tier, title: i.title, p1: i.p1, p2: i.p2 };
     }));
-    feed.forEach(d => { if (/#lifemaxxing|^Follow for better Looks/.test(d.desc)) d.desc = descFor(d.series, d.slides); });   // alte Entwürfe: neuer Text
+    feed.forEach(d => { if (/#lifemaxxing|#eatrealfood|#pasturedeggs|#wildcaught|#grassfedbutter|^Follow for better Looks/.test(d.desc)) d.desc = descFor(d.series, d.slides); });   // alte Entwürfe: neuer Text
     save('hm2-recent', recent);
     if (!feed.length) return false;
     renderFeed(); pump(); return true;
@@ -2843,7 +2848,7 @@ function bindSettings() {
 }
 
 // Version: bei jeder Änderung hochzählen. Ist online eine neuere Version, lädt das Studio sie automatisch (Browser-Speicher umgehen).
-const BUILD = '2026-12-29 a';
+const BUILD = '2026-12-29 b';
 let updTo = null, updAt = 0;
 function applyUpdate() { sessionStorage.setItem('hm2-upd', updTo); location.replace(location.pathname + '?v=' + Date.now()); }
 async function checkUpdate() {
