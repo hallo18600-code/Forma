@@ -10,8 +10,11 @@ def ok(name, cond, info=""):
     if not cond: bad.append(name)
 
 # Dateien: alles, was die Listen nennen, muss es geben
-cuts = json.load(open(f"{ROOT}/cut/cut.json")); lib = json.load(open(f"{ROOT}/lib/library.json")); tier = json.load(open(f"{ROOT}/tier/tier.json"))
+foto = json.load(open(f"{ROOT}/foto/foto.json")); cuts = json.load(open(f"{ROOT}/cut/cut.json")); lib = json.load(open(f"{ROOT}/lib/library.json")); tier = json.load(open(f"{ROOT}/tier/tier.json"))
 miss = [c["f"] for v in cuts.values() for c in v if not os.path.exists(f"{ROOT}/{c['f']}")] + [f for v in lib.values() for f in v if not os.path.exists(f"{ROOT}/lib/{f}")] + [i["img"] for t in tier for i in t["items"] if not os.path.exists(f"{ROOT}/tier/{i['img']}")]
+fotos = [f"s-{x['id']}-{k}.webp" for x in foto["split"] for k in "ab"] + [f"h-{x['id']}-{i}.webp" for x in foto["habits"] for i in range(len(x["lines"]) + 1)] + [f"t-{x['id']}-{i}.webp" for x in foto["steps"] for i in range(len(x["lines"]))]
+miss += [f for f in fotos if not os.path.exists(f"{ROOT}/foto/{f}")]; quellen = open(f"{ROOT}/foto/QUELLEN.txt").read()
+ok("Foto-Formate: Quelle für jedes Bild", all(f + "\t" in quellen for f in fotos))
 ok("alle Bilddateien vorhanden", not miss, miss[:5])
 
 LOGIK = '''() => { feedGen++; feed = []; const err = [], N = 150;
@@ -20,6 +23,9 @@ LOGIK = '''() => { feedGen++; feed = []; const err = [], N = 150;
     for (let i = 0; i < N; i++) { const P = planPost(s, 4, i % 5 ? 'en' : 'de');
       if (s === 'dream' && P.slides.length !== 3) err.push('Dreamfood nicht 3');
       if (['lion', 'year', 'metoo'].includes(s) && P.slides.length !== 2) err.push(s + ' nicht 2');
+      if (s === 'split' && (P.slides.length !== 4 || P.slides.some(sl => sl.items.length !== 2 || !sl.t.a.text || !sl.t.b.text) || new Set(P.slides.map(sl => sl.hook)).size !== 4)) err.push('split falsch');
+      if (s === 'habits' && (P.slides.length !== 6 || !P.slides[0].t.title || P.slides.slice(1).some(sl => sl.t.title))) err.push('habits falsch');
+      if (s === 'steps' && P.slides.some((sl, k) => !sl.items[0].src.endsWith('-' + k + '.webp'))) err.push('steps: Reihenfolge falsch');
       if (s === 'one' && P.slides.length !== 1) err.push('one nicht 1');
       const tags = P.desc.split('\\n').pop().split(' ');
       if (tags[0] !== '#primal' || tags.length !== 5 || tags.includes('#lifemaxxing')) err.push(s + ' Hashtags ' + tags);

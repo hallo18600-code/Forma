@@ -945,6 +945,7 @@ const YEAR = {
   // nur Statuen ohne seitliche Schnittkante
   figs: { sad: ['trauer', 'demut'], strong: ['david', 'koenig', 'hoplit', 'ruecken'] },
   years: () => { const d = new Date(), y = d.getFullYear() - (d.getMonth() < 6 ? 1 : 0); return [y, y + 1]; },
+  newYear: () => { const d = new Date(), m = d.getMonth(); return m === 11 ? d.getDate() > 25 : m === 0 && d.getDate() < 16; },
   season: () => [11, 0].includes(new Date().getMonth()),   // bei Zufall nur im Dezember und Januar
 };
 const MOG = {
@@ -985,6 +986,11 @@ const FOODTAG = { milk: '#rawmilk', steak: '#steak', beef: '#grassfedbeef', eggs
 const ANIMAL = ['milk', 'cheese', 'yogurt', 'butter', 'steak', 'beef', 'lamb', 'eggs', 'salmon', 'sardines', 'mackerel', 'tuna', 'oysters', 'mussels', 'shrimp', 'lobster', 'chicken'];
 const FRIED = ['fries', 'chips', 'nuggets', 'donut', 'burger'];
 const EXERCISE = ['#biceps', '#chestworkout', '#backworkout', '#shoulderworkout', '#legday'];
+// Themen der Foto-Formate (studio/foto/)
+const HABITTAG = { morning: ['#morningroutine', '#selfimprovement'], evening: ['#sleeptips', '#bettersleep'], eating: ['#healthyeating'], muscle: ['#musclegrowth', '#gymtok'], outside: ['#selfimprovement', '#ancestral'] };
+const STEPTAG = { egg: ['#breakfast', '#easyrecipe'], omelette: ['#breakfast', '#easyrecipe'], burger: ['#healthyrecipes', '#easyrecipe'], guac: ['#healthyrecipes', '#easyrecipe'], potato: ['#healthyrecipes', '#easyrecipe'] };
+const STEPFOOD = { egg: 'eggs', omelette: 'eggs', guac: 'avocado', potato: 'potatoes' };
+let FOTO = { split: [], habits: [], steps: [] };
 // Immer 5 (TikTok-Maximum), #primal zuerst. Nie #lifemaxxing.
 function tagsFor(series, slides) {
   const uniq = a => [...new Set(a)];
@@ -1011,6 +1017,9 @@ const ENGAGE = ['Comment your favorite one', 'Comment what I should post next', 
   'Save this for your next grocery run', 'Save this for later', 'Comment your go-to meal', 'Comment “more” if you want a part 2'];
 // Fragen, die genau zum Format passen
 const ENGAGE_S = {
+  split: ['Comment the excuse you hear the most', 'Top or bottom? Comment', 'Send this to a friend who says this every day', 'Comment your number one excuse', 'Which one is you? Comment'],
+  habits: ['Which one are you missing? Comment', 'Save this as a reminder', 'Comment the habit that changed the most for you', 'Comment what you would add'],
+  steps: ['Save this for tonight', 'Comment what I should cook next', 'Would you eat this? Comment', 'Send this to someone who can’t cook'],
   tierx: ['Which one would you move up? Comment', 'What’s your S tier? Comment', 'Which tier is wrong? Comment', 'Save this list', 'Comment the next topic'],
   tier: ['Which tier is wrong? Comment', 'Comment your S tier food', 'What would you move? Comment'],
   freq: ['What do you eat every day? Comment', 'What’s on your “never” list? Comment', 'What would you change? Comment'],
@@ -1040,6 +1049,9 @@ const TIERX_FIGS = ['david', 'koenig', 'hoplit', 'ruecken'];   // nur Statuen oh
 const TIERX_PLAN = ['F', 'D', 'C', 'B', 'A', 'A', 'S'];
 const TIERX_COL = { F: '#c0392b', D: '#d9722e', C: '#d9a21b', B: '#93a832', A: '#3f9b4f', S: '#0b8043' };
 const SERIES = {
+  split: { label: 'Ausrede → Antwort', ex: 'oben „just one more episode“, unten „just one more set.“', w: 5, niche: ['#selfimprovement'], min: 2 },
+  habits: { label: 'Gewohnheiten', ex: 'a morning that actually works · ein Foto, ein Satz · immer 6 Slides', w: 3, niche: null },
+  steps: { label: 'Schritt für Schritt', ex: 'did you know that if you take one egg… · echte Kochserie', w: 3, niche: null },
   tierx: { label: 'Tier List mit Erklärung', ex: 'Sleep, Testosterone, Biceps … · F bis S · immer 8 Slides', w: 5, niche: null },
   metoo: { label: '„I love food“ – „Me too“', ex: 'Zeichnung + Slop · Chad + echtes Essen · immer 2 Slides', w: 3, niche: null },
   one: { label: 'Ein-Satz-Collage', ex: 'Fixes 100% of your problems btw · immer 1 Slide', w: 3, niche: null },
@@ -1890,6 +1902,38 @@ function renderQuad(ctx, sl) {
   applyGrade(ctx, st.grade);
   drawCaption(ctx, sl.hook, H * .5);
 }
+// Echte Fotos mit schlichtem TikTok-Text: keine Farblooks, kein Zoom, keine Grafik (studio/foto/)
+function plainText(ctx, text, x, y, size, max, y0 = 0, y1 = H) {
+  ctx.save(); ctx.font = capFont(size); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.miterLimit = 2;
+  const ls = balance(ctx, text, max), lh = size * 1.24;
+  const half = Math.max(...ls.map(l => ctx.measureText(l).width)) / 2 + W * .045;
+  x = Math.min(Math.max(x, half), W - half);
+  const vh = ls.length * lh / 2 + size * .3; y = Math.min(Math.max(y, y0 + vh), y1 - vh);   // nie über die Trennlinie
+  ls.forEach((l, i) => { const ly = y + (i - (ls.length - 1) / 2) * lh; ctx.lineWidth = size * .14; ctx.strokeStyle = 'rgba(0,0,0,.92)'; ctx.strokeText(l, x, ly); ctx.fillStyle = '#fff'; ctx.fillText(l, x, ly); });
+  ctx.restore();
+}
+// Umbruch mit möglichst gleich langen Zeilen (kein einzelnes Wort in der letzten Zeile)
+function balance(ctx, text, max) {
+  const n = wrap(ctx, text, max).length; if (n < 2) return [text];
+  let lo = max * .4, hi = max; for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2; if (wrap(ctx, text, m).length > n) lo = m; else hi = m; }
+  return wrap(ctx, text, hi);
+}
+const PLAIN = { z: 1, fx: .5, fy: .5 };
+function renderSplit(ctx, sl) {
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  [sl.t.a, sl.t.b].forEach((c, i) => {
+    const ch = H / 2, y = i * ch, it = sl.items[i];
+    if (it && it.img) { ctx.save(); ctx.beginPath(); ctx.rect(0, y, W, ch); ctx.clip(); drawCover(ctx, it.img, 0, y, W, ch, PLAIN); ctx.restore(); }
+    plainText(ctx, c.text, W * c.at[0], y + ch * c.at[1], W * .06, W * .76, y, y + ch);
+  });
+}
+function renderFoto(ctx, sl) {
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  if (sl.items[0] && sl.items[0].img) drawCover(ctx, sl.items[0].img, 0, 0, W, H, PLAIN);
+  plainText(ctx, sl.hook, W / 2, H * sl.t.y, W * (sl.t.title ? .068 : .06), W * .74);
+}
 function renderGrid(ctx, sl) {
   if (sl.layout === 'freq') return renderFreq(ctx, sl);
   if (sl.layout === 'love') return renderLove(ctx, sl);
@@ -1904,6 +1948,8 @@ function renderGrid(ctx, sl) {
   if (sl.layout === 'cmp') return renderCmp(ctx, sl);
   if (sl.layout === 'duel') return renderDuel(ctx, sl);
   if (sl.layout === 'quad') return renderQuad(ctx, sl);
+  if (sl.layout === 'split2') return renderSplit(ctx, sl);
+  if (sl.layout === 'foto') return renderFoto(ctx, sl);
   const st = sl.style;
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
   const cw = W / 2, ch = H / 2;
@@ -2279,6 +2325,22 @@ function planSlides(series, n, lang) {
     specs.push({ layout: 'tierx', t: { cover: 1, title: tp.title }, mood: 'strong', hook: tp.title + ' Tier List', key: 'tierx' + tp.id, niche: tp.tags });
     list.forEach(i => specs.push({ layout: 'tierx', t: { x: i.tier, title: i.title, p1: i.p1, p2: i.p2 }, pic: 'tier/' + i.img, mood: 'none', hook: i.title }));
   }
+  if (series === 'split') {   // oben die Ausrede, unten dieselben Worte mit echtem Leben
+    const list = pickFresh(FOTO.split.filter(x => !x.season || YEAR.newYear()), x => 'sp' + x.id).slice(0, n);
+    list.sort((a, b) => (b.season || 0) - (a.season || 0));   // Neujahr steht vorne
+    const q = x => (lang === 'de' ? `„${x}“` : `“${x}”`);
+    list.forEach(x => specs.push({ layout: 'split2', pics: [`foto/s-${x.id}-a.webp`, `foto/s-${x.id}-b.webp`], t: { a: { text: q(x.a[lang]), at: x.a.at }, b: { text: x.b[lang], at: x.b.at } },
+      hook: q(x.a[lang]), hook2: x.b[lang], mood: 'none', key: 'sp' + x.id }));
+  }
+  if (series === 'habits') {
+    const h = pickFresh(FOTO.habits, x => 'ha' + x.id)[0];
+    const add = (o, i, key) => specs.push({ layout: 'foto', pics: [`foto/h-${h.id}-${i}.webp`], t: { y: o.y, title: i === 0 }, hook: o[lang], mood: 'none', key, niche: HABITTAG[h.id] });
+    add(h, 0, 'ha' + h.id); shuffle(h.lines.map((o, i) => [o, i + 1])).forEach(([o, i]) => add(o, i));
+  }
+  if (series === 'steps') {   // feste Reihenfolge: eine zusammenhängende Kochserie
+    const r = pickFresh(FOTO.steps, x => 'st' + x.id)[0];
+    r.lines.forEach((o, i) => specs.push({ layout: 'foto', pics: [`foto/t-${r.id}-${i}.webp`], food: STEPFOOD[r.id], t: { y: o.y }, hook: o[lang], mood: 'none', key: i ? undefined : 'st' + r.id, niche: STEPTAG[r.id] }));
+  }
   if (series === 'year') YEAR.years().forEach((y, i) => specs.push({ layout: 'year', good: i === 1, mood: i ? 'strong' : 'sad', hook: String(y), key: i ? undefined : 'year' }));
   if (series === 'lion') {   // immer genau 2 Slides: Buzzcut-Löwe + Slop, dann Mähnen-Löwe + Primal
     const cnt = 2;
@@ -2294,9 +2356,9 @@ const SHORT = ['fix'];   // Arten mit nur 2 Slides – bei Zufall nicht nehmen
 // So doppelt sich keine Art, bis alle durch sind – auch über mehrere „Neue Entwürfe“ hinweg.
 let deck = load('hm2-deck', []);
 function pickSeries(n) {
-  if (S.series !== 'random' && SERIES[S.series] && (S.series !== 'tierx' || TIERX.length)) return S.series;   // gelöschte Arten → Zufall
+  if (S.series !== 'random' && SERIES[S.series] && (S.series !== 'tierx' || TIERX.length) && (!FOTO[S.series] || FOTO[S.series].length)) return S.series;   // gelöschte Arten → Zufall
   const cutsOk = Object.keys(CUTS).length > 20;   // Collagen nur, wenn die freigestellten Bilder geladen sind
-  const ok = Object.entries(SERIES).filter(([id, s]) => (n < 3 || !SHORT.includes(id)) && (!s.min || n >= s.min) && (cutsOk || !['king', 'feel', 'dad', 'diet', 'one', 'metoo', 'mog', 'freq', 'love', 'lion', 'year'].includes(id)) && (id !== 'year' || YEAR.season()) && (id !== 'tierx' || TIERX.length)).map(([id]) => id);
+  const ok = Object.entries(SERIES).filter(([id, s]) => (n < 3 || !SHORT.includes(id)) && (!s.min || n >= s.min) && (cutsOk || !['king', 'feel', 'dad', 'diet', 'one', 'metoo', 'mog', 'freq', 'love', 'lion', 'year'].includes(id)) && (id !== 'year' || YEAR.season()) && (id !== 'tierx' || TIERX.length) && (!FOTO[id] || FOTO[id].length)).map(([id]) => id);
   deck = deck.filter(id => ok.includes(id));
   if (!deck.length) {
     const inFeed = new Set([...feed.map(d => d.series), ...recent.series]);   // was gerade dran war, kommt ans Ende
@@ -2335,7 +2397,8 @@ function planPost(series, n, lang) {
   const used = new Set();
   const slides = [];
   const duelFoods = new Set();
-  const itemsFor = sp => sp.layout === 'cmp' ? [chooseOne(idsPred([sp.a]), used), chooseOne(idsPred([sp.b]), used)]
+  const itemsFor = sp => sp.pics ? sp.pics.map(src => ({ src, id: src, food: FOODS[sp.food] || FOODS.other, cut: true }))
+    : sp.layout === 'cmp' ? [chooseOne(idsPred([sp.a]), used), chooseOne(idsPred([sp.b]), used)]
     : sp.layout === 'duel' ? (() => {
         const fresh = ids => { const f = ids.filter(id => !duelFoods.has(id)); return f.length ? f : ids; };
         const b = chooseOne(idsPred(fresh(sp.bad)), used), g = chooseOne(idsPred(fresh(sp.good)), used);
@@ -2532,7 +2595,7 @@ function restoreFeed() {
     const byId = id => figures.find(f => f.id === id) || null;
     // Bild gibt es nicht mehr oder ist ein eigenes Foto (neue Adresse nach jedem Start): passendes Bild suchen
     const known = new Set([...library.map(x => x.src), ...Object.values(CUTS).flat().map(c => c.f)]);
-    const srcOf = it => { if (it.src && (known.has(it.src) || it.src.startsWith('tier/'))) return it.src;
+    const srcOf = it => { if (it.src && (known.has(it.src) || /^(tier|foto)\//.test(it.src))) return it.src;
       const own = photos.find(x => x.id === it.id); if (own) return own.src;
       const c = it.cut ? pick((CUTS[it.food] || []).map(x => x.f)) : pick(library.filter(x => x.food === it.food).map(x => x.src)); return c || null; };
     feed = p.drafts.filter(d => SERIES[d.series]).map(d => ({ ...d, blobs: [], urls: [], files: null,
@@ -2848,7 +2911,7 @@ function bindSettings() {
 }
 
 // Version: bei jeder Änderung hochzählen. Ist online eine neuere Version, lädt das Studio sie automatisch (Browser-Speicher umgehen).
-const BUILD = '2026-12-29 b';
+const BUILD = '2026-12-29 c';
 let updTo = null, updAt = 0;
 function applyUpdate() { sessionStorage.setItem('hm2-upd', updTo); location.replace(location.pathname + '?v=' + Date.now()); }
 async function checkUpdate() {
@@ -2878,6 +2941,7 @@ async function init() {
   try { sizes = await (await fetch('lib/sizes.json')).json(); } catch (e) { sizes = {}; }
   try { CUTS = await (await fetch('cut/cut.json')).json(); } catch (e) { CUTS = {}; }
   try { TIERX = await (await fetch('tier/tier.json')).json(); } catch (e) { TIERX = []; }
+  try { FOTO = await (await fetch('foto/foto.json')).json(); } catch (e) { FOTO = { split: [], habits: [], steps: [] }; }
   syncTopics();
   try { FOCUS = await (await fetch('lib/focus.json')).json(); } catch (e) { FOCUS = {}; }
   await loadLocal();

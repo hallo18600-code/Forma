@@ -1,0 +1,752 @@
+{
+"split": [
+{
+"id": "episode",
+"a": {
+"en": "just one more episode",
+"de": "nur noch eine Folge",
+"at": [
+0.5,
+0.24
+]
+},
+"b": {
+"en": "just one more set.",
+"de": "nur noch ein Satz.",
+"at": [
+0.5,
+0.15
+]
+}
+},
+{
+"id": "time",
+"a": {
+"en": "i never have time to cook",
+"de": "ich hab nie Zeit zu kochen",
+"at": [
+0.5,
+0.3
+]
+},
+"b": {
+"en": "ten minutes.",
+"de": "zehn Minuten.",
+"at": [
+0.5,
+0.5
+]
+}
+},
+{
+"id": "five",
+"a": {
+"en": "five more minutes",
+"de": "nur noch fünf Minuten",
+"at": [
+0.4,
+0.2
+]
+},
+"b": {
+"en": "five more minutes.",
+"de": "nur noch fünf Minuten.",
+"at": [
+0.5,
+0.2
+]
+}
+},
+{
+"id": "cold",
+"a": {
+"en": "it’s way too cold outside",
+"de": "draußen ist es viel zu kalt",
+"at": [
+0.5,
+0.4
+]
+},
+"b": {
+"en": "it is.",
+"de": "stimmt.",
+"at": [
+0.62,
+0.34
+]
+}
+},
+{
+"id": "snack",
+"a": {
+"en": "my snack for tonight",
+"de": "mein Snack für heute Abend",
+"at": [
+0.5,
+0.3
+]
+},
+"b": {
+"en": "mine.",
+"de": "meiner.",
+"at": [
+0.5,
+0.5
+]
+}
+},
+{
+"id": "stay",
+"a": {
+"en": "we’re staying in tonight",
+"de": "wir bleiben heute zu Hause",
+"at": [
+0.5,
+0.3
+]
+},
+"b": {
+"en": "so are we.",
+"de": "wir auch.",
+"at": [
+0.5,
+0.62
+]
+}
+},
+{
+"id": "fridge",
+"a": {
+"en": "there’s nothing to eat",
+"de": "es ist nichts zu essen da",
+"at": [
+0.42,
+0.6
+]
+},
+"b": {
+"en": "there are always eggs.",
+"de": "Eier sind immer da.",
+"at": [
+0.5,
+0.3
+]
+}
+},
+{
+"id": "start",
+"a": {
+"en": "i can’t start my day without it",
+"de": "ohne kann ich nicht in den Tag starten",
+"at": [
+0.5,
+0.66
+]
+},
+"b": {
+"en": "me neither.",
+"de": "ich auch nicht.",
+"at": [
+0.42,
+0.32
+]
+}
+},
+{
+"id": "stairs",
+"a": {
+"en": "let’s take the escalator",
+"de": "komm, wir nehmen die Rolltreppe",
+"at": [
+0.5,
+0.64
+]
+},
+"b": {
+"en": "see you up there.",
+"de": "bis gleich oben.",
+"at": [
+0.42,
+0.66
+]
+}
+},
+{
+"id": "friday",
+"a": {
+"en": "friday night",
+"de": "Freitagabend",
+"at": [
+0.26,
+0.16
+]
+},
+"b": {
+"en": "friday night.",
+"de": "Freitagabend.",
+"at": [
+0.5,
+0.24
+]
+}
+},
+{
+"id": "breakfast",
+"a": {
+"en": "breakfast",
+"de": "Frühstück",
+"at": [
+0.5,
+0.5
+]
+},
+"b": {
+"en": "breakfast.",
+"de": "Frühstück.",
+"at": [
+0.5,
+0.12
+]
+}
+},
+{
+"id": "up",
+"a": {
+"en": "i was up until 3",
+"de": "ich war bis 3 wach",
+"at": [
+0.5,
+0.68
+]
+},
+"b": {
+"en": "i was up at 6.",
+"de": "ich war um 6 wach.",
+"at": [
+0.5,
+0.26
+]
+}
+},
+{
+"id": "coffee",
+"a": {
+"en": "i need another coffee",
+"de": "ich brauch noch einen Kaffee",
+"at": [
+0.5,
+0.24
+]
+},
+"b": {
+"en": "i need some air.",
+"de": "ich brauch frische Luft.",
+"at": [
+0.5,
+0.24
+]
+}
+},
+{
+"id": "burger",
+"a": {
+"en": "burger night",
+"de": "Burger-Abend",
+"at": [
+0.5,
+0.24
+]
+},
+"b": {
+"en": "burger night.",
+"de": "Burger-Abend.",
+"at": [
+0.36,
+0.2
+]
+}
+},
+{
+"id": "sweet",
+"a": {
+"en": "i need something sweet",
+"de": "ich brauch was Süßes",
+"at": [
+0.5,
+0.5
+]
+},
+"b": {
+"en": "me too.",
+"de": "ich auch.",
+"at": [
+0.36,
+0.26
+]
+}
+},
+{
+"id": "gym",
+"a": {
+"en": "the gym can wait until tomorrow",
+"de": "Training kann bis morgen warten",
+"at": [
+0.5,
+0.2
+]
+},
+"b": {
+"en": "went this morning.",
+"de": "war heute früh schon da.",
+"at": [
+0.5,
+0.68
+]
+}
+},
+{
+"id": "monday",
+"a": {
+"en": "i’ll start on monday",
+"de": "ich fang am Montag an",
+"at": [
+0.5,
+0.5
+]
+},
+"b": {
+"en": "i started on a thursday.",
+"de": "ich hab an einem Donnerstag angefangen.",
+"at": [
+0.5,
+0.1
+]
+}
+},
+{
+"id": "screen",
+"a": {
+"en": "8 hours of screen time",
+"de": "8 Stunden Bildschirmzeit",
+"at": [
+0.5,
+0.84
+]
+},
+"b": {
+"en": "8 hours of sleep.",
+"de": "8 Stunden Schlaf.",
+"at": [
+0.5,
+0.22
+]
+}
+},
+{
+"id": "chicken",
+"a": {
+"en": "chicken for dinner",
+"de": "Hähnchen zum Abendessen",
+"at": [
+0.36,
+0.2
+]
+},
+"b": {
+"en": "chicken for dinner.",
+"de": "Hähnchen zum Abendessen.",
+"at": [
+0.5,
+0.2
+]
+}
+},
+{
+"id": "potato",
+"a": {
+"en": "i love potatoes",
+"de": "ich liebe Kartoffeln",
+"at": [
+0.4,
+0.2
+]
+},
+"b": {
+"en": "me too.",
+"de": "ich auch.",
+"at": [
+0.22,
+0.68
+]
+}
+},
+{
+"id": "charge",
+"a": {
+"en": "i’m just recharging",
+"de": "ich lade nur kurz auf",
+"at": [
+0.5,
+0.7
+]
+},
+"b": {
+"en": "same.",
+"de": "ich auch.",
+"at": [
+0.5,
+0.26
+]
+}
+},
+{
+"id": "newyear",
+"season": 1,
+"a": {
+"en": "new year, new me",
+"de": "neues Jahr, neues Ich",
+"at": [
+0.5,
+0.55
+]
+},
+"b": {
+"en": "same me. year three.",
+"de": "altes Ich. drittes Jahr.",
+"at": [
+0.5,
+0.68
+]
+}
+}
+],
+"habits": [
+{
+"id": "morning",
+"en": "a morning that actually works",
+"de": "ein Morgen, der wirklich funktioniert",
+"y": 0.6,
+"lines": [
+{
+"en": "open the window before you open an app",
+"de": "erst das Fenster öffnen, dann eine App",
+"y": 0.72
+},
+{
+"en": "the phone can wait 30 minutes",
+"de": "das Handy kann 30 Minuten warten",
+"y": 0.7
+},
+{
+"en": "eggs first, coffee second",
+"de": "erst Eier, dann Kaffee",
+"y": 0.3
+},
+{
+"en": "ten minutes outside, also when it’s grey",
+"de": "zehn Minuten raus, auch wenn es grau ist",
+"y": 0.3
+},
+{
+"en": "same alarm on sundays",
+"de": "sonntags derselbe Wecker",
+"y": 0.26
+}
+]
+},
+{
+"id": "evening",
+"en": "evenings that make sleep easy",
+"de": "Abende, nach denen man gut schläft",
+"y": 0.2,
+"lines": [
+{
+"en": "one lamp instead of the ceiling light",
+"de": "eine Lampe statt Deckenlicht",
+"y": 0.26
+},
+{
+"en": "dinner early enough to be hungry by morning",
+"de": "früh genug essen, um morgens Hunger zu haben",
+"y": 0.5
+},
+{
+"en": "a warm shower an hour before bed",
+"de": "warm duschen, eine Stunde vor dem Schlafen",
+"y": 0.66
+},
+{
+"en": "dark room, cool air",
+"de": "dunkles Zimmer, kühle Luft",
+"y": 0.13
+},
+{
+"en": "same time every night, more or less",
+"de": "jeden Abend ungefähr dieselbe Zeit",
+"y": 0.22
+}
+]
+},
+{
+"id": "eating",
+"en": "how to eat well without counting",
+"de": "gut essen, ohne zu zählen",
+"y": 0.26,
+"lines": [
+{
+"en": "buy food that doesn’t need a label",
+"de": "Essen kaufen, das kein Etikett braucht",
+"y": 0.24
+},
+{
+"en": "protein first, the rest after",
+"de": "erst Eiweiß, dann der Rest",
+"y": 0.74
+},
+{
+"en": "potatoes keep you full longer than bread",
+"de": "Kartoffeln machen länger satt als Brot",
+"y": 0.2
+},
+{
+"en": "fruit when you want something sweet",
+"de": "Obst, wenn du was Süßes willst",
+"y": 0.13
+},
+{
+"en": "cook double, eat it tomorrow",
+"de": "doppelt kochen, morgen nochmal essen",
+"y": 0.5
+}
+]
+},
+{
+"id": "muscle",
+"en": "boring things that build muscle",
+"de": "langweilige Dinge, die Muskeln aufbauen",
+"y": 0.4,
+"lines": [
+{
+"en": "the same few exercises for months",
+"de": "monatelang dieselben paar Übungen",
+"y": 0.5
+},
+{
+"en": "one more rep than last week",
+"de": "eine Wiederholung mehr als letzte Woche",
+"y": 0.24
+},
+{
+"en": "a bar in the park is enough",
+"de": "eine Stange im Park reicht",
+"y": 0.74
+},
+{
+"en": "eating enough, every day",
+"de": "genug essen, jeden Tag",
+"y": 0.72
+},
+{
+"en": "going on the days you don’t feel like it",
+"de": "gehen, auch wenn du keine Lust hast",
+"y": 0.3
+}
+]
+},
+{
+"id": "outside",
+"en": "free things that make a day better",
+"de": "kostenlose Dinge, die den Tag besser machen",
+"y": 0.3,
+"lines": [
+{
+"en": "a walk without headphones",
+"de": "ein Spaziergang ohne Kopfhörer",
+"y": 0.24
+},
+{
+"en": "cold water in the summer",
+"de": "kaltes Wasser im Sommer",
+"y": 0.74
+},
+{
+"en": "a fire instead of a screen",
+"de": "ein Feuer statt Bildschirm",
+"y": 0.3
+},
+{
+"en": "getting up for the sunrise once",
+"de": "einmal für den Sonnenaufgang aufstehen",
+"y": 0.72
+},
+{
+"en": "going out when it rains",
+"de": "rausgehen, wenn es regnet",
+"y": 0.28
+}
+]
+}
+],
+"steps": [
+{
+"id": "egg",
+"lines": [
+{
+"en": "did you know that if you take one egg…",
+"de": "wusstest du, wenn du ein Ei nimmst …",
+"y": 0.17
+},
+{
+"en": "crack it into a hot pan with butter…",
+"de": "es mit Butter in die heiße Pfanne schlägst …",
+"y": 0.24
+},
+{
+"en": "turn the heat to medium…",
+"de": "auf mittlere Hitze stellst …",
+"y": 0.42
+},
+{
+"en": "wait until the white is set…",
+"de": "wartest, bis das Eiweiß fest ist …",
+"y": 0.42
+},
+{
+"en": "add salt and pepper…",
+"de": "Salz und Pfeffer dazugibst …",
+"y": 0.42
+},
+{
+"en": "you have breakfast in 4 minutes.",
+"de": "hast du in 4 Minuten Frühstück.",
+"y": 0.24
+}
+]
+},
+{
+"id": "omelette",
+"lines": [
+{
+"en": "did you know that if you take quail eggs…",
+"de": "wusstest du, wenn du Wachteleier nimmst …",
+"y": 0.72
+},
+{
+"en": "crack them straight into the pan…",
+"de": "sie direkt in die Pfanne schlägst …",
+"y": 0.22
+},
+{
+"en": "let them set on low heat…",
+"de": "sie bei kleiner Hitze stocken lässt …",
+"y": 0.24
+},
+{
+"en": "slide it onto a plate…",
+"de": "es auf einen Teller gleiten lässt …",
+"y": 0.24
+},
+{
+"en": "pepper, herbs, parsley…",
+"de": "Pfeffer, Kräuter, Petersilie …",
+"y": 0.24
+},
+{
+"en": "you have the best looking omelette of your life.",
+"de": "hast du das schönste Omelett deines Lebens.",
+"y": 0.24
+}
+]
+},
+{
+"id": "burger",
+"lines": [
+{
+"en": "did you know that if you take real ingredients…",
+"de": "wusstest du, wenn du echte Zutaten nimmst …",
+"y": 0.5
+},
+{
+"en": "fry two beef patties with rosemary…",
+"de": "zwei Rindfleisch-Pattys mit Rosmarin brätst …",
+"y": 0.3
+},
+{
+"en": "slice a tomato and an onion…",
+"de": "Tomate und Zwiebel schneidest …",
+"y": 0.24
+},
+{
+"en": "stack it with cheddar and lettuce…",
+"de": "alles mit Cheddar und Salat stapelst …",
+"y": 0.22
+},
+{
+"en": "you never have to order a burger again.",
+"de": "musst du nie wieder einen Burger bestellen.",
+"y": 0.24
+}
+]
+},
+{
+"id": "guac",
+"lines": [
+{
+"en": "did you know that if you take ripe avocados…",
+"de": "wusstest du, wenn du reife Avocados nimmst …",
+"y": 0.2
+},
+{
+"en": "mash them with lime juice…",
+"de": "sie mit Limettensaft zerdrückst …",
+"y": 0.2
+},
+{
+"en": "add tomato, onion and chili…",
+"de": "Tomate, Zwiebel und Chili dazugibst …",
+"y": 0.2
+},
+{
+"en": "season it well…",
+"de": "gut würzt …",
+"y": 0.26
+},
+{
+"en": "and crumble cheese on top, you have real guacamole.",
+"de": "und Käse darüberbröselst, hast du echte Guacamole.",
+"y": 0.2
+}
+]
+},
+{
+"id": "potato",
+"lines": [
+{
+"en": "did you know that if you take potatoes…",
+"de": "wusstest du, wenn du Kartoffeln nimmst …",
+"y": 0.18
+},
+{
+"en": "wash them but keep the skin on…",
+"de": "sie wäschst, aber die Schale dranlässt …",
+"y": 0.74
+},
+{
+"en": "bake them whole for an hour at 200°C…",
+"de": "sie im Ganzen eine Stunde bei 200 °C backst …",
+"y": 0.5
+},
+{
+"en": "cut them open and add butter…",
+"de": "aufschneidest und Butter dazugibst …",
+"y": 0.2
+},
+{
+"en": "you have the best side for any steak.",
+"de": "hast du die beste Beilage zu jedem Steak.",
+"y": 0.24
+}
+]
+}
+]
+}

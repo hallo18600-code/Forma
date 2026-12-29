@@ -43,6 +43,7 @@ Server im Projektordner starten: `python3 -m http.server 8766`, dann `export APP
 - App-Texte sachlich, kurz, ohne Umgangssprache. Wenig Text pro Bildschirm.
 - App und TikTok-Inhalte (Ordner `studio/`) strikt trennen.
 - Studio „Tier List mit Erklärung“ (`studio/tier/`): immer Englisch, Texte kurz und belegt (Quellen in `studio/tier/QUELLEN.txt`), nur Pexels-Fotos, keine Marken oder App-Werbung im Text, primale Richtung ohne falsche Behauptungen.
+- Studio-Fotoformate (`studio/foto/`: Ausrede → Antwort, Gewohnheiten, Schritt für Schritt): echte, natürliche Pexels-Fotos ohne Filter, kleiner Text in Kleinbuchstaben. Antwort wiederholt die Worte der Ausrede. Schritt für Schritt nur mit Fotos aus derselben Kochserie, Text beschreibt genau das Foto. Quellen in `studio/foto/QUELLEN.txt`
 - Zufall im Studio muss wirklich zufällig sein, keine Art doppelt. Ausschnitte müssen absolut sauber sein.
 
 ## Abgelehnt – nicht wieder einbauen
