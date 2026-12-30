@@ -99,6 +99,21 @@ const ACT_SITZEN={1.3:"Über 8",1.4:"4–8",1.55:"Unter 4",1.7:"Unter 4"};
 function knownTage(){ return FREQ_TAGE[state.profile.trainFreq]; }
 function knownSitzen(){ return (state.ob||{}).activity?ACT_SITZEN[state.profile.activity]:undefined; }
 function avoidsCaffeine(){ return (((state.coach.answers||{}).gesundheit||{}).meiden||[]).includes("Koffein"); }
+// Symbole für die übrigen Antworten im Fragebogen und im Profil (Bereich.Frage → Antwort → Symbol)
+const Q_EMO={
+  "haut.bild":{"Trocken":"🏜️","Fettig":"💦","Gemischt":"🌗","Normal":"🙂","Sensibel":"🌸"},
+  "haut.stoert":{"Unreinheiten":"🔴","Glänzt / große Poren":"✨","Rötung":"🌡️","Trockenheit":"🏜️","Pigmentflecken":"🟤","Wirkt stumpf":"🌫️","Erste Fältchen":"〰️","Nichts Bestimmtes":"👍"},
+  "haut.rot":{"Brennt / spannt schnell":"🔥","Wangen & Nase, oft mit Pickelchen":"🔴","Schuppig an Nase / Brauen":"❄️"},
+  "haut.sonne":{"Täglich":"☀️","Manchmal":"⛅","Selten":"☁️"}, "haut.empf":{"Ja":"⚠️","Nein":"👍","Weiß nicht":"🤔"},
+  "haare.stoert":{"Fettiger Ansatz":"💦","Trocken / Spliss":"🌾","Schuppen":"❄️","Fallen viel aus":"🍂","Nichts Konkretes":"👍"},
+  "haare.wasch":{"Täglich":"🚿","2–3 mal":"🗓️","Seltener":"💧"}, "haare.hitze":{"Fast immer":"🔥","Manchmal":"🌤️","Selten":"❄️"},
+  "haare.seiten":{"Rasiert / Fade":"🪒","Kurz (3–6 mm)":"💈","Mittel, mit Schere":"✂️","Lang, über den Ohren":"🦁"},
+  "schlaf.aufzeit":{"Vor 6 Uhr":"🌙","6–7 Uhr":"🌅","7–8 Uhr":"☀️","Nach 8 Uhr":"😎"}, "schlaf.ein":{"Geht schnell":"⚡","Dauert":"⏳","Wach in der Nacht":"👀"},
+  "schlaf.auf":{"Ja, auch am Wochenende":"⏰","Wechselt stark":"🔀"}, "schlaf.kaffee":{"Oft":"☕","Selten":"🌤️","Nie":"🚫"},
+  "schlaf.stunden":{"Unter 6":"🥱","6–7":"😐","7–8":"🙂","Über 8":"😴"}, "aussehen.bloat":{"Oft":"🎈","Manchmal":"🙂","Selten":"👍"},
+  "aussehen.sitzen":{"Unter 4":"🚶","4–8":"🪑","Über 8":"🛋️"}, "gesundheit.trink":{"Täglich":"🥤","Manchmal":"🙂","Nie":"🚫"},
+  "gesundheit.alk":{"Mehrmals pro Woche":"🍻","Am Wochenende":"🍺","Selten oder nie":"👍"} };
+const qEmo=(t,q,o)=>(q.emo||{})[o]||(Q_EMO[t+"."+q.k]||{})[o]||"";
 function coachQuiz(id){
   const q = {
     haut:[

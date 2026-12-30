@@ -1,2 +1,6 @@
 __pycache__/
 node_modules
+handy/www
+handy/android
+handy/ios
+handy/assets

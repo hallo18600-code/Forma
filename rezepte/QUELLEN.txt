@@ -70,3 +70,7 @@ quinoagem.webp	https://www.pexels.com/photo/3872370/
 avofeta.webp	https://www.pexels.com/photo/1213710/
 steakspinat.webp	https://www.pexels.com/photo/37120571/
 ruehravo.webp	https://www.pexels.com/photo/18277226/
+tofubrot.webp	https://www.pexels.com/photo/28354325/
+edamame.webp	https://www.pexels.com/photo/29935499/
+kichersnack.webp	https://www.pexels.com/photo/6541648/
+kiwismoothie.webp	https://www.pexels.com/photo/5396133/

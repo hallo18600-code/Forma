@@ -35,6 +35,7 @@ function fresh(){
 }
 const MAX_G=10000;   // mehr als 10 kg auf einmal ist ein Tippfehler
 var loadBroken=false;
+const bootHad=(()=>{ try{ return !!localStorage.getItem(KEY); }catch(e){ return true; } })();   // waren beim Start schon Daten da? (mirInit)
 let state = load();
 slimRoutine();
 // Deutsche Tausenderpunkte („1.000“, „2.500,5“) in Zahlenfeldern: Punkte weg, sonst wäre „1.000“ = 1
@@ -119,7 +120,7 @@ function save(){
   let ok=true;
   try { localStorage.setItem(KEY, JSON.stringify(state)); saveWarned=false; }
   catch(e){ ok=false; if(!saveWarned){ saveWarned=true; setTimeout(()=>{ saveWarned=false; try{ toast("Nicht gespeichert: Speicher voll. Bitte Daten sichern (Profil → Daten exportieren)"); }catch(_){} },0); } }
-  try { remSoon(); } catch(e){}   // Store-App: Erinnerungen neu einplanen (erinnerungen.js)
+  try { remSoon(); mirSoon(); } catch(e){}   // Store-App: Erinnerungen neu einplanen (erinnerungen.js), zweite Kopie der Daten schreiben
   return ok;
 }
 function day(s){ s=s||state.date; if(!state.days[s]) state.days[s]=blankDay(); return state.days[s]; }
@@ -599,6 +600,29 @@ function bkSheet(){
     <div class="gap"></div><button class="pill primary" data-act="bk-go" ${B.file?"":"disabled"}>${B.file||B.err?"Datei sichern":"Datei wird vorbereitet…"}</button>
     <div class="gap"></div><button class="pill ghost w-full" data-act="bk-back">Abbrechen</button>`;
 }
+// ---------- Store-App: zweite Kopie der Daten als Datei ----------
+// iPhone und Android dürfen den Browser-Speicher einer App bei Platzmangel leeren. Deshalb liegt in der Store-App alles noch einmal als Datei
+// im App-Ordner. Zwei Dateien im Wechsel: Bricht das Schreiben ab, ist die andere noch ganz. Ist der Speicher beim Start leer, kommt die neuere zurück.
+const MIR=["daten-a.json","daten-b.json"]; let mirT=0, mirNext=0, mirRun=null, mirReady=false;
+const mirFs=()=>natPlugins().Filesystem||null;
+function mirSoon(){ if(!mirReady||!mirFs()) return; clearTimeout(mirT); mirT=setTimeout(mirWrite,1500); }
+function mirWrite(){
+  clearTimeout(mirT); mirT=0; const F=mirFs(); if(!mirReady||!F||!state.onboarded) return mirRun;
+  const data=JSON.stringify({t:Date.now(),state}), path=MIR[mirNext]; mirNext=1-mirNext;
+  return mirRun=Promise.resolve(mirRun).then(()=>F.writeFile({path,directory:"DATA",data,encoding:"utf8"})).catch(()=>{});
+}
+async function mirRead(){
+  const F=mirFs(), L=await Promise.all(MIR.map(async path=>{ try{ const x=JSON.parse((await F.readFile({path,directory:"DATA",encoding:"utf8"})).data); return x&&x.t>0&&x.state&&x.state.onboarded?x:null; }catch(e){ return null; } }));
+  const i=L[0]&&(!L[1]||L[0].t>=L[1].t)?0:L[1]?1:-1; return i<0?null:{i,state:L[i].state};
+}
+// had: War beim Start etwas im Browser-Speicher? Dann gilt das und die Datei bleibt nur Reserve
+async function mirInit(had){
+  if(!mirFs()) return;
+  const x=await mirRead(); if(x) mirNext=1-x.i;
+  if(x&&!had&&!state.onboarded){ try{ state=normalize(x.state); state.date=todayIso(); mirReady=true; save(); applyTheme(); toast("Daten wiederhergestellt"); }catch(e){ state=fresh(); render(); } }
+  mirReady=true; mirSoon();
+}
+async function mirWipe(){ clearTimeout(mirT); const F=mirFs(); if(!F) return; try{ await mirRun; }catch(e){} for(const path of MIR) try{ await F.deleteFile({path,directory:"DATA"}); }catch(e){} }
 // Store-App mit den Plugins @capacitor/filesystem und @capacitor/share: Datei über das Teilen-Menü des Handys weitergeben
 // (Android kennt in der App kein Teilen aus dem Browser). false = Plugins fehlen, dann den Browser-Weg nehmen. Abbruch wirft einen Fehler.
 function natPlugins(){ return istStoreApp()&&window.Capacitor.Plugins||{}; }
@@ -1552,7 +1576,7 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="bk-back"){ bkBack(); }
   else if(act==="reset-go"){
     if(!resetOk(ui.resetTxt)) return;
-    try{ [KEY,KEY+"-kaputt",LIVE_KEY,REM_FIRED].forEach(k=>localStorage.removeItem(k)); }catch(e){} liveLast=null; loadBroken=false; state=fresh(); ui.resetTxt=""; ui.modal=null; ui.workout=null; ui.plan=null; ui.dash=null; stopTick(); applyTheme(); remSoon(); toast("Alle Daten gelöscht");
+    try{ [KEY,KEY+"-kaputt",LIVE_KEY,REM_FIRED].forEach(k=>localStorage.removeItem(k)); }catch(e){} liveLast=null; loadBroken=false; state=fresh(); ui.resetTxt=""; ui.modal=null; ui.workout=null; ui.plan=null; ui.dash=null; stopTick(); applyTheme(); remSoon(); mirWipe(); toast("Alle Daten gelöscht");
     phClearAll().then(()=>render());   // Fortschrittsfotos (IndexedDB) auch löschen
   }
   render();
@@ -1647,7 +1671,9 @@ try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(
 try{ remSoon(); }catch(e){}
 
 
-if("serviceWorker" in navigator && webOk()) window.addEventListener("load",()=>{ try{ navigator.serviceWorker.register("sw.js").catch(()=>{}); }catch(e){} });
+mirInit(bootHad); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden"&&mirT) mirWrite(); });
+// In der Store-App liegen alle Dateien schon auf dem Gerät. Ein Zwischenspeicher würde nach einem Update nur alte Dateien zeigen
+if("serviceWorker" in navigator && webOk() && !istStoreApp()) window.addEventListener("load",()=>{ try{ navigator.serviceWorker.register("sw.js").catch(()=>{}); }catch(e){} });
 
 // Halb ausgefülltes Formular? Dann schließt es weder ein Wisch noch ein Tipp auf den Hintergrund.
 // (nach einem Neuaufbau gilt Getipptes als Vorgabe: Formular-Felder und bearbeitete Trainings deshalb eigens prüfen)

@@ -1,0 +1,9 @@
+{
+  "appId": "app.forma.test",
+  "appName": "Life Maxxing",
+  "webDir": "www",
+  "backgroundColor": "#f3f4f6",
+  "android": { "minWebViewVersion": 111, "allowMixedContent": false },
+  "ios": { "contentInset": "never" },
+  "plugins": { "LocalNotifications": { "iconColor": "#0f7f45" } }
+}

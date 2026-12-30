@@ -68,8 +68,9 @@ function epMakeDay(d,c,keep){
   const prev=e.d[addDays(d,-1)]||{}; c.near={ids:new Set(Object.values(prev).map(x=>x.id)),main:new Set(Object.values(prev).map(x=>rzMain(RZ.find(r=>r.id===x.id))))};
   const C=want.map(s=>epCand(s,G.o[s],c).filter(x=>!(keep&&(c.not||[]).includes(x.r.id)))), fix=EP_M.filter(s=>P[s]&&!epEaten(d,P[s])).map(s=>G.fix[s]||epFit(epRec(P[s]),G.o[s])), Z={kcal:0,p:0,f:0};
   want.forEach(s=>{ Z.kcal+=G.o[s].T; Z.p+=G.o[s].P; Z.f+=G.o[s].F; });
-  let best=null; const go=(i,L,b)=>{ if(i===C.length){ let k=0,p=0,f=0,fb=0; const M=new Map(), I=new Set(); let dup=0; L.concat(fix).forEach((x,j)=>{ if(j<L.length){ k+=x.s.kcal; p+=x.s.p; f+=x.s.f; } fb+=x.s.b; const mn=rzMain(x.r); if(mn){ if(M.has(mn)) dup+=1.2; M.set(mn,1); } if(I.has(x.r.id)) dup+=4; I.add(x.r.id); });
-      const cost=b+Math.abs(k-Z.kcal)/Z.kcal*14+Math.max(0,Z.p-p)/Math.max(20,Z.p)*7+Math.max(0,p-Z.p*1.3)/Math.max(20,Z.p)*3+Math.max(0,f-Z.f*1.2)/Math.max(15,Z.f)*3+Math.max(0,25-fb)*.05*(C.length>2?1:0)+Math.max(0,fb-48)*.05+dup; if(!best||cost<best.cost) best={cost,L}; return; }
+  Z.c=Math.max(20,(Z.kcal-Z.p*4-Z.f*9)/4);   // Kohlenhydrate: was nach Eiweiß und Fett übrig bleibt
+  let best=null; const go=(i,L,b)=>{ if(i===C.length){ let k=0,p=0,f=0,cb=0,fb=0; const M=new Map(), I=new Set(); let dup=0; L.concat(fix).forEach((x,j)=>{ if(j<L.length){ k+=x.s.kcal; p+=x.s.p; f+=x.s.f; cb+=x.s.c; } fb+=x.s.b; const mn=rzMain(x.r); if(mn){ if(M.has(mn)) dup+=1.2; M.set(mn,1); } if(I.has(x.r.id)) dup+=4; I.add(x.r.id); });
+      const cost=b+Math.abs(k-Z.kcal)/Z.kcal*14+Math.max(0,Z.p-p)/Math.max(20,Z.p)*7+Math.max(0,p-Z.p*1.15)/Math.max(20,Z.p)*5+(c.A.primal?0:Math.max(0,Z.c*.92-cb)/Z.c*6)+Math.max(0,f-Z.f*1.2)/Math.max(15,Z.f)*3+Math.max(0,25-fb)*.05*(C.length>2?1:0)+Math.max(0,fb-48)*.05+dup; if(!best||cost<best.cost) best={cost,L}; return; }
     if(!C[i].length) return go(i+1,L.concat([]),b+3); C[i].forEach(x=>go(i+1,L.concat([Object.assign(x,{slot:want[i]})]),b+x.b*.6)); };
   if(want.length) go(0,[],0);
   (best?best.L:[]).forEach(x=>{ P[x.slot]={id:x.r.id}; });

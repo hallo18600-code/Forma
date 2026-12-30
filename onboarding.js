@@ -93,7 +93,7 @@ function obSteps(){
   }
   // Schrittziel wird aus dem Alltag abgeleitet (änderbar im Verlauf)
   const quizStep=(t,title,q,extra)=>S.push(Object.assign({id:t+"-"+q.k, sec:title, topic:t, opt:1, kind:q.multi?"multi":"single", q:q.q, sub:q.sub, none:q.none, pick:q.pick,
-      opts:q.opts.map(o=>({v:o,l:o,e:(q.emo||{})[o],d:(q.desc||{})[o]})), get:()=>obAns(t)[q.k], set:v=>{ obAns(t)[q.k]=v; }},extra||{}));
+      opts:q.opts.map(o=>({v:o,l:o,e:qEmo(t,q,o),d:(q.desc||{})[o]})), get:()=>obAns(t)[q.k], set:v=>{ obAns(t)[q.k]=v; }},extra||{}));
   const gq=coachQuiz("gesundheit"), veg=["Vegan","Vegetarisch"].includes(obAns("gesundheit").stil);
   quizStep("gesundheit","Ernährung",gq.find(q=>q.k==="stil"),{opt:0,req:1,
     set:v=>{ obAns("gesundheit").stil=v; if(["Vegan","Vegetarisch"].includes(v)){ p.fish="wenig"; obMark("fish"); } }});
@@ -191,7 +191,6 @@ function renderOnboard(){
   const S=obSteps();
   state.step=Math.max(0,Math.min(S.length-1,state.step||0));
   const st=S[state.step], p=state.profile;
-  const secSteps=S.filter(x=>x.sec===st.sec), secPos=secSteps.indexOf(st)+1;
   const pct=Math.round(state.step/(S.length-1)*100);
   let body="", can=true;
   if(st.kind==="adult"){
@@ -243,7 +242,7 @@ function renderOnboard(){
       ${state.obRedo&&p.adult?`<button class="link" data-act="ob-close">Schließen</button>`:""}
     </div>
     <div class="scroll ob-body">
-      ${st.kind==="plan"?"":`<div class="ob-sec">${st.sec}${secSteps.length>1?` · Frage ${secPos} von ${secSteps.length}`:""}</div>`}
+      ${st.kind==="plan"?"":`<div class="ob-sec">${st.sec}</div>`}
       <h1>${st.kind==="plan"&&p.name?`Dein Plan, ${esc(p.name)}`:st.q}</h1>
       ${st.sub?`<p class="sub">${st.sub}</p>`:""}
       ${body}

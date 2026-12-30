@@ -71,7 +71,7 @@ function prefSheet(id){
   const cur=((state.coach.answers||{})[t]||{})[k], on=o=>q.multi?[].concat(cur||[]).includes(o):cur===o;
   const title={stil:"Ernährung",meiden:"Was willst du meiden?",intol:"Unverträglichkeiten",stoert:"Haut-Probleme"}[k]||q.q;
   return `<h2>${esc(title)}</h2><p class="sub">${q.multi?"Mehrere möglich. ":""}Jede Bewertung richtet sich danach.</p><div class="gap"></div>
-    ${q.opts.map(o=>`<button class="choice pref ${on(o)?"on":""}" aria-pressed="${!!on(o)}" data-act="pref" data-id="${t}:${k}" data-v="${esc(o)}"><span>${(q.emo||{})[o]||""}</span><div class="grow"><b>${esc(o)}</b>${(q.desc||{})[o]?`<div class="sub">${esc(q.desc[o])}</div>`:""}</div>${on(o)?"<i>✓</i>":""}</button>`).join("")}
+    ${q.opts.map(o=>`<button class="choice pref ${on(o)?"on":""}" aria-pressed="${!!on(o)}" data-act="pref" data-id="${t}:${k}" data-v="${esc(o)}"><span>${qEmo(t,q,o)}</span><div class="grow"><b>${esc(o)}</b>${(q.desc||{})[o]?`<div class="sub">${esc(q.desc[o])}</div>`:""}</div>${on(o)?"<i>✓</i>":""}</button>`).join("")}
     <div class="gap"></div><button class="pill primary" data-act="close">Fertig</button>`;
 }
 function prefSet(id,v){

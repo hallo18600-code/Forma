@@ -1,0 +1,57 @@
+name: Handy-App Testbau
+# Baut die iPhone- und Android-App zum Testen, startet sie im Simulator und macht ein Bild. Nichts wird veröffentlicht.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, handy-test]
+    paths: ["handy/**", ".github/workflows/handy-app.yml"]
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults: { run: { working-directory: handy } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "24" }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - run: npm ci && npm run android
+      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon -q
+      - name: Nur erlaubte Berechtigungen
+        run: |
+          AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt2 | tail -1)
+          $AAPT dump permissions android/app/build/outputs/apk/debug/app-debug.apk | tee rechte.txt
+          test "$(grep -c 'permission.health' rechte.txt)" = 3
+          ! grep -E "EXACT_ALARM|LOCATION|RECORD_AUDIO|CONTACTS" rechte.txt
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+        working-directory: .
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          working-directory: handy
+          script: bash android-start.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: android, path: "handy/bild/*\nhandy/rechte.txt\nhandy/android/app/build/outputs/apk/debug/app-debug.apk" }
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults: { run: { working-directory: handy } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "24" }
+      - run: npm ci && npm run ios && xcodebuild -version
+      - run: bash ios-start.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: iphone, path: handy/bild/* }

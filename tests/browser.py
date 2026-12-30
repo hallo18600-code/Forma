@@ -306,6 +306,12 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
    window.Capacitor={isNativePlatform:()=>true,Plugins:{}}; def("canShare",()=>false); delete state.bk; await bkSend(full); ok("Store-App ohne Teilen",!state.bk&&/nicht möglich/.test(ui.toast));
    let got=""; window.Capacitor.Plugins={Filesystem:{writeFile:async()=>{},appendFile:async o=>{ got+=atob(o.data); },getUri:async()=>({uri:"file://x"})},Share:{share:async()=>{}}}; await bkSend(full); ok("Store-App mit Plugins",state.bk===T0&&got.length===full.size);
    // Store-App: Rückblick, Monats-Story und Einkaufsliste gehen ebenfalls über das Teilen-Menü des Handys (Android hat dort kein navigator.share)
+   // Store-App: zweite Kopie als Datei. Leert das Handy den Browser-Speicher, kommen die Daten zurück. „Alles löschen“ entfernt auch die Kopie
+   { const D=new Map(), P0=window.Capacitor.Plugins; window.Capacitor.Plugins=Object.assign({},P0,{Filesystem:{writeFile:async o=>{ D.set(o.path,o.data); },readFile:async o=>{ if(!D.has(o.path)) throw Error("fehlt"); return {data:D.get(o.path)}; },deleteFile:async o=>{ D.delete(o.path); }}});
+     const S=JSON.stringify(state); state.onboarded=true; await mirInit(true); state.profile.name="A1"; await mirWrite(); state.profile.name="A2"; await mirWrite(); ok("Zweite Kopie: zwei Dateien",D.size===2);
+     state=fresh(); await mirInit(false); ok("Zweite Kopie kommt zurück",state.onboarded&&state.profile.name==="A2"&&state.weights.length===JSON.parse(S).weights.length); await mirWrite(); D.set(MIR[1-mirNext],"{kaputt"); state=fresh(); await mirInit(false); ok("Kaputte Kopie: die andere gilt",state.onboarded&&state.profile.name==="A2");
+     state=fresh(); mirReady=true; await mirWrite(); const x=await mirRead(); ok("Leerer Stand überschreibt die Kopie nicht",!!x&&x.state.onboarded); await mirWipe(); ok("Alles löschen entfernt die Kopie",D.size===0);
+     state=normalize(JSON.parse(S)); clearTimeout(mirT); mirReady=false; window.Capacitor.Plugins=P0; ui.toast=null; ui.modal=null; save(); }
    { const sent=[]; def("share",undefined); window.Capacitor.Plugins.Share={share:async o=>{ sent.push(o.files?"datei":o.text?"text":"leer"); }}; ui.rbImg=null; ui.rb={mode:"w",off:0};
      await rbShare(); ok("Store-App: Rückblick teilen",sent.join()==="datei"&&!ui.rbImg);
      await epShare(); ok("Store-App: Einkaufsliste teilen",sent.join()==="datei,text");
