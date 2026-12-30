@@ -159,6 +159,8 @@ function coachQuiz(id){
     gesundheit:[
       {k:"stil", q:"Welche Ernährung passt zu dir?", sub:"Die Bewertung zeigt dir, was dazu passt.", opts:["Ausgewogen","Whole Foods","Primal","Vegetarisch","Vegan","Nichts Bestimmtes"], emo:{"Ausgewogen":"⚖️","Whole Foods":"🥑","Primal":"🍖","Vegetarisch":"🥗","Vegan":"🌱","Nichts Bestimmtes":"🍽️"},
         desc:{"Ausgewogen":"Von allem etwas","Whole Foods":"Unverarbeitet, naturbelassen","Primal":"Fleisch, Fisch, Eier, Obst – kaum Getreide & Soja","Vegetarisch":"Ohne Fleisch & Fisch","Vegan":"Rein pflanzlich"}},
+      {k:"art", q:"Wie isst du Primal?", sub:"Danach richten sich Makros, Rezepte und Vorschläge.", opts:PRIMAL_ART, emo:{"Klassisch":"🥩","Animal-based":"🥛","Low Carb":"🥑"},
+        desc:{"Klassisch":"Fleisch, Fisch, Eier, Gemüse, Obst, Kartoffeln","Animal-based":"Fleisch, Eier, Milchprodukte, Obst & Honig","Low Carb":"Fleisch, Eier, Gemüse – wenig Obst & Kartoffeln"}, skip:a=>a.stil!=="Primal"},
       {k:"meiden", q:"Was willst du meiden?", sub:"Die Bewertung warnt dich dann.", multi:true, none:"Nichts", opts:["Zucker","Milchprodukte","Gluten","Soja","Schweinefleisch","Rotes Fleisch","Alkohol","Koffein","Samenöle","Fertigprodukte","Nichts"], emo:{"Zucker":"🍬","Milchprodukte":"🥛","Gluten":"🌾","Soja":"🫘","Schweinefleisch":"🐖","Rotes Fleisch":"🥩","Alkohol":"🍺","Koffein":"☕","Samenöle":"🌻","Fertigprodukte":"📦","Nichts":"👍"}},
       {k:"energie", q:"Wie ist deine Energie am Nachmittag?", opts:["Konstant","Tief nach dem Essen","Ständig müde"], emo:{"Konstant":"⚡","Tief nach dem Essen":"🥱","Ständig müde":"😴"}},
       {k:"gemuese", q:"Wie oft isst du Gemüse oder Salat?", opts:["Selten","1× am Tag","2× am Tag oder öfter"], emo:{"Selten":"🫥","1× am Tag":"🥕","2× am Tag oder öfter":"🥦"}},
@@ -1086,12 +1088,14 @@ function coachPrio(id){ const map={Haut:["haut"],Haare:["haare"],Schlaf:["schlaf
 function renderCoach(){
   const routine = state.coach.routine||[];
   const tip = coachToday()[0];
+  const all=coachTopics(), own=t=>coachPrio(t.id)||routine.some(r=>r.topic===t.id), T1=all.some(own)?all.filter(own).sort((a,b)=>coachPrio(b.id)-coachPrio(a.id)):all, T0=all.filter(t=>!T1.includes(t));
   return `<div class="scroll pad">
     <div class="topbar"><div><h1>Coach</h1><div class="sub">Ein paar Fragen, dann ein einfacher Plan</div></div></div>
     ${tip?`<button class="card tipcard" ${tip.rz?`data-act="open" data-type="rezepte" data-f="${tip.rz}"`:tip.area?`data-act="open" data-type="area" data-id="${tip.area}"`:`data-act="tab" data-v="${tip.go}"`}><span class="tip-ico">${tip.e}</span><span class="grow"><span class="tipk">Tipp für heute</span><b>${tip.t}</b>${tip.bar!=null?`<span class="tip-bar"><i style="width:${Math.round(tip.bar*100)}%"></i></span>`:""}<span class="sub">${tip.d}</span></span><span class="chev">›</span></button>`:""}
-    <div class="section"><h2>Deine Themen</h2></div>
+    ${coachPlanCard()}
+    ${[["Deine Themen",T1],["Weitere Themen",T0]].filter(x=>x[1].length).map(([h,L])=>`<div class="section"><h2>${h}</h2></div>
     <div class="card meals">
-    ${coachTopics().sort((a,b)=>coachPrio(b.id)-coachPrio(a.id)).map(t=>{
+    ${L.map(t=>{
       const inRoutine = routine.some(r=>r.topic===t.id), done = quizDone(t.id);
       const status = inRoutine ? (done ? "In deiner Routine ✓" : "In deiner Routine ✓ · Noch Fragen offen") : done ? "Dein Vorschlag ist fertig" : "Ein paar kurze Fragen";
       return `<button class="meal-row" data-act="open" data-type="area" data-id="${t.id}">
@@ -1100,7 +1104,7 @@ function renderCoach(){
         ${done||inRoutine?"":`<span class="tagp open">Offen</span>`}<span class="chev">›</span>
       </button>`;
     }).join("")}
-    </div>
+    </div>`).join("")}
     <p class="sub note">Vorschläge kannst du in deine Routine übernehmen. Abhaken geht im Tagebuch unter „Dein Tag“.</p>
   </div>`;
 }

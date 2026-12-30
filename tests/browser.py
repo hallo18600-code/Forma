@@ -15,7 +15,7 @@ SEED = r"""()=>{ state=fresh(); state.onboarded=true; state.obDone=true; Object.
 VIEWS = [(t, f"ui.dash=null;ui.modal=null;state.tab='{t}';render()") for t in ["heute", "coach", "sport", "verlauf", "profil"]]
 VIEWS += [("mahlzeit", "state.tab='heute';ui.addSlot='breakfast';ui.dash='meal';render()")]
 VIEWS += [(m + a, f"ui.dash=null;openModal('{m}'{','+repr(a) if a else ''})") for m, a in [("scan", ""), ("product", "skyr"), ("product", "cola"), ("details", ""), ("rem", ""), ("dayscore", ""),
-    ("rueckblick", ""), ("pref", "gesundheit:stil"), ("goal", ""), ("body", ""), ("weigh", ""), ("stack", ""), ("custom", ""), ("steps", ""), ("entries", ""), ("gym", ""), ("reset", ""), ("privacy", ""),
+    ("rueckblick", ""), ("pref", "gesundheit:stil"), ("pref", "gesundheit:art"), ("rhythm", ""), ("goal", ""), ("body", ""), ("weigh", ""), ("stack", ""), ("custom", ""), ("steps", ""), ("entries", ""), ("gym", ""), ("reset", ""), ("privacy", ""),
     ("impressum", ""), ("quellen", ""), ("lang", ""), ("micok", ""), ("dish-save", ""), ("area", "haut"), ("area", "schlaf"), ("area", "haare"), ("area", "aussehen"), ("area", "gesundheit"), ("ph-add", ""), ("rezepte", "")]]
 VIEWS += [("sichern", "ui.dash=null;ui.modal=null;ui.bk={ph:true,file:null};openModal('backup');bkPrep()")]
 VIEWS += [("rz-zutaten", "ui.dash=null;rzMem().have=['huhn','reis'];openModal('rz-zutaten')"), ("rezept-zutaten", "ui.dash=null;ui.rzSlot='dinner';openModal('rezepte')"), ("rezept-wert", "ui.dash=null;ui.rzRate=true;openModal('rezept',rzList('dinner').L[0].r.id);rzMem().have=[]")]
@@ -60,6 +60,21 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
  // Startroutine: ohne Haut-Problem keine Skincare
  { back(); state.coach.answers={gesundheit:{stil:"Ausgewogen"},haut:{stoert:["Nichts Bestimmtes"]}}; state.profile.goal="lose"; state.profile.areas=[]; ok("Skincare in der Routine ohne Haut-Problem",!buildRoutine().some(r=>r.id==="ob-haut"));
    state.coach.answers.haut={stoert:["Unreinheiten"]}; ok("Skincare fehlt trotz Unreinheiten",buildRoutine().some(r=>r.id==="ob-haut")); back(); }
+ // Zuschnitt: Makros, Startliste, Mahlzeiten und „So isst du“ richten sich nach den Antworten
+ { back(); const set=(stil,art,x)=>{ state.coach.answers={gesundheit:Object.assign({stil,art},x||{})}; Object.assign(state.profile,{kcalOwnOn:false,goal:"muscle",trainType:"Krafttraining",rhythm:"alle"}); R_SC.clear(); SHARE_MEMO.k=""; return targets(); };
+   const n=set("Ausgewogen"), pk=set("Primal","Klassisch"), lc=set("Primal","Low Carb");
+   ok("Primal ohne mehr Fett und weniger Kohlenhydrate",pk.fat>n.fat*1.2&&pk.carbs<n.carbs*.9&&pk.kcal===n.kcal&&pk.protein===n.protein);
+   ok("Low Carb: "+lc.carbs+" g Kohlenhydrate",lc.carbs>=95&&lc.carbs*4<=lc.kcal*.22);
+   set("Primal","Klassisch",{meiden:["Zucker"],intol:["Laktose"]}); const L=SLOTS.flatMap(x=>startFoods(x.id,20));
+   ok("Startliste Primal zeigt Unpassendes: "+L.filter(f=>["hafer","brot","reis","cola","g-honig","skyr","kaese","linsen"].includes(f.id)).map(f=>f.id),L.length>20&&!L.some(f=>["hafer","brot","reis","cola","g-honig","skyr","kaese","linsen"].includes(f.id))&&startFoods("lunch",3).some(f=>/rind/.test(f.id)));
+   for(const st of ["Vegan","Vegetarisch","Ausgewogen","Whole Foods","Nichts Bestimmtes"]) for(const sl of SLOTS) ok("Startliste zu kurz: "+st+" "+sl.id,(set(st),startFoods(sl.id,12).length>=8));
+   set("Vegan"); ok("Startliste vegan mit Tierischem",!SLOTS.flatMap(x=>startFoods(x.id,20)).some(f=>/^(ei|skyr|rind|lachs|huhn|kaese|quark|joghurt|g-honig|g-butter)$/.test(f.id)));
+   set("Primal","Animal-based",{meiden:["Rotes Fleisch","Milchprodukte"],intol:["Ei"]}); { const e=eatPlan(); ok("„So isst du“ nennt Gemiedenes",!/Rind|Milch|Käse|Eier/.test(e.yes.join())&&e.yes.length>=2&&e.no.includes("Milchprodukte")); ok("Protein-Tipp nennt Gemiedenes",!/Rind|Eier|Skyr|Linsen|Tofu/.test(proteinFoods(4))); }
+   set("Primal","Klassisch"); ok("Protein-Tipp für Primal",/Rindfleisch/.test(proteinFoods(2))&&!/Linsen|Tofu/.test(proteinFoods(5)));
+   for(const r of ["alle","drei","spaet"]){ state.profile.rhythm=r; SHARE_MEMO.k=""; state.rz=null; const v=SLOTS.reduce((a,x)=>a+slotShare(x.id),0); ok("Anteile ergeben nicht 100 %: "+r,Math.abs(v-1)<.001); ok("Essensplan passt nicht zum Tagesablauf: "+r,epMem().slots.length===(r==="spaet"||r==="drei"?3:4)&&epMem().slots.every(slotUsed)); }
+   state.profile.rhythm="spaet"; state.date=todayIso(); state.days[state.date]=blankDay(); state.tab="heute"; render(); ok("Frühstück steht trotz „Ohne Frühstück“ in der Liste",!document.querySelector('.meal-row [data-slot="breakfast"]')&&!!document.querySelector('.meal-more[data-slot="breakfast"]'));
+   state.days[todayIso()]=blankDay(); state.date=todayIso(); day().meals=[{uid:"a",id:"ei",portion:120,slot:"lunch"},{uid:"b",id:"brot",portion:100,slot:"lunch"}]; { const f=planDay2(todayIso()); ok("Primal-Anteil am Tag",f&&f.st==="Primal"&&f.pct>30&&f.pct<60&&f.bad.length===1&&f.bad[0].p.id==="brot"); }
+   back(); }
  // Makros passen immer zu den Kalorien, auch mit eigenem Richtwert
  for(const sex of ["m","w"]) for(const h of [150,165,180,195]) for(const w of [45,60,80,110,150]) for(const goal of ["lose","muscle","skin","energy"]) for(const own of [0,1200,1500,2000]){
   Object.assign(state.profile,{sex,height:h,weight:w,goal,target:goal==="lose"?w-5:w+3,kcalOwnOn:!!own,kcalOwn:own}); const t=targets(), s=t.protein*4+t.carbs*4+t.fat*9; if(Math.abs(s-t.kcal)>15||t.carbs<0||t.fat<20||t.protein<30) ok(`Makros ${sex} ${h} ${w} ${goal} ${own}: ${s} statt ${t.kcal}`,false); } back();

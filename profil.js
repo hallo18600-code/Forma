@@ -23,7 +23,8 @@ function renderProfil(){
     </div>
     <div class="section"><h2>Ernährung & Haut</h2></div>
     <div class="group">
-      ${PREFS.map(([t,k,icon,label])=>`<button class="g-row" data-act="open" data-type="pref" data-id="${t}:${k}"><span class="bubble">${icon}</span><div class="grow"><b>${label}</b><div class="sub">${esc(prefTxt(t,k))}</div></div><span class="chev">›</span></button>`).join("")}
+      ${PREFS.filter(x=>x[1]!=="art"||primalArt()).map(([t,k,icon,label])=>`<button class="g-row" data-act="open" data-type="pref" data-id="${t}:${k}"><span class="bubble">${icon}</span><div class="grow"><b>${label}</b><div class="sub">${esc(prefTxt(t,k))}</div></div><span class="chev">›</span></button>`).join("")}
+      <button class="g-row" data-act="open" data-type="rhythm"><span class="bubble">🕐</span><div class="grow"><b>Mahlzeiten</b><div class="sub">${RHYTHM[rhythm()].l}</div></div><span class="chev">›</span></button>
     </div>
     <div class="section"><h2>App</h2></div>
     <div class="group">
@@ -60,15 +61,16 @@ function bkNote(){
 function bkLast(){ if(!state.bk) return "Noch nie gesichert"; const l=labelDate(state.bk);
   return `<span>Zuletzt gesichert</span>: <span${/^(Heute|Gestern)$/.test(l)?"":` class="notr"`}>${l}</span>`; }
 // Ernährung & Haut: fließt in jede Lebensmittel-Bewertung ein
-const PREFS=[["gesundheit","stil","🥗","Ernährung"],["gesundheit","meiden","🚫","Meiden"],["gesundheit","intol","⚠️","Unverträglichkeiten"],["haut","stoert","💧","Haut-Probleme"]];
+const PREFS=[["gesundheit","stil","🥗","Ernährung"],["gesundheit","art","🍖","Primal-Art"],["gesundheit","meiden","🚫","Meiden"],["gesundheit","intol","⚠️","Unverträglichkeiten"],["haut","stoert","💧","Haut-Probleme"]];
 function prefTxt(t,k){
   const v=((state.coach.answers||{})[t]||{})[k], arr=[].concat(v||[]).filter(x=>!["Nichts","Nein, alles okay","Nichts Bestimmtes"].includes(x));
+  if(k==="art") return primalArt();
   if(k==="stil") return v?String(v).replace("Alles","Nichts Bestimmtes").replace("Wenig Fleisch","Ausgewogen"):"Nichts Bestimmtes";
   return arr.length?arr.join(", "):"Keine";
 }
 function prefSheet(id){
   const [t,k]=String(id).split(":"), q=coachQuiz(t).find(x=>x.k===k); if(!q) return "";
-  const cur=((state.coach.answers||{})[t]||{})[k], on=o=>q.multi?[].concat(cur||[]).includes(o):cur===o;
+  const cur=k==="art"?primalArt():((state.coach.answers||{})[t]||{})[k], on=o=>q.multi?[].concat(cur||[]).includes(o):cur===o;
   const title={stil:"Ernährung",meiden:"Was willst du meiden?",intol:"Unverträglichkeiten",stoert:"Haut-Probleme"}[k]||q.q;
   return `<h2>${esc(title)}</h2><p class="sub">${q.multi?"Mehrere möglich. ":""}Jede Bewertung richtet sich danach.</p><div class="gap"></div>
     ${q.opts.map(o=>`<button class="choice pref ${on(o)?"on":""}" aria-pressed="${!!on(o)}" data-act="pref" data-id="${t}:${k}" data-v="${esc(o)}"><span>${qEmo(t,q,o)}</span><div class="grow"><b>${esc(o)}</b>${(q.desc||{})[o]?`<div class="sub">${esc(q.desc[o])}</div>`:""}</div>${on(o)?"<i>✓</i>":""}</button>`).join("")}

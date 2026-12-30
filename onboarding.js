@@ -31,7 +31,7 @@ function obTopics(){
   return OB_TOPICS.filter(([t])=>set.has(t));
 }
 // Ernährungsfragen, die jeder beantwortet (Score warnt sonst nicht bei Unverträglichkeiten)
-const OB_CORE=["stil","intol","meiden"];
+const OB_CORE=["stil","art","intol","meiden"];
 function obAns(t){ return state.coach.answers[t] || (state.coach.answers[t]={}); }
 function obProf(k){ return (state.ob||{})[k] ? state.profile[k] : undefined; }
 function obMark(k){ state.ob = state.ob||{}; state.ob[k]=1; }
@@ -97,6 +97,10 @@ function obSteps(){
   const gq=coachQuiz("gesundheit"), veg=["Vegan","Vegetarisch"].includes(obAns("gesundheit").stil);
   quizStep("gesundheit","Ernährung",gq.find(q=>q.k==="stil"),{opt:0,req:1,
     set:v=>{ obAns("gesundheit").stil=v; if(["Vegan","Vegetarisch"].includes(v)){ p.fish="wenig"; obMark("fish"); } }});
+  if(obAns("gesundheit").stil==="Primal") quizStep("gesundheit","Ernährung",gq.find(q=>q.k==="art"),{opt:0,
+    note:()=>obAns("gesundheit").art==="Low Carb"?`<p class="sub mt-3">Mit Diabetes oder Medikamenten vorher ärztlich klären.</p>`:""});
+  S.push({id:"rhythm",sec:"Ernährung",kind:"single",q:"Wie isst du über den Tag?",sub:"So teilen wir deine Kalorien auf.",
+    opts:Object.entries(RHYTHM).map(([k,v])=>({v:k,l:v.l,e:v.e})), get:()=>p.rhythm, set:v=>{ p.rhythm=v; SHARE_MEMO.k=""; }});
   quizStep("gesundheit","Ernährung",gq.find(q=>q.k==="intol"),{opt:0,req:1,two:1,set:v=>{ obAns("gesundheit").intol=v; if((v||[]).includes("Fisch")){ p.fish="wenig"; obMark("fish"); } }, more:veg||(obAns("gesundheit").intol||[]).includes("Fisch")?[]:[{id:"fish",req:1,q:"Wie oft isst du Fisch?",
     opts:list([["wenig","Selten","🥦"],["oft","Jede Woche","🐟"]]), get:()=>obProf("fish"), set:v=>{ p.fish=v; obMark("fish"); }}]});
   quizStep("gesundheit","Ernährung",gq.find(q=>q.k==="meiden"),{opt:0});
@@ -305,6 +309,7 @@ function renderObPlan(){
       <div class="obp-mac">${t.carbs} g Kohlenhydrate · ${t.fat} g Fett</div>
     </div>
     ${safetyNote()}
+    ${eatCard("obp")}
     <div class="card obp"><h3>⭐ Dein Score achtet auf</h3><div class="opts">${persoTags().map(x=>`<span class="chip">${esc(x)}</span>`).join("")}</div></div>
     <div class="card obp"><h3>✅ Routine</h3>${rt.map(r=>`<div class="obp-li">${esc(rLabel(r))}</div>`).join("")}</div>
     ${open.length?`<p class="sub obp-note">Später im Coach: ${open.join(", ")}</p>`:""}

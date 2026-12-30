@@ -93,7 +93,7 @@ const RZ_LEG=["linsen","g-edamame","g-kichererbsen","g-kidneybohnen","g-weisse-b
 const RZ_FERT=["brot","g-knackebrot","g-vollkornnudeln-gekocht","tofu","g-sojadrink","g-sojasauce","g-hummus","erdnuss","g-kartoffelpuree","g-gewurzgurken"];
 function rzAsk(){
   const A=state.coach.answers||{}, g=A.gesundheit||{}, h=A.haut||{}, l=A.aussehen||{}, arr=x=>[].concat(x||[]), m=arr(g.meiden), st=arr(h.stoert), p=state.profile;
-  return { stil:g.stil||"", primal:g.stil==="Primal", proc:g.stil==="Whole Foods"||m.includes("Fertigprodukte"), sugar:m.includes("Zucker"),
+  return { stil:g.stil||"", primal:g.stil==="Primal", art:primalArt(), proc:g.stil==="Whole Foods"||m.includes("Fertigprodukte"), sugar:m.includes("Zucker"),
     tief:g.energie==="Tief nach dem Essen", muede:g.energie==="Ständig müde", veg:g.gemuese==="Selten", bauch:g.bauch==="Oft",
     pickel:st.includes("Unreinheiten"), haut:st.some(x=>["Trockenheit","Wirkt stumpf","Erste Fältchen"].includes(x)), salz:l.bloat==="Oft"||arr(l.abend).includes("Salziges / Fast Food"),
     satt:p.goal==="lose"||arr(l.ziel).includes("Weniger Bauchfett"), kraft:p.goal==="muscle"||arr(l.ziel).includes("Mehr Muskeln"), frueh:(A.schlaf||{}).aufzeit==="Vor 6 Uhr", eisen:p.sex==="w"&&(+p.age||30)<50 };
@@ -106,7 +106,9 @@ function rzStyle(L,A){ if(!A.primal&&!A.proc) return L; const G=L.filter(x=>!rzC
 function rzFor(x,slot,A){
   const r=x.r, tr=x.tr||(x.tr=rzTraits(x)), T=k=>tr.some(t=>t.k===k), g=ids=>x.L.reduce((n,i)=>n+(ids.includes(i.f.id)?i.g:0),0), W=[], milk=g(RZ_IN.Milch.filter(k=>k!=="g-butter"&&k!=="g-parmesan")), salt=x.L.reduce((n,i)=>n+(+i.f.salt||0)*i.g/100,0);
   let c=0; const add=(n,t)=>{ c+=n; if(t&&n<0) W.push([n,t]); };
-  if(A.primal){ if(rzHas(r,"Fleisch")||rzHas(r,"Fisch")||rzHas(r,"Ei")||rzHas(r,"Krebstiere")) add(-1); if(g(["reis","g-mais","g-quinoa-gekocht"])>40) add(1.2); }
+  if(A.primal){ if(rzHas(r,"Fleisch")||rzHas(r,"Fisch")||rzHas(r,"Ei")||rzHas(r,"Krebstiere")) add(-1); if(g(["reis","g-mais","g-quinoa-gekocht"])>40) add(1.2);
+    if(A.art==="Animal-based"){ if(milk>=60&&!A.pickel) add(-.6); if(r.z.some(z=>RZ_FRUIT.includes(z[0]))) add(-.6,"Mit Obst, passt zu Animal-based"); }
+    if(A.art==="Low Carb"){ if(x.s.c<=20) add(-1.3,"Wenig Kohlenhydrate"); else if(x.s.c>35) add(Math.min(3,(x.s.c-35)/14)); } }
   if(A.proc&&!r.z.some(z=>RZ_FERT.includes(z[0]))) add(-.8,"Nur unverarbeitete Zutaten");
   if(A.tief&&slot!=="snack"){ if(T("slow")) add(-1.5,"Langsame Carbs, weil du nach dem Essen oft müde bist"); else if(x.s.c>=50&&x.s.b<8) add(.9); }
   if(A.muede||A.eisen){ const fe=rzMic(x.L,"Fe"); if(fe>=.25) add(A.muede?-.9:-.4,A.muede?"Eisen trägt zur Verringerung von Müdigkeit bei":""); }
@@ -124,7 +126,7 @@ function rzFor(x,slot,A){
 // Woran die Ideen angepasst sind, in kurzen Worten
 function rzMeList(){
   const A=rzAsk(), g=(state.coach.answers||{}).gesundheit||{}, L=[], arr=x=>[].concat(x||[]), N={"Laktose":"Ohne Laktose","Gluten":"Ohne Gluten","Nüsse":"Ohne Nüsse","Ei":"Ohne Ei","Fisch":"Ohne Fisch"}, M={"Zucker":"Wenig Zucker","Milchprodukte":"Ohne Milchprodukte","Gluten":"Ohne Gluten","Soja":"Ohne Soja","Rotes Fleisch":"Ohne rotes Fleisch","Schweinefleisch":"Ohne Schweinefleisch","Fertigprodukte":"Unverarbeitet"};
-  if(A.stil&&A.stil!=="Nichts Bestimmtes") L.push(A.stil); arr(g.intol).forEach(k=>N[k]&&L.push(N[k])); arr(g.meiden).forEach(k=>M[k]&&L.push(M[k]));
+  if(A.stil&&A.stil!=="Nichts Bestimmtes") L.push(A.art&&A.art!=="Klassisch"?A.art:A.stil); arr(g.intol).forEach(k=>N[k]&&L.push(N[k])); arr(g.meiden).forEach(k=>M[k]&&L.push(M[k]));
   if(A.veg) L.push("Mehr Gemüse"); if(A.tief) L.push("Langsame Carbs"); if(A.muede) L.push("Mehr Eisen"); if(A.bauch) L.push("Weniger Blähendes"); if(A.pickel) L.push("Weniger Milch"); if(A.haut) L.push("Gute Fette"); if(A.salz) L.push("Wenig Salz"); if(A.frueh) L.push("Schnelles Frühstück");
   return [...new Set(L)];
 }
@@ -192,11 +194,13 @@ function rzScale(r,k){ return r.z.map(z=>rzItem(z,k[z[2]]||1)); }
 function rzSum(L){ return L.reduce((a,x)=>{ const l=line(x.f,x.g); a.kcal+=l.kcal; a.p+=l.protein; a.c+=l.carbs; a.f+=l.fat; a.b+=(+x.f.fiber||0)*x.g/100; a.g+=x.g; return a; },{kcal:0,p:0,c:0,f:0,b:0,g:0}); }
 const rzRange=(a,b,s)=>{ const o=[]; for(let x=a;x<b;x+=s) o.push(x); return o; }, RZ_K={p:rzRange(.6,1.65,.1),c:rzRange(.3,1.75,.1),f:rzRange(.5,1.45,.3),v:[1]};
 // Große Portionen (ab 850 kcal, z. B. bei viel Sport): mehr Beilage, etwas mehr Gemüse und Fett
+// Zwei große Mahlzeiten am Tag (ab 1.100 kcal): noch etwas mehr, aber weiter dasselbe Gericht
+const RZ_KC={p:rzRange(.8,2.05,.1),c:rzRange(.6,2.95,.1),f:rzRange(.5,3.1,.3),v:[1.6]};
 const RZ_KB={p:RZ_K.p,c:rzRange(.6,2.45,.1),f:rzRange(.5,2.1,.3),v:[1.4]};
 // Beste Mengen für Ziel-kcal T, Ziel-Eiweiß P und Fett-Rahmen Fm: nah an den kcal, genug Eiweiß, aber immer noch dasselbe Gericht.
 // Jede Rolle wird einmal je Stufe gerechnet, danach nur noch addiert (schnell, auch bei vielen Rezepten).
 function rzFit(r,T,P,Fm){
-  const K=T>850?RZ_KB:RZ_K;
+  const K=T>1100?RZ_KC:T>850?RZ_KB:RZ_K;
   const by={}; for(const role of ["p","c","f","v"]){ const Z=r.z.filter(z=>z[2]===role); by[role]=(Z.length?K[role]:[1]).map(k=>({k,s:rzSum(Z.map(z=>rzItem(z,k)))})); }
   const v=by.v[0].s; let best=null;
   for(const p of by.p) for(const c of by.c) for(const f of by.f){
@@ -211,14 +215,14 @@ function rzFit(r,T,P,Fm){
 // Mahlzeit schon gegessen? Ein Apfel zum Abendessen zählt noch nicht als Abendessen (unter 40 % des üblichen Anteils)
 function rzDone(slot){ const sh=slotShare(slot)*targets().kcal; return day().meals.filter(m=>m.slot===slot).reduce((n,m)=>{ const f=foods().find(x=>x.id===m.id); return n+(f?line(f,m.portion).kcal:0); },0)>=sh*.4; }
 // Höchstmenge pro Mahlzeit. Wächst mit dem Bedarf, damit auch 3.500 kcal am Tag aufgehen
-const rzCap=(slot,k)=>slot==="snack"?Math.min(Math.max(350,k*.14),k*.2):Math.min(Math.max(slot==="breakfast"?700:850,k*(slot==="breakfast"?.29:.35)),k*.45);
+const rzCap=(slot,k)=>slot!=="snack"&&rhythm()==="spaet"?Math.min(Math.max(850,k*.47),k*.5):slot==="snack"?rhythm()==="alle"?Math.min(Math.max(350,k*.14),k*.2):Math.min(Math.max(350,k*.24),k*.28):Math.min(Math.max(slot==="breakfast"?700:850,k*(slot==="breakfast"?.29:.35)),k*.45);
 // Anteil einer Mahlzeit am Tag: Standard aus SLOTS, ab 7 vollständigen Tagen so, wie du wirklich isst (z. B. kleines Frühstück)
 let SHARE_MEMO={k:"",v:null};
 function slotShare(id){
   const t=todayIso(), D=[]; for(let i=1;i<=28;i++){ const d=state.days[addDays(t,-i)]; if(d&&Array.isArray(d.meals)&&d.meals.length>1) D.push(d); }
-  const goal=targets().kcal, k=t+goal+"|"+D.map(d=>d.meals.length+":"+d.meals.reduce((n,m)=>n+(+m.portion||0),0)).join();
+  const goal=targets().kcal, k=t+goal+rhythm()+"|"+D.map(d=>d.meals.length+":"+d.meals.reduce((n,m)=>n+(+m.portion||0),0)).join();
   if(SHARE_MEMO.k!==k){
-    const std=Object.fromEntries(SLOTS.map(s=>[s.id,s.share])), sum={breakfast:0,lunch:0,dinner:0,snack:0}, F=new Map(); let n=0;
+    const std=Object.assign({},rhythmShare()), sum={breakfast:0,lunch:0,dinner:0,snack:0}, F=new Map(); let n=0;
     D.forEach(d=>{ const o={breakfast:0,lunch:0,dinner:0,snack:0}; let all=0; d.meals.forEach(m=>{ if(!F.has(m.id)) F.set(m.id,foods().find(f=>f.id===m.id)); const f=F.get(m.id); if(!f) return; const c=line(f,m.portion).kcal; o[m.slot]+=c; all+=c; }); if(all<goal*.7||all>goal*1.5) return; n++; for(const s in o) sum[s]+=o[s]/all; });
     const w=n<7?0:Math.min(.85,n/20), v={}; for(const s in std) v[s]=Math.max(s==="snack"?.04:.03,Math.min(s==="snack"?.35:.55,std[s]*(1-w)+(n?sum[s]/n:0)*w)); if(w){ const a=Object.values(v).reduce((x,y)=>x+y,0); for(const s in v) v[s]/=a; } else Object.assign(v,std);
     SHARE_MEMO={k,v,own:w>0&&Object.keys(std).some(s=>Math.abs(v[s]-std[s])>=.05)};
@@ -235,7 +239,7 @@ function rzNextSlot(){
 // Ziel für eine Mahlzeit: Anteil an dem, was heute übrig ist – aufgeteilt auf alle Mahlzeiten, die noch kommen. Nie unrealistisch groß.
 function rzTarget(slot){
   const t=targets(), tot=totals(), left=Math.round(t.kcal-tot.kcal), pLeft=Math.max(0,t.protein-tot.protein), fLeft=Math.max(0,t.fat-tot.fat), M=["breakfast","lunch","dinner"];
-  const sh=slotShare, next=rzNextSlot(), i0=next==="snack"?3:M.indexOf(next);
+  const sh=s=>slotShare(s)||(s===slot?SLOTS.find(x=>x.id===s).share:0), next=rzNextSlot(), i0=next==="snack"?3:M.indexOf(next);
   const open=[...M.filter((m,i)=>i>=i0),"snack"].filter(m=>m===slot||!rzDone(m)); if(!open.includes(slot)) open.push(slot);
   const part=sh(slot)/open.reduce((n,m)=>n+sh(m),0), done=left<120;
   const cap=rzCap(slot,t.kcal);

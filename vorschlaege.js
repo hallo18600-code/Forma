@@ -117,7 +117,7 @@ function favBlock(){
   const slot=ui.addSlot||"snack", L=favList();
   const body=L.length?L.map(p=>sugRow(p,lastAmount(p.id,slot)||sugDefault(p))).join("")
     :`<div class="yfav-empty"><span class="yfav-big" aria-hidden="true">☆</span><div><b>Noch keine Favoriten</b><div class="sub">Öffne ein Lebensmittel und tippe oben auf ☆.</div></div></div>`;
-  return `${dishBlock()}<div class="ylabel">Deine Favoriten</div>${body}<div class="ylabel">Alle Lebensmittel</div>`;
+  return `${dishBlock()}<div class="ylabel">Deine Favoriten</div>${body}<div class="ylabel">${startLabel()}</div>`;
 }
 // Oberer Bereich je nach Filter und welche Lebensmittel darin schon stehen (damit unten nichts doppelt ist)
 function scanTop(){ return scanFilter()==="fav"?favBlock():sugBlock(); }
@@ -127,7 +127,7 @@ function scanTopIds(){ return scanFilter()==="fav"?new Set(favList().map(p=>p.id
 function sugBlock(){
   const slot=ui.addSlot||"snack", list=foodSuggest(slot);
   if(!list.length) return "";
-  return `<div class="ylabel">Oft gegessen</div>${list.map(s=>sugRow(s.food,s.amt)).join("")}<div class="ylabel">Alle Lebensmittel</div>`;
+  return `<div class="ylabel">Oft gegessen</div>${list.map(s=>sugRow(s.food,s.amt)).join("")}<div class="ylabel">${startLabel()}</div>`;
 }
 // IDs, die schon oben vorgeschlagen werden (damit sie in der Liste darunter nicht doppelt stehen)
 function sugIds(){ return new Set(foodSuggest(ui.addSlot||"snack").map(s=>s.food.id)); }

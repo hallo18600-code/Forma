@@ -209,8 +209,9 @@ function targets(raw){
   // Protein je kg – bei hohem BMI aufs Gewicht bei BMI 25 bezogen (sonst unrealistisch hoch).
   // Ist der KFA laut Angabe niedrig, zählt das echte Gewicht (viel Muskelmasse braucht mehr Protein).
   const ref=lean?w:Math.min(w,25*m*m); let protein=Math.round(ref*protPerKg(p));
-  // Fett ca. 28 % (mind. 0,8 g/kg), Carbs = der Rest. So ergeben die Makros genau die Kalorien.
-  let fat=Math.round(Math.max(kcal*0.28/9, ref*0.8));
+  // Fett nach Ernährungsform (fatShare in zuschnitt.js, Standard 28 %, mind. 0,8 g/kg), Carbs = der Rest. So ergeben die Makros genau die Kalorien.
+  let fat=Math.round(Math.max(kcal*fatShare(p)/9, ref*0.8));
+  { const cc=carbCap(kcal); if(cc!=null) fat=Math.max(fat,Math.round((kcal-protein*4-cc*4)/9)); }
   // Niedriger (eigener) Richtwert: Protein + Fett dürfen die Kalorien nicht sprengen. Erst Fett senken (mind. 0,6 g/kg), dann Protein (mind. 1,6 bzw. der normale Wert).
   const over=()=>protein*4+fat*9+200-kcal;   // 200 kcal = 50 g Kohlenhydrate bleiben frei
   if(over()>0) fat=Math.max(Math.round(ref*0.6), Math.floor((kcal-200-protein*4)/9));
@@ -317,13 +318,14 @@ function proteinFoods(n){
   const e=(state.coach.answers||{}).gesundheit||{}, st=e.stil, intol=e.intol||[], mei=e.meiden||[];
   const vegan=st==="Vegan", veg=vegan||st==="Vegetarisch";
   const noDairy=vegan||mei.includes("Milchprodukte"), noSoy=mei.includes("Soja"), noNuts=intol.includes("Nüsse");
-  const L=[];
+  const L=[], primal=st==="Primal", noRed=mei.includes("Rotes Fleisch");
+  if(primal){ if(!noRed) L.push("Rindfleisch"); if(!intol.includes("Ei")) L.push("Eier"); }
   if(!noDairy) L.push(intol.includes("Laktose")?"laktosefreier Skyr":"Skyr");
-  if(!vegan&&!intol.includes("Ei")) L.push("Eier");
+  if(!vegan&&!primal&&!intol.includes("Ei")) L.push("Eier");
   if(!veg) L.push("Hähnchen"); if(!veg&&!intol.includes("Fisch")) L.push("Fisch");
-  if(!noSoy) L.push("Tofu");
-  L.push("Linsen", "Kichererbsen");
-  if(!noNuts) L.push("Erdnüsse");
+  if(!noSoy&&!primal) L.push("Tofu");
+  if(!primal) L.push("Linsen", "Kichererbsen");
+  if(!noNuts&&!primal) L.push("Erdnüsse");
   // Schon hier übersetzen: die Liste wird in andere Sätze eingesetzt
   const x=L.slice(0,n||3).map(w=>LANG==="de"?w:tr(w).toLowerCase()), oder=({en:"or",fr:"ou",es:"o",it:"o",nl:"of"})[LANG]||"oder";
   return x.length>1?x.slice(0,-1).join(", ")+" "+oder+" "+x[x.length-1]:x[0];
@@ -789,6 +791,7 @@ function renderModal(){
   if(type==="ph-add") inner=phAddSheet();
   if(type==="ph-date") inner=phDateSheet();
   if(type==="pref") inner=prefSheet(payload);
+  else if(type==="rhythm") inner=rhythmSheet();
   if(type==="goal") inner=`<h2>Ziel</h2>${GOALS.map(g=>`<button class="choice ${state.profile.goal===g.id?"on":""}" data-act="set" data-k="goal" data-v="${g.id}"><b>${g.name}</b></button>`).join("")}<button class="pill primary" data-act="close">Fertig</button>`;
   if(type==="body") inner=`<h2>Körperdaten</h2>
     ${[["age","Alter",state.profile.age,18,90,1],["height","Größe cm",state.profile.height,140,220,1],["target","Zielgewicht",state.profile.target,obMinTarget(),200,0.5],["waterTarget","Wassergläser",state.profile.waterTarget,4,14,1]].map(([k,l,v,min,max,step])=>`<div class="field"><label>${l}</label><div class="stepper"><button class="plus" aria-label="${l}: weniger" data-act="nudge" data-k="${k}" data-d="-${step}" data-min="${min}" data-max="${max}">−</button><b>${v}</b><button class="plus" aria-label="${l}: mehr" data-act="nudge" data-k="${k}" data-d="${step}" data-min="${min}" data-max="${max}">+</button></div></div>`).join("")}
@@ -1007,6 +1010,7 @@ document.getElementById("app").addEventListener("click", e=>{
     if(el.dataset.k==="goal"){ const w=+lastWeight(), t=+p.target; if((p.goal==="lose"&&t>=w)||(p.goal==="muscle"&&t<=w)||!["lose","muscle"].includes(p.goal)){ p.weight=w; p.target=obDefaultTarget(); } }
     autoGoals(); save(); }
   else if(act==="pref"){ prefSet(el.dataset.id,el.dataset.v); }
+  else if(act==="rhythm"){ if(RHYTHM[el.dataset.v]){ state.profile.rhythm=el.dataset.v; SHARE_MEMO.k=""; save(); } }
   else if(act==="set-num"){ p[el.dataset.k]=parseFloat(el.dataset.v); save(); }
   else if(act==="set-bool"){ p.adult=true; save(); }
   else if(act==="nudge"){ if(el.dataset.k==="waterTarget") p.waterManual=true; p[el.dataset.k]=Math.min(+el.dataset.max, Math.max(+el.dataset.min, +(p[el.dataset.k]+ +el.dataset.d).toFixed(1)));

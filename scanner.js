@@ -221,9 +221,10 @@ function scanResults(){
   // Filter „Alle“: oft Gegessenes oben · Filter „Favoriten“: Favoriten oben (vorschlaege.js). Beim Suchen nichts davon.
   const top=q?"":scanTop(), seen=q||!top?null:scanTopIds();
   const hs=q?pool.map(hay):[], own=t=>pool.filter((p,i)=>t.every(w=>hs[i].includes(w)));
-  const found=q?scanFind(q,pool,hs,own):pool.filter(p=>!seen||!seen.has(p.id)).slice(0,12);
+  const found=q?scanFind(q,pool,hs,own):startFoods(ui.addSlot,20).filter(p=>!seen||!seen.has(p.id)).slice(0,12);
   const more=found.more?`<button class="pill ghost w-full mt-3" data-act="scan-more">Mehr anzeigen</button>`:"";
-  const row=p=>{ const sc=scored(p).score; return `<div class="yrow"><button class="grow ynm" data-act="open" data-type="product" data-id="${p.id}"><b>${favOn(p.id)?`<i class="yfav-dot" aria-hidden="true">★</i>`:""}${esc(p.name)}</b><div class="sub">${esc(p.brand||"")}${p.kcal?(p.brand?" · ":"")+"100 g":""}</div></button>${p.kcal?kcOrP(p.kcal,p.protein):""}${scoreChip(sc)}${mode==="text"?`<button class="yplus" data-act="quick-add" data-id="${p.id}" aria-label="${esc(p.name)} hinzufügen">+</button>`:""}</div>`; };
+  // Zeile zeigt genau die Portion, die „+“ einträgt (1 Ei, 1 Glas …), nicht pauschal 100 g
+  const row=p=>{ const sc=scored(p).score, a=sugDefault(p), l=line(p,a.portion); return `<div class="yrow"><button class="grow ynm" data-act="open" data-type="product" data-id="${p.id}"><b>${favOn(p.id)?`<i class="yfav-dot" aria-hidden="true">★</i>`:""}${esc(p.name)}</b><div class="sub">${p.brand&&!["Standard","Natur","Frisch","Küche","Bäcker"].includes(p.brand)?`<span>${esc(p.brand)}</span> · `:""}<span class="notr">${esc(amtTxt(p,a))}</span></div></button>${p.kcal?kcOrP(l.kcal,l.protein):""}${scoreChip(sc)}${mode==="text"?`<button class="yplus" data-act="quick-add" data-id="${p.id}" aria-label="${esc(p.name)} hinzufügen">+</button>`:""}</div>`; };
   const hint=(mode==="text"&&q.length>=2&&!FOODDB.ok)?`<p class="sub">Produktdatenbank nicht geladen (foods.json fehlt oder lädt noch). Es werden nur Basis-Einträge durchsucht.</p>`:"";
   return top+(q.length>=2?dishBlock(q):"")+hint+(found.map(row).join("")||`<p class="sub li">Nichts gefunden.</p><button class="pill ghost w-full" data-act="more-go" data-v="nobc">Eigenes Lebensmittel anlegen</button>`)+more;
 }
