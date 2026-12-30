@@ -114,13 +114,13 @@ function phPick(mode){
     const f=inp.files&&inp.files[0]; inp.remove(); if(!f) return;
     if(!/^image\//.test(f.type||"image/")||f.size>40*1024*1024){ toast("Das ist kein passendes Bild"); return; }
     try{
-      toast("Foto wird gespeichert…");
+      toast(mode==="cam"?"Foto wird gespeichert…":"Foto wird vorbereitet…");   // aus Fotos: gespeichert wird erst nach dem Datum
       const blob=await phShrink(f);
       if(mode==="cam"){ await phSave(blob,todayIso()); return; }
       const d=await phExifDate(f);
       if(ui.phPending) try{ URL.revokeObjectURL(ui.phPending.url); }catch(e){}
       ui.phPending={blob,url:URL.createObjectURL(blob),date:d||todayIso()};
-      openModal("ph-date");
+      ui.toast=null; openModal("ph-date");
     }catch(e){ toast(/hei[cf]/i.test(f.type+" "+f.name)?"HEIC-Fotos kann dieser Browser nicht öffnen – bitte als JPG wählen":"Foto konnte nicht gespeichert werden"); }
   });
   document.body.appendChild(inp); inp.click();

@@ -62,7 +62,6 @@ function weightView(){
     : `<div class="row baseline"><b class="t-l">${de(avg,1)} kg</b><span class="sub">BMI ${de(avg/(hm*hm),1)} · Schnitt</span></div>`;
   const area = pts.length>1 ? `M${pts[0][0]},${H-pb} L${line.replace(/ /g," L")} L${pts[pts.length-1][0]},${H-pb} Z` : "";
   return `<div class="card">
-    <div class="row gap-3"><div class="bubble">⚖️</div><b class="grow">Gewicht</b><button class="link" data-act="open" data-type="entries">Einträge</button></div>
     <div class="wgrid">
       <div class="wside"><span class="sub">BMI</span><b>${de(bmi(),1)}</b><span class="sub">${leanStated()&&bmi()>=25?"Muskulös":bmiLabel(bmi())}</span></div>
       <div class="wring">
@@ -96,7 +95,7 @@ function weightView(){
       ${dots}${selMark}${hits}
     </svg>
     ${picked}
-    ${d30===null&&d90===null?"":`<div class="wdeltas">${dirTxt(d30,`In ${n30} Tagen X`)}${dirTxt(d90,`In ${n90} Tagen X`)}</div>`}
+    ${d30===null&&d90===null?"":`<div class="wdeltas${d30===null||d90===null?" one":""}">${dirTxt(d30,`In ${n30} Tagen X`)}${dirTxt(d90,`In ${n90} Tagen X`)}</div>`}
     <p class="sub">Richtwert ${weightSpan().low}–${weightSpan().high} kg. Die Linie ist der Verlauf, kein Versprechen.</p>
   </div>`;
 }
@@ -166,7 +165,7 @@ function sleepCard(){
 `;
 }
 function renderVerlauf(){
-  const start=weekStart(state.date);
+  const start=weekStart(state.date), off=Math.min(0,Math.round(daysBetween(weekStart(todayIso()),start)/7));   // 0 = diese Woche, -1 = die davor …
   const days=Array.from({length:7},(_,i)=>addDays(start,i));
   const d=day();
   const t=targets();
@@ -175,12 +174,12 @@ function renderVerlauf(){
   const routine=state.coach.routine||[];
   const weekDone=days.reduce((n,s)=>n+routine.filter(r=>routineOn(r.id,s)).length,0);
   return `<div class="scroll pad">
-    <div class="topbar"><div><h1>Verlauf</h1><div class="sub">Diese Woche</div></div></div>
+    <div class="topbar"><div><h1>Verlauf</h1><div class="sub">${off?rbLabel("w",rbRange("w",off)):"Diese Woche"}</div></div>${off?`<button class="link" data-act="today">Heute</button>`:""}</div>
     <div class="weekdays">${days.map(s=>`<button class="daydot ${s===state.date?"on":""}" data-act="pick-day" data-v="${s}" ${s>todayIso()?"disabled":""}><span>${weekday(s)}</span><b>${parseIso(s).getDate()}</b></button>`).join("")}</div>
-    ${rbRow()}
+    ${rbRow(off)}
     <div class="gap"></div>
     ${routineBlock()}
-    <div class="section"><h2>Gewicht</h2></div>
+    <div class="section"><h2>Gewicht</h2><button class="link" data-act="open" data-type="entries">Einträge</button></div>
     ${weightView()}
     ${sleepCard()}
     ${skinCard()}
@@ -188,15 +187,26 @@ function renderVerlauf(){
     ${photoSection()}
   </div>`;
 }
+const M_FIELDS=[["chest","Brust"],["waist","Taille"],["arm","Arm"],["hip","Hüfte"],["thigh","Bein"]];
+// Zahl aus einem Maß-Feld (leer oder ungültig = 0)
+function measNum(id){ const n=document.getElementById(id), v=n?parseFloat(String(n.value).replace(DE_THOUS,x=>x.replace(/\./g,"")).replace(",",".")):0; return isFinite(v)&&v>0?Math.min(300,Math.round(v*10)/10):0; }
+// Felder starten leer, der letzte Wert steht nur als Platzhalter da: Gespeichert wird nur, was heute wirklich eingetippt wurde
 function renderMeasures(){
-  const last=state.measures[state.measures.length-1]||{};
-  const fields=[["chest","Brust"],["waist","Taille"],["arm","Arm"],["hip","Hüfte"],["thigh","Bein"]];
+  const last=k=>(state.measures.slice().reverse().find(m=>m[k]>0)||{})[k];
   return `<div class="calhead"><button class="navd" data-act="dash-close" aria-label="Zurück">‹</button><h1>Messungen</h1><span class="tap-sp"></span></div>
-    <div class="card">${fields.map(([k,l])=>`<div class="field"><label for="m-${k}">${l} cm</label><input id="m-${k}" inputmode="decimal" autocomplete="off" value="${last[k]?numIn(last[k]):""}"></div>`).join("")}
+    <div class="card">${M_FIELDS.map(([k,l])=>`<div class="field"><label for="m-${k}">${l} cm</label><input id="m-${k}" inputmode="decimal" autocomplete="off" value="" placeholder="${last(k)?"Zuletzt "+numIn(last(k)):""}"></div>`).join("")}
       <div class="gap"></div><button class="pill primary" data-act="save-measure">Speichern</button>
     </div>
     <div class="section"><h2>Verlauf</h2></div>
-    ${(state.measures||[]).slice().reverse().map(m=>`<div class="card mb-2"><b>${labelDate(m.date)}</b><div class="sub">${fields.map(([k,l])=>m[k]?`<span class="nw">${l} ${de(m[k],m[k]%1?1:0)}</span>`:"").filter(Boolean).join(" · ")}</div></div>`).join("")||`<div class="card leer">Noch keine Messung.</div>`}`;
+    ${state.measures.length?`<div class="group">${state.measures.slice().reverse().map(m=>`<button class="g-row" data-act="m-edit" data-v="${m.date}"><div class="grow"><b>${labelDate(m.date)}</b><div class="sub">${M_FIELDS.map(([k,l])=>m[k]?`<span class="nw">${l} ${de(m[k],m[k]%1?1:0)}</span>`:"").filter(Boolean).join(" · ")}</div></div><span class="chev">›</span></button>`).join("")}</div>`:`<div class="card leer">Noch keine Messung.</div>`}`;
+}
+// Eine gespeicherte Messung ändern oder löschen
+function measureSheet(date){
+  const m=state.measures.find(x=>x.date===date); if(!m) return "";
+  return `<h2>Messung bearbeiten</h2><p class="sub">${labelDate(date)}</p>
+    ${M_FIELDS.map(([k,l])=>`<div class="field"><label for="me-${k}">${l} cm</label><input id="me-${k}" inputmode="decimal" autocomplete="off" value="${m[k]?numIn(m[k]):""}"></div>`).join("")}
+    <div class="gap"></div><button class="pill primary" data-act="m-save" data-v="${date}">Speichern</button>
+    <div class="gap"></div><button class="pill ghost w-full t-bad" data-act="m-del" data-v="${date}">Messung löschen</button>`;
 }
 // Tippfehler beim Wiegen (48 statt 84 kg): Rückfrage, der zweite Tipp speichert trotzdem.
 // Verglichen wird mit dem zeitlich nächsten anderen Tag. Erlaubt sind 4 % (mind. 3 kg) Schwankung durch Wasser, Essen und Salz,
