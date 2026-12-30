@@ -603,22 +603,22 @@ function bkSheet(){
 // ---------- Store-App: zweite Kopie der Daten als Datei ----------
 // iPhone und Android dürfen den Browser-Speicher einer App bei Platzmangel leeren. Deshalb liegt in der Store-App alles noch einmal als Datei
 // im App-Ordner. Zwei Dateien im Wechsel: Bricht das Schreiben ab, ist die andere noch ganz. Ist der Speicher beim Start leer, kommt die neuere zurück.
-const MIR=["daten-a.json","daten-b.json"]; let mirT=0, mirNext=0, mirRun=null, mirReady=false;
+const MIR=["daten-a.json","daten-b.json"]; let mirT=0, mirZeit=0, mirNext=0, mirRun=null, mirReady=false;
 const mirFs=()=>natPlugins().Filesystem||null;
 function mirSoon(){ if(!mirReady||!mirFs()) return; clearTimeout(mirT); mirT=setTimeout(mirWrite,1500); }
 function mirWrite(){
   clearTimeout(mirT); mirT=0; const F=mirFs(); if(!mirReady||!F||!state.onboarded) return mirRun;
-  const data=JSON.stringify({t:Date.now(),state}), path=MIR[mirNext]; mirNext=1-mirNext;
+  const data=JSON.stringify({t:mirZeit=Math.max(Date.now(),mirZeit+1),state}), path=MIR[mirNext]; mirNext=1-mirNext;
   return mirRun=Promise.resolve(mirRun).then(()=>F.writeFile({path,directory:"DATA",data,encoding:"utf8"})).catch(()=>{});
 }
 async function mirRead(){
   const F=mirFs(), L=await Promise.all(MIR.map(async path=>{ try{ const x=JSON.parse((await F.readFile({path,directory:"DATA",encoding:"utf8"})).data); return x&&x.t>0&&x.state&&x.state.onboarded?x:null; }catch(e){ return null; } }));
-  const i=L[0]&&(!L[1]||L[0].t>=L[1].t)?0:L[1]?1:-1; return i<0?null:{i,state:L[i].state};
+  const i=L[0]&&(!L[1]||L[0].t>=L[1].t)?0:L[1]?1:-1; return i<0?null:{i,t:L[i].t,state:L[i].state};
 }
 // had: War beim Start etwas im Browser-Speicher? Dann gilt das und die Datei bleibt nur Reserve
 async function mirInit(had){
   if(!mirFs()) return;
-  const x=await mirRead(); if(x) mirNext=1-x.i;
+  const x=await mirRead(); if(x){ mirNext=1-x.i; mirZeit=x.t; }
   if(x&&!had&&!state.onboarded){ try{ state=normalize(x.state); state.date=todayIso(); mirReady=true; save(); applyTheme(); toast("Daten wiederhergestellt"); }catch(e){ state=fresh(); render(); } }
   mirReady=true; mirSoon();
 }
