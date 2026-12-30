@@ -40,6 +40,7 @@ PAARE = [
  ["muscle","Hüttenkäse","Frischkäse"], ["muscle","Proteinpulver","Proteinriegel"], ["muscle","Linsen gekocht","Nudeln gekocht"],
  ["muscle","Haferflocken","Cornflakes"], ["muscle","Kichererbsen","Reiswaffel"], ["muscle","Lachsfilet (roh)","Fischstäbchen"],
  ["muscle","Griechischer Joghurt","Fruchtjoghurt"],
+ ["*","Edamame","Kartoffelchips"], ["lose","Edamame","Tofu Natur"], ["skin","Edamame","Tofu Natur"], ["*","Linsen gekocht","Edamame"],   # ganze Bohne vor verarbeitetem Soja
  # Abnehmen
  ["lose","Magerquark","Sahne"], ["lose","Gurke","Kartoffelchips"], ["lose","Wasser","Cola"], ["lose","Cola Zero","Cola"],
  ["lose","Apfel","Apfelsaft"], ["lose","Skyr Natur","Fruchtjoghurt"], ["lose","Kartoffeln gekocht","Pommes"],
