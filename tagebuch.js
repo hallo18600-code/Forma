@@ -38,7 +38,7 @@ function renderHeute(){
       }).join("")}
       ${SLOTS.filter(slot=>!slotUsed(slot.id)&&!d.meals.some(m=>m.slot===slot.id)).map(slot=>`<button class="link meal-more" data-act="open" data-type="scan" data-slot="${slot.id}">+ <span>${slot.name}</span></button>`).join("")}
     </div>
-    ${rzRow()}
+    ${rzRow()}${ekRow()}
     ${dayBlock()}
   </div>`;
 }

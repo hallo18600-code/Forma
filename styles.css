@@ -1454,8 +1454,8 @@ details.tip[open] .chev { transform:rotate(90deg); }
 
 /* Zuschnitt: „So isst du“, Plan-Karte im Coach, drei Kacheln in „Dein Tag“ */
 .zs-chips { display:flex; flex-wrap:wrap; gap:var(--s-2); }
-.zs-chips span { padding:7px 12px; border-radius:var(--r-full); font-size:var(--fs-s); font-weight:600; background:var(--accent-soft); color:var(--on-accent-soft); }
-.zs-chips.n span { background:var(--track); color:var(--ink-2); font-weight:500; }
+.zs-chips > span { padding:7px 12px; border-radius:var(--r-full); font-size:var(--fs-s); font-weight:600; background:var(--accent-soft); color:var(--on-accent-soft); }
+.zs-chips.n > span { background:var(--track); color:var(--ink-2); font-weight:500; }
 .zs-l { margin:var(--s-4) 0 var(--s-2); font-size:var(--fs-s); color:var(--ink-2); }
 .zs-h { display:flex; align-items:baseline; justify-content:space-between; gap:var(--s-3); } .zs-h b { font-size:var(--fs-l); }
 .zs-m { display:grid; grid-template-columns:repeat(3,1fr); gap:var(--s-2); margin:var(--s-3) 0 var(--s-4); text-align:center; }
@@ -1468,3 +1468,11 @@ details.tip[open] .chev { transform:rotate(90deg); }
 .dt-e { font-size:20px; line-height:28px; height:28px; } .dt.on .dt-e { color:var(--accent-text); font-weight:800; }
 .dt b { font-size:min(var(--fs-s),3.6vw); white-space:nowrap; margin-top:var(--s-1); } .dt .sub { font-size:min(var(--fs-s),3.4vw); margin-bottom:var(--s-2); }
 .dt .mbar { width:100%; margin-top:auto; }
+/* Einkaufsliste */
+.ek-top { display:flex; justify-content:space-between; margin-top:var(--s-2); }
+.ek-add { display:flex; gap:var(--s-2); margin-top:var(--s-4); } .ek-add input { flex:1; min-width:0; height:48px; padding:0 var(--s-4); border-radius:var(--r-l); background:var(--fill-2); font-size:max(16px,var(--fs-m)); color:var(--ink); border:0; } .ek-add .plus { width:48px; height:48px; flex:none; }
+.ek-d { display:block; font-size:var(--fs-s); } .ek-a { flex:none; text-align:right; } .ek-a b, .ek-a small { display:block; }
+.ek-own { display:flex; align-items:center; border-bottom:1px solid var(--line); } .ek-own:last-child { border-bottom:0; } .ek-own .ep-it { border-bottom:0; flex:1; min-width:0; } .ek-own .grow { overflow-wrap:anywhere; }
+.ek-own .ep-it.got .grow { text-decoration:none; } .ek-h { display:flex; justify-content:space-between; align-items:center; margin:var(--s-5) 0 var(--s-2); }
+.ek-x { flex:none; width:44px; height:44px; font-size:20px; color:var(--ink-2); } .ek-n { margin-top:var(--s-2); } .ek-b { flex-wrap:wrap; }
+.dsrow .bubble { flex:none; } .fill { margin-top:var(--s-2); }

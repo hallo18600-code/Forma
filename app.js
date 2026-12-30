@@ -829,7 +829,7 @@ function renderModal(){
   if(type==="rezepte") inner=rzSheet();
   if(type==="rezept") inner=rzDetail(payload);
   if(type==="rz-plan"){ if(ui.rzCtx) ui.rzCtx=null; inner=epSheet(); }
-  if(type==="rz-einkauf") inner=epDays().length?epShopSheet():epSheet();
+  if(type==="rz-einkauf") inner=epShopSheet();
   if(type==="rz-ich") inner=rzMeSheet();
   if(type==="rz-zutaten"){ ui.rzAll=false; inner=rzPickSheet(); }
   if(type==="dish-save") inner=dishSaveSheet();
@@ -1072,7 +1072,7 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="rz-step"){ rzStepBy(el.dataset.id,+el.dataset.v); }
   else if(act==="rz-ed"){ const id=(ui.modal||{}).payload; ui.rzEd=ui.rzEd&&ui.rzEd.id===id?Object.assign(ui.rzEd,{on:!ui.rzEd.on}):{id,g:{},on:true}; }
   else if(act==="rz-ed0"){ ui.rzEd=null; const c=ui.rzCtx; if(c){ delete ((epMem().d[c.d]||{})[c.s]||{}).g; save(); } }
-  else if(/^ep-/.test(act)){ if(act==="ep-swap"&&ui.modal&&ui.modal.type==="rezept"){ epAct(act,el); openModal("rz-plan"); return; } epAct(act,el); }
+  else if(/^e[pk]-/.test(act)){ if(act==="ep-swap"&&ui.modal&&ui.modal.type==="rezept"){ epAct(act,el); openModal("rz-plan"); return; } epAct(act,el); }
   else if(act==="rz-have0"){ rzMem()[ui.rzPick==="no"?"nope":"have"]=[]; ui.rzMore=false; save(); }
   else if(act==="rz-fav"){ rzFav(el.dataset.id); save(); }
   else if(act==="rz-me"){ rzMeSet(el.dataset.k,el.dataset.v); ui.rzMore=false; ui.rzF=null; save(); }
