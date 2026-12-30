@@ -30,6 +30,7 @@ function impressumSheet(inApp=true){
     ${li("Sicherheitslücken","Hast du eine Sicherheitslücke gefunden, schreib bitte an die E-Mail oben. Wir kümmern uns zuerst darum.")}
     ${li("Haftung","Wir haften unbeschränkt bei Vorsatz und grober Fahrlässigkeit, bei Verletzung von Leben, Körper oder Gesundheit sowie nach dem Produkthaftungsgesetz. Im Übrigen haften wir nur bei Verletzung wesentlicher Pflichten, begrenzt auf den vorhersehbaren, typischen Schaden.")}
     ${li("So rechnet die App","Grundumsatz nach der Mifflin-St-Jeor-Formel, mal Aktivitätsfaktor, plus Training nach MET-Werten. BMI-Einteilung nach WHO. Abnehmen je nach gewähltem Tempo mit ca. 0,25 bis 1 % des Körpergewichts pro Woche (voreingestellt 0,5 %), mit einer Obergrenze für das Defizit und nie unter 1.500 kcal (Männer) bzw. 1.200 kcal (Frauen). Liegt der eigene Bedarf schon darunter, rechnet die App mit Halten. Bei Untergewicht kein Defizit. Alles sind Schätzwerte, keine Messung.")}
+    ${li("Fett und Kohlenhydrate","Der Fettanteil richtet sich nach deiner Ernährung: 28 % der Kalorien als Standard, 32 % bei Whole Foods, 40 % bei Primal. Bei Low Carb kommen rund 20 % aus Kohlenhydraten, der Rest aus Fett. Der EFSA-Richtwert für Fett liegt bei 20 bis 35 %. Primal liegt also bewusst darüber.")}
     ${li("Open-Source-Software","Barcode-Scanner: ZXing (© ZXing-Autoren), Apache License 2.0, apache.org/licenses/LICENSE-2.0. Quellcode: github.com/zxing-js/library. Darin enthalten: ts-custom-error (© 2019 Adrien Gibrat), MIT-Lizenz. Lizenztexte: github.com/hallo18600-code/forma/blob/main/vendor/zxing-LICENSE.txt")}
     </div>${okBtn(inApp)}`;
 }
@@ -39,6 +40,7 @@ const QUELLEN=[
   ["Kalorienbedarf","Mifflin u. a. (1990), Am J Clin Nutr","https://doi.org/10.1093/ajcn/51.2.241"],
   ["Training (MET-Werte)","Herrmann u. a. (2024), Compendium of Physical Activities","https://doi.org/10.1016/j.jshs.2023.10.010"],
   ["Protein beim Krafttraining","Morton u. a. (2018), Br J Sports Med","https://doi.org/10.1136/bjsports-2017-097608"],
+  ["Fettanteil (20 bis 35 %)","EFSA (2010), EFSA Journal 8(3):1461","https://doi.org/10.2903/j.efsa.2010.1461"],
   ["Stark verarbeitetes Essen","Hall u. a. (2019), Cell Metabolism","https://doi.org/10.1016/j.cmet.2019.05.008"],
   ["Nährstoff-Aussagen","Verordnung (EU) Nr. 432/2012, zugelassene Angaben","https://eur-lex.europa.eu/eli/reg/2012/432/oj/deu"],
   ["Nährwerte","Bundeslebensmittelschlüssel 4.0, Max Rubner-Institut (2025), CC BY 4.0","https://blsdb.de"],

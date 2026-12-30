@@ -34,6 +34,8 @@ Server im Projektordner starten: `python3 -m http.server 8766`, dann `export APP
 - Essensplan (`essensplan.js`): gespeichert wird nur Rezept + Tag, die Mengen werden bei jeder Anzeige neu gerechnet. Ein geplanter Tag muss die Kalorien auf ±6 % treffen (Test).
 - Mögliche Hauterkrankungen (Knoten, dauerhafte Rötung, schuppige Stellen): nur zum Hautarzt schicken, keine Anwendung empfehlen.
 - Unverträglichkeiten (Laktose, Gluten, Nüsse, Ei, Fisch) gelten überall: Rezepte, Coach-Tipps, Scores. Immer über `dietCtx()` prüfen.
+- Zuschnitt (`zuschnitt.js`): Alles, was sich nach Ernährung, Primal-Art und Tagesablauf richtet (Makros, Mahlzeiten, Startliste, „So isst du“), steht dort. Neue Funktion zu Essen: immer für Primal zuerst durchdenken (größte Zielgruppe).
+- Einkaufsliste (`einkauf.js`): gespeichert wird die gekaufte Menge je Zutat, nicht nur ein Haken. Neue Zutat, die man stückweise oder in Packungen kauft: in `EK_UNIT` eintragen.
 - Grundlebensmittel: Werte aus dem BLS mit `tools/bls_basis.py` erzeugen, `bls-basis.js` nie von Hand ändern.
 - Alle Daten bleiben auf dem Gerät. Kein Server, kein Konto, kein Tracking.
 - Nur für Erwachsene. Keine medizinischen Versprechen, keine Arzneimittel-Empfehlungen.
