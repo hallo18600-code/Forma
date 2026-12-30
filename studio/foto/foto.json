@@ -587,166 +587,460 @@
 ]
 }
 ],
-"steps": [
+"hard": [
 {
-"id": "egg",
-"lines": [
-{
-"en": "did you know that if you take one egg…",
-"de": "wusstest du, wenn du ein Ei nimmst …",
-"y": 0.17
+"id": "early",
+"a": {
+"en": "getting up at six",
+"de": "um sechs aufstehen",
+"at": [
+0.42,
+0.22
+]
+},
+"b": {
+"en": "being tired all day",
+"de": "den ganzen Tag müde sein",
+"at": [
+0.5,
+0.88
+]
+}
 },
 {
-"en": "crack it into a hot pan with butter…",
-"de": "es mit Butter in die heiße Pfanne schlägst …",
-"y": 0.24
+"id": "dinner",
+"a": {
+"en": "cooking after a long day",
+"de": "nach einem langen Tag noch kochen",
+"at": [
+0.5,
+0.22
+]
+},
+"b": {
+"en": "takeout for the third time this week",
+"de": "zum dritten Mal diese Woche bestellen",
+"at": [
+0.5,
+0.2
+]
+}
 },
 {
-"en": "turn the heat to medium…",
-"de": "auf mittlere Hitze stellst …",
-"y": 0.42
+"id": "gym",
+"a": {
+"en": "your first day at the gym",
+"de": "der erste Tag im Gym",
+"at": [
+0.5,
+0.9
+]
+},
+"b": {
+"en": "starting over every january",
+"de": "jeden Januar neu anfangen",
+"at": [
+0.74,
+0.26
+]
+}
 },
 {
-"en": "wait until the white is set…",
-"de": "wartest, bis das Eiweiß fest ist …",
-"y": 0.42
+"id": "bed",
+"a": {
+"en": "going to bed at ten",
+"de": "um zehn ins Bett gehen",
+"at": [
+0.5,
+0.78
+]
+},
+"b": {
+"en": "a whole day on four hours of sleep",
+"de": "ein ganzer Tag mit vier Stunden Schlaf",
+"at": [
+0.5,
+0.9
+]
+}
 },
 {
-"en": "add salt and pepper…",
-"de": "Salz und Pfeffer dazugibst …",
-"y": 0.42
+"id": "phone",
+"a": {
+"en": "leaving your phone in another room",
+"de": "das Handy im anderen Zimmer lassen",
+"at": [
+0.5,
+0.8
+]
+},
+"b": {
+"en": "wondering where the evening went",
+"de": "sich fragen, wo der Abend geblieben ist",
+"at": [
+0.5,
+0.18
+]
+}
 },
 {
-"en": "you have breakfast in 4 minutes.",
-"de": "hast du in 4 Minuten Frühstück.",
-"y": 0.24
+"id": "cold",
+"a": {
+"en": "going outside when it’s cold",
+"de": "rausgehen, wenn es kalt ist",
+"at": [
+0.66,
+0.18
+]
+},
+"b": {
+"en": "a whole winter on the couch",
+"de": "ein ganzer Winter auf der Couch",
+"at": [
+0.5,
+0.9
+]
+}
+},
+{
+"id": "rain",
+"a": {
+"en": "going for a run in this weather",
+"de": "bei diesem Wetter laufen gehen",
+"at": [
+0.5,
+0.16
+]
+},
+"b": {
+"en": "wishing you had",
+"de": "es bereuen, nicht gegangen zu sein",
+"at": [
+0.36,
+0.3
+]
+}
+},
+{
+"id": "lift",
+"a": {
+"en": "lifting heavy things",
+"de": "schwere Sachen heben",
+"at": [
+0.5,
+0.84
+]
+},
+"b": {
+"en": "a back that hurts from sitting",
+"de": "ein Rücken, der vom Sitzen wehtut",
+"at": [
+0.5,
+0.84
+]
+}
+},
+{
+"id": "prep",
+"a": {
+"en": "cooking for the whole week",
+"de": "für die ganze Woche kochen",
+"at": [
+0.5,
+0.86
+]
+},
+"b": {
+"en": "paying for lunch every single day",
+"de": "jeden Tag Geld fürs Mittagessen ausgeben",
+"at": [
+0.5,
+0.2
+]
+}
+},
+{
+"id": "desk",
+"a": {
+"en": "a walk in the middle of the day",
+"de": "mitten am Tag spazieren gehen",
+"at": [
+0.5,
+0.14
+]
+},
+"b": {
+"en": "ten hours at the same desk",
+"de": "zehn Stunden am selben Tisch",
+"at": [
+0.5,
+0.84
+]
+}
+}
+],
+"plate": [
+{
+"id": "tired",
+"en": "less tired",
+"de": "weniger müde",
+"pics": [
+{
+"food": "steak",
+"y": 0.5
+},
+{
+"food": "steak",
+"y": 0.5
+},
+{
+"food": "steak",
+"y": 0.3
 }
 ]
 },
 {
-"id": "omelette",
-"lines": [
+"id": "head",
+"en": "a clear head",
+"de": "ein klarer Kopf",
+"pics": [
 {
-"en": "did you know that if you take quail eggs…",
-"de": "wusstest du, wenn du Wachteleier nimmst …",
+"food": "eggs",
+"y": 0.5
+},
+{
+"food": "eggs",
+"y": 0.5
+},
+{
+"food": "eggs",
+"y": 0.62
+}
+]
+},
+{
+"id": "lunch",
+"en": "full until lunch",
+"de": "satt bis mittags",
+"pics": [
+{
+"food": "eggs",
+"y": 0.5
+},
+{
+"food": "eggs",
+"y": 0.7
+},
+{
+"food": "eggs",
+"y": 0.3
+}
+]
+},
+{
+"id": "muscle",
+"en": "more muscle",
+"de": "mehr Muskeln",
+"pics": [
+{
+"food": "steak",
 "y": 0.72
 },
 {
-"en": "crack them straight into the pan…",
-"de": "sie direkt in die Pfanne schlägst …",
-"y": 0.22
+"food": "beef",
+"y": 0.5
 },
 {
-"en": "let them set on low heat…",
-"de": "sie bei kleiner Hitze stocken lässt …",
-"y": 0.24
-},
-{
-"en": "slide it onto a plate…",
-"de": "es auf einen Teller gleiten lässt …",
-"y": 0.24
-},
-{
-"en": "pepper, herbs, parsley…",
-"de": "Pfeffer, Kräuter, Petersilie …",
-"y": 0.24
-},
-{
-"en": "you have the best looking omelette of your life.",
-"de": "hast du das schönste Omelett deines Lebens.",
-"y": 0.24
+"food": "eggs",
+"y": 0.5
 }
 ]
 },
 {
-"id": "burger",
-"lines": [
+"id": "bones",
+"en": "strong bones",
+"de": "starke Knochen",
+"pics": [
 {
-"en": "did you know that if you take real ingredients…",
-"de": "wusstest du, wenn du echte Zutaten nimmst …",
+"food": "cheese",
 "y": 0.5
 },
 {
-"en": "fry two beef patties with rosemary…",
-"de": "zwei Rindfleisch-Pattys mit Rosmarin brätst …",
+"food": "yogurt",
+"y": 0.6
+}
+]
+},
+{
+"id": "skin",
+"en": "better skin",
+"de": "bessere Haut",
+"pics": [
+{
+"food": "kiwi",
 "y": 0.3
 },
 {
-"en": "slice a tomato and an onion…",
-"de": "Tomate und Zwiebel schneidest …",
-"y": 0.24
-},
-{
-"en": "stack it with cheddar and lettuce…",
-"de": "alles mit Cheddar und Salat stapelst …",
-"y": 0.22
-},
-{
-"en": "you never have to order a burger again.",
-"de": "musst du nie wieder einen Burger bestellen.",
-"y": 0.24
-}
-]
-},
-{
-"id": "guac",
-"lines": [
-{
-"en": "did you know that if you take ripe avocados…",
-"de": "wusstest du, wenn du reife Avocados nimmst …",
-"y": 0.2
-},
-{
-"en": "mash them with lime juice…",
-"de": "sie mit Limettensaft zerdrückst …",
-"y": 0.2
-},
-{
-"en": "add tomato, onion and chili…",
-"de": "Tomate, Zwiebel und Chili dazugibst …",
-"y": 0.2
-},
-{
-"en": "season it well…",
-"de": "gut würzt …",
-"y": 0.26
-},
-{
-"en": "and crumble cheese on top, you have real guacamole.",
-"de": "und Käse darüberbröselst, hast du echte Guacamole.",
-"y": 0.2
-}
-]
-},
-{
-"id": "potato",
-"lines": [
-{
-"en": "did you know that if you take potatoes…",
-"de": "wusstest du, wenn du Kartoffeln nimmst …",
-"y": 0.18
-},
-{
-"en": "wash them but keep the skin on…",
-"de": "sie wäschst, aber die Schale dranlässt …",
-"y": 0.74
-},
-{
-"en": "bake them whole for an hour at 200°C…",
-"de": "sie im Ganzen eine Stunde bei 200 °C backst …",
+"food": "kiwi",
 "y": 0.5
 },
 {
-"en": "cut them open and add butter…",
-"de": "aufschneidest und Butter dazugibst …",
-"y": 0.2
-},
-{
-"en": "you have the best side for any steak.",
-"de": "hast du die beste Beilage zu jedem Steak.",
-"y": 0.24
+"food": "kiwi",
+"y": 0.5
 }
 ]
+},
+{
+"id": "slump",
+"en": "no afternoon slump",
+"de": "kein Mittagstief",
+"pics": [
+{
+"food": "eggs",
+"y": 0.46
+},
+{
+"food": "salmon",
+"y": 0.5
+}
+]
+},
+{
+"id": "heart",
+"en": "a strong heart",
+"de": "ein starkes Herz",
+"pics": [
+{
+"food": "sardines",
+"y": 0.5
+},
+{
+"food": "salmon",
+"y": 0.34
+}
+]
+}
+],
+"then": [
+{
+"id": "field",
+"y": 0.5,
+"a": {
+"en": "summer now",
+"de": "der Sommer heute"
+},
+"b": {
+"en": "summer the way i remember it",
+"de": "der Sommer, wie ich ihn in Erinnerung habe"
+}
+},
+{
+"id": "lake",
+"y": 0.42,
+"a": {
+"en": "the lake now",
+"de": "der See heute"
+},
+"b": {
+"en": "the lake when nobody had a phone",
+"de": "der See, als noch niemand ein Handy hatte"
+}
+},
+{
+"id": "swing",
+"y": 0.5,
+"a": {
+"en": "the garden now",
+"de": "der Garten heute"
+},
+"b": {
+"en": "the garden when we were kids",
+"de": "der Garten, als wir Kinder waren"
+}
+},
+{
+"id": "tree",
+"y": 0.42,
+"a": {
+"en": "a sunday now",
+"de": "ein Sonntag heute"
+},
+"b": {
+"en": "a sunday back then",
+"de": "ein Sonntag früher"
+}
+},
+{
+"id": "hoop",
+"y": 0.3,
+"a": {
+"en": "after school now",
+"de": "nach der Schule heute"
+},
+"b": {
+"en": "after school back then",
+"de": "nach der Schule früher"
+}
+},
+{
+"id": "pitch",
+"y": 0.3,
+"a": {
+"en": "saturday now",
+"de": "Samstag heute"
+},
+"b": {
+"en": "saturday when everyone still showed up",
+"de": "Samstag, als noch alle da waren"
+}
+},
+{
+"id": "dunes",
+"y": 0.4,
+"a": {
+"en": "the beach now",
+"de": "der Strand heute"
+},
+"b": {
+"en": "the beach when nobody filmed it",
+"de": "der Strand, als ihn niemand gefilmt hat"
+}
+},
+{
+"id": "street",
+"y": 0.6,
+"a": {
+"en": "our street now",
+"de": "unsere Straße heute"
+},
+"b": {
+"en": "our street when we stayed out until dark",
+"de": "unsere Straße, als wir bis zur Dunkelheit draußen waren"
+}
+},
+{
+"id": "walk",
+"y": 0.42,
+"a": {
+"en": "a walk now",
+"de": "ein Spaziergang heute"
+},
+"b": {
+"en": "a walk before notifications",
+"de": "ein Spaziergang ohne Benachrichtigungen"
+}
+},
+{
+"id": "alone",
+"y": 0.66,
+"a": {
+"en": "august now",
+"de": "der August heute"
+},
+"b": {
+"en": "august when it felt endless",
+"de": "der August, als er noch endlos war"
+}
 }
 ]
 }

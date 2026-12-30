@@ -43,7 +43,7 @@ Server im Projektordner starten: `python3 -m http.server 8766`, dann `export APP
 - App-Texte sachlich, kurz, ohne Umgangssprache. Wenig Text pro Bildschirm.
 - App und TikTok-Inhalte (Ordner `studio/`) strikt trennen.
 - Studio „Tier List mit Erklärung“ (`studio/tier/`): immer Englisch, Texte kurz und belegt (Quellen in `studio/tier/QUELLEN.txt`), nur Pexels-Fotos, keine Marken oder App-Werbung im Text, primale Richtung ohne falsche Behauptungen.
-- Studio-Fotoformate (`studio/foto/`: Ausrede → Antwort, Gewohnheiten, Schritt für Schritt): echte, natürliche Pexels-Fotos ohne Filter, kleiner Text in Kleinbuchstaben. Antwort wiederholt die Worte der Ausrede. Schritt für Schritt nur mit Fotos aus derselben Kochserie, Text beschreibt genau das Foto. Quellen in `studio/foto/QUELLEN.txt`
+- Studio-Fotoformate (`studio/foto/`: Ausrede → Antwort, Hard / Harder, Ein Teller ein paar Worte, Gleicher Ort heute und früher, Gewohnheiten): echte, natürliche Pexels-Fotos ohne Filter, kleiner Text in Kleinbuchstaben. Text passt genau zum Foto. Antwort wiederholt die Worte der Ausrede. Teller-Sätze nur, wenn belegt (nicht „no bloating“, „brain fog“, „healed gut“). Einziger erlaubter Filter: das trübe „heute“-Bild bei „heute und früher“. Quellen in `studio/foto/QUELLEN.txt`
 - Zufall im Studio muss wirklich zufällig sein, keine Art doppelt. Ausschnitte müssen absolut sauber sein.
 
 ## Abgelehnt – nicht wieder einbauen
@@ -57,6 +57,7 @@ Server im Projektordner starten: `python3 -m http.server 8766`, dann `export APP
 - Studio: Brokkoli, Matcha, Orangensaft, Red-Flag-Format, „Average man“, Top-3-Ranking, „Tag 1 → Tag 90“
 - Studio-Formate: „What the Spartans ate“, „10/10 foods“, „500 calories“, „100 years of breakfast“
 - Studio-Formate: keine Meme-Sprüche (born to/forced to, canon event, moment of silence, „I got so mad“, Suchleiste usw.), zu cringe. Seriös und hochwertig
+- Studio: Kochanleitungen, Rezepte Schritt für Schritt („did you know if you take …“)
 - Studio-Formate im KI-Look: gestaltete Grafiken (Essen in Körper-Form, Gemälde + freigestelltes Essen, Text auf Verlauf). Neue Formate mit echten, natürlichen Fotos und schlichtem TikTok-Text, Vorbilder höchstens ein paar Wochen alt
 - Studio-Slides: keine Warnungen oder Mengen-Grenzen zu Steak/frischem Fleisch (Thema weglassen, aber auch nicht behaupten, beliebig viel sei belegt gesund)
 - Studio-Caption: nie fest „Follow for better Looks/Health“. Immer eine wechselnde Zeile mit „Follow“, meist dazu etwas zum Kommentieren, Speichern oder Teilen (`FOLLOW`, `ENGAGE`, `ENGAGE_S`)

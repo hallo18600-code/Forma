@@ -988,9 +988,7 @@ const FRIED = ['fries', 'chips', 'nuggets', 'donut', 'burger'];
 const EXERCISE = ['#biceps', '#chestworkout', '#backworkout', '#shoulderworkout', '#legday'];
 // Themen der Foto-Formate (studio/foto/)
 const HABITTAG = { morning: ['#morningroutine', '#selfimprovement'], evening: ['#sleeptips', '#bettersleep'], eating: ['#healthyeating'], muscle: ['#musclegrowth', '#gymtok'], outside: ['#selfimprovement', '#ancestral'] };
-const STEPTAG = { egg: ['#breakfast', '#easyrecipe'], omelette: ['#breakfast', '#easyrecipe'], burger: ['#healthyrecipes', '#easyrecipe'], guac: ['#healthyrecipes', '#easyrecipe'], potato: ['#healthyrecipes', '#easyrecipe'] };
-const STEPFOOD = { egg: 'eggs', omelette: 'eggs', guac: 'avocado', potato: 'potatoes' };
-let FOTO = { split: [], habits: [], steps: [] };
+let FOTO = { split: [], hard: [], plate: [], then: [], habits: [] };
 // Immer 5 (TikTok-Maximum), #primal zuerst. Nie #lifemaxxing.
 function tagsFor(series, slides) {
   const uniq = a => [...new Set(a)];
@@ -1019,7 +1017,9 @@ const ENGAGE = ['Comment your favorite one', 'Comment what I should post next', 
 const ENGAGE_S = {
   split: ['Comment the excuse you hear the most', 'Top or bottom? Comment', 'Send this to a friend who says this every day', 'Comment your number one excuse', 'Which one is you? Comment'],
   habits: ['Which one are you missing? Comment', 'Save this as a reminder', 'Comment the habit that changed the most for you', 'Comment what you would add'],
-  steps: ['Save this for tonight', 'Comment what I should cook next', 'Would you eat this? Comment', 'Send this to someone who can’t cook'],
+  hard: ['Which one hits the most? Comment', 'Comment your own hard / harder', 'Send this to someone who needs to hear it', 'Save this for a bad day'],
+  plate: ['Which plate are you picking? Comment', 'Save this for your next grocery run', 'Comment what I should put on the next plate', 'Send this to who you eat with'],
+  then: ['What do you miss the most? Comment', 'Comment the place you think of', 'Send this to who you grew up with', 'Which summer would you go back to? Comment'],
   tierx: ['Which one would you move up? Comment', 'What’s your S tier? Comment', 'Which tier is wrong? Comment', 'Save this list', 'Comment the next topic'],
   tier: ['Which tier is wrong? Comment', 'Comment your S tier food', 'What would you move? Comment'],
   freq: ['What do you eat every day? Comment', 'What’s on your “never” list? Comment', 'What would you change? Comment'],
@@ -1051,7 +1051,9 @@ const TIERX_COL = { F: '#c0392b', D: '#d9722e', C: '#d9a21b', B: '#93a832', A: '
 const SERIES = {
   split: { label: 'Ausrede → Antwort', ex: 'oben „just one more episode“, unten „just one more set.“', w: 5, niche: ['#selfimprovement'], min: 2 },
   habits: { label: 'Gewohnheiten', ex: 'a morning that actually works · ein Foto, ein Satz · immer 6 Slides', w: 3, niche: null },
-  steps: { label: 'Schritt für Schritt', ex: 'did you know that if you take one egg… · echte Kochserie', w: 3, niche: null },
+  hard: { label: 'Hard / Harder', ex: 'oben „getting up at six“, unten „being tired all day“', w: 4, niche: ['#discipline', '#selfimprovement', '#mindset', '#motivation'], min: 2 },
+  plate: { label: 'Ein Teller, ein paar Worte', ex: 'less tired · a clear head · strong bones · immer 6 Slides', w: 4, niche: ['#healthyeating'] },
+  then: { label: 'Gleicher Ort, heute und früher', ex: 'the lake now · the lake when nobody had a phone · immer 2 Slides', w: 3, niche: ['#nostalgia', '#nostalgiatok', '#naturetok', '#nature'] },
   tierx: { label: 'Tier List mit Erklärung', ex: 'Sleep, Testosterone, Biceps … · F bis S · immer 8 Slides', w: 5, niche: null },
   metoo: { label: '„I love food“ – „Me too“', ex: 'Zeichnung + Slop · Chad + echtes Essen · immer 2 Slides', w: 3, niche: null },
   one: { label: 'Ein-Satz-Collage', ex: 'Fixes 100% of your problems btw · immer 1 Slide', w: 3, niche: null },
@@ -1903,13 +1905,13 @@ function renderQuad(ctx, sl) {
   drawCaption(ctx, sl.hook, H * .5);
 }
 // Echte Fotos mit schlichtem TikTok-Text: keine Farblooks, kein Zoom, keine Grafik (studio/foto/)
-function plainText(ctx, text, x, y, size, max, y0 = 0, y1 = H) {
+function plainText(ctx, text, x, y, size, max, y0 = 0, y1 = H, tag = '') {
   ctx.save(); ctx.font = capFont(size); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.miterLimit = 2;
-  const ls = balance(ctx, text, max), lh = size * 1.24;
+  const ls = [...(tag ? [tag] : []), ...balance(ctx, text, max)], lh = size * 1.24;
   const half = Math.max(...ls.map(l => ctx.measureText(l).width)) / 2 + W * .045;
   x = Math.min(Math.max(x, half), W - half);
   const vh = ls.length * lh / 2 + size * .3; y = Math.min(Math.max(y, y0 + vh), y1 - vh);   // nie über die Trennlinie
-  ls.forEach((l, i) => { const ly = y + (i - (ls.length - 1) / 2) * lh; ctx.lineWidth = size * .14; ctx.strokeStyle = 'rgba(0,0,0,.92)'; ctx.strokeText(l, x, ly); ctx.fillStyle = '#fff'; ctx.fillText(l, x, ly); });
+  ls.forEach((l, i) => { const ly = y + (i - (ls.length - 1) / 2) * lh; ctx.lineWidth = size * .14; ctx.strokeStyle = 'rgba(0,0,0,.92)'; ctx.strokeText(l, x, ly); ctx.fillStyle = tag && !i ? '#ff4b3e' : '#fff'; ctx.fillText(l, x, ly); });
   ctx.restore();
 }
 // Umbruch mit möglichst gleich langen Zeilen (kein einzelnes Wort in der letzten Zeile)
@@ -1925,7 +1927,7 @@ function renderSplit(ctx, sl) {
   [sl.t.a, sl.t.b].forEach((c, i) => {
     const ch = H / 2, y = i * ch, it = sl.items[i];
     if (it && it.img) { ctx.save(); ctx.beginPath(); ctx.rect(0, y, W, ch); ctx.clip(); drawCover(ctx, it.img, 0, y, W, ch, PLAIN); ctx.restore(); }
-    plainText(ctx, c.text, W * c.at[0], y + ch * c.at[1], W * .06, W * .76, y, y + ch);
+    plainText(ctx, c.text, W * c.at[0], y + ch * c.at[1], W * .06, W * .76, y, y + ch, c.tag);
   });
 }
 function renderFoto(ctx, sl) {
@@ -2337,9 +2339,19 @@ function planSlides(series, n, lang) {
     const add = (o, i, key) => specs.push({ layout: 'foto', pics: [`foto/h-${h.id}-${i}.webp`], t: { y: o.y, title: i === 0 }, hook: o[lang], mood: 'none', key, niche: HABITTAG[h.id] });
     add(h, 0, 'ha' + h.id); shuffle(h.lines.map((o, i) => [o, i + 1])).forEach(([o, i]) => add(o, i));
   }
-  if (series === 'steps') {   // feste Reihenfolge: eine zusammenhängende Kochserie
-    const r = pickFresh(FOTO.steps, x => 'st' + x.id)[0];
-    r.lines.forEach((o, i) => specs.push({ layout: 'foto', pics: [`foto/t-${r.id}-${i}.webp`], food: STEPFOOD[r.id], t: { y: o.y }, hook: o[lang], mood: 'none', key: i ? undefined : 'st' + r.id, niche: STEPTAG[r.id] }));
+  if (series === 'hard') {   // oben das Anstrengende, unten was am Ende schwerer ist
+    const w = lang === 'de' ? ['schwer', 'schwerer'] : ['hard', 'harder'];
+    pickFresh(FOTO.hard, x => 'hd' + x.id).slice(0, n).forEach(x => specs.push({ layout: 'split2', pics: [`foto/d-${x.id}-a.webp`, `foto/d-${x.id}-b.webp`],
+      t: { a: { tag: w[0], text: x.a[lang], at: x.a.at }, b: { tag: w[1], text: x.b[lang], at: x.b.at } }, hook: x.a[lang], hook2: x.b[lang], mood: 'none', key: 'hd' + x.id }));
+  }
+  if (series === 'plate') {   // 6 Teller, je ein paar Worte, die zum Essen passen. Foto je Satz zufällig, nie zweimal dasselbe hintereinander
+    recent.pp = recent.pp || {};
+    pickFresh(FOTO.plate, x => 'pl' + x.id).slice(0, 6).forEach(x => { const i = pick(x.pics.map((o, j) => j).filter(j => j !== recent.pp[x.id])), o = x.pics[i]; recent.pp[x.id] = i;
+      specs.push({ layout: 'foto', pics: [`foto/p-${x.id}-${i}.webp`], food: o.food, t: { y: o.y }, hook: x[lang], mood: 'none', key: 'pl' + x.id }); });
+  }
+  if (series === 'then') {   // immer genau 2 Slides: erst heute (trüb), dann früher
+    const x = pickFresh(FOTO.then, y => 'th' + y.id)[0];
+    ['a', 'b'].forEach((k, i) => specs.push({ layout: 'foto', pics: [`foto/n-${x.id}-${k}.webp`], t: { y: x.y }, hook: x[k][lang], mood: 'none', key: i ? undefined : 'th' + x.id }));
   }
   if (series === 'year') YEAR.years().forEach((y, i) => specs.push({ layout: 'year', good: i === 1, mood: i ? 'strong' : 'sad', hook: String(y), key: i ? undefined : 'year' }));
   if (series === 'lion') {   // immer genau 2 Slides: Buzzcut-Löwe + Slop, dann Mähnen-Löwe + Primal
@@ -2911,7 +2923,7 @@ function bindSettings() {
 }
 
 // Version: bei jeder Änderung hochzählen. Ist online eine neuere Version, lädt das Studio sie automatisch (Browser-Speicher umgehen).
-const BUILD = '2026-12-29 d';
+const BUILD = '2026-12-30 a';
 let updTo = null, updAt = 0;
 function applyUpdate() { sessionStorage.setItem('hm2-upd', updTo); location.replace(location.pathname + '?v=' + Date.now()); }
 async function checkUpdate() {
@@ -2941,7 +2953,7 @@ async function init() {
   try { sizes = await (await fetch('lib/sizes.json')).json(); } catch (e) { sizes = {}; }
   try { CUTS = await (await fetch('cut/cut.json')).json(); } catch (e) { CUTS = {}; }
   try { TIERX = await (await fetch('tier/tier.json')).json(); } catch (e) { TIERX = []; }
-  try { FOTO = await (await fetch('foto/foto.json')).json(); } catch (e) { FOTO = { split: [], habits: [], steps: [] }; }
+  try { FOTO = await (await fetch('foto/foto.json')).json(); } catch (e) { FOTO = { split: [], hard: [], plate: [], then: [], habits: [] }; }
   syncTopics();
   try { FOCUS = await (await fetch('lib/focus.json')).json(); } catch (e) { FOCUS = {}; }
   await loadLocal();

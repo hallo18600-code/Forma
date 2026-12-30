@@ -73,30 +73,75 @@ h-outside-2.webp	https://www.pexels.com/photo/12794561/
 h-outside-3.webp	https://www.pexels.com/photo/10807657/
 h-outside-4.webp	https://www.pexels.com/photo/9803048/
 h-outside-5.webp	https://www.pexels.com/photo/14699971/
-t-egg-0.webp	https://www.pexels.com/photo/6294377/
-t-egg-1.webp	https://www.pexels.com/photo/6294373/
-t-egg-2.webp	https://www.pexels.com/photo/6294387/
-t-egg-3.webp	https://www.pexels.com/photo/6294376/
-t-egg-4.webp	https://www.pexels.com/photo/6294389/
-t-egg-5.webp	https://www.pexels.com/photo/6294391/
-t-omelette-0.webp	https://www.pexels.com/photo/6294342/
-t-omelette-1.webp	https://www.pexels.com/photo/6294333/
-t-omelette-2.webp	https://www.pexels.com/photo/6294336/
-t-omelette-3.webp	https://www.pexels.com/photo/6294335/
-t-omelette-4.webp	https://www.pexels.com/photo/6294344/
-t-omelette-5.webp	https://www.pexels.com/photo/6294351/
-t-burger-0.webp	https://www.pexels.com/photo/5908028/
-t-burger-1.webp	https://www.pexels.com/photo/5908057/
-t-burger-2.webp	https://www.pexels.com/photo/5908047/
-t-burger-3.webp	https://www.pexels.com/photo/5908063/
-t-burger-4.webp	https://www.pexels.com/photo/5908048/
-t-guac-0.webp	https://www.pexels.com/photo/5737371/
-t-guac-1.webp	https://www.pexels.com/photo/5737580/
-t-guac-2.webp	https://www.pexels.com/photo/5737583/
-t-guac-3.webp	https://www.pexels.com/photo/5737573/
-t-guac-4.webp	https://www.pexels.com/photo/5737578/
-t-potato-0.webp	https://www.pexels.com/photo/4110456/
-t-potato-1.webp	https://www.pexels.com/photo/4110458/
-t-potato-2.webp	https://www.pexels.com/photo/4110462/
-t-potato-3.webp	https://www.pexels.com/photo/4110468/
-t-potato-4.webp	https://www.pexels.com/photo/4110470/
+d-early-a.webp	https://www.pexels.com/photo/9803048/
+d-early-b.webp	https://www.pexels.com/photo/30470955/
+d-dinner-a.webp	https://www.pexels.com/photo/4253293/
+d-dinner-b.webp	https://www.pexels.com/photo/38644447/
+d-gym-a.webp	https://www.pexels.com/photo/14604669/
+d-gym-b.webp	https://www.pexels.com/photo/6526185/
+d-bed-a.webp	https://www.pexels.com/photo/8416429/
+d-bed-b.webp	https://www.pexels.com/photo/6614787/
+d-phone-a.webp	https://www.pexels.com/photo/48605/
+d-phone-b.webp	https://www.pexels.com/photo/8070512/
+d-cold-a.webp	https://www.pexels.com/photo/14815629/
+d-cold-b.webp	https://www.pexels.com/photo/14232279/
+d-rain-a.webp	https://www.pexels.com/photo/10139025/
+d-rain-b.webp	https://www.pexels.com/photo/6416887/
+d-lift-a.webp	https://www.pexels.com/photo/4720777/
+d-lift-b.webp	https://www.pexels.com/photo/7298429/
+d-prep-a.webp	https://www.pexels.com/photo/30635711/
+d-prep-b.webp	https://www.pexels.com/photo/33650334/
+d-desk-a.webp	https://www.pexels.com/photo/10867806/
+d-desk-b.webp	https://www.pexels.com/photo/7710217/
+p-tired-0.webp	https://www.pexels.com/photo/34283283/
+p-tired-1.webp	https://www.pexels.com/photo/31387548/
+p-tired-2.webp	https://www.pexels.com/photo/36523159/
+p-head-0.webp	https://www.pexels.com/photo/27584307/
+p-head-1.webp	https://www.pexels.com/photo/38516089/
+p-head-2.webp	https://www.pexels.com/photo/11229110/
+p-lunch-0.webp	https://www.pexels.com/photo/13599631/
+p-lunch-1.webp	https://www.pexels.com/photo/19745150/
+p-lunch-2.webp	https://www.pexels.com/photo/4109537/
+p-muscle-0.webp	https://www.pexels.com/photo/37120571/
+p-muscle-1.webp	https://www.pexels.com/photo/30635711/
+p-muscle-2.webp	https://www.pexels.com/photo/14415380/
+p-bones-0.webp	https://www.pexels.com/photo/35721649/
+p-bones-1.webp	https://www.pexels.com/photo/35640236/
+p-skin-0.webp	https://www.pexels.com/photo/4736358/
+p-skin-1.webp	https://www.pexels.com/photo/32879729/
+p-skin-2.webp	https://www.pexels.com/photo/38224331/
+p-slump-0.webp	https://www.pexels.com/photo/22027192/
+p-slump-1.webp	https://www.pexels.com/photo/37069897/
+p-heart-0.webp	https://www.pexels.com/photo/19227811/
+p-heart-1.webp	https://www.pexels.com/photo/15913638/
+n-field-b.webp	https://www.pexels.com/photo/28048563/
+n-field-a.webp	https://www.pexels.com/photo/28048563/
+n-lake-b.webp	https://www.pexels.com/photo/18602532/
+n-lake-a.webp	https://www.pexels.com/photo/18602532/
+n-swing-b.webp	https://www.pexels.com/photo/24279989/
+n-swing-a.webp	https://www.pexels.com/photo/24279989/
+n-tree-b.webp	https://www.pexels.com/photo/32341423/
+n-tree-a.webp	https://www.pexels.com/photo/32341423/
+n-hoop-b.webp	https://www.pexels.com/photo/12575324/
+n-hoop-a.webp	https://www.pexels.com/photo/12575324/
+n-pitch-b.webp	https://www.pexels.com/photo/9540508/
+n-pitch-a.webp	https://www.pexels.com/photo/9540508/
+n-dunes-b.webp	https://www.pexels.com/photo/31632490/
+n-dunes-a.webp	https://www.pexels.com/photo/31632490/
+n-street-b.webp	https://www.pexels.com/photo/38336339/
+n-street-a.webp	https://www.pexels.com/photo/38336339/
+n-walk-b.webp	https://www.pexels.com/photo/38424115/
+n-walk-a.webp	https://www.pexels.com/photo/38424115/
+n-alone-b.webp	https://www.pexels.com/photo/26596084/
+n-alone-a.webp	https://www.pexels.com/photo/26596084/
+
+Bilder n-…-a: dasselbe Foto wie n-…-b, nur trüb gemacht (Erinnerung gegen heute, keine echte Aufnahme von einem anderen Tag).
+
+Belege für „Ein Teller, ein paar Worte“ (zugelassene Angaben der EU-Verordnung 432/2012, dort etwas vorsichtiger formuliert)
+less tired: Eisen, Vitamin B12 (Müdigkeit) – rotes Fleisch
+a clear head: Jod, Zink, Eisen (normale geistige Funktion) – Eier
+more muscle: Eiweiß (Zunahme an Muskelmasse)
+strong bones: Calcium, Eiweiß (Erhaltung normaler Knochen) – Käse, Joghurt
+better skin: Vitamin C (Kollagenbildung für normale Haut) – Obst
+a strong heart: EPA und DHA (normale Herzfunktion) – fetter Fisch
+full until lunch / no afternoon slump: keine EU-Angabe. Eiweißreiche Mahlzeiten sättigen länger; große, zuckerreiche Mahlzeiten machen eher träge.
