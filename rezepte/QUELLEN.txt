@@ -74,3 +74,13 @@ tofubrot.webp	https://www.pexels.com/photo/28354325/
 edamame.webp	https://www.pexels.com/photo/29935499/
 kichersnack.webp	https://www.pexels.com/photo/6541648/
 kiwismoothie.webp	https://www.pexels.com/photo/5396133/
+steakpilz.webp	https://www.pexels.com/photo/37529397/
+kohlburger.webp	https://www.pexels.com/photo/3826022/
+baellchen.webp	https://www.pexels.com/photo/5419333/
+lachsgurke.webp	https://www.pexels.com/photo/11654303/
+pfirsich.webp	https://www.pexels.com/photo/39015658/
+birne.webp	https://www.pexels.com/photo/30649018/
+joghurtpekan.webp	https://www.pexels.com/photo/5620413/
+huettenlauch.webp	https://www.pexels.com/photo/4198171/
+huettenbeeren.webp	https://www.pexels.com/photo/15048297/
+garnknobi.webp	https://www.pexels.com/photo/8697539/
