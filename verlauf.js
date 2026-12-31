@@ -82,7 +82,7 @@ function weightView(){
   </div>
   <div class="gap"></div>
   <div class="card">
-    <div class="row space"><h2>Gewichtsfortschritt</h2><span class="sub">${rbSigned(+(last-start).toFixed(1),1)} kg</span></div>
+    <div class="row space"><h2>Gewichtsfortschritt</h2><span class="sub">${rbSigned(+(last-start).toFixed(1),1)} kg seit Start</span></div>
     <div class="seg my-3">
       ${[["7","Tage"],["30","Wochen"],["90","Monate"],["365","Jahre"]].map(([id,l])=>`<button class="${ui.wrange===id?"on":""}" data-act="wrange" data-v="${id}">${l}</button>`).join("")}
     </div>

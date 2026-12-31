@@ -200,7 +200,7 @@ const rzStep=g=>g<20?1:g<60?5:10;
 function rzItem([id,n,role,st],k){
   const f=rzFood(id), x=n*k;
   if(st){ const u=unitsFor(f).find(y=>y.d&&y.k!=="g")||{g:60,k:"g"}, q=Math.min(id==="ei"?4:3,Math.max(1,Math.round(x))); return {f,g:Math.round(u.g*q),u:u.k,q,role}; }
-  const s=rzStep(x), g=Math.max(s,Math.round(x/s)*s); return {f,g:RZ_IN.Fleisch.includes(id)||RZ_IN.Fisch.includes(id)?Math.min(250,g):g,role};   // Fleisch und Fisch: höchstens 250 g pro Portion
+  const s=rzStep(x), g=Math.max(s,Math.round(x/s)*s); return {f,g:RZ_IN.Fleisch.includes(id)||RZ_IN.Fisch.includes(id)?Math.min(250,g):RZ_KART.includes(id)?Math.min(550,g):RZ_REIS.includes(id)||id==="g-vollkornnudeln-gekocht"?Math.min(400,g):g,role};   // Fleisch und Fisch höchstens 250 g pro Portion, Kartoffeln 550 g, Reis und Nudeln gekocht 400 g
 }
 function rzScale(r,k){ return r.z.map(z=>rzItem(z,k[z[2]]||1)); }
 function rzSum(L){ return L.reduce((a,x)=>{ const l=line(x.f,x.g); a.kcal+=l.kcal; a.p+=l.protein; a.c+=l.carbs; a.f+=l.fat; a.b+=(+x.f.fiber||0)*x.g/100; a.g+=x.g; return a; },{kcal:0,p:0,c:0,f:0,b:0,g:0}); }

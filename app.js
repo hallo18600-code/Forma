@@ -580,7 +580,7 @@ function renderApp(){
   if(ui.plan) return renderPlan();
   if(ui.dash) return renderDash();
   const views={heute:renderHeute, coach:renderCoach, sport:renderSport, verlauf:renderVerlauf, profil:renderProfil};
-  return `<div class="screen">${views[state.tab]()}
+  return `<div class="screen">${(views[state.tab]||renderHeute)()}
     <div class="tabfade"></div><nav class="tabs">${[["heute","Tagebuch"],["coach","Coach"],["sport","Training"],["verlauf","Verlauf"],["profil","Profil"]].map(([id,l])=>`
       <button class="tab ${state.tab===id?"on":""}" data-act="tab" data-v="${id}" ${state.tab===id?`aria-current="page"`:""}>${icon(id)}${l}</button>`).join("")}
     </nav></div>`;
@@ -1115,6 +1115,7 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="rz-step"){ rzStepBy(el.dataset.id,+el.dataset.v); }
   else if(act==="rz-ed"){ const id=(ui.modal||{}).payload; ui.rzEd=ui.rzEd&&ui.rzEd.id===id?Object.assign(ui.rzEd,{on:!ui.rzEd.on}):{id,g:{},on:true}; }
   else if(act==="rz-ed0"){ ui.rzEd=null; const c=ui.rzCtx; if(c){ delete ((epMem().d[c.d]||{})[c.s]||{}).g; save(); } }
+  else if(act==="ek-add"){ ekAdd(epMem()); return; }   // zeichnet selbst neu und lässt die Tastatur offen
   else if(/^e[pk]-/.test(act)){ if(act==="ep-swap"&&ui.modal&&ui.modal.type==="rezept"){ epAct(act,el); openModal("rz-plan"); return; } epAct(act,el); }
   else if(act==="rz-have0"){ rzMem()[ui.rzPick==="no"?"nope":"have"]=[]; ui.rzMore=false; save(); }
   else if(act==="rz-fav"){ rzFav(el.dataset.id); save(); }

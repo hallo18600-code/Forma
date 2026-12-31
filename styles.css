@@ -756,7 +756,7 @@ p { margin:var(--s-2) 0; }
 .stats b { display:block; color:var(--accent-text); font-size:var(--fs-m); }
 .stats span { font-size:var(--fs-s); color:var(--ink-2); }
 .rest-pick { display:flex; align-items:center; gap:var(--s-2); margin-bottom:var(--s-2); }
-.rest { position:sticky; top:max(var(--s-2), env(safe-area-inset-top)); z-index:5; margin:0 0 var(--s-2); background:var(--strong); color:var(--on-strong); border-radius:var(--r-m); padding:0 var(--s-1) 0 var(--s-4); display:flex; justify-content:space-between; align-items:center; }
+.rest { position:sticky; top:max(var(--s-2), env(safe-area-inset-top)); z-index:5; margin:0 0 var(--s-2); background:var(--strong); color:var(--on-strong); border-radius:var(--r-m); padding:0 var(--s-1) 0 var(--s-4); display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; }
 /* Die laufende Pause steht an der Stelle der Pausenauswahl (gleich hoch): Sonst rutschten die Sätze beim Abhaken 60 px nach unten und der nächste Tipp traf den falschen Satz */
 .rest-pick:has(+ .rest) { display:none; }
 .rest button { min-height:var(--tap); padding:0 var(--s-3); font-weight:700; }
@@ -1020,7 +1020,7 @@ svg.chart { width:100%; height:auto; display:block; }
 .exrow:last-child { border-bottom:0; }
 .exrow-main { flex:1; min-width:0; display:flex; align-items:center; gap:var(--s-3); text-align:left; min-height:var(--tap); }
 .exrow .grow b { display:block; font-size:var(--fs-m); font-weight:600; line-height:1.25; }   /* Übungsnamen nie abschneiden: „(Kurzhantel)“ und „(Langhantel)“ müssen lesbar bleiben */
-.exrow .grow .sub { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.exrow .grow .sub { display:block; overflow-wrap:anywhere; }
 .exrow-go { color:var(--ink-3); font-size:var(--fs-l); line-height:1; }
 .excustom { display:flex; gap:var(--s-2); align-items:center; margin:var(--s-1) 0; }
 .excustom input { flex:1; border-style:dashed; height:var(--tap); }

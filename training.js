@@ -152,7 +152,7 @@ function renderSport(){
   const B=woBars(days.map(workoutOn)), sum=k=>week.reduce((n,w)=>n+(w[k]||0),0);
   return `<div class="scroll pad">
     <div class="topbar"><div><h1>Training</h1><div class="sub">Diese Woche</div></div>
-      <button class="plus dark" data-act="new-plan" aria-label="Neue Routine">+</button></div>
+      <button class="plus dark" data-act="new-plan" aria-label="Neuer Trainingsplan">+</button></div>
     <div class="card">
       <div class="kpi">
         <div><span>Trainings</span><b>${week.length}</b></div>
@@ -165,7 +165,7 @@ function renderSport(){
       }).join("")}</div>
     </div>
     ${planSuggest()}
-    <div class="section"><h2>Routinen</h2><button class="link" data-act="new-plan">Neu</button></div>
+    <div class="section"><h2>Trainingspläne</h2><button class="link" data-act="new-plan">Neu</button></div>
     ${plans.map(r=>`<div class="card meals mb-3">
       <div class="row space py-2"><div class="meal-name">${esc(r.name)}</div><button class="link" data-act="edit-plan" data-id="${r.id}">Bearbeiten</button></div>
       ${(r.days||[]).map(d=>`<div class="meal-row">
@@ -173,7 +173,7 @@ function renderSport(){
         <div class="grow"><div class="meal-name">${esc(d.name)}</div><div class="sub">${daySub(r,d)}</div></div>
         <button class="plus dark" data-act="start-wo" data-rid="${r.id}" data-did="${d.id}" aria-label="${esc(d.name)} starten">›</button>
       </div>`).join("")}
-    </div>`).join("")||`<div class="card sub mb-3">Noch keine Routine</div>`}
+    </div>`).join("")||`<div class="card sub mb-3">Noch kein Trainingsplan</div>`}
     <button class="pill ghost w-full" data-act="start-empty">Leeres Training</button>
     <div class="section"><h2>Dashboard</h2></div>
     <div class="dash">
@@ -192,7 +192,7 @@ function renderPlan(){
   return `<div class="screen plain">
     <div class="scroll full">
       <div class="wo-head">
-        <button class="x" data-act="cancel-plan" aria-label="Abbrechen">✕</button><h1>Routine</h1>
+        <button class="x" data-act="cancel-plan" aria-label="Abbrechen">✕</button><h1>Trainingsplan</h1>
         <button class="pill primary sm" data-act="save-plan">Sichern</button>
       </div>
       <div class="field"><label for="plan-name">Name</label><input id="plan-name" data-act="plan-name" value="${esc(plan.name)}" placeholder="Push Pull Legs"></div>
@@ -205,7 +205,7 @@ function renderPlan(){
       </div>`).join("")}
       <div class="gap"></div>
       <button class="pill ghost w-full" data-act="add-day">+ Trainingstag</button>
-      ${plan.id?`<div class="gap"></div><button class="pill ${ui.planDel?"danger":"ghost"} w-full" data-act="del-plan">${ui.planDel?"Wirklich löschen?":"Routine löschen"}</button>`:""}
+      ${plan.id?`<div class="gap"></div><button class="pill ${ui.planDel?"danger":"ghost"} w-full" data-act="del-plan">${ui.planDel?"Wirklich löschen?":"Trainingsplan löschen"}</button>`:""}
     </div>
   </div>`;
 }

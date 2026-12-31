@@ -38,6 +38,8 @@ const ekCooked=(d,x)=>!!(x&&x.rest&&Array.isArray(x.cook)&&((state.days[addDays(
 function epShop(){
   const e=epMem(), H=rzMem().have, S=new Map(), D=epDays();
   D.forEach(d=>{ const v=epDay(d); for(const s in v.X){ if(ekCooked(d,v.P[s])) continue; v.X[s].L.forEach(i=>{ const id=i.f.id, o=S.get(id)||{f:i.f,g:0,days:new Set()}; o.g+=i.g*e.pers; o.days.add(d); S.set(id,o); }); } });
+  // Kartoffelpüree kauft man als Kartoffeln
+  { const k="g-kartoffelpuree", p=S.get(k); if(p){ const f=rzFood("kartoffel"), o=S.get("kartoffel")||{f,g:0,days:new Set()}; o.g+=p.g; p.days.forEach(d=>o.days.add(d)); S.set("kartoffel",o); S.delete(k); } }
   if(Array.isArray(e.got)){ e.got.forEach(id=>{ const o=S.get(id); if(o&&!e.buy[id]) e.buy[id]={g:o.g,d:todayIso()}; }); delete e.got; }   // Haken aus älteren Versionen übernehmen
   const L=[...S.values()].map(o=>{
     const id=o.f.id, basis=EK_BASIS.includes(id), dry=RZ_DRY[id]||1, U=EK_UNIT[id], have=(e.buy[id]||{}).g||0, open=o.g-have, got=!basis&&have>0&&open<=Math.max(10,o.g*.12), g=got?o.g:open, X=RZ_NAME[id]||null;
