@@ -660,7 +660,7 @@ async function mirInit(had){
   if(!mirFs()) return;
   const x=await mirRead(); if(x){ mirNext=1-x.i; mirZeit=x.t; }
   if(x&&!had&&!state.onboarded){ try{ state=normalize(x.state); state.date=todayIso(); mirReady=true; save(); applyTheme(); toast("Daten wiederhergestellt"); }catch(e){ state=fresh(); render(); } }
-  mirReady=true; mirSoon();
+  mirReady=true; mirSoon(); try{ await phMirInit(); }catch(e){}
 }
 async function mirWipe(){ clearTimeout(mirT); const F=mirFs(); if(!F) return; try{ await mirRun; }catch(e){} for(const path of MIR) try{ await F.deleteFile({path,directory:"DATA"}); }catch(e){} }
 // Store-App mit den Plugins @capacitor/filesystem und @capacitor/share: Datei über das Teilen-Menü des Handys weitergeben

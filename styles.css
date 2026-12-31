@@ -1473,7 +1473,7 @@ details.tip[open] .chev { transform:rotate(90deg); }
 .zs-chips > span { padding:7px 12px; border-radius:var(--r-full); font-size:var(--fs-s); font-weight:600; background:var(--accent-soft); color:var(--on-accent-soft); }
 .zs-chips.n > span { background:var(--track); color:var(--ink-2); font-weight:500; }
 .zs-l { margin:var(--s-4) 0 var(--s-2); font-size:var(--fs-s); color:var(--ink-2); }
-.zs-h { display:flex; align-items:baseline; justify-content:space-between; gap:var(--s-3); } .zs-h b { font-size:var(--fs-l); }
+.zs-h b, .zs-h .sub { display:block; } .zs-h b { font-size:var(--fs-l); }
 .zs-m { display:grid; grid-template-columns:repeat(3,1fr); gap:var(--s-2); margin:var(--s-3) 0 var(--s-4); text-align:center; }
 .zs-m b { display:block; font-size:var(--fs-m); } .zs-m span { font-size:min(var(--fs-s),3.5vw); color:var(--ink-2); white-space:nowrap; }
 .zs-w { margin-top:var(--s-4); font-size:var(--fs-s); font-weight:600; }

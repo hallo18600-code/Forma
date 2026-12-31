@@ -33,10 +33,10 @@ function phLoad(){
   return phTx("readonly",st=>st.getAll()).then(rows=>{
     (PH||[]).forEach(p=>{ try{ URL.revokeObjectURL(p.url); }catch(e){} });
     PH=phSort((rows||[]).filter(r=>r&&r.id&&(r.blob||r.buf)&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)).map(r=>({id:String(r.id),date:r.date,t:r.t||0,url:URL.createObjectURL(r.blob||new Blob([r.buf],{type:"image/jpeg"}))})));
-    PH_ERR=false;
+    PH_ERR=false; phMir();
   }).catch(()=>{ PH=PH||[]; PH_ERR=true; });
 }
-function phClearAll(){ return phTx("readwrite",st=>st.clear()).catch(()=>{}).then(()=>{ (PH||[]).forEach(p=>{ try{ URL.revokeObjectURL(p.url); }catch(e){} }); PH=[]; }); }
+function phClearAll(){ phMirWipe(); return phTx("readwrite",st=>st.clear()).catch(()=>{}).then(()=>{ (PH||[]).forEach(p=>{ try{ URL.revokeObjectURL(p.url); }catch(e){} }); PH=[]; }); }
 
 // ---------- Fotos in der Datensicherung ----------
 const PH_IMAX=1000;
@@ -71,6 +71,27 @@ async function phImport(L){
   catch(e){ const B=[]; for(const r of L) B.push({id:r.id,date:r.date,t:r.t,buf:await r.blob.arrayBuffer()}); await phTx("readwrite",st=>{ B.forEach(r=>st.put(r)); }); }   // Safari (privater Modus): reine Bilddaten
   await phLoad();
 }
+
+// ---------- Store-App: zweite Kopie der Fotos ----------
+// Wie bei den Daten (mirWrite in app.js): Jedes Foto liegt noch einmal als Datei im App-Ordner, dazu eine Liste. Ist der Foto-Speicher beim Start leer, kommen sie zurück.
+const PH_LIST="fotos.json", phPath=id=>"foto-"+String(id).replace(/[^\w-]/g,"")+".jpg"; let phMirOk=false, phMirRun=Promise.resolve();
+async function phMirList(){ try{ const x=JSON.parse((await mirFs().readFile({path:PH_LIST,directory:"DATA",encoding:"utf8"})).data); return Array.isArray(x)?x.filter(p=>p&&typeof p.id==="string"&&phDateOk(p.date)).slice(0,PH_IMAX):[]; }catch(e){ return []; } }
+function phMir(){ if(!phMirOk||!mirFs()) return phMirRun; return phMirRun=phMirRun.then(phMirGo).catch(()=>{}); }
+async function phMirGo(){
+  const F=mirFs(), old=await phMirList(), rows=(await phTx("readonly",st=>st.getAll())||[]).filter(r=>r&&r.id&&(r.blob||r.buf)&&phDateOk(r.date)), L=rows.map(r=>({id:String(r.id),date:r.date,t:+r.t||0})); if(!phMirOk||JSON.stringify(old)===JSON.stringify(L)) return;
+  const put=x=>F.writeFile({path:PH_LIST,directory:"DATA",encoding:"utf8",data:JSON.stringify(x)});
+  // Gelöschtes zuerst aus der Liste, dann neue Fotos: Bricht es ab, taucht nichts Gelöschtes wieder auf
+  const gone=old.filter(o=>!L.some(n=>n.id===o.id)); if(gone.length){ await put(old.filter(o=>!gone.includes(o))); for(const o of gone) try{ await F.deleteFile({path:phPath(o.id),directory:"DATA"}); }catch(e){} }
+  for(const r of rows){ if(!old.some(o=>o.id===String(r.id))) await F.writeFile({path:phPath(r.id),directory:"DATA",data:await phB64(r.blob||new Blob([r.buf]))}); }
+  await put(L);
+}
+// Beim Start: Speicher leer, aber eine Liste da → Fotos zurückholen. Danach läuft die Kopie mit.
+async function phMirInit(){
+  if(!mirFs()) return; await phLoad(); if(PH_ERR) return;
+  if(!PH.length&&state.onboarded){ const L=[]; for(const p of await phMirList()) try{ const r=phCheck({...p,b:String((await mirFs().readFile({path:phPath(p.id),directory:"DATA"})).data).replace(/^data:[^,]*,/,"")}); if(r) L.push(r); }catch(e){} if(L.length){ await phImport(L); render(); } }
+  phMirOk=true; phMir();
+}
+function phMirWipe(){ const F=mirFs(); if(!F) return; phMirRun=phMirRun.then(async()=>{ for(const p of await phMirList()) try{ await F.deleteFile({path:phPath(p.id),directory:"DATA"}); }catch(e){} try{ await F.deleteFile({path:PH_LIST,directory:"DATA"}); }catch(e){} }).catch(()=>{}); }
 
 // ---------- Bild verkleinern ----------
 function phShrink(file){
