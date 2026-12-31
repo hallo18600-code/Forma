@@ -111,6 +111,9 @@ function normalize(s){
     if(s.gymU!=null&&!(typeof s.gymU==="object"&&typeof s.gymU.d==="string"&&["ids","ex","on"].every(k=>Array.isArray(s.gymU[k])))) delete s.gymU;   // letzter Gym-Import (gymimport.js)
     s.hDel=(s.hDel&&typeof s.hDel==="object"&&!Array.isArray(s.hDel))?s.hDel:{};
     s.date = s.date || todayIso(); s.ob = s.ob||{}; migrateCoach(s);
+    // Verlauf der Routine (coach.js): nur heile Einträge, sonst von vorn beginnen
+    if(s.rLog!=null){ const D=x=>/^\d{4}-\d{2}-\d{2}$/.test(x); s.rLog=(Array.isArray(s.rLog)?s.rLog:[]).filter((x,i)=>x&&typeof x==="object"&&Array.isArray(x.r)&&Array.isArray(x.s)&&(i?D(x.d):x.d===""&&D(x.m)));
+      s.rLog.forEach(x=>{ x.r=x.r.filter(r=>r&&typeof r==="object"&&r.id!=null).map(r=>({...r,id:String(r.id),topic:String(r.topic||"eigen")})); x.s=x.s.map(String); }); if(!s.rLog.length||s.rLog[0].d!=="") delete s.rLog; }
     s.wrap=(s.wrap&&typeof s.wrap==="object"&&!Array.isArray(s.wrap))?s.wrap:{};
     s.favs=Array.isArray(s.favs)?[...new Set(s.favs.filter(x=>typeof x==="string"&&x))]:[];
     s.dishes=Array.isArray(s.dishes)?s.dishes.filter(d=>d&&typeof d==="object"&&d.id!=null&&Array.isArray(d.items)).map(d=>({id:String(d.id),name:String(d.name||"Mahlzeit").slice(0,50),items:d.items.filter(m=>m&&m.id!=null&&m.portion>0)})):[];
@@ -129,7 +132,7 @@ function normalize(s){
 }
 var saveWarned=false;   // var: save() läuft schon beim Start (vor ui)
 function save(){
-  let ok=true;
+  let ok=true; try{ rTrack(); }catch(e){}   // welche Routine-Punkte ab heute gelten (coach.js)
   try { localStorage.setItem(KEY, JSON.stringify(state)); saveWarned=false; }
   catch(e){ ok=false; if(!saveWarned){ saveWarned=true; setTimeout(()=>{ saveWarned=false; try{ toast("Nicht gespeichert: Speicher voll. Bitte Daten sichern (Profil → Daten exportieren)"); }catch(_){} },0); } }
   try { remSoon(); mirSoon(); } catch(e){}   // Store-App: Erinnerungen neu einplanen (erinnerungen.js), zweite Kopie der Daten schreiben
@@ -152,7 +155,7 @@ function weighDraft(){ const L=state.weights.filter(w=>w.date<=state.date); retu
 function openModal(type, payload){ clearToast(); if(type==="weigh") ui.draftKg=weighDraft();
   // Woher ein Lebensmittel geöffnet wurde: Zurück führt wieder dorthin (Suche, Tages-Score, Coach …)
   ui.from=type!=="product"||!ui.modal?null:ui.modal.type==="product"?ui.from||null:{type:ui.modal.type,payload:ui.modal.payload};
-  ui.modal={type, payload}; ui.quizEdit=null; ui.amtOpen=false; ui.editUid=null; ui.amtFor=null; ui.altBack=null; ui.fillFor=null; ui.fixFor=null; ui.fixDraft=null; ui.fixWarn=null; ui.wJump=null; ui.gymAsk=false; render(); }
+  ui.modal={type, payload}; ui.quizEdit=null; ui.quizNow=[]; ui.amtOpen=false; ui.editUid=null; ui.amtFor=null; ui.altBack=null; ui.fillFor=null; ui.fixFor=null; ui.fixDraft=null; ui.fixWarn=null; ui.wJump=null; ui.gymAsk=false; render(); }
 // Produkte mit unstimmigen Werten erst nach Prüfung eintragen: statt einzutragen die Produktseite öffnen
 function implBlock(it){
   if(!it||typeof rImplausible!=="function"||!rImplausible(it).length) return false;
@@ -476,7 +479,7 @@ function syncAuto(s){
   const d=day(s);
   d.checks.essen = d.meals.length?1:0;
   d.checks.wasser = d.water>=state.profile.waterTarget?1:0;
-  d.checks.sups = state.stack.length && state.stack.every(x=>d.taken[x]) ? 1 : 0;
+  d.checks.sups = routineOn(SUPS_R,s) ? 1 : 0;
   d.checks.sport = state.workouts.some(w=>w.date===s) || d.checks.sport ? 1 : 0;
 }
 
@@ -750,7 +753,7 @@ function cleanIds(d){
   const c=x=>x==null?x:String(x).replace(/[^\w-]/g,""), each=(a,f)=>(Array.isArray(a)?a:[]).forEach(x=>{ if(x&&typeof x==="object") f(x); });
   each(d.workouts,w=>{ w.id=c(w.id); each(w.exercises,e=>e.id=c(e.id)); });
   each(d.routines,r=>{ r.id=c(r.id); each(r.days,x=>{ x.id=c(x.id); each(x.exercises,e=>e.id=c(e.id)); }); });
-  each(d.coach&&d.coach.routine,r=>{ r.id=c(r.id); r.topic=c(r.topic); });
+  each(d.coach&&d.coach.routine,r=>{ r.id=c(r.id); r.topic=c(r.topic); }); each(d.rLog,x=>{ each(x.r,r=>{ r.id=c(r.id); r.topic=c(r.topic); }); x.s=x.s.map(c); });
   each(d.customs,x=>x.id=c(x.id)); each(d.customEx,x=>x.id=c(x.id)); d.stack=(d.stack||[]).map(c); d.favs=(d.favs||[]).map(c).filter(Boolean);
   each(d.dishes,x=>{ x.id=c(x.id); each(x.items,m=>{ m.id=c(m.id); if(m.u!=null) m.u=c(m.u); }); });
   Object.values(d.days||{}).forEach(day=>each(day&&day.meals,m=>{ m.uid=c(m.uid); m.id=c(m.id); }));
@@ -1323,6 +1326,7 @@ document.getElementById("app").addEventListener("click", e=>{
     const A=state.coach.answers[el.dataset.topic]=state.coach.answers[el.dataset.topic]||{};
     const qd=coachQuiz(el.dataset.topic).find(q=>q.k===el.dataset.k);
     A[el.dataset.k]=qd&&qd.multi?toggleMulti(A[el.dataset.k],el.dataset.v,qd.none,qd.pick):el.dataset.v;
+    (ui.quizNow=ui.quizNow||[]).push(el.dataset.topic+el.dataset.k);   // gerade beantwortet: bleibt sichtbar, bis das Fenster zugeht
     // Mehrfach-Auswahl: erst mit „Fertig“ weiter, sonst wäre nach der ersten Antwort Schluss
     const id=el.dataset.topic, all=ui.quizEdit&&ui.quizEdit.all; if(!all) ui.quizEdit=qd&&qd.multi?{id}:null; save();
   }
@@ -1333,7 +1337,9 @@ document.getElementById("app").addEventListener("click", e=>{
     const topic=el.dataset.topic;
     const advice=coachAdvice(topic);
     if(!advice.routine) return;
-    state.coach.routine=state.coach.routine.filter(r=>r.topic!==topic).concat([{id:topic+"-r", topic, title:advice.routine.title, detail:advice.routine.detail, product:null}]);
+    // Schon in der Routine: gleicher Platz und gleiche Kennung, sonst gingen alte Haken verloren
+    const pt={id:topic+"-r", topic, title:advice.routine.title, detail:advice.routine.detail, product:null}, i=state.coach.routine.findIndex(r=>r.topic===topic);
+    if(i<0) state.coach.routine=state.coach.routine.concat(pt); else state.coach.routine[i]={...pt,id:state.coach.routine[i].id};
     // Empfohlene Supplements (z. B. Kreatin, B12) landen automatisch im Stack → Punkt „Supplements“
     const added=addToStack(advice.items.filter(i=>i.sup).map(i=>i.sup));
     ui.modal=null; ensureRoutine(); save(); toast(added.length?"In der Routine · "+added.map(id=>SUPS.find(x=>x.id===id).name).join(", ")+" im Stack":"In der Routine");
@@ -1359,6 +1365,7 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="routine-add"){
     const i=document.getElementById("r-new"), t=(i&&i.value||"").trim();
     if(!t){ toast("Name fehlt"); return; }
+    if(rTaken(t)){ toast("Gibt es schon"); return; }
     state.coach.routine=(state.coach.routine||[]).concat([{id:"u-"+uid(),topic:"eigen",title:t.slice(0,60),detail:"",product:null}]); save();
   }
   else if(act==="routine-del"){ if(el.dataset.id===SUPS_R) state.supsROff=1; state.coach.routine=(state.coach.routine||[]).filter(r=>r.id!==el.dataset.id); save(); }
@@ -1366,11 +1373,11 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="routine-check"&&el.dataset.id===SUPS_R){
     // Supplements abhaken = alles aus dem Stack genommen (und umgekehrt)
     const d=day(), all=routineOn(SUPS_R,state.date); d.taken=d.taken||{};
-    state.stack.forEach(x=>d.taken[x]=all?0:1); syncAuto(state.date); save();
+    rOf(state.date).s.forEach(x=>d.taken[x]=all?0:1); syncAuto(state.date); save();
   }
   else if(act==="routine-check"){
     day().routine=day().routine||{};
-    day().routine[el.dataset.id]=day().routine[el.dataset.id]?0:1;
+    const id=el.dataset.id, on=routineOn(id,state.date); rIds(id).forEach(x=>{ if(day().routine[x]) day().routine[x]=0; }); day().routine[id]=on?0:1;
     save();
   }
   else if(act==="skin"){ state.skin[el.dataset.k]=el.dataset.v; save(); }
@@ -1647,6 +1654,11 @@ document.getElementById("app").addEventListener("click", e=>{
 document.getElementById("app").addEventListener("change", e=>{ const t=e.target;
   if(t.dataset.act==="body-num"){ if(bodyNum(t)==null) toast(`Bitte einen Wert zwischen ${de(+t.dataset.min,+t.dataset.min%1?1:0)} und ${t.dataset.max} eingeben.`); t.value=t.defaultValue=numIn(state.profile[t.dataset.k]); return; }   // ungültig: alter Wert bleibt
   if(t.id!=="qty-in"||!ui.qty) return; t.value=numIn(ui.qty); });
+// Eigenen Routine-Punkt umbenennen: gilt beim Verlassen des Feldes. Leer oder doppelt: alter Name bleibt
+document.getElementById("app").addEventListener("change", e=>{ const el=e.target; if(el.dataset.act!=="r-name") return;
+  const r=(state.coach.routine||[]).find(x=>x.id===el.dataset.id), t=el.value.trim().slice(0,60); if(!r) return;
+  if(!t||rTaken(t,r.id)){ el.value=r.title; if(t) setTimeout(()=>toast("Gibt es schon"),0); return; }
+  r.title=t; r.own=1; el.value=t; save(); });
 document.getElementById("app").addEventListener("input", e=>{
   const el=e.target.closest("[data-act]"); if(!el) return;
   if(el.dataset.act==="input"){ state.profile[el.dataset.k]=el.value; save(); }
