@@ -27,7 +27,7 @@ Server im Projektordner starten: `python3 -m http.server 8766`, dann `export APP
 
 ## Feste Regeln
 - Rezepte (`rezepte.js`): Texte selbst schreiben, nur frei nutzbare Fotos, Quelle in `rezepte/QUELLEN.txt`. Nährwerte immer aus den Zutaten rechnen.
-  Fotos als `.webp` (960×720). Neue Zutat: Allergene in `RZ_IN` eintragen. Fleisch und Fisch höchstens 250 g pro Portion.
+  Fotos als `.webp` (960×720). Neue Zutat: Allergene in `RZ_IN` eintragen. Höchstens pro Portion: Fleisch und Fisch 250 g, Kartoffeln 550 g, Obst 350 g, Öl und Butter 35 g (`rzItem`).
 - Rezeptfoto und Rezept zeigen dasselbe Gericht: Jede Hauptzutat auf dem Foto steht in der Liste und im Kochtext, nichts Auffälliges fehlt. Im Zweifel anderes Foto. Kein Beilagen-Tausch.
 - Ideen und Essensplan richten sich nach allen Fragebogen-Antworten (`rzAsk`, `rzFor`, `rzClash`). Neue Frage zu Essen oder Körper: dort mit einbauen und testen.
 - Essens-Ideen: Merkmale (Viel Eiweiß, Langsame Carbs, Gute Fette …) nur mit festen Grenzen in `rzTraits`, nie von Hand am Rezept. Neue Zutat auch in `RZ_PICK` eintragen.
