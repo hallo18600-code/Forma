@@ -84,3 +84,15 @@ joghurtpekan.webp	https://www.pexels.com/photo/5620413/
 huettenlauch.webp	https://www.pexels.com/photo/4198171/
 huettenbeeren.webp	https://www.pexels.com/photo/15048297/
 garnknobi.webp	https://www.pexels.com/photo/8697539/
+steakananas.webp	https://www.pexels.com/photo/17988085/
+steakmango.webp	https://www.pexels.com/photo/26152679/
+huhnorange.webp	https://www.pexels.com/photo/6072033/
+kaesehuhn.webp	https://www.pexels.com/photo/17321119/
+lachsmango.webp	https://www.pexels.com/photo/7627415/
+steakbutter.webp	https://www.pexels.com/photo/36734912/
+steakbrokkoli.webp	https://www.pexels.com/photo/39634/
+lachsgrill.webp	https://www.pexels.com/photo/14537687/
+steakzucchini.webp	https://www.pexels.com/photo/17615602/
+thunsalat.webp	https://www.pexels.com/photo/5950514/
+lachsavo.webp	https://www.pexels.com/photo/725991/
+steaktomate.webp	https://www.pexels.com/photo/19671314/
