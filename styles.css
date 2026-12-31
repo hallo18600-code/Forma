@@ -756,7 +756,7 @@ p { margin:var(--s-2) 0; }
 .stats b { display:block; color:var(--accent-text); font-size:var(--fs-m); }
 .stats span { font-size:var(--fs-s); color:var(--ink-2); }
 .rest-pick { display:flex; align-items:center; gap:var(--s-2); margin-bottom:var(--s-2); }
-.rest { position:sticky; top:max(var(--s-2), env(safe-area-inset-top)); z-index:5; margin:0 0 var(--s-2); background:var(--strong); color:var(--on-strong); border-radius:var(--r-m); padding:0 var(--s-1) 0 var(--s-4); display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; }
+.rest { position:sticky; top:max(var(--s-2), env(safe-area-inset-top)); z-index:5; margin:0 0 var(--s-2); background:var(--strong); color:var(--on-strong); border-radius:var(--r-m); padding:0 var(--s-1) 0 var(--s-4); display:flex; justify-content:space-between; align-items:center; }
 /* Die laufende Pause steht an der Stelle der Pausenauswahl (gleich hoch): Sonst rutschten die Sätze beim Abhaken 60 px nach unten und der nächste Tipp traf den falschen Satz */
 .rest-pick:has(+ .rest) { display:none; }
 .rest button { min-height:var(--tap); padding:0 var(--s-3); font-weight:700; }
@@ -1450,7 +1450,7 @@ details.tip[open] .chev { transform:rotate(90deg); }
 .ring .mid b { font-size:26px; } .ring .mid span { font-size:12px; }   /* Ring hat feste Größe, Zahl bleibt innerhalb */
 .mac b, .mac span { font-size:min(var(--fs-s),3.7vw); white-space:nowrap; }
 .dsrow .sub:only-of-type { white-space:normal; }
-.rest > span, .rest button { white-space:nowrap; }
+.rest > span, .rest button { white-space:nowrap; font-size:min(var(--fs-m),3.8vw); } .rest .row { flex-wrap:nowrap; gap:0; } .rest button { padding:0 min(var(--s-3),2.6vw); }   /* immer eine Zeile, auch bei großer Schrift */
 .plan-ex .row > .sub { white-space:nowrap; }
 .vbars i.null { background:var(--track); }
 .psug > .row:first-child, .plan-day > .row:first-child { margin:calc(-1 * var(--s-2)) calc(-1 * var(--s-2)) 0 0; }
@@ -1460,7 +1460,7 @@ details.tip[open] .chev { transform:rotate(90deg); }
 .wring .mid .sub { font-size:12px; line-height:1.25; white-space:nowrap; }
 .wo-head > h1 { font-size:var(--fs-m); font-weight:700; letter-spacing:0; }
 @media (max-width:360px) {
-  .rest { padding-left:var(--s-3); } .rest > span { font-size:var(--fs-s); } .rest button { padding:0 var(--s-2); font-size:var(--fs-s); }
+  .rest { padding-left:var(--s-3); } .rest > span { font-size:min(var(--fs-s),3.6vw); } .rest button { padding:0 2vw; font-size:min(var(--fs-s),3.6vw); }
   .rd { width:32px; height:32px; }
   .wgrid { grid-template-columns:60px minmax(0,1fr) 60px; } .wside .sub { font-size:11px; }
   .amt-compact { padding-left:var(--s-2); gap:var(--s-1); } .amt-main { gap:var(--s-2); } .amt-in input { width:60px; } .amt-seg button { padding:0 var(--s-2); } .amt-compact .amt-ci { display:none; }
