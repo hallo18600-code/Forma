@@ -41,23 +41,35 @@ async function loadBls(){
   try{ const r=await fetch("bls.json"); if(!r.ok) return; const rows=[], nm=[], by=new Map();
     await jsonRows(await r.text(),L=>L.forEach(x=>{ if(!Array.isArray(x)||x.length<12) return; by.set(x[0],rows.length); rows.push(x); nm.push(" "+NORM(x[1]).replace(/[^a-z0-9%]+/g," ").trim()+" "); }));
     Object.assign(BLSDB,{rows,nm,by,ok:rows.length>0});
+    (state.customs||[]).forEach(c=>{ if(c&&c.src==="bls"&&c.name) c.name=blsName(c.name); });   // schon Gespeichertes heißt gleich
     const box=document.getElementById("scan-results"); if(box&&ui.query.trim().length>=2) box.innerHTML=scanResults();
   }catch(e){}
 }
-function blsItem(x){ const it={id:"bls-"+x[0],code:x[0],type:"custom",src:"bls",name:x[1],brand:"",kcal:x[2],protein:x[3]||0,carbs:x[4]||0,fat:x[5]||0,sugar:x[6]??undefined,fiber:x[7]??undefined,salt:x[8]??undefined,sat:x[9]??undefined,processed:false,mic:x[11]||undefined};
-  if("NP".includes(x[0][0])||/(saft|nektar|drink)\b/i.test(x[1])) it.liquid=true;
+function blsItem(x){ const it={id:"bls-"+x[0],code:x[0],type:"custom",src:"bls",name:blsName(x[1]),brand:"",kcal:x[2],protein:x[3]||0,carbs:x[4]||0,fat:x[5]||0,sugar:x[6]??undefined,fiber:x[7]??undefined,salt:x[8]??undefined,sat:x[9]??undefined,processed:false,mic:x[11]||undefined};
+  if("NP".includes(x[0][0])||/(saft|nektar|drink)\b/i.test(x[1])&&!/\b(im|in) [^,]*saft/i.test(x[1])) it.liquid=true;
   it.emoji=(typeof catEmoji==="function"&&catEmoji(it))||"🍽️"; return it; }
 function blsGet(code){ const i=BLSDB.by.get(code); return i==null?null:blsItem(BLSDB.rows[i]); }
 // Passende Einträge: alle Wörter müssen vorkommen; Name beginnt mit dem Suchwort und kurze Namen zuerst.
 // „roh“ und „gekocht“ vor Spezialformen (Konserve, getrocknet …), damit oben das Übliche steht.
 // Fleisch steht im Bundeslebensmittelschlüssel als „Rind Leber, roh“, „Rind Hochrippe“. Wer „Leber“, „Rinderhackfleisch“ oder „Ribeye“ sucht,
 // bekommt das reine Stück zuerst statt Leberkäse, Chili con Carne oder nichts.
-const BLS_CUT={"ribeye":"rind hochrippe","rib eye":"rind hochrippe","ribeye steak":"rind hochrippe","rib eye steak":"rind hochrippe","entrecote":"rind hochrippe","rumpsteak":"rind roastbeef","leber":"rind leber","tatar":"rind tatar","schweinenacken":"schwein kamm","nackensteak":"schwein kammsteak","schweinenackensteak":"schwein kammsteak","raw milk":"rohmilch","beef liver":"rind leber","liver":"rind leber","ground beef":"rind hackfleisch","talg":"rindertalg","tallow":"rindertalg","beef tallow":"rindertalg"};
+const BLS_CUT={"ribeye":"rind hochrippe","rib eye":"rind hochrippe","ribeye steak":"rind hochrippe","rib eye steak":"rind hochrippe","entrecote":"rind hochrippe","rumpsteak":"rind roastbeef","leber":"rind leber","tatar":"rind tatar","schweinenacken":"schwein kamm","nackensteak":"schwein kammsteak","schweinenackensteak":"schwein kammsteak","raw milk":"rohmilch","beef liver":"rind leber","liver":"rind leber","ground beef":"rind hackfleisch","talg":"rindertalg","tallow":"rindertalg","beef tallow":"rindertalg",
+  // Zuschnitte, die im Bundeslebensmittelschlüssel anders heißen: Tomahawk ist die Hochrippe mit Knochen, T-Bone vor allem Roastbeef, Brisket die Rinderbrust
+  "tomahawk":"rind hochrippe","tomahawk steak":"rind hochrippe","rinderhochrippe":"rind hochrippe","t bone":"rind roastbeef","t bone steak":"rind roastbeef","tbone":"rind roastbeef","tbone steak":"rind roastbeef","porterhouse":"rind roastbeef","porterhouse steak":"rind roastbeef","rumpsteaks":"rind roastbeef","strip loin":"rind roastbeef",
+  "suppenfleisch":"rind kochfleisch","rindersuppenfleisch":"rind kochfleisch","brisket":"rind brustkern","beef brisket":"rind brustkern","rinderbrust":"rind brustkern","rinderbrustkern":"rind brustkern","bone marrow":"rind knochenmark","knochenmark":"rind knochenmark","rinderknochenmark":"rind knochenmark","rindermark":"rind knochenmark","markknochen":"rind knochenmark",
+  "auster":"europaische auster","austern":"europaische auster","oyster":"europaische auster","oysters":"europaische auster","lebertran":"lebertran","cod liver oil":"lebertran","eigelb":"huhnerei eigelb","eigelbe":"huhnerei eigelb","eidotter":"huhnerei eigelb","egg yolk":"huhnerei eigelb","egg yolks":"huhnerei eigelb","eiklar":"huhnerei eiklar","egg white":"huhnerei eiklar","egg whites":"huhnerei eiklar",
+  "lamm":"lamm muskelfleisch","lammfleisch":"lamm muskelfleisch","lamb":"lamm muskelfleisch","hirsch":"hirsch fleisch","hirschfleisch":"hirsch fleisch","hirschsteak":"hirsch rucken","hirsch steak":"hirsch rucken","hirschfilet":"hirsch rucken","venison":"hirsch fleisch","reh":"reh rucken","rehfleisch":"reh rucken","rehsteak":"reh rucken","rentier":"rentier fleisch","wildschwein":"wildschwein fleisch","wildschweinfleisch":"wildschwein fleisch","rindfleisch":"rind muskelfleisch"};
+// Steht so nicht in den Daten: Das Ähnlichste zeigen, aber ausdrücklich dazuschreiben (nie still als dasselbe ausgeben)
+const BLS_NEAR={"bison":"rind muskelfleisch","bisonfleisch":"rind muskelfleisch","bisonsteak":"rind muskelfleisch","bison steak":"rind muskelfleisch","buffel":"rind muskelfleisch","elch":"hirsch fleisch","elchfleisch":"hirsch fleisch","elk":"hirsch fleisch","picanha":"rind hufte","tafelspitz":"rind hufte",
+  "short ribs":"rind brustkern","short rib":"rind brustkern","beef ribs":"rind brustkern","qurrippe":"rind brustkern","rinderrippe":"rind brustkern","rinderrippen":"rind brustkern"};
+const blsNear=q=>BLS_NEAR[NORM(q).replace(/[^a-z0-9]+/g," ").trim()]||"";
+// Anzeigename: Unter „Hochrippe“ findet niemand sein Ribeye. Die Werte bleiben die des Bundeslebensmittelschlüssels.
+const blsName=n=>n.replace(/^Rind Hochrippe/,"Ribeye (Hochrippe)");
 function blsCut(q){
-  const s=NORM(q).replace(/[^a-z0-9]+/g," ").trim(); let t=BLS_CUT[s];
-  if(!t){ const m=s.match(/^(rinder|schweine|kalbs|lamm|puten|hahnchen)([a-z]{4,})$/); if(m) t={rinder:"rind",schweine:"schwein",kalbs:"kalb",lamm:"lamm",puten:"pute",hahnchen:"hahnchen"}[m[1]]+" "+m[2]; }
+  const s=NORM(q).replace(/[^a-z0-9]+/g," ").trim(); let t=BLS_CUT[s]||BLS_NEAR[s];
+  if(!t){ const m=s.match(/^(rinder|schweine|kalbs|lamm|puten|hahnchen|hirsch|reh|enten|ganse)([a-z]{4,}?)s?$/); if(m) t={rinder:"rind",schweine:"schwein",kalbs:"kalb",lamm:"lamm",puten:"pute",hahnchen:"hahnchen",hirsch:"hirsch",reh:"reh",enten:"ente",ganse:"gans"}[m[1]]+" "+m[2]; }
   if(!t) return [];
-  const L=blsSearch(t,12).filter(x=>{ const n=" "+NORM(x.name).replace(/[^a-z0-9]+/g," ")+" "; return t.split(" ").every(w=>n.includes(" "+w+" ")); });
+  const L=blsSearch(t,12).filter(x=>{ const n=BLSDB.nm[BLSDB.by.get(x.code)]; return t.split(" ").every(w=>n.includes(" "+w+" ")); });
   if(!t.includes(" ")) return L.slice(0,1);
   return [L.find(x=>/ roh$/.test(x.name)),L.find(x=>/ohne Fett|gekocht$/.test(x.name))].filter(Boolean);
 }
@@ -99,7 +111,7 @@ let QBLS=null;
 function qBls(n){ const B=window.BLS_TR; if(!B) return ""; if(!QBLS){ QBLS=new Map(); const c=x=>NORM(x.replace(/\(.*?\)|,.*/g," ")).replace(/[^a-z0-9œ]+/g," ").trim(); Object.keys(B.s).forEach(k=>{ const t=c(B.s[k]); if(t&&!QBLS.has(t)) QBLS.set(t,c(k.split("/")[0])); }); }
   const g=QBLS.get(n)||(n.length>4&&n.endsWith("s")&&QBLS.get(n.slice(0,-1)))||""; return g&&teLang(" "+n+" ").replace(/\s+/g," ").trim()===n?g:""; }
 // Bayerische und österreichische Wörter (auch in zusammengesetzten Wörtern: „Topfenstrudel“ → „Quarkstrudel“)
-const REGIO=[["eierschwammerl","pfifferling"],["schwammerl","pilz"],["schlagobers","schlagsahne"],["sauerobers","saure sahne"],["topfen","quark"],["erdapfel","kartoffel"],["paradeiser","tomaten"],["karfiol","blumenkohl"],["fisolen","grune bohnen"],
+const REGIO=[["weiderind","rind"],["rohhonig","honig"],["imkerhonig","honig"],["eierschwammerl","pfifferling"],["schwammerl","pilz"],["schlagobers","schlagsahne"],["sauerobers","saure sahne"],["topfen","quark"],["erdapfel","kartoffel"],["paradeiser","tomaten"],["karfiol","blumenkohl"],["fisolen","grune bohnen"],
   ["kren","meerrettich"],["faschierte laibchen","frikadelle"],["faschiertes","hackfleisch"],["brathendl","brathahnchen"],["backhendl","backhahnchen"],["hendl","hahnchen"],["vogerlsalat","feldsalat"],["krautwickel","kohlroulade"],["krautroulade","kohlroulade"],["ribisel","johannisbeere"],["zwetschke","zwetschge"],
   ["melanzani","aubergine"],["kukuruz","mais"],["gelbe ruben","karotten"],["gelbe rube","karotte"],["weckerl","brotchen"],["radi","rettich"],["schweinsbraten","schweinebraten"],["schweinslende","schweinefilet"],["schweinelendchen","schweinefilet"],["schweinslendchen","schweinefilet"],["schweinelende","schweinefilet"],["reiberdatschi","kartoffelpuffer"],["schweinsschnitzel","schnitzel"],["powidl","pflaumenmus"],["shawarma","doner"],["schawarma","doner"]]
   .map(([a,b])=>[new RegExp(a.length<5?"\\b"+a+"\\b":"\\b"+a,"g"),b]);
@@ -123,6 +135,19 @@ function splitFind(q,pool){ const t=qTokens(q); if(t.length!==1||t[0].length<8) 
 function qStrong(name,ts){ const n=" "+NORM(name).replace(/'/g,"").replace(/[^a-z0-9%.,]+/g," ")+" "; return (ts.length>1&&n.includes(" "+ts.join(""))) /* „hafer flocken“ */ ||ts.every(t=>n.includes(" "+t.replace(/[^a-z0-9%.,]+/g," ").trim())||(t.length>=6&&joinAt(n,t.replace(/[^a-z0-9]+/g,"")))); }
 // „2 Eier“, „200 g Skyr“, „eine halbe Avocado“: nur das Lebensmittel suchen. Leer, wenn keine Menge dabeisteht.
 function qBare(q){ if(typeof teSpec!=="function"||!/\s/.test(q.trim())) return ""; const w0=teN(q).split(" ")[0]; if(!/^\d/.test(w0)&&TE_NUM[w0]==null&&!TE_U[w0]&&!/^(etwas|paar)$/.test(w0)&&LANG==="de") return ""; const sp=teSpec(tePrep(q).replace(/§/g,".").replace(/\s+/g," ").trim()); if(sp.qty==null&&sp.wg==null&&!sp.unit&&!sp.few&&!sp.little) return ""; const n=sp.name.map(w=>w.replace(/^rei_/,"")).join(" "); return n&&n!==teN(q)?n:""; }
+// Menge vorn oder hinten abtrennen, bevor gesucht wird: „3 Eier“, „Ribeye 300g“, „200 ml Milch“, „Austern 6 Stück“ → nur der Name.
+// Steht die Zahl im Produktnamen („7 Up“, „Omega 3“, „5 Minuten Terrine“) oder ist sie eine Prozentangabe („Milch 3,5 %“), bleibt sie. Leer = keine Menge.
+const Q_NUM="(?:\\d+\\s+\\d\\/\\d|\\d+\\/\\d+|\\d+(?:[.,]\\d+)?\\s*[½¼¾]?|[½¼¾])", Q_UNIT="(?:gramm|grams?|gr|g|kilo|kg|milliliter|ml|cl|dl|liter|litres?|l|essloffel|el|teeloffel|tl|tbsp|tsp|stucke?|stk|stck|pieces?|scheiben?|slices?|dosen?|glas|glaser|portion|portionen|handvoll|oz|x)";
+const Q_FRONT=new RegExp("^(?:"+Q_NUM+"\\s*("+Q_UNIT+")\\s+|("+Q_NUM+")\\s+)(?=[a-zœ])"), Q_BACK=new RegExp("\\s+(?:"+Q_NUM+"\\s*("+Q_UNIT+")|("+Q_NUM+"))$");
+function qAmt(q){
+  const n=NORM(q).trim(); if(!/[\d½¼¾]/.test(n)&&!TE_NUM[n.split(" ")[0]]) return "";
+  const lit=(re)=>FOODDB.ok&&FOODDB.nm.some(re);   // kommt der Text so in einem Produktnamen vor?
+  let m=n.match(Q_FRONT), r="";
+  if(m){ if(m[1]||!/[.,]/.test(m[2])&&!lit(x=>x.startsWith(n))) r=n.slice(m[0].length); }
+  else { const w=n.split(" ")[0]; if(TE_NUM[w]>0&&n.length>w.length+1&&!lit(x=>x.startsWith(n))) r=n.slice(w.length+1).replace(new RegExp("^"+Q_UNIT+"\\s+(?=[a-z])"),""); }
+  if(!r&&(m=n.match(Q_BACK))&&(m[1]||!/[.,]/.test(m[2])&&!lit(x=>(" "+x+" ").includes(" "+n+" ")))) r=n.slice(0,m.index);
+  r=r.trim(); return r.length>=2&&r!==n?r:"";
+}
 // Gar kein Treffer: 1) zusammen- oder auseinandergeschrieben („Kinderriegel“ = „kinder Riegel“)  2) mit weniger Wörtern („Döner Teller“ → Döner)
 const Q_STOP=/^(mit|und|oder|in|vom|von|aus|auf|zum|der|die|das|with|and|of|the|on|de|du|des|la|le|les|et|au|aux|con|y|del|e|di|al|alla|met|en|van)$/;
 function qRelax(q,qd,own){

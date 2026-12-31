@@ -94,7 +94,7 @@ function renderMealPage(){
         <div class="grow">${showKcal()?`<div><b class="t-xl">${tot.kcal.toLocaleString(LOC)}</b> <span class="sub">${goal?"/ "+goal.toLocaleString(LOC)+" ":""}kcal</span></div><div class="mbar"><i style="width:${Math.min(100,goal?tot.kcal/goal*100:0)}%"></i></div>`:`<b class="t-l">${items.length+(items.length===1?" Eintrag":" Einträge")}</b>`}</div></div>
       <div class="m3"><div><b>${f(tot.protein)}</b><span>Eiweiß</span></div><div><b>${f(tot.carbs)}</b><span>Kohlenhydrate</span></div><div><b>${f(tot.fat)}</b><span>Fett</span></div></div>
     </div>
-    <div class="card meals mt-3">${items.map(({m,p})=>`<button class="mrow" data-act="meal-edit" data-uid="${m.uid}"><div class="grow"><b>${esc(p.name)}</b><div class="sub">${p.brand?esc(p.brand)+", ":""}<span class="notr">${esc(amtTxt(p,m))}</span>${typeof rImplausible==="function"&&rImplausible(p).length?` · <span class="t-bad">⚠️ Werte prüfen</span>`:""}</div></div>${showKcal()?`<span>${line(p,m.portion).kcal} kcal</span>`:""}<i aria-hidden="true">›</i></button>`).join("")||`<div class="leer">Noch nichts eingetragen.</div>`}</div>
+    <div class="card meals mt-3">${items.map(({m,p})=>`<button class="mrow" data-act="meal-edit" data-uid="${m.uid}"><div class="grow"><b>${esc(p.name)}</b><div class="sub">${p.hidden?`${Math.round(line(p,m.portion).protein)} g Protein`:`${p.brand?esc(p.brand)+", ":""}<span class="notr">${esc(amtTxt(p,m))}</span>`}${typeof rImplausible==="function"&&rImplausible(p).length?` · <span class="t-bad">⚠️ Werte prüfen</span>`:""}</div></div>${showKcal()?`<span>${line(p,m.portion).kcal} kcal</span>`:""}<i aria-hidden="true">›</i></button>`).join("")||`<div class="leer">Noch nichts eingetragen.</div>`}</div>
     <button class="yfertig" data-act="open" data-type="scan" data-slot="${slot.id}">${items.length?"Mehr hinzufügen":"Essen hinzufügen"}</button>
     ${items.filter(x=>!x.p.hidden).length>=2?`<button class="pill ghost w-full mt-3" data-act="open" data-type="dish-save">Als Mahlzeit speichern</button>`:""}`;
 }
@@ -115,7 +115,7 @@ function slotSeg(){ return `<div class="seg rz-seg" role="group" aria-label="Mah
 function customSheet(){
   return `<h2>Eigenes Lebensmittel</h2>
     ${slotSeg()}
-    <div class="field"><label for="c-name">Name</label><input id="c-name" placeholder="Overnight Oats" maxlength="70" value="${fdv("c-name")}"></div>
+    <div class="field"><label for="c-name">Name</label><input id="c-name" placeholder="${foodExName()}" maxlength="70" value="${fdv("c-name")}"></div>
     ${customFields()}
     <div class="gap"></div><button class="pill primary" data-act="save-custom">Speichern und eintragen</button>`;
 }
@@ -181,6 +181,14 @@ function micCard(it){
     <div class="ftable">${L.map(x=>`<div class="frow"><span>${x.n}</span><b class="notr">${de(x.v,x.v<10&&x.v%1?(x.v<1?2:1):0)} ${x.u} · ${x.p} %</b></div>`).join("")}${o?`<div class="frow"><span>Omega-3 (EPA + DHA)</span><b class="notr">${de(o,2)} g</b></div>`:""}</div>
     <p class="sub">Prozent der Tagesmenge für Erwachsene (EU-Referenzwert).</p></div>`;
 }
+// Kleine Menge von etwas Süßem („1 TL Honig“): Die Zahl gilt je 100 g, ein Teelöffel davon fällt kaum ins Gewicht. Der Score bleibt, wie er ist.
+function smallAmt(it){
+  const sc=scored(it); if(sc.score==null||sc.score>=50||(sc.notes||[]).length||(+it.kcal||0)<200) return "";
+  let c=null; try{ c=rClassify(it).cat; }catch(e){} if(!c||!["honey","sugar","driedfruit"].includes(c.id)) return "";
+  const us=unitsFor(it), u=us.find(x=>x.k===ui.unit)||us[us.length-1], g=Math.round(ui.portion||0), k=Math.round((+it.kcal||0)*g/100); if(!(g>0)||k>40) return "";
+  const one=u.k!=="g"&&(ui.qty||1)<=1; if(!showKcal()) return "In kleinen Mengen unkritisch.";
+  return `<span class="notr">${esc(u.k==="g"?g+" "+gName(us,null,true):qtyTxt(ui.qty||1)+" "+uName(u.k,ui.qty||1,true))}</span> <span>${one?"hat":"haben"} ${k} kcal.</span> <span>In kleinen Mengen unkritisch.</span>`;
+}
 function foodSheet(it,sc){
   amtInit(it);
   const slot=SLOTS.find(s=>s.id===ui.addSlot), g=Math.round(ui.portion||100), main=state.profile.goal;
@@ -193,6 +201,8 @@ function foodSheet(it,sc){
     ${ui.editUid?slotSeg():""}
     <div class="fhead"><span class="femo">${esc(it.emoji||"🍽️")}</span><div class="grow"><h2>${esc(it.name)}</h2>${it.brand?`<div class="sub">${esc(it.brand)}</div>`:""}</div></div>
     ${rateRing(sc.score,(sc.implaus||[]).length?"Werte unstimmig":"")}
+    ${sc.fits?`<p class="ffit"><span aria-hidden="true">✓</span> <span>Passt zu ${esc(sc.fits)}</span></p>`:""}
+    <p class="sub fsmall" id="fsmall">${smallAmt(it)}</p>
     ${(sc.implaus||[]).length?implCard(it,sc):sc.noScore?`<div class="fcard fhint"><b class="fcard-t">Kein Score</b><p class="sub">${esc(sc.missing.join(" und "))} ${sc.missing.length>1?"fehlen":"fehlt"} ${it.src==="off"?"in der Datenbank":"in deinen Angaben"}. Wir schätzen nichts, deshalb gibt es hier keine Bewertung.</p>${it.src==="off"||it.type==="custom"&&!it.hidden?fillForm(it,sc):""}</div>`:`<div class="fcard"><div class="fcard-h"><b>Deine Ziele</b><span class="sub">${esc(persoTags().slice(1,3).join(" · "))}</span></div>
       ${order.map(id=>{ const v=all[id]; return `<div class="fgoal ${id===main?"main":""}"><span>${GOAL_SHORT[id]}</span><i class="${qClass(v)}"><u style="width:${v}%"></u></i><b class="${qClass(v)}">${v}</b></div>`; }).join("")}
     </div>`}
@@ -217,6 +227,6 @@ function foodSheet(it,sc){
       <button class="amt-grab" data-act="amt-toggle" aria-label="Menge"></button>
       <div class="amt-compact" id="amt-compact">${amtCompact(it)}</div>
       <div class="amt-body" id="amt-body">${amtBody(it)}</div>
-      ${ui.editUid?`<button class="yfertig static" data-act="save-meal">Speichern</button><button class="pill w-full t-bad" data-act="del-meal2">Eintrag löschen</button>`:(sc.implaus||[]).length?`<button class="yfertig static off" data-act="impl-hint" data-id="${it.id}">Erst Werte prüfen</button>`:`<button class="yfertig static" data-act="log-food" data-id="${it.id}">Hinzufügen</button>`}
+      ${ui.editUid?`<button class="yfertig static" data-act="save-meal">Speichern</button><button class="pill w-full t-bad" data-act="del-meal2">Eintrag löschen</button>`:(sc.implaus||[]).length?`<button class="yfertig static off" data-act="impl-hint" data-id="${it.id}">Erst Werte prüfen</button>`:ui.altBack&&ui.altBack.rep?`<button class="yfertig static" data-act="alt-replace" data-id="${it.id}">Ersetzen</button>`:`<button class="yfertig static" data-act="log-food" data-id="${it.id}">Hinzufügen</button>`}
     </div>`;
 }

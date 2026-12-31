@@ -121,7 +121,25 @@ function aiTyped(v){
   ui.aiText=v; clearTimeout(ui.aiT);
   ui.aiT=setTimeout(()=>{ aiParse(); const box=document.getElementById("ai-res"); if(box) box.innerHTML=aiResults(); },220);
 }
-const AI_EX=["2 Eier und ein Toast mit Butter","Teller Spaghetti Bolognese","Skyr mit Heidelbeeren und Honig"];
+// Beispieltexte passend zu Ernährung und Unverträglichkeiten. x = was drin ist (Schlüssel aus dietCtx, die das ausschließen)
+const AI_EXS=[
+  {t:"3 Eier in Butter, 200 g Ribeye und ein Glas Milch",s:["Primal"],x:["noEgg","noMilk","noRed"]},
+  {t:"2 Eier und eine Avocado",s:["Primal","Whole Foods"],x:["noEgg"]},
+  {t:"2 Eier und ein Toast mit Butter",s:["std","Vegetarisch"],x:["noEgg","noMilk","noGluten"]},
+  {t:"Teller Spaghetti Bolognese",s:["std"],x:["noRed","noGluten","noEgg"]},
+  {t:"200 g Tofu mit Reis und Brokkoli",s:["Vegan"],x:["noSoy"]},
+  {t:"Linseneintopf und ein Apfel",s:["Vegan","Vegetarisch"],x:[]},
+  {t:"Skyr mit Heidelbeeren und Honig",s:["Primal","Whole Foods","std","Vegetarisch"],x:["noMilk","noSugar"]},
+  {t:"200 g Lachs mit Kartoffeln",s:["Primal","Whole Foods","std"],x:["noFish"]},
+  {t:"250 g Hähnchenbrust mit Reis",s:["std","Whole Foods"],x:["veg"]},
+  {t:"200 g Rindersteak mit Spinat",s:["Primal","Whole Foods"],x:["noRed"]},
+  {t:"Hähnchenschenkel mit Süßkartoffel",s:["Primal"],x:["veg"]},
+  {t:"2 Bananen und ein Apfel",s:["Primal","Whole Foods","std","Vegetarisch","Vegan"],x:[]},
+  {t:"Reis mit Brokkoli",s:["Vegan","Vegetarisch","std"],x:[]}];
+function aiEx(){ const d=dietCtx(), st=(((state.coach||{}).answers||{}).gesundheit||{}).stil, k=["Primal","Whole Foods","Vegetarisch","Vegan"].includes(st)?st:"std"; return AI_EXS.filter(e=>e.s.includes(k)&&!e.x.some(f=>d[f])).slice(0,3).map(e=>e.t); }
+const aiExChips=()=>`<div class="opts">${aiEx().map(x=>{ const v=tr(x); return `<button class="chip" data-act="ai-ex" data-v="${esc(v)}">${esc(x)}</button>`; }).join("")}</div>`;
+// Beispielname in den Formularen: bei Primal und Whole Foods nichts Verarbeitetes vorschlagen
+function foodExName(){ const d=dietCtx(); return d.primal?(d.noRed?"Honig vom Imker":"Rinderhack vom Metzger"):d.noGluten?"Kartoffelsuppe":"Overnight Oats"; }
 const aiK=i=>Math.round(i.kcal*i.grams/100), aiP=i=>Math.round(i.protein*i.grams/100);
 function aiRow(i,k){
   const open=ui.aiOpen===k, alts=!i.water&&(i.altFoods||[]).length>0;
@@ -140,15 +158,15 @@ function aiRow(i,k){
 }
 function aiResults(){
   const r=ui.aiRes, txt=(ui.aiText||"").trim(), miss=ui.aiMiss||[], ign=ui.aiIgn||[];
-  if(!txt) return `<div class="ai-ex"><span class="sub">Zum Beispiel</span><div class="opts">${AI_EX.map(x=>{ const v=tr(x); return `<button class="chip" data-act="ai-ex" data-v="${esc(v)}">${esc(x)}</button>`; }).join("")}</div></div>`;
+  if(!txt) return `<div class="ai-ex"><span class="sub">Zum Beispiel</span>${aiExChips()}</div>`;
   const missH=miss.length?`<div class="ai-miss"><span class="sub">Nicht erkannt – einzeln suchen:</span><div class="opts">${miss.map(m=>{ const o=teOrig(txt,m); return `<button class="chip" data-act="ai-find" data-v="${esc(o)}">🔍 <span class="notr">${esc(o)}</span></button>`; }).join("")}</div></div>`:"";
   const ignH=ign.length?`<p class="sub ai-ign">Ohne Kalorien weggelassen: <span class="notr">${esc([...new Set(ign.map(w=>cap(teOrig(txt,w))))].join(", "))}</span></p>`:"";
-  if(!r) return `<p class="sub ai-empty">Noch nichts erkannt. Schreib zum Beispiel „2 Eier und ein Toast“.</p>${missH}${ignH}`;
+  if(!r) return `<p class="sub ai-empty">Noch nichts erkannt.</p>${missH}${ignH}${miss.length?"":`<div class="ai-ex"><span class="sub">Zum Beispiel</span>${aiExChips()}</div>`}`;
   const food=r.filter(i=>!i.water), kc=food.reduce((t,i)=>t+aiK(i),0), pr=Math.round(food.reduce((t,i)=>t+i.protein*i.grams/100,0));
   // Mahlzeiten aus dem Text („Frühstück: …, Mittag: …“) als Überschriften, sonst eine Liste
   const groups=r.some(i=>i.slot&&i.slot!==ui.addSlot);
   let list="", cur;
-  r.forEach((i,k)=>{ const sl=i.slot||ui.addSlot; if(groups&&sl!==cur){ cur=sl; const S=SLOTS.find(x=>x.id===sl); list+=`<div class="ai-slot">${{breakfast:"☕",lunch:"🍝",dinner:"🥗",snack:"🍎"}[sl]||""} ${S?S.name:""}</div>`; } list+=aiRow(i,k); });
+  r.forEach((i,k)=>{ const sl=i.slot||ui.addSlot; if(groups&&sl!==cur){ cur=sl; const S=SLOTS.find(x=>x.id===sl); list+=`<div class="ai-slot">${slotMark(sl)||""} ${S?S.name:""}</div>`; } list+=aiRow(i,k); });
   return `<div class="ai-list ${groups?"grouped":""}">${list}</div>${missH}${ignH}
     <div class="ai-sum">${showKcal()?`<span><b id="ai-tot">${kc}</b> kcal</span>`:""}<span><b id="ai-pro">${pr}</b> g Protein</span></div>
     <div class="yfoot"><button class="yfertig" data-act="ai-add">${r.length===1?"Hinzufügen":`Alle ${r.length} hinzufügen`}</button></div>`;
@@ -157,7 +175,7 @@ function aiView(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   return `${yHead("Sprache/Text","list")}
     <p class="sub">Schreib oder sprich, was du gegessen hast. Mengen, Portionen und Tippfehler erkennt die App selbst.</p>
-    <div class="aibox ${SR?"mic":""}"><textarea id="ai-text" class="aitext" data-act="ai-type" aria-label="Essen beschreiben" rows="3" placeholder="z. B. 2 Eier, 2 Scheiben Vollkornbrot mit Butter und ein Kaffee mit Milch" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">${esc(ui.aiText||"")}</textarea>
+    <div class="aibox ${SR?"mic":""}"><textarea id="ai-text" class="aitext" data-act="ai-type" aria-label="Essen beschreiben" rows="3" placeholder="${esc(T("z. B.")+" "+T(aiEx()[0]||"2 Bananen und ein Apfel"))}" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">${esc(ui.aiText||"")}</textarea>
       ${SR?`<button class="ai-mic ${ui.listening?"on":""}" data-act="ai-mic" aria-label="${ui.listening?"Zuhören beenden":"Sprechen"}" aria-pressed="${!!ui.listening}">🎤</button>`:""}</div>
     ${ui.listening?`<p class="sub ai-listen">Hört zu…</p>`:""}
     <div id="ai-res">${aiResults()}</div>`;
@@ -173,24 +191,47 @@ function barcodeView(){
 }
 function moreView(){
   return `${yHead("Was möchtest du erstellen?","list")}
-    ${[["quick","⚡","Schnell hinzufügen","Tracke Kalorien und Nährwerte ohne ein neues Lebensmittel zu erstellen"],["bc","🥕","Neues Lebensmittel mit Barcode","Einzelnes Lebensmittel (z. B. Cornflakes, Kellogg's)"],["nobc","🥕","Neues Lebensmittel ohne Barcode","Einzelnes Lebensmittel (z. B. Brötchen)"]].map(([k,e,t,d])=>`<button class="ycard" data-act="more-go" data-v="${k}"><span>${e}</span><div><b>${t}</b><div class="sub">${d}</div></div></button>`).join("")}`;
+    ${[["quick","⚡","Schnell hinzufügen","Tracke Kalorien und Nährwerte ohne ein neues Lebensmittel zu erstellen"],["bc","🥕","Neues Lebensmittel mit Barcode",dietCtx().primal?"Einzelnes Lebensmittel mit den Werten von der Packung":"Einzelnes Lebensmittel (z. B. Cornflakes, Kellogg's)"],["nobc","🥕","Neues Lebensmittel ohne Barcode",dietCtx().primal?"Einzelnes Lebensmittel, z. B. vom Metzger oder Markt":"Einzelnes Lebensmittel (z. B. Brötchen)"]].map(([k,e,t,d])=>`<button class="ycard" data-act="more-go" data-v="${k}"><span>${e}</span><div><b>${t}</b><div class="sub">${d}</div></div></button>`).join("")}`;
 }
+function quickFields(v){ v=v||{};
+  return `<div class="field"><label for="q-name">Name (optional)</label><input id="q-name" placeholder="Restaurant-Mittag" maxlength="70" value="${fdv("q-name",v["q-name"])}"></div>
+    ${[["q-kcal","Kalorien (kcal)"],["q-p","Protein (g)"],["q-c","Kohlenhydrate (g)"],["q-f","Fett (g)"]].map(([i,l])=>`<div class="field"><label for="${i}">${l}</label><input id="${i}" inputmode="decimal" autocomplete="off" value="${fdv(i,v[i])}"></div>`).join("")}`; }
+// Eintrag aus „Schnell hinzufügen“ nachträglich ändern: Er gilt für die ganze Mahlzeit, also ohne Menge und ohne Score
+function quickEditSheet(id){
+  const m=day().meals.find(x=>x.uid===id), p=m&&foods().find(x=>x.id===m.id); if(!p) return `<p>Nicht gefunden.</p>`;
+  const f=m.portion/100, n=x=>numIn(Math.round((+x||0)*f*10)/10);
+  return `<h2>Eintrag bearbeiten</h2>${slotSeg()}
+    ${quickFields({"q-name":p.name==="Schnell hinzugefügt"?"":p.name,"q-kcal":numIn(Math.round((+p.kcal||0)*f)),"q-p":n(p.protein),"q-c":n(p.carbs),"q-f":n(p.fat)})}
+    <div class="gap"></div><button class="pill primary" data-act="quick-save">Speichern</button>
+    <div class="gap"></div><button class="pill w-full t-bad" data-act="del-meal2">Eintrag löschen</button>`;
+}
+// Eingaben lesen und prüfen. null = etwas fehlt oder passt nicht (der Hinweis steht dann schon da)
+function quickRead(){
+  formDraft();
+  const g=id=>Math.min(10000,Math.max(0,+(document.getElementById(id).value||"").replace(DE_THOUS,x=>x.replace(/[.,]/g,"")).replace(",",".")||0)), kcal=g("q-kcal"), p=g("q-p"), c=g("q-c"), f=g("q-f");
+  if(!kcal){ toast("Kalorien fehlen"); return null; }
+  const calc=4*p+4*c+9*f, sig=[kcal,p,c,f].join("|");
+  if(calc>0&&Math.abs(kcal-calc)>Math.max(40,0.25*Math.max(kcal,calc))&&ui.quickWarn!==sig){ ui.quickWarn=sig; toast(T("Bitte nochmal prüfen")+": "+T("Kalorien passen nicht zu Eiweiß, Kohlenhydraten und Fett")); return null; }
+  ui.quickWarn=null;
+  return {name:(document.getElementById("q-name").value||"").trim().replace(/[<>]/g,"").slice(0,70)||"Schnell hinzugefügt",kcal,protein:p,carbs:c,fat:f};
+}
+const quickNew=v=>Object.assign({id:"q-"+uid(),type:"custom",hidden:true,name:v.name,brand:"Schnell",emoji:"⚡",v:2,kcal:v.kcal,protein:v.protein,carbs:v.carbs,fat:v.fat,processed:false});
 function quickView(){
   return `${yHead("Schnell hinzufügen","more")}
-    <div class="field"><label for="q-name">Name (optional)</label><input id="q-name" placeholder="Restaurant-Mittag" maxlength="70" value="${fdv("q-name")}"></div>
-    ${[["q-kcal","Kalorien (kcal)"],["q-p","Protein (g)"],["q-c","Kohlenhydrate (g)"],["q-f","Fett (g)"]].map(([i,l])=>`<div class="field"><label for="${i}">${l}</label><input id="${i}" inputmode="decimal" autocomplete="off" value="${fdv(i)}"></div>`).join("")}
+    ${quickFields()}
     <div class="yfoot"><button class="yfertig" data-act="save-quick">Hinzufügen</button></div>`;
 }
 function newFoodView(){
   const bc=ui.newBc!=null;
   return `${yHead("Neues Lebensmittel",ui.newBack||"more")}
     ${bc?`<div class="field"><label for="c-bc">Barcode</label><input id="c-bc" inputmode="numeric" value="${fdv("c-bc",ui.newBc)}"></div>`:""}
-    <div class="field"><label for="c-name">Name</label><input id="c-name" placeholder="Cornflakes" maxlength="70" value="${fdv("c-name")}"></div>
+    <div class="field"><label for="c-name">Name</label><input id="c-name" placeholder="${foodExName()}" maxlength="70" value="${fdv("c-name")}"></div>
     ${customFields()}
     <div class="yfoot"><button class="yfertig" data-act="save-custom">Speichern und eintragen</button></div>`;
 }
 // Treffer zur Suche: eigene Lebensmittel, dann Bundeslebensmittelschlüssel, dann Markenprodukte; was nur mitten im Wort passt, danach
 function scanFind(q,pool,hs,own,bare){
+  if(!bare){ const x=qAmt(q); if(x) return scanFind(x,pool,hs,own,true); }
   const ts=qTokens(q); if(!ts.length) return [];
   // Andere Sprache oder Mundart: auch das deutsche Wort suchen („eggs“ → Ei, „Erdäpfel“ → Kartoffel). In der deutschen App nur, wenn das Wort selbst nichts findet („beef“).
   let qd=qGerman(q); const reg=!!qd&&LANG==="de"&&qRegio(teN(q))!==teN(q); if(qd&&!reg&&LANG==="de"&&own(ts).length) qd="";
@@ -210,7 +251,9 @@ function scanFind(q,pool,hs,own,bare){
     let cut=blsCut(q); if(!cut.length&&qd) cut=blsCut(qd); if(cut.length&&!found.some(p=>rk(p)<=1)){ const ci=new Set(cut.map(p=>p.id)); found.splice(0,found.length,...cut,...found.filter(p=>!ci.has(p.id))); } }
   // „2 Eier“, „200 g Skyr“: die Menge gehört nicht zum Namen
   if(!bare&&!found.length){ const x=qBare(q); if(x){ const L=scanFind(x,pool,hs,own,true); if(L.length) return L; } }
-  if(q.length>=2&&FOODDB.ok){ const ids=new Set(found.map(p=>p.id)), top=dbTop(q,lim*3), G=dbGroup(top,found.filter(p=>p.src==="off")); found.push(...G.slice(0,lim).map(i=>dbItem(FOODDB.rows[i])).filter(p=>!ids.has(p.id))); if(G.length>lim||top.length>=lim*3) more=true; }
+  if(q.length>=2&&FOODDB.ok){ const ids=new Set(found.map(p=>p.id)), top=dbTop(q,lim*3), G=dbGroup(top,found.filter(p=>p.src==="off")); found.push(...G.slice(0,lim).map(i=>dbItem(FOODDB.rows[i])).filter(p=>!ids.has(p.id))); if(G.length>lim||top.length>=lim*3) more=true;
+    // Ribeye und Entrecôte sind dasselbe Stück: auch Produkte zeigen, die nur den anderen Namen tragen (nur Fleisch, kein Wein und keine Soße)
+    if(/^(rib ?eye|(rinder ?)?entrecote)( steaks?)?$/.test(NORM(q).replace(/-/g," ").trim())){ const have=new Set(found.map(p=>p.id)); ["rib eye","ribeye","entrecote"].forEach(t=>dbGroup(dbTop(t,20),[]).map(i=>dbItem(FOODDB.rows[i])).filter(p=>p.protein>=15&&p.carbs<=2&&p.liquid!==true&&!have.has(p.id)).forEach(p=>{ have.add(p.id); found.push(p); })); } }
   if(!found.length&&!fzLate.length&&q.length>=3) found.push(...(splitFind(q,pool).concat(late.length?[]:qRelax(q,qd,own))));
   const out=found.concat([...late,...fzLate].filter(p=>!found.includes(p))); out.more=more; return out;
 }
@@ -222,11 +265,12 @@ function scanResults(){
   const top=q?"":scanTop(), seen=q||!top?null:scanTopIds();
   const hs=q?pool.map(hay):[], own=t=>pool.filter((p,i)=>t.every(w=>hs[i].includes(w)));
   const found=q?scanFind(q,pool,hs,own):startFoods(ui.addSlot,20).filter(p=>!seen||!seen.has(p.id)).slice(0,12);
+  const near=q&&found.length&&found[0].src==="bls"&&typeof blsNear==="function"&&blsNear(qAmt(q)||q)?`<p class="sub li">Nicht in der Datenbank. Am ähnlichsten:</p>`:"";
   const more=found.more?`<button class="pill ghost w-full mt-3" data-act="scan-more">Mehr anzeigen</button>`:"";
   // Zeile zeigt genau die Portion, die „+“ einträgt (1 Ei, 1 Glas …), nicht pauschal 100 g
   const row=p=>{ const sc=scored(p).score, a=sugDefault(p), l=line(p,a.portion); return `<div class="yrow"><button class="grow ynm" data-act="open" data-type="product" data-id="${p.id}"><b>${favOn(p.id)?`<i class="yfav-dot" aria-hidden="true">★</i>`:""}${esc(p.name)}</b><div class="sub">${p.brand&&!["Standard","Natur","Frisch","Küche","Bäcker"].includes(p.brand)?`<span>${esc(p.brand)}</span> · `:""}<span class="notr">${esc(amtTxt(p,a))}</span></div></button>${p.kcal?kcOrP(l.kcal,l.protein):""}${scoreChip(sc)}${mode==="text"?`<button class="yplus" data-act="quick-add" data-id="${p.id}" aria-label="${esc(p.name)} hinzufügen">+</button>`:""}</div>`; };
   const hint=(mode==="text"&&q.length>=2&&!FOODDB.ok)?`<p class="sub">Produktdatenbank nicht geladen (foods.json fehlt oder lädt noch). Es werden nur Basis-Einträge durchsucht.</p>`:"";
-  return top+(q.length>=2?dishBlock(q):"")+hint+(found.map(row).join("")||`<p class="sub li">Nichts gefunden.</p><button class="pill ghost w-full" data-act="more-go" data-v="nobc">Eigenes Lebensmittel anlegen</button>`)+more;
+  return top+(q.length>=2?dishBlock(q):"")+hint+near+(found.map(row).join("")||`<p class="sub li">Nichts gefunden.</p><button class="pill ghost w-full" data-act="more-go" data-v="nobc">Eigenes Lebensmittel anlegen</button>`)+more;
 }
 function scanSheet(){
   const v=ui.scanView||"list", slot=SLOTS.find(s=>s.id===ui.addSlot), title=slot?slot.name:"Suche";

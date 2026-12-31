@@ -133,9 +133,11 @@ function toast(m,undo){
   ui.toast=m; render(); clearTimeout(ui.toastT);
   ui.toastT=setTimeout(()=>{ if(ui.toast!==m) return; ui.toast=null; const t=document.querySelector("#app > .toast"); if(t){ t.classList.add("out"); setTimeout(()=>t.remove(),180); } }, ui.undo?5000:1600);
 }
+// Ein neues Blatt geht auf: eine alte Meldung (und ihr „Rückgängig“) gehört nicht mehr dazu
+function clearToast(){ if(!ui.toast) return; clearTimeout(ui.toastT); ui.toast=null; ui.undo=null; }
 // Gewicht fürs Wiegen: Wert dieses Tages, sonst der letzte davor
 function weighDraft(){ const L=state.weights.filter(w=>w.date<=state.date); return +(L.length?L[L.length-1].kg:lastWeight())||76; }
-function openModal(type, payload){ if(type==="weigh") ui.draftKg=weighDraft();
+function openModal(type, payload){ clearToast(); if(type==="weigh") ui.draftKg=weighDraft();
   // Woher ein Lebensmittel geöffnet wurde: Zurück führt wieder dorthin (Suche, Tages-Score, Coach …)
   ui.from=type!=="product"||!ui.modal?null:ui.modal.type==="product"?ui.from||null:{type:ui.modal.type,payload:ui.modal.payload};
   ui.modal={type, payload}; ui.quizEdit=null; ui.amtOpen=false; ui.editUid=null; ui.amtFor=null; ui.altBack=null; ui.fillFor=null; ui.fixFor=null; ui.fixDraft=null; ui.fixWarn=null; ui.wJump=null; ui.gymAsk=false; render(); }
@@ -153,6 +155,8 @@ function amtEntry(){
 }
 // „Rückgängig“ für gerade Eingetragenes (Einträge und Wassergläser)
 function addedUndo(uids,water){ return {date:state.date,uids,water:water||0}; }
+// Blatt mit neuem Inhalt (gleiche Art): oben anfangen statt an der alten Rollposition
+function sheetTop(){ const c=document.querySelector("#app > .sheet:not(.out) .sheet-card"); if(c) c.scrollTop=0; }
 function closeModal(){ stopCam();
   if(ui.modal&&ui.modal.type==="wo-add"&&ui.woEdit){ ui.modal={type:"wo-edit"}; render(); return; }   // Übungsauswahl zu: zurück zum Bearbeiten
   if(ui.modal&&ui.modal.type==="ph-date") phPendingCancel(); ui.modal=null; ui.altBack=null; ui.fillFor=null; render(); }
@@ -806,6 +810,7 @@ function renderModal(){
   if(type==="impressum") inner=impressumSheet();
   if(type==="stack") inner=stackSheet();
   if(type==="custom") inner=customSheet();
+  if(type==="quick-edit") inner=quickEditSheet(payload);
   if(type==="ex"||type==="plan-ex") inner=exPicker(type==="plan-ex"?"plan":"live");
   if(type==="ex-swap"||type==="wo-add") inner=exPicker(type==="ex-swap"?"swap":"edit");
   if(type==="ex-menu") inner=exMenuSheet(payload);
@@ -1113,22 +1118,24 @@ document.getElementById("app").addEventListener("click", e=>{
     toast(n?(gl?T("Im Tagebuch")+" · 💧 +"+gl:"Im Tagebuch"):gl?"💧 +"+gl:"Nichts hinzugefügt",n||gl?addedUndo(added,gl):null);
   }
   else if(act==="save-quick"){
-    formDraft();
-    const g=id=>Math.max(0,+(document.getElementById(id).value||"").replace(DE_THOUS,x=>x.replace(/[.,]/g,"")).replace(",",".")||0), kcal=g("q-kcal");
-    if(!kcal){ toast("Kalorien fehlen"); return; }
-    { const p=g("q-p"), c=g("q-c"), f=g("q-f"), calc=4*p+4*c+9*f, sig=[kcal,p,c,f].join("|");
-      if(calc>0&&Math.abs(kcal-calc)>Math.max(40,0.25*Math.max(kcal,calc))&&ui.quickWarn!==sig){ ui.quickWarn=sig; toast(T("Bitte nochmal prüfen")+": "+T("Kalorien passen nicht zu Eiweiß, Kohlenhydraten und Fett")); return; }
-      ui.quickWarn=null; }
-    const it={id:"q-"+uid(),type:"custom",hidden:true,name:(document.getElementById("q-name").value||"").trim().slice(0,70)||"Schnell hinzugefügt",brand:"Schnell",emoji:"⚡",v:2,kcal,protein:g("q-p"),carbs:g("q-c"),fat:g("q-f"),processed:false};
-    state.customs.push(it); day().meals.push({uid:uid(),id:it.id,portion:100,slot:ui.addSlot||"snack"});
-    ui.fDraft=null; ui.scanView="list"; syncAuto(state.date); save(); toast("Hinzugefügt");
+    const v=quickRead(); if(!v) return;
+    const it=quickNew(v), m={uid:uid(),id:it.id,portion:100,slot:ui.addSlot||"snack"}; state.customs.push(it); day().meals.push(m);
+    ui.fDraft=null; ui.scanView="list"; syncAuto(state.date); save(); toast("Hinzugefügt",addedUndo([m.uid]));
+  }
+  else if(act==="quick-save"){
+    const m=day().meals.find(x=>x.uid===ui.editUid), p=m&&state.customs.find(x=>x&&x.id===m.id); if(!p) return;
+    const v=quickRead(); if(!v) return;
+    // Immer ein eigener neuer Wert: So nimmt „Rückgängig“ genau diese Änderung zurück
+    const it=quickNew(v), old=Object.assign({},m), d=state.date; state.customs.push(it); delete m.u; delete m.q; m.id=it.id; m.portion=100;
+    ui.fDraft=null; ui.editUid=null; ui.modal=null; syncAuto(d); save();
+    toast("Gespeichert",{fn:()=>{ const x=day(d).meals.find(y=>y.uid===old.uid); if(x){ delete x.u; delete x.q; Object.assign(x,old); syncAuto(d); } }});
   }
   else if(act==="scan-mode") ui.scanMode=el.dataset.v;
   else if(act==="meal-open"){ ui.addSlot=el.dataset.slot; ui.dash="meal"; ui.modal=null; }
-  else if(act==="meal-edit"){ const m=day().meals.find(x=>x.uid===el.dataset.uid); if(m){ ui.modal={type:"product",payload:m.id}; ui.amtOpen=false; ui.editUid=m.uid; ui.from=null; ui.amtFor=null; ui.altBack=null; ui.fillFor=null; } }
+  else if(act==="meal-edit"){ const m=day().meals.find(x=>x.uid===el.dataset.uid); if(m){ clearToast(); const q=String(m.id).startsWith("q-"); if(q) ui.fDraft=null; ui.modal=q?{type:"quick-edit",payload:m.uid}:{type:"product",payload:m.id}; ui.amtOpen=false; ui.editUid=m.uid; ui.from=null; ui.amtFor=null; ui.altBack=null; ui.fillFor=null; } }
   else if(act==="slot-set"){   // andere Mahlzeit: beim Bearbeiten den Eintrag verschieben, im Formular nur vorwählen
     if(!SLOTS.some(s=>s.id===el.dataset.v)) return; ui.addSlot=el.dataset.v;
-    const m=ui.editUid&&day().meals.find(x=>x.uid===ui.editUid); if(m){ m.slot=ui.addSlot; save(); } else formDraft(); }
+    const m=ui.editUid&&day().meals.find(x=>x.uid===ui.editUid); if(m){ m.slot=ui.addSlot; save(); } if(!m||ui.modal&&ui.modal.type==="quick-edit") formDraft(); }
   else if(act==="save-meal"){ const m=day().meals.find(x=>x.uid===ui.editUid); if(m){ const e=amtEntry(); if(!e) return; delete m.u; delete m.q; Object.assign(m,e); } ui.editUid=null; ui.amtFor=null; ui.modal=null; syncAuto(state.date); save(); toast("Gespeichert"); }
   else if(act==="del-meal2"){ const ix=day().meals.findIndex(x=>x.uid===ui.editUid); const un=ix>=0?{date:state.date,m:day().meals[ix],i:ix}:null; day().meals=day().meals.filter(x=>x.uid!==ui.editUid); ui.editUid=null; ui.modal=null; syncAuto(state.date); save(); toast("Gelöscht",un); }
   else if(act==="ai-del"){ const it=(ui.aiRes||[])[+el.dataset.i]; if(it){ ui.aiOv=ui.aiOv||{}; ui.aiOv[it.key]={del:true}; ui.aiRes.splice(+el.dataset.i,1); } ui.aiOpen=null; if(!(ui.aiRes||[]).length) ui.aiRes=null; }
@@ -1144,8 +1151,14 @@ document.getElementById("app").addEventListener("click", e=>{
     return;
   }
   // Bessere Alternative antippen: Produkt öffnen, Zurück führt wieder zum vorherigen Lebensmittel
-  else if(act==="alt-open"){ const m=ui.modal; if(!m||m.type!=="product") return; const back={id:m.payload,editUid:ui.editUid,prev:ui.altBack}; openModal("product",el.dataset.id); ui.altBack=back; render(); return; }
-  else if(act==="alt-back"){ const b=ui.altBack; if(!b) return; openModal("product",b.id); ui.editUid=b.editUid||null; ui.altBack=b.prev||null; render(); return; }
+  else if(act==="alt-open"){ const m=ui.modal; if(!m||m.type!=="product") return; const back={id:m.payload,editUid:ui.editUid,prev:ui.altBack,rep:ui.editUid||(ui.altBack&&ui.altBack.rep)||null}; openModal("product",el.dataset.id); ui.altBack=back; render(); sheetTop(); return; }
+  else if(act==="alt-replace"){   // beim Bearbeiten: die Alternative ersetzt den Eintrag, statt zusätzlich dazuzukommen
+    const it=foods().find(x=>x.id===el.dataset.id), r=ui.altBack&&ui.altBack.rep, m=r&&day().meals.find(x=>x.uid===r); if(!it||!m) return;
+    if(implBlock(it)) return; const e=amtEntry(); if(!e) return;
+    const old=Object.assign({},m), d=state.date; delete m.u; delete m.q; Object.assign(m,e,{id:it.id});
+    ui.amtFor=null; ui.altBack=null; ui.editUid=null; ui.modal=null; syncAuto(d); save();
+    toast("Ersetzt",{fn:()=>{ const x=day(d).meals.find(y=>y.uid===old.uid); if(x){ delete x.u; delete x.q; Object.assign(x,old); syncAuto(d); } }}); }
+  else if(act==="alt-back"){ const b=ui.altBack; if(!b) return; openModal("product",b.id); ui.editUid=b.editUid||null; ui.altBack=b.prev||null; render(); sheetTop(); return; }
   else if(act==="back-scan"){ ui.scanView="list"; openModal("scan"); return; }
   else if(act==="back-from"){ if(!modalBack()) closeModal(); return; }
   else if(act==="portion-set"){ ui.unit="g"; ui.qty=null; ui.portion=+el.dataset.v; const it=allItems().find(p=>p.id===(ui.modal&&ui.modal.payload)); if(it){ amtRefresh(it); return; } }
@@ -1200,8 +1213,8 @@ document.getElementById("app").addEventListener("click", e=>{
       ui.customWarn=null; }
     state.customs.push(item);
     ui.fDraft=null; ui.scanView="list";
-    day().meals.push({ uid:uid(), id:item.id, portion:gEl?Math.max(1,Math.round(gv)):100, slot:ui.addSlot||"snack" });
-    syncAuto(state.date); ui.modal=null; save(); toast("Angelegt");
+    const m={ uid:uid(), id:item.id, portion:gEl?Math.max(1,Math.round(gv)):100, slot:ui.addSlot||"snack" }; day().meals.push(m);
+    syncAuto(state.date); ui.modal=null; save(); toast("Eingetragen",addedUndo([m.uid]));
   }
   else if(act==="impl-hint"){ toast("Bitte zuerst die Werte prüfen"); return; }
   else if(act==="impl-ok"){
