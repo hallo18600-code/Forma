@@ -1318,6 +1318,12 @@ details.tip[open] .chev { transform:rotate(90deg); }
 @keyframes boot{from{opacity:0}to{opacity:1}}
 /* „Rückgängig“ nie hinter dem Rückblick-Hinweis verstecken */
 .toast { z-index:60; }
+/* Offenes Blatt: Meldung nach oben zwischen Zurück- und Schließen-Knopf. Unten läge sie über „Speichern“, ein Tipp träfe „Rückgängig“ */
+.sheet:not(.out) ~ .toast { top:calc(var(--safe-t) + var(--s-4) + 6px); bottom:auto; left:calc(var(--tap) + var(--s-5)); right:calc(var(--tap) + var(--s-5)); padding:var(--s-1) var(--s-3); min-height:var(--tap); display:flex; align-items:center; justify-content:center; line-height:1.25; pointer-events:none; }
+.sheet:not(.out) ~ .toast .toast-undo { flex:none; margin-left:var(--s-2); padding:0 var(--s-1); }
+/* Lebensmittel: „Passt zu Primal“ und Hinweis zu kleinen Mengen */
+.ffit { width:fit-content; margin:calc(-1 * var(--s-2)) auto var(--s-3); color:var(--accent-text); font-size:var(--fs-s); font-weight:700; }
+.fsmall { text-align:center; margin:calc(-1 * var(--s-1)) 0 var(--s-3); } .fsmall:empty { display:none; }
 .wo-cup{font-size:3rem;line-height:1.2}
 
 /* Rezepte („Was passt heute noch?“) */

@@ -88,14 +88,14 @@ function dishItems(d){ return (d.items||[]).map(m=>({m,p:sugFood(m.id)})).filter
 function dishSum(L){ return L.reduce((a,{m,p})=>{ const l=line(p,m.portion); a.kcal+=l.kcal; a.protein+=l.protein; return a; },{kcal:0,protein:0}); }
 function dishRow(d){ const L=dishItems(d), s=dishSum(L); if(!L.length) return "";
   return `<div class="yrow"><button class="grow ynm" data-act="open" data-type="dish" data-id="${d.id}"><b class="notr">${esc(d.name)}</b><div class="sub">${L.length} Lebensmittel</div></button>${kcOrP(Math.round(s.kcal),s.protein)}<button class="yplus" data-act="dish-add" data-id="${d.id}" aria-label="${esc(d.name)} hinzufügen">+</button></div>`; }
-function dishBlock(q){ const n=q?NORM(q):"", L=dishes().filter(d=>!n||NORM(d.name).includes(n)).map(dishRow).filter(Boolean); return L.length?`<div class="ylabel">Deine Mahlzeiten</div>${L.join("")}`:""; }
+function dishBlock(q,max){ const n=q?NORM(q):"", L=dishes().filter(d=>!n||NORM(d.name).includes(n)).map(dishRow).filter(Boolean).slice(0,max||DISH_MAX); return L.length?`<div class="ylabel">Deine Mahlzeiten</div>${L.join("")}`:""; }
 function dishSheet(id){ const d=dishes().find(x=>x.id===id); if(!d) return ""; const L=dishItems(d), s=dishSum(L);
   return `<h2 class="notr">${esc(d.name)}</h2><p class="sub">${showKcal()?Math.round(s.kcal)+" kcal · ":""}${Math.round(s.protein)} g Protein</p>
     ${L.map(({m,p})=>`<div class="li"><b>${esc(p.name)}</b><div class="sub notr">${esc(amtTxt(p,m))}</div></div>`).join("")}
     <div class="gap"></div><button class="pill primary" data-act="dish-add" data-id="${d.id}">Eintragen</button>
     <div class="gap"></div><button class="pill ghost w-full t-bad" data-act="dish-del" data-id="${d.id}">${ui.dishDel===d.id?"Wirklich löschen?":"Löschen"}</button>`; }
 function dishSaveSheet(){ const slot=SLOTS.find(s=>s.id===ui.addSlot)||SLOTS[0], L=day().meals.filter(m=>m.slot===slot.id).map(m=>({m,p:sugFood(m.id)})).filter(x=>x.p);
-  return `<h2>Als Mahlzeit speichern</h2><p class="sub">Beim nächsten Mal trägst du alles mit einem Tippen ein. Du findest sie unter Favoriten.</p>
+  return `<h2>Als Mahlzeit speichern</h2><p class="sub">Beim nächsten Mal trägst du alles mit einem Tippen ein. Du findest sie oben beim Hinzufügen.</p>
     <div class="field"><label for="dish-name">Name</label><input id="dish-name" maxlength="50" autocomplete="off" placeholder="z. B. Mein Standard-Frühstück"></div>
     <p class="sub notr">${L.map(x=>esc(x.p.name)).join(", ")}</p>
     <div class="gap"></div><button class="pill primary" data-act="dish-save">Speichern</button>`; }
@@ -126,8 +126,9 @@ function scanTopIds(){ return scanFilter()==="fav"?new Set(favList().map(p=>p.id
 // Filter „Alle“: Vorschläge oben (nur ohne Suchtext)
 function sugBlock(){
   const slot=ui.addSlot||"snack", list=foodSuggest(slot);
-  if(!list.length) return "";
-  return `<div class="ylabel">Oft gegessen</div>${list.map(s=>sugRow(s.food,s.amt)).join("")}<div class="ylabel">${startLabel()}</div>`;
+  const own=dishBlock("",5);   // eigene Mahlzeiten auch hier, nicht nur unter „Favoriten“
+  if(!list.length) return own?`${own}<div class="ylabel">${startLabel()}</div>`:"";
+  return `${own}<div class="ylabel">Oft gegessen</div>${list.map(s=>sugRow(s.food,s.amt)).join("")}<div class="ylabel">${startLabel()}</div>`;
 }
 // IDs, die schon oben vorgeschlagen werden (damit sie in der Liste darunter nicht doppelt stehen)
 function sugIds(){ return new Set(foodSuggest(ui.addSlot||"snack").map(s=>s.food.id)); }
