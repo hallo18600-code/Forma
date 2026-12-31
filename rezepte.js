@@ -136,7 +136,7 @@ function rzFor(x,slot,A){
   const r=x.r, tr=x.tr||(x.tr=rzTraits(x)), T=k=>tr.some(t=>t.k===k), g=ids=>x.L.reduce((n,i)=>n+(ids.includes(i.f.id)?i.g:0),0), W=[], milk=g(RZ_IN.Milch.filter(k=>k!=="g-butter"&&k!=="g-parmesan")), salt=x.L.reduce((n,i)=>n+(+i.f.salt||0)*i.g/100,0);
   let c=0; const add=(n,t)=>{ c+=n; if(t&&n<0) W.push([n,t]); };
   if(A.primal){ if(rzHas(r,"Fleisch")||rzHas(r,"Fisch")||rzHas(r,"Ei")||rzHas(r,"Krebstiere")) add(-1); if(g(["reis","g-mais","g-quinoa-gekocht"])>40) add(2.4);
-    if(A.art==="Animal-based"){ if(milk>=60&&!A.pickel) add(-.6); if(r.z.some(z=>RZ_FRUIT.includes(z[0]))) add(-1,"Mit Obst, passt zu Animal-based"); const v=g(RZ_GREEN.filter(i=>!RZ_FRUIT.includes(i))); if(v>150) add(Math.min(1.8,(v-150)/90)); if(g(RZ_KART)>60) add(2.6); }
+    if(A.art==="Animal-based"){ if(milk>=60&&!A.pickel) add(-.6); if(r.z.some(z=>RZ_FRUIT.includes(z[0]))) add(-1,"Mit Obst, passt zu Animal-based"); const v=g(RZ_GREEN.filter(i=>!RZ_FRUIT.includes(i))); if(v>150) add(Math.min(1.8,(v-150)/90)); if(g(RZ_KART)>60) add(4.2); }
     if(A.art==="Low Carb"){ if(x.s.c<=20) add(-1.3,"Wenig Kohlenhydrate"); else if(x.s.c>35) add(Math.min(3,(x.s.c-35)/14)); } }
   if(A.proc&&!r.z.some(z=>RZ_FERT.includes(z[0]))) add(-.8,"Nur unverarbeitete Zutaten");
   if(A.tief&&slot!=="snack"){ if(T("slow")) add(-1.5,"Langsame Carbs, weil du nach dem Essen oft müde bist"); else if(x.s.c>=50&&x.s.b<8) add(.9); }
@@ -214,10 +214,11 @@ const RZ_DRY={reis:.33,"g-vollkornnudeln-gekocht":.37,"g-quinoa-gekocht":.29,lin
 const rzFood=id=>BASE_FOODS.find(f=>f.id===id);
 const rzStep=g=>g<20?1:g<60?5:10;
 // Zutatenliste mit Faktoren je Rolle → [{f,g,u,q}], gerundet auf küchentaugliche Mengen
+const RZ_OEL=["g-olivenol","g-kokosol","g-butter"];
 function rzItem([id,n,role,st],k){
   const f=rzFood(id), x=n*k;
   if(st){ const u=unitsFor(f).find(y=>y.d&&y.k!=="g")||{g:60,k:"g"}, q=Math.min(id==="ei"?4:3,Math.max(1,Math.round(x))); return {f,g:Math.round(u.g*q),u:u.k,q,role}; }
-  const s=rzStep(x), g=Math.max(s,Math.round(x/s)*s); return {f,g:RZ_IN.Fleisch.includes(id)||RZ_IN.Fisch.includes(id)?Math.min(250,g):RZ_KART.includes(id)?Math.min(550,g):RZ_REIS.includes(id)||id==="g-vollkornnudeln-gekocht"?Math.min(400,g):g,role};   // Fleisch und Fisch höchstens 250 g pro Portion, Kartoffeln 550 g, Reis und Nudeln gekocht 400 g
+  const s=rzStep(x), g=Math.max(s,Math.round(x/s)*s); return {f,g:RZ_IN.Fleisch.includes(id)||RZ_IN.Fisch.includes(id)?Math.min(250,g):RZ_KART.includes(id)?Math.min(550,g):RZ_REIS.includes(id)||id==="g-vollkornnudeln-gekocht"?Math.min(400,g):RZ_OEL.includes(id)?Math.min(35,g):g,role};   // Fleisch und Fisch höchstens 250 g pro Portion, Kartoffeln 550 g, Reis und Nudeln gekocht 400 g, Öl und Butter 35 g
 }
 function rzScale(r,k){ return r.z.map(z=>rzItem(z,k[z[2]]||1)); }
 function rzSum(L){ return L.reduce((a,x)=>{ const l=line(x.f,x.g); a.kcal+=l.kcal; a.p+=l.protein; a.c+=l.carbs; a.f+=l.fat; a.b+=(+x.f.fiber||0)*x.g/100; a.g+=x.g; return a; },{kcal:0,p:0,c:0,f:0,b:0,g:0}); }
@@ -244,7 +245,7 @@ function rzFit(r,T,P,Fm){
 // Mahlzeit schon gegessen? Ein Apfel zum Abendessen zählt noch nicht als Abendessen (unter 40 % des üblichen Anteils)
 function rzDone(slot,d){ const sh=(slotShare(slot)||.1)*targets().kcal; return ((state.days[d||state.date]||{}).meals||[]).filter(m=>m.slot===slot).reduce((n,m)=>{ const f=foods().find(x=>x.id===m.id); return n+(f?line(f,m.portion).kcal:0); },0)>=sh*.4; }
 // Höchstmenge pro Mahlzeit. Wächst mit dem Bedarf, damit auch 3.500 kcal am Tag aufgehen
-const rzCap=(slot,k)=>slot!=="snack"&&rhythm()==="spaet"?Math.min(Math.max(850,k*.47),k*.5):slot==="snack"?rhythm()==="alle"?Math.min(Math.max(350,k*.14),k*.2):Math.min(Math.max(350,k*.24),k*.28):Math.min(Math.max(slot==="breakfast"?700:850,k*(slot==="breakfast"?.29:.35)),k*.45);
+const rzCap=(slot,k)=>slot!=="snack"&&rhythm()==="zwei"?Math.min(Math.max(850,k*.52),1900):slot!=="snack"&&rhythm()==="spaet"?Math.min(Math.max(850,k*.47),k*.5):slot==="snack"?rhythm()==="alle"?Math.min(Math.max(350,k*.14),k*.2):Math.min(Math.max(350,k*.24),k*.28):Math.min(Math.max(slot==="breakfast"?700:850,k*(slot==="breakfast"?.29:.35)),k*.45);
 // Anteil einer Mahlzeit am Tag: Standard aus SLOTS, ab 7 vollständigen Tagen so, wie du wirklich isst (z. B. kleines Frühstück)
 let SHARE_MEMO={k:"",v:null};
 function slotShare(id){

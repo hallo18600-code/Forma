@@ -152,8 +152,10 @@ function trainDue(){
   return Math.round((parseIso(state.date)-parseIso(last))/864e5)>=Math.max(1,Math.floor(7/f));
 }
 // Konkrete Kleinigkeiten, die eine Lücke im Essensplan füllen (passend zur Ernährung, übliche Portionen, höchstens drei Stück bzw. Portionen)
-function fillIdeas(gap){
-  const L=startFoods("snack",20).map(f=>{ const a=sugDefault(f), k=line(f,a.portion).kcal; if(k<40) return null; const q=Math.max(1,Math.min(3,Math.round(gap/k))); return {f,q,g:a.portion*q,u:a.u,d:Math.abs(gap-k*q)/gap,k:Math.round(k*q)}; })
-    .filter(x=>x&&x.g<=400&&x.k<=gap*1.25).sort((a,b)=>a.d-b.d).slice(0,3);
+// Nur Sachen, die man einfach so dazu isst (kein rohes Fleisch), zuerst das, was an Eiweiß, Kohlenhydraten oder Fett noch fehlt
+function fillIdeas(gap,need){
+  const w=need?[Math.max(0,need.p)*4,Math.max(0,need.c)*4,Math.max(0,need.f)*9]:[1,1,1], ws=w[0]+w[1]+w[2]||1, raw=id=>id!=="thunfisch"&&(RZ_IN.Fleisch.includes(id)||RZ_IN.Fisch.includes(id));
+  const L=startFoods("snack",60).filter(f=>!raw(f.id)&&!/\(roh\)|, roh|Rind|Lamm|Leber|Hähnchen|Pute|Lachs|Kartoffel|Reis|öl$|Öl|Butter|Talg|Schmalz/.test(f.name)).map(f=>{ const a=sugDefault(f), l=line(f,a.portion), k=l.kcal; if(k<40) return null; const q=Math.max(1,Math.min(3,Math.round(gap/k))), m=[l.protein*4,l.carbs*4,l.fat*9], ms=m[0]+m[1]+m[2]||1; return {f,q,g:a.portion*q,u:a.u,d:Math.abs(gap-k*q)/gap+m.reduce((n,x,z)=>n+Math.abs(x/ms-w[z]/ws),0)*.5,k:Math.round(k*q)}; })
+    .filter(x=>x&&x.g<=(x.k/x.g>5?60:400)&&x.k<=gap*1.25).sort((a,b)=>a.d-b.d).slice(0,3);
   return L.length?`<div class="zs-chips fill">${L.map(x=>`<span>${x.f.emoji||""} <span>${esc(x.f.name.replace(/ \(roh\)$/,""))}</span> · <span class="notr">${esc(amtTxt(x.f,x.u?{portion:x.g,u:x.u,q:x.q}:{portion:x.g}))}</span></span>`).join("")}</div>`:"";
 }

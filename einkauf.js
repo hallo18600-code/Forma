@@ -11,7 +11,7 @@ const EK_UNIT={ "g-zitrone":[80,"Stück"],"avocado":[150,"Stück"],"g-gurke":[30
   "g-kichererbsen":[240,"Dose","Dosen"],"g-weisse-bohnen":[240,"Dose","Dosen"],"g-kidneybohnen":[240,"Dose","Dosen"],"g-schwarze-bohnen":[240,"Dose","Dosen"],"g-mais":[240,"Dose","Dosen"],"thunfisch":[140,"Dose","Dosen"],
   "tofu":[200,"Packung","Packungen"],"g-feta":[200,"Packung","Packungen"],"g-mozzarella":[125,"Kugel","Kugeln"],"g-hummus":[200,"Becher"],"g-sahne":[200,"Becher"],"g-huttenkase":[200,"Becher"],"g-oliven":[150,"Glas","Gläser"],"g-gewurzgurken":[350,"Glas","Gläser"],"g-kokosraspel":[200,"Packung","Packungen"] };
 // Gewürze und Kräuter stehen nur im Kochtext, nicht in den Zutaten. Zum Prüfen mit anzeigen
-const EK_SPICE=["Petersilie","Basilikum","Dill","Minze","Koriander","Schnittlauch","Rosmarin","Thymian","Oregano","Ingwer","Zimt","Kurkuma","Kreuzkümmel","Paprikapulver","Currypulver"];
+const EK_SPICE=["Petersilie","Basilikum","Dill","Minze","Koriander","Schnittlauch","Rosmarin","Salbei","Thymian","Oregano","Ingwer","Zimt","Kurkuma","Kreuzkümmel","Paprikapulver","Currypulver"];
 const ekRnd=g=>g<30?Math.ceil(g/5)*5:g<100?Math.ceil(g/10)*10:Math.ceil(g/50)*50;
 const ekLiq=f=>f.liquid||["g-vollmilch","g-sojadrink"].includes(f.id);
 function ekClean(e){
@@ -20,11 +20,13 @@ function ekClean(e){
   e.miss=Array.isArray(e.miss)?e.miss.filter(x=>typeof x==="string").slice(-60):[];
   e.items=Array.isArray(e.items)?e.items.filter(x=>o(x)&&typeof x.t==="string"&&x.t.trim()).slice(-EK_MAX).map(x=>({i:String(x.i||uid()),t:x.t.trim().slice(0,60),got:!!x.got})):[];
 }
+// Neuer Plan: Frisches (Fleisch, Fisch, Beeren, Salat), das vor mehr als 3 Tagen gekauft wurde, zählt nicht mehr als da
+function ekFresh(e){ const old=addDays(todayIso(),-3), F=[...RZ_IN.Fleisch,...RZ_IN.Fisch,...RZ_IN.Krebstiere,"beeren","g-erdbeeren","g-himbeeren","g-brombeeren","g-salat","g-rucola","g-feldsalat","g-spinat","g-champignons"]; for(const id in e.buy) if(id!=="thunfisch"&&F.includes(id)&&e.buy[id].d<old) delete e.buy[id]; }
 // Mahlzeit gegessen: Verbrauchtes vom Gekauften abziehen (und merken, damit „Rückgängig“ es zurückgibt). Beim Doppelt-Kochen ist auch der nächste Mittag verbraucht.
 function ekUse(d,s,x,N){
   const e=epMem(), P=e.d[d][s], bt={}, warm=ekCooked(d,P), nx=(e.d[addDays(d,1)]||{}).lunch, both=s==="dinner"&&nx&&nx.rest&&nx.id===P.id, L=x.L.concat(both?((epDay(addDays(d,1)).X.lunch||{}).L||[]):[]);
-  if(!warm) L.forEach(i=>{ const h=e.buy[i.f.id]; if(!h) return;   // Reste von gestern sind schon abgezogen
-    const t=Math.min(h.g,i.g*e.pers); h.g-=t; bt[i.f.id]=(bt[i.f.id]||0)+t; if(h.g<1) delete e.buy[i.f.id]; });
+  if(!warm) L.forEach(i=>{ const id=i.f.id==="g-kartoffelpuree"?"kartoffel":i.f.id, h=e.buy[id]; if(!h) return;   // Reste von gestern sind schon abgezogen
+    const t=Math.min(h.g,i.g*e.pers); h.g-=t; bt[id]=(bt[id]||0)+t; if(h.g<1) delete e.buy[id]; });
   P.u=N[0].uid; P.us=N.map(m=>m.uid); P.bt=bt; delete P.back; if(both) nx.cook=P.us;
 }
 // Mahlzeit wieder aus dem Tagebuch gelöscht: Verbrauchtes kommt zurück (x.back). Doch wieder da („Rückgängig“): erneut abziehen
@@ -91,7 +93,7 @@ function ekAdd(e){
 // Aktionen der Liste. true = erledigt
 function ekAct(act,el,e){
   const id=el.dataset.id;
-  if(act==="ep-got"){ const x=[...epShop().G.flatMap(g=>g[1]),...epShop().done].find(y=>y.id===id); if(!x) return true; const was=(e.buy[id]||{}).was; if(x.got){ if(was) e.buy[id]={g:was,d:todayIso()}; else delete e.buy[id]; } else { const h=(e.buy[id]||{}).g||0; e.buy[id]=Object.assign({g:x.full,d:todayIso()},h>5?{was:h}:{}); } }
+  if(act==="ep-got"){ const x=[...epShop().G.flatMap(g=>g[1]),...epShop().done].find(y=>y.id===id); if(!x) return true; const was=(e.buy[id]||{}).was; if(x.got){ if(was&&x.g-was>Math.max(10,x.g*.12)) e.buy[id]={g:was,d:todayIso()}; else delete e.buy[id]; } else { const h=(e.buy[id]||{}).g||0; e.buy[id]=Object.assign({g:x.full,d:todayIso()},h>5?{was:h}:{}); } }
   else if(act==="ek-buy") e.miss=[...e.miss.filter(x=>x!==id),id];
   else if(act==="ek-own"){ const x=e.items.find(y=>y.i===id); if(x) x.got=!x.got; }
   else if(act==="ek-del"){ const i=e.items.findIndex(y=>y.i===id); if(i<0) return true; const x=e.items.splice(i,1)[0]; save(); toast("Entfernt",{fn:()=>{ epMem().items.splice(i,0,x); }}); return true; }

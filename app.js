@@ -1120,7 +1120,7 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="rz-have0"){ rzMem()[ui.rzPick==="no"?"nope":"have"]=[]; ui.rzMore=false; save(); }
   else if(act==="rz-fav"){ rzFav(el.dataset.id); save(); }
   else if(act==="rz-me"){ rzMeSet(el.dataset.k,el.dataset.v); ui.rzMore=false; ui.rzF=null; save(); }
-  else if(act==="rz-hide"){ const c=ui.rzCtx, old=JSON.stringify(epMem().d), hide=rzHide(el.dataset.id), back=()=>{ hide(); if(c) epMem().d=JSON.parse(old); }; if(c) epSwap(c.d,c.s); save(); openModal(c?"rz-plan":"rezepte"); toast("Wird nicht mehr vorgeschlagen",{fn:back}); return; }
+  else if(act==="rz-hide"){ const c=ui.rzCtx, old=JSON.stringify(epMem().d), hide=rzHide(el.dataset.id), back=()=>{ hide(); epMem().d=JSON.parse(old); }; epDrop(el.dataset.id); save(); openModal(c?"rz-plan":"rezepte"); toast("Wird nicht mehr vorgeschlagen",{fn:back}); return; }
   else if(act==="rz-allback"){ rzMem().no=[]; save(); }
   else if(act==="rz-pers"){ ui.rzP=+el.dataset.v||1; }
   else if(act==="rz-add"){ const pd=ui.rzCtx&&ui.rzCtx.d, n=rzAdd(el.dataset.id); if(!n) return; if(pd) state.date=pd; ui.modal=null; syncAuto(state.date); save(); toast("Im Tagebuch",addedUndo(n)); }

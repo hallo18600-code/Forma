@@ -70,7 +70,7 @@ function epCand(slot,g,c){
 }
 function epMakeDay(d,c,keep){
   const e=c.e, now=d===todayIso(), nx=rzNextSlot(), i0=nx==="snack"?3:EP_M.indexOf(nx), old=e.d[d]||{}, P={};
-  EP_M.forEach(s=>{ if(old[s]&&(epEaten(d,old[s])||ekCooked(d,old[s])||keep&&keep!==s)) P[s]=old[s]; });
+  EP_M.forEach(s=>{ if(old[s]&&(epEaten(d,old[s])||ekCooked(d,old[s])&&rzOk(epRec(old[s]),c.d)||keep&&keep!==s)) P[s]=old[s]; });
   const yest=(e.d[addDays(d,-1)]||{}).dinner; if(e.prep&&e.slots.includes("lunch")&&!P.lunch&&yest&&EP_PREP.includes(yest.id)&&!(now&&(i0>1||rzDone("lunch",d)))) P.lunch={id:yest.id,rest:1};
   const want=e.slots.filter(s=>!P[s]&&!(now&&(rzDone(s,d)||s!=="snack"&&EP_M.indexOf(s)<i0))&&epShare1(s)>=(s==="snack"?0:.06));
   want.forEach(s=>P[s]={id:RZ[0].id}); e.d[d]=P; const G=epGoal(d); want.forEach(s=>delete P[s]);
@@ -90,9 +90,9 @@ function epMakeDay(d,c,keep){
 }
 function epCtx(seed){ return {e:epMem(),m:rzMem(),d:dietCtx(),A:rzAsk(),Y:rzYou(),seed,use:{},buy:new Set(),H:rzMem().have,near:{ids:new Set(),main:new Set()}}; }
 function epMake(){
-  const e=epMem(), t=todayIso(), c=epCtx(String(Date.now())), alt=e.d; e.d={}; e.miss=[]; Object.keys(e.buy).forEach(id=>c.buy.add(id));   // was schon gekauft ist, wird bevorzugt verkocht
+  const e=epMem(), t=todayIso(), c=epCtx(String(Date.now())), alt=e.d; e.d={}; e.miss=[]; ekFresh(e); Object.keys(e.buy).forEach(id=>c.buy.add(id));   // was schon gekauft ist, wird bevorzugt verkocht
   // Gegessenes und schon gekochte Reste bleiben stehen
-  for(const d in alt){ const o={}; for(const s in alt[d]) if(epEaten(d,alt[d][s])||ekCooked(d,alt[d][s])) o[s]=alt[d][s]; if(Object.keys(o).length) e.d[d]=o; }
+  for(const d in alt){ const o={}; for(const s in alt[d]) if(epEaten(d,alt[d][s])||ekCooked(d,alt[d][s])&&rzOk(epRec(alt[d][s]),c.d)) o[s]=alt[d][s]; if(Object.keys(o).length) e.d[d]=o; }
   for(let i=0;i<e.n;i++) epMakeDay(addDays(t,i),c);
   if(e.n===1&&!e.d[t]) epMakeDay(addDays(t,1),c);   // heute ist schon alles gegessen: dann für morgen
 }
@@ -107,6 +107,10 @@ function epSwap(d,s){
 function epAdd(d,s){
   const x=epDay(d).X[s]; if(!x) return null; const N=rzMeals(x,s); if(!N.length) return null; day(d).meals.push(...N); delete epMem().d[d][s].skip; ekUse(d,s,x,N); rzMem().log.push({id:x.r.id,d,u:N[0].uid}); return N.map(m=>m.uid);
 }
+// Reste gibt es nur, wenn das Abendessen von gestern auch gekocht wird
+const epRest=(d,y)=>{ const q=addDays(d,-1), z=(epMem().d[q]||{}).dinner; return ekCooked(d,y)||!!(z&&z.id===y.id&&!epSkip(q,"dinner",z)); };
+// Rezept ausgeblendet: überall austauschen, wo es noch nicht gegessen oder gekocht ist
+function epDrop(id){ const D=epMem().d; epDays().forEach(d=>EP_M.forEach(s=>{ const x=(D[d]||{})[s]; if(x&&x.id===id&&!epEaten(d,x)&&!ekCooked(d,x)) epSwap(d,s); })); }
 // ---------- Anzeige ----------
 const EP_SWAP=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4L3 9.5M3 4v5.5h5.5M4 13a8 8 0 0 0 14.3 4l2.7-2.5M21 20v-5.5h-5.5"/></svg>`;
 const epLab=(d,long)=>d===todayIso()?"Heute":d===addDays(todayIso(),1)&&long?"Morgen":fmtD(parseIso(d),long?{weekday:"long"}:{weekday:"short"});
@@ -125,7 +129,7 @@ function epSheet(){
   const rows=EP_M.map(s=>{ const y=v.P[s]; if(!y) return ""; const r=epRec(y), x=v.X[s];
     if(!x&&!epEaten(d,y)) return `<div class="ep-row done">${rzImg(r,"rz-th",1)}<div class="grow"><span class="ep-l">${EP_N[s]}</span><b>${r.n}</b><span class="sub">${y.skip?"Weggelassen":"Du hast etwas anderes gegessen"}</span></div><button class="link" data-act="ep-skip" data-d="${d}" data-s="${s}">Doch essen</button></div>`;
     if(!x) return `<div class="ep-row done">${rzImg(r,"rz-th",1)}<div class="grow"><span class="ep-l">${EP_N[s]}</span><b>${r.n}</b><span class="sub">Eingetragen</span></div><span class="ep-ok" role="img" aria-label="Erledigt">✓</span></div>`;
-    return `<div class="ep-row"><button class="ep-open" data-act="open" data-type="rezept" data-id="${r.id}" data-pd="${d}" data-ps="${s}"><span class="ep-ph">${rzImg(r,"rz-th",1)}${x.score!=null?`<span class="score ${scoreClass(x.score)}" aria-label="Score ${x.score}">${x.score}</span>`:""}</span><span class="grow"><span class="ep-l">${EP_N[s]}${y.rest?` · <span>Von gestern</span>`:""}</span><b>${r.n}</b><span class="sub">${rzMeta(x)}</span></span></button><button class="ep-sw" data-act="ep-swap" data-d="${d}" data-s="${s}" aria-label="Anderes Rezept">${EP_SWAP}</button></div>`; }).join("");
+    return `<div class="ep-row"><button class="ep-open" data-act="open" data-type="rezept" data-id="${r.id}" data-pd="${d}" data-ps="${s}"><span class="ep-ph">${rzImg(r,"rz-th",1)}${x.score!=null?`<span class="score ${scoreClass(x.score)}" aria-label="Score ${x.score}">${x.score}</span>`:""}</span><span class="grow"><span class="ep-l">${EP_N[s]}${y.rest&&epRest(d,y)?` · <span>Von gestern</span>`:""}</span><b>${r.n}</b><span class="sub">${rzMeta(x)}</span></span></button><button class="ep-sw" data-act="ep-swap" data-d="${d}" data-s="${s}" aria-label="Anderes Rezept">${EP_SWAP}</button></div>`; }).join("");
   const nf=v.G.free.length;
   return `<button class="link rz-back" data-act="open" data-type="rezepte" data-keep="1">‹ <span>Alle Ideen</span></button><h2>Dein Essensplan</h2>
     ${D.length>1?`<div class="ep-days">${D.map(q=>`<button class="${q===d?"on":""}" data-act="ep-day" data-v="${q}" aria-pressed="${q===d}" aria-label="${fmtD(parseIso(q),{weekday:"long",day:"numeric",month:"long"})}"><span>${epLab(q)}</span><b>${parseIso(q).getDate()}</b></button>`).join("")}</div>`:`<p class="sub">${epLab(d,1)}</p>`}
@@ -134,7 +138,7 @@ function epSheet(){
     <div class="fcard ep-sum"><div class="ep-k"><div class="grow">${showKcal()?`<b>${de(Math.round(v.sum.kcal))}</b> <span class="sub">von ${de(Math.round(goal))} kcal</span>`:`<b>${Math.round(v.sum.p)} g Eiweiß</b>`}${v.free>0&&nf&&showKcal()?`<div class="sub">${de(Math.round(v.free))} kcal bleiben frei</div>`:""}</div>${v.score!=null?`<span class="score ${scoreClass(v.score)}" aria-label="Score ${v.score}">${v.score}</span>`:""}</div>
       ${showKcal()?`<div class="mbar ep-bar"><i style="width:${pc(v.sum.kcal,goal)}%"></i></div>`:""}
       <div class="macros">${[["Eiweiß",v.sum.p,t.protein,"protein"],["Kohlenhydrate",v.sum.c,t.carbs,"carbs"],["Fett",v.sum.f,t.fat,"fat"]].map(([n,a,b,c])=>`<div class="mac" style="--mc:var(--c-${c})"><span>${n}</span><div class="dotbar"><i style="width:${pc(a,b)}%"></i><b style="left:${Math.min(96,pc(a,b))}%"></b></div><b>${Math.round(a)} / ${b} g</b></div>`).join("")}</div></div>
-    ${showKcal()&&goal-v.sum.kcal>goal*.06?(now&&goal-v.sum.kcal>600?`<p class="sub ep-note">Für heute sind nur die Mahlzeiten geplant, die noch kommen.</p>`:`<p class="sub ep-note">Noch ${de(Math.round(goal-v.sum.kcal))} kcal offen. Iss noch etwas dazu.</p>${fillIdeas(goal-v.sum.kcal)}`):""}
+    ${showKcal()&&goal-v.sum.kcal>goal*.06?(now&&goal-v.sum.kcal>600?`<p class="sub ep-note">Für heute sind nur die Mahlzeiten geplant, die noch kommen.</p>`:`<p class="sub ep-note">Noch ${de(Math.round(goal-v.sum.kcal))} kcal offen. Iss noch etwas dazu.</p>${fillIdeas(goal-v.sum.kcal,{p:t.protein-v.sum.p,c:t.carbs-v.sum.c,f:t.fat-v.sum.f})}`):""}
     <div class="ep-list">${rows}</div>
     ${now?`<p class="sub ep-note">Isst du heute etwas anderes, passen sich die Mengen von selbst an.</p>`:""}
     <details class="fcard ep-new" ${ui.epNew?"open":""}><summary><b class="grow">Neu planen</b><span class="chev">›</span></summary>${epSetup()}</details>`;
