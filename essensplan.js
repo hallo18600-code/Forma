@@ -10,7 +10,7 @@ function epMem(){
   if(e.own==null&&Array.isArray(e.slots)&&e.slots.length<4) e.own=true;   // schon selbst gewählt (Stand vor dem Tagesrhythmus)
   e.slots=e.own&&Array.isArray(e.slots)?EP_M.filter(s=>e.slots.includes(s)):EP_M.filter(slotUsed); if(!e.slots.length) e.slots=EP_M.filter(slotUsed);
   ekClean(e); if(!o(e.d)) e.d={};
-  const t=todayIso(); for(const k in e.d){ if(!/^\d{4}-\d\d-\d\d$/.test(k)||k<t||!o(e.d[k])){ delete e.d[k]; continue; } for(const s in e.d[k]){ const x=e.d[k][s]; if(!EP_M.includes(s)||!o(x)||!RZ.some(r=>r.id===x.id)) delete e.d[k][s]; else { if(x.u&&k===t&&!epEaten(k,x)) ekUndo(e,x); if(x.g&&(!o(x.g)||!Object.values(x.g).every(n=>Number.isFinite(n)&&n>=0&&n<=800))) delete x.g; } } if(!Object.keys(e.d[k]).length) delete e.d[k]; }
+  const t=todayIso(); for(const k in e.d){ if(!/^\d{4}-\d\d-\d\d$/.test(k)||k<t||!o(e.d[k])){ delete e.d[k]; continue; } for(const s in e.d[k]){ const x=e.d[k][s]; if(!EP_M.includes(s)||!o(x)||!RZ.some(r=>r.id===x.id)) delete e.d[k][s]; else { if(x.u&&k===t&&!epEaten(k,x)) ekUndo(e,x); if(x.g&&(!o(x.g)||!Object.values(x.g).every(n=>Number.isFinite(n)&&n>=0&&n<=1000))) delete x.g; } } if(!Object.keys(e.d[k]).length) delete e.d[k]; }
   return e;
 }
 // Anteil am Tag. Eine selbst dazu gewählte Mahlzeit, die es im Tagesrhythmus nicht gibt, bekommt den üblichen Anteil
@@ -63,7 +63,8 @@ function epCand(slot,g,c){
     x.b=x.cost-(sc==null?60:sc)/22+rzFor(x,slot,c.A).c+epTaste(r,Y,d,m)+n*(slot==="breakfast"||slot==="snack"?.7:2)+(near.ids.has(r.id)?slot==="breakfast"||slot==="snack"?.6:1.5:0)+(main&&near.main.has(main)?.7:0)
       +ids.filter(i=>!buy.has(i)&&!H.includes((RZ_NAME[i]||{}).id)).length*.28+(H.length?rzNeed(r,H).w*3:0)+(e.prep&&slot==="dinner"&&!EP_PREP.includes(r.id)?1.2:0)+(sc!=null&&sc<55?1.5:0)+(slot==="breakfast"&&r.id==="steakei"&&!c.A.primal?1.2:0)+rzHash(seed+slot+r.id)*1.4;
     x.main=main; return x; }).filter(Boolean).sort((a,b)=>a.b-b.b);
-  return L.slice(0,7);
+  // Bei hohem Bedarf sind die Lieblinge oft zu klein: dann kommen zwei dazu, die satt genug machen
+  const ok=x=>x.s.kcal>=g.T*.93, V=L.slice(0,7); return V.filter(ok).length<2?V.concat(L.slice(7).filter(ok).slice(0,2)):V;
 }
 function epMakeDay(d,c,keep){
   const e=c.e, now=d===todayIso(), nx=rzNextSlot(), i0=nx==="snack"?3:EP_M.indexOf(nx), old=e.d[d]||{}, P={};
@@ -76,7 +77,7 @@ function epMakeDay(d,c,keep){
   want.forEach(s=>{ Z.kcal+=G.o[s].T; Z.p+=G.o[s].P; Z.f+=G.o[s].F; });
   Z.c=Math.max(20,(Z.kcal-Z.p*4-Z.f*9)/4);   // Kohlenhydrate: was nach Eiweiß und Fett übrig bleibt
   let best=null; const go=(i,L,b)=>{ if(i===C.length){ let k=0,p=0,f=0,cb=0,fb=0; const M=new Map(), I=new Set(); let dup=0; L.concat(fix).forEach((x,j)=>{ if(j<L.length){ k+=x.s.kcal; p+=x.s.p; f+=x.s.f; cb+=x.s.c; } fb+=x.s.b; const mn=rzMain(x.r); if(mn){ if(M.has(mn)) dup+=1.2; M.set(mn,1); } if(I.has(x.r.id)) dup+=4; I.add(x.r.id); });
-      const cost=b+Math.abs(k-Z.kcal)/Z.kcal*14+Math.max(0,Z.p-p)/Math.max(20,Z.p)*7+Math.max(0,p-Z.p*1.15)/Math.max(20,Z.p)*5+Math.max(0,Z.c*.92-cb)/Z.c*6+(c.A.art==="Low Carb"?Math.max(0,cb-Z.c*1.1)/Z.c*7:0)+Math.max(0,f-Z.f*1.2)/Math.max(15,Z.f)*3+Math.max(0,25-fb)*.05*(C.length>2?1:0)+Math.max(0,fb-48)*.05+dup; if(!best||cost<best.cost) best={cost,L}; return; }
+      const cost=b+Math.abs(k-Z.kcal)/Z.kcal*14+Math.max(0,Math.abs(k-Z.kcal)/Z.kcal-.04)*60+Math.max(0,Z.p-p)/Math.max(20,Z.p)*7+Math.max(0,p-Z.p*1.15)/Math.max(20,Z.p)*5+Math.max(0,Z.c*.92-cb)/Z.c*6+(c.A.art==="Low Carb"?Math.max(0,cb-Z.c*1.1)/Z.c*7:0)+Math.max(0,f-Z.f*1.2)/Math.max(15,Z.f)*3+Math.max(0,25-fb)*.05*(C.length>2?1:0)+Math.max(0,fb-48)*.05+dup; if(!best||cost<best.cost) best={cost,L}; return; }
     if(!C[i].length) return go(i+1,L.concat([]),b+3); C[i].forEach(x=>go(i+1,L.concat([Object.assign(x,{slot:want[i]})]),b+x.b*.6)); };
   if(want.length) go(0,[],0);
   (best?best.L:[]).forEach(x=>{ P[x.slot]={id:x.r.id}; });
