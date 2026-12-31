@@ -264,21 +264,22 @@ function coachData0(){
   // und Probleme mit eigenen Zahlen belegt
   if(full.length>=7){ try{
     const FM=SK_FM||skFoodMap(); let veg=0, soft=0, softSu=0, fish=0, dairy=0, late=0; const ds=[];
-    let alc=0, alcKc=0, sweet=0, sweetLate=0;
-    full.forEach(s=>{ const d=g(s); let vg=0, sf=false, fi=false, ev=0, tot=0, al=false, alK=0, sw=false, swL=false;
+    let alc=0, alcKc=0, sweet=0, sweetLate=0, fruit=0;
+    full.forEach(s=>{ const d=g(s); let vg=0, fr=0, sf=false, fi=false, ev=0, tot=0, al=false, alK=0, sw=false, swL=false;
       (d.meals||[]).forEach(m=>{ if(!m||!(m.portion>0)) return; const p=FM.get(m.id); if(!p||p.type==="sup"||p.type==="care") return; const c=(!p.hidden&&skinCat(p))||{}, k=(p.kcal||0)*m.portion/100;
         tot+=k; if(m.slot==="dinner"||m.slot==="snack") ev+=k;
         if(["veg","skinveg","fermentedveg"].includes(c.id)) vg+=m.portion;
+        if(["fruit","berries","banana","vitc"].includes(c.id)) fr+=m.portion;
         if(["softdrink","nectar","juice"].includes(c.id)&&(+p.sugar||0)>=5){ sf=true; softSu+=(+p.sugar)*m.portion/100; }
         if(["fattyfish","leanfish"].includes(c.id)) fi=true;
         if(c.id==="alcohol"&&m.portion>=150){ al=true; alK+=k; }
         if(["sweets","sugar","dessert"].includes(c.id)||(c.id&&!["fruit","berries","banana","driedfruit","dairy","kefir","protdairy"].includes(c.id)&&(+p.sugar||0)>=25)){ sw=true; if(m.slot==="dinner"||m.slot==="snack") swL=true; } });
       if(al){ alc++; alcKc+=alK; } if(sw){ sweet++; if(swL) sweetLate++; }
-      if(vg>=150) veg++; if(sf) soft++; if(fi) fish++; if(tot>0&&ev/tot>=0.5) late++;
+      if(fr>=200) fruit++; if(vg>=150) veg++; if(sf) soft++; if(fi) fish++; if(tot>0&&ev/tot>=0.5) late++;
       const x=skinDayInfo(s); if(x&&x.dairy) dairy++; if(x&&x.score!=null) ds.push(x.score); });
     const n=full.length;
     o.diet={n, veg, soft, softSu:soft?Math.round(softSu/soft):0, fish, fishWk:r1(fish/n*7), dairy, late, ds:ds.length>=5?Math.round(avg(ds)):null,
-      alc, alcKc:alc?Math.round(alcKc/alc):0, sweet, sweetLate};
+      fruit, alc, alcKc:alc?Math.round(alcKc/alc):0, sweet, sweetLate};
   }catch(e){} }
   // Training: Trainingstage pro Woche in den letzten 4 Wochen – nur, wenn die App schon so lange genutzt wird
   const used=Object.keys(state.days).filter(s=>{ const d=state.days[s]; return d&&((d.meals||[]).length||d.water>0||d.steps>0||d.sleep!=null||d.skin!=null); }).concat(state.workouts.map(w=>w.date)).sort()[0];
@@ -927,7 +928,7 @@ function gesundheitAdvice(a){
   // Tagebuch schlägt Fragebogen: Gemüse an ≥ 70 % der Tage → kein Tipp; zu selten → mit eigener Zahl
   const dt=coachData().diet, vegLow=dt?dt.veg<dt.n*0.7:(a.gemuese==="Selten"||a.gemuese==="1× am Tag");
   // Animal-based lässt Gemüse bewusst weg: keinen Widerspruch zum eigenen Plan, sondern den Ausgleich nennen
-  if(vegLow&&art==="Animal-based") g.push([tip("Obst 2× am Tag","Zwei Portionen Obst am Tag","Mit wenig Gemüse kommen Vitamin C und Ballaststoffe vor allem aus Obst, z. B. Beeren, Kiwi und Orangen.",{e:"🫐",w:46})]);
+  const obst=dt&&dt.fruit>=dt.n*.7; if(vegLow&&art==="Animal-based"){ if(!obst) g.push([tip("Obst 2× am Tag","Zwei Portionen Obst am Tag","Mit wenig Gemüse kommen Vitamin C und Ballaststoffe vor allem aus Obst, z. B. Beeren, Kiwi und Orangen.",{e:"🫐",w:46})]); }
   else if(vegLow) g.push([tip("Gemüse 2× am Tag","Mittags und abends eine Handvoll Gemüse",(dt?`Gemüse an ${dt.veg} von ${dt.n} eingetragenen Tagen. `:"")+"Liefert Ballaststoffe und Vitamine und macht satt.",dt?{data:1,w:45}:{w:a.gemuese==="Selten"?50:36})]);
   // Eingetragenes Wasser (mind. 5 Tage) geht vor der Angabe aus dem Fragebogen
   const cd=coachData(), lowW=cd.water?cd.water.v<glasses*0.75:a.wasser==="Unter 1 Liter";
@@ -941,6 +942,8 @@ function gesundheitAdvice(a){
   // Ungewollte Abnahme bei normalem oder niedrigem Gewicht (Ziel ist nicht Abnehmen): ansprechen statt übergehen
   { let an=null; try{ an=adaptAnalyze(); }catch(e){} const w=+lastWeight()||70, bm=w/Math.pow(state.profile.height/100,2);
     if(an&&an.ok&&!["lose","muscle"].includes(state.profile.goal)&&bm<25&&an.kgWeek<=-w*0.004) g.push([tip("Genug essen",`Auf ${de(targets().kcal)} kcal kommen`,`Zuletzt ${kgS(an.kgWeek,1)} kg pro Woche, obwohl Abnehmen nicht dein Ziel ist. Hält das an, lass es ärztlich abklären.`,{e:"⚖️",data:1,must:1})]); }
+  // Muskelziel, aber laut Tagebuch deutlich zu wenig gegessen
+  if(showKcal()&&cd.kcal&&cd.kcal.n>=4&&state.profile.goal==="muscle"&&cd.kcal.v<targets().kcal*.9) g.push([tip("Genug essen",`Ø ${de(cd.kcal.v)} statt ${de(targets().kcal)} kcal`,`Für Muskeln braucht dein Körper ein leichtes Plus. Einfach mehr davon: ${foodList([["Rindfleisch",!dc.noRed&&!!art],["Kartoffeln",art!=="Low Carb"&&art!=="Animal-based"],["Käse",!dc.noMilk],["Nüsse",!dc.noNuts],["Avocado"],["Bananen",art!=="Low Carb"]],3)}.`,{e:"🍽️",data:1,w:68})]);
   // Wasser an Trainingstagen
   const wt=cd.waterTrain; if(wt&&wt.train<=wt.rest-2) g.push([tip("Wasser beim Training",`An Trainingstagen Ø ${de(wt.train,1)} Gläser`,`An Ruhetagen ${de(wt.rest,1)}. Eine 0,5-l-Flasche zum Training mitnehmen.`,{e:"💧",data:1})]);
   // Alkohol und Süßes aus dem Tagebuch
@@ -953,7 +956,7 @@ function gesundheitAdvice(a){
   const softT=dt?`Softdrinks an ${dt.soft} von ${dt.n} eingetragenen Tagen, Ø ${dt.softSu} g Zucker. `:"";
   const softX=dt?{data:1,w:55}:{w:a.trink==="Täglich"?62:28};
   if(dt?dt.soft>=Math.max(2,dt.n*0.3):["Täglich","Manchmal"].includes(a.trink)) g.push([bloat?tip("Wasser statt Softdrink","Softdrink gegen stilles Wasser tauschen",softT+colaT,softX):tip("Sprudel statt Softdrink","Softdrink gegen Sprudel tauschen",softT+colaT,softX)]);
-  if(a.alk==="Mehrmals pro Woche"&&!(dg&&(dg.alc>=Math.max(3,dg.n*0.25)||!dg.alc))) g.push([tip("Mo–Do alkoholfrei","Montag bis Donnerstag alkoholfrei","Gut für Schlaf, Leber und Regeneration.",{w:60})]);
+  if(a.alk==="Mehrmals pro Woche"&&!(dg&&(dg.alc>=Math.max(3,dg.n*0.25)||!dg.alc))) g.push([tip("Alkoholfreie Abende","Mindestens 5 alkoholfreie Abende pro Woche","Gut für Schlaf, Leber und Regeneration.",{w:60})]);
   else if(a.alk==="Am Wochenende"&&!(dg&&!dg.alc)) g.push([tip("Alkohol am Wochenende","Am Wochenende höchstens an einem Abend Alkohol","Alkohol stört den Tiefschlaf und bringt zusätzliche Kalorien.",{e:"🍺",w:35})]);
   if(intol.includes("Gluten")) g.push([tip(null,"Vor glutenfrei: Zöliakie-Test","Ohne Gluten ist der Test sonst nicht aussagekräftig.",{must:1})]);
   if(a.stil==="Vegetarisch"){
@@ -1070,7 +1073,7 @@ function foodTips(id,a){
       const dS=coachData().diet, parts=[];
       if(dS&&dS.sweet>=dS.n*0.5&&!d.noSugar) parts.push(`Süßes an ${dS.sweet} von ${dS.n} Tagen`);
       if(dS&&dS.veg<dS.n*0.5) parts.push(`Gemüse an ${dS.veg} von ${dS.n} Tagen`);
-      out.push(tip("Echte Lebensmittel",d.noSugar?"Viel Obst, Gemüse und Protein":"Wenig Zucker, viel Obst, Gemüse und Protein",(parts.length?parts.join(", ")+". ":"")+"Die Haut erneuert sich ständig und braucht dafür Eiweiß, Vitamine und Mineralstoffe.",parts.length?{e:"🥗",data:1}:{e:"🥗"})); };
+      out.push(tip("Echte Lebensmittel",d.art==="Low Carb"?"Viel Gemüse und Protein":d.noSugar?"Viel Obst, Gemüse und Protein":"Wenig Zucker, viel Obst, Gemüse und Protein",(parts.length?parts.join(", ")+". ":"")+"Die Haut erneuert sich ständig und braucht dafür Eiweiß, Vitamine und Mineralstoffe.",parts.length?{e:"🥗",data:1}:{e:"🥗"})); };
   }
   if(id==="haare"){
     // Protein: mit eigenen Zahlen; ist es schon erreicht, steht es unter „✓ Läuft schon“ statt als Tipp
@@ -1184,7 +1187,8 @@ function coachToday(){
   else if(d.meals.length){ // Erwarteter Anteil bis jetzt (morgens nicht schon „zu wenig“ melden)
     const h=isToday?new Date().getHours():24, exp=h<11?0.25:h<15?0.5:h<19?0.75:1;
     if(tot.protein<t.protein*exp*0.6) hints.push({e:"🥚",t:`Protein ${Math.round(tot.protein)} / ${t.protein} g`,d:food,bar:pBar,go:"heute",rz:isToday&&"prot"}); }
-  if(isToday&&(d.water>0||coachData().water)&&new Date().getHours()>=14&&d.water<state.profile.waterTarget/2) hints.push({e:"💧",t:`Erst ${d.water} von ${state.profile.waterTarget} Gläsern`,d:"Jetzt ein Glas trinken",bar:d.water/state.profile.waterTarget,go:"heute"});
+  // Wasser nur als zweiter Hinweis, sonst stünde es abends jeden Tag oben
+  const water=isToday&&(d.water>0||coachData().water)&&new Date().getHours()>=14&&d.water<state.profile.waterTarget/2?{e:"💧",t:`Erst ${d.water} von ${state.profile.waterTarget} Gläsern`,d:"Jetzt ein Glas trinken",bar:d.water/state.profile.waterTarget,go:"heute"}:null;
   // Eigene Tipps, täglich ein anderer
   const cd=coachData(), pool=dayTips().map(x=>({e:x.t.e||tipIcon(x.t,x.id),t:x.t.title,d:kurz(x.t.detail),area:x.id,k:x.t.k||x.t.title}));
   if(!wo.length){
@@ -1199,6 +1203,7 @@ function coachToday(){
     else if(gapD>=(fq?Math.ceil(7/fq)+1:3)) pool.splice(gapD>7?1:0,0,{e:"🏋️",t:`${gapD} Tage kein Training`,d:"Eine kurze Einheit reicht",go:"sport"});   // lange Pause: nicht jeden Tag zuoberst
   }
   if(pool.length){ const n=Math.round(parseIso(state.date)/864e5)%pool.length; hints.push(...pool.slice(n).concat(pool.slice(0,n))); }
+  if(water) hints.splice(Math.min(1,hints.length),0,water);
   // Nur wenn es sonst nichts gibt: ans Eintragen erinnern
   if(!d.meals.length) hints.push({e:"🍽️",t:"Erste Mahlzeit eintragen",d:"Dann passen die Tipps zu deinem Tag",go:"heute"});
   if(d.sleep==null&&isToday) hints.push({e:"🌙",t:"Schlaf eintragen",d:"Wie lange hast du geschlafen?",go:"heute"});

@@ -123,20 +123,27 @@ function aiTyped(v){
 }
 // Beispieltexte passend zu Ernährung und Unverträglichkeiten. x = was drin ist (Schlüssel aus dietCtx, die das ausschließen)
 const AI_EXS=[
-  {t:"3 Eier in Butter, 200 g Ribeye und ein Glas Milch",s:["Primal"],x:["noEgg","noMilk","noRed"]},
+  {t:"3 Eier in Butter, 200 g Ribeye und ein Glas Milch",s:["Primal"],x:["noEgg","noMilk","noRed","spots"]},
+  {t:"3 Eier in Butter und 200 g Ribeye",s:["Primal"],x:["noEgg","noMilk","noRed","ohneSpots"]},
   {t:"2 Eier und eine Avocado",s:["Primal","Whole Foods"],x:["noEgg"]},
   {t:"2 Eier und ein Toast mit Butter",s:["std","Vegetarisch"],x:["noEgg","noMilk","noGluten"]},
   {t:"Teller Spaghetti Bolognese",s:["std"],x:["noRed","noGluten","noEgg"]},
   {t:"200 g Tofu mit Reis und Brokkoli",s:["Vegan"],x:["noSoy"]},
   {t:"Linseneintopf und ein Apfel",s:["Vegan","Vegetarisch"],x:[]},
   {t:"Skyr mit Heidelbeeren und Honig",s:["Primal","Whole Foods","std","Vegetarisch"],x:["noMilk","noSugar"]},
+  {t:"250 g Rinderhack mit Käse und ein Apfel",s:["Animal-based"],x:["noRed","noMilk"]},
+  {t:"200 g Ribeye und 2 Bananen",s:["Animal-based"],x:["noRed"]},
+  {t:"3 Eier in Butter",s:["Low Carb","Animal-based"],x:["noEgg","noMilk"]},
+  {t:"200 g Lachs mit Brokkoli",s:["Low Carb"],x:["noFish"]},
+  {t:"200 g Rindersteak mit Spinat",s:["Low Carb"],x:["noRed"]},
+  {t:"Hähnchenschenkel mit Avocado",s:["Low Carb"],x:["veg"]},
   {t:"200 g Lachs mit Kartoffeln",s:["Primal","Whole Foods","std"],x:["noFish"]},
   {t:"250 g Hähnchenbrust mit Reis",s:["std","Whole Foods"],x:["veg"]},
   {t:"200 g Rindersteak mit Spinat",s:["Primal","Whole Foods"],x:["noRed"]},
   {t:"Hähnchenschenkel mit Süßkartoffel",s:["Primal"],x:["veg"]},
   {t:"2 Bananen und ein Apfel",s:["Primal","Whole Foods","std","Vegetarisch","Vegan"],x:[]},
   {t:"Reis mit Brokkoli",s:["Vegan","Vegetarisch","std"],x:[]}];
-function aiEx(){ const d=dietCtx(), st=(((state.coach||{}).answers||{}).gesundheit||{}).stil, k=["Primal","Whole Foods","Vegetarisch","Vegan"].includes(st)?st:"std"; return AI_EXS.filter(e=>e.s.includes(k)&&!e.x.some(f=>d[f])).slice(0,3).map(e=>e.t); }
+function aiEx(){ const d=Object.assign({},dietCtx(),{spots:spots(),ohneSpots:!spots()}), a=primalArt(), st=a&&a!=="Klassisch"?a:(((state.coach||{}).answers||{}).gesundheit||{}).stil, k=["Primal","Animal-based","Low Carb","Whole Foods","Vegetarisch","Vegan"].includes(st)?st:"std"; return AI_EXS.filter(e=>e.s.includes(k)&&!e.x.some(f=>d[f])).slice(0,3).map(e=>e.t); }
 const aiExChips=()=>`<div class="opts">${aiEx().map(x=>{ const v=tr(x); return `<button class="chip" data-act="ai-ex" data-v="${esc(v)}">${esc(x)}</button>`; }).join("")}</div>`;
 // Beispielname in den Formularen: bei Primal und Whole Foods nichts Verarbeitetes vorschlagen
 function foodExName(){ const d=dietCtx(); return d.primal?(d.noRed?"Honig vom Imker":"Rinderhack vom Metzger"):d.noGluten?"Kartoffelsuppe":"Overnight Oats"; }
@@ -148,7 +155,7 @@ function aiRow(i,k){
   const gu=i.water||(unitsFor(i.food).find(x=>x.k==="g")||{}).ml?"ml":"g";
   const sub=i.water?`<span class="notr">${i.glasses} ${esc(uName("glas",i.glasses))}</span> · <span>zählt zum Wasser</span>`
     :`${i.txt?`<span class="notr">${esc(i.txt)}</span> · `:""}<span id="ai-k${k}">${showKcal()?aiK(i):aiP(i)}</span> ${showKcal()?"kcal":"g Protein"}`;
-  const main=`<span class="ai-emo">${i.water?"💧":esc(i.emoji)}</span><span class="ai-txt"><b>${esc(i.name)}</b><span class="sub">${sub}</span></span>${alts?`<span class="ai-chev" aria-hidden="true">${CHEV_DOWN}</span>`:""}`;
+  const main=`<span class="ai-emo">${i.water?"💧":esc(i.emoji)}</span><span class="ai-txt"><b>${esc(i.name)}</b><span class="sub">${sub}</span>${!i.water&&i.food?(m=>m?`<span class="sub ai-warn">⚠︎ <span>${esc(m)}</span></span>`:"")(missFit(i.food,i.grams)):""}</span>${alts?`<span class="ai-chev" aria-hidden="true">${CHEV_DOWN}</span>`:""}`;
   return `<div class="ai-row ${open?"open":""} ${fresh?"new":""}">
     ${alts?`<button class="ai-main" data-act="ai-alt" data-i="${k}" aria-expanded="${open}" aria-label="${esc(i.name)}: andere Auswahl">${main}</button>`:`<div class="ai-main">${main}</div>`}
     <label class="ai-g"><input class="aig" type="text" inputmode="decimal" value="${i.grams}" data-act="ai-g" data-i="${k}" aria-label="Menge in ${gu}" autocomplete="off"><span class="notr">${gu}</span></label>

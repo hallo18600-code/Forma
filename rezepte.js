@@ -104,20 +104,22 @@ const RZ_FERT=["brot","g-knackebrot","g-vollkornnudeln-gekocht","tofu","g-sojadr
 function rzAsk(){
   const A=state.coach.answers||{}, g=A.gesundheit||{}, h=A.haut||{}, l=A.aussehen||{}, arr=x=>[].concat(x||[]), m=arr(g.meiden), st=arr(h.stoert), p=state.profile;
   return { stil:g.stil||"", primal:g.stil==="Primal", art:primalArt(), proc:g.stil==="Whole Foods"||m.includes("Fertigprodukte"), sugar:m.includes("Zucker"),
-    tief:g.energie==="Tief nach dem Essen", muede:g.energie==="Ständig müde", veg:g.gemuese==="Selten", bauch:g.bauch==="Oft",
+    tief:g.energie==="Tief nach dem Essen", muede:g.energie==="Ständig müde", veg:g.gemuese==="Selten"&&primalArt()!=="Animal-based", bauch:g.bauch==="Oft",
     pickel:st.includes("Unreinheiten"), haut:st.some(x=>["Trockenheit","Wirkt stumpf","Erste Fältchen"].includes(x)), salz:l.bloat==="Oft"||arr(l.abend).includes("Salziges / Fast Food"),
     satt:p.goal==="lose"||arr(l.ziel).includes("Weniger Bauchfett"), kraft:p.goal==="muscle"||arr(l.ziel).includes("Mehr Muskeln"), frueh:(A.schlaf||{}).aufzeit==="Vor 6 Uhr", eisen:p.sex==="w"&&(+p.age||30)<50 };
 }
 // Passt das Gericht nicht zur gewählten Ernährung? Primal: kein Getreide, keine Hülsenfrüchte, kein Soja. Unverarbeitet: keine verarbeiteten Hauptzutaten
-const rzClash=(r,A)=>A.primal&&r.z.some(z=>RZ_GRAIN.includes(z[0])||RZ_LEG.includes(z[0])||RZ_IN.Soja.includes(z[0]))||A.proc&&r.z.some(z=>RZ_FERT.includes(z[0])&&(z[2]==="p"||z[2]==="c"||z[1]>=50));
+// Animal-based und Low Carb: auch kein Reis, Mais und Quinoa. Low Carb: keine Kartoffeln
+const RZ_REIS=["reis","g-mais","g-quinoa-gekocht"], RZ_KART=["kartoffel","g-kartoffelpuree","g-susskartoffel"];
+const rzClash=(r,A)=>A.primal&&r.z.some(z=>RZ_GRAIN.includes(z[0])||RZ_LEG.includes(z[0])||RZ_IN.Soja.includes(z[0]))||(A.art==="Animal-based"||A.art==="Low Carb")&&r.z.some(z=>RZ_REIS.includes(z[0]))||A.art==="Low Carb"&&r.z.some(z=>RZ_KART.includes(z[0]))||A.proc&&r.z.some(z=>RZ_FERT.includes(z[0])&&(z[2]==="p"||z[2]==="c"||z[1]>=50));
 // Unpassende fallen weg, solange mindestens zwei andere übrig bleiben (z. B. Primal mit vielen Allergien)
 function rzStyle(L,A){ if(!A.primal&&!A.proc) return L; const G=L.filter(x=>!rzClash(x.r||x,A)); return G.length>=2?G:L; }
 // Punkte für und gegen ein Gericht aus den Antworten (c: kleiner ist besser), dazu die Gründe zum Anzeigen
 function rzFor(x,slot,A){
   const r=x.r, tr=x.tr||(x.tr=rzTraits(x)), T=k=>tr.some(t=>t.k===k), g=ids=>x.L.reduce((n,i)=>n+(ids.includes(i.f.id)?i.g:0),0), W=[], milk=g(RZ_IN.Milch.filter(k=>k!=="g-butter"&&k!=="g-parmesan")), salt=x.L.reduce((n,i)=>n+(+i.f.salt||0)*i.g/100,0);
   let c=0; const add=(n,t)=>{ c+=n; if(t&&n<0) W.push([n,t]); };
-  if(A.primal){ if(rzHas(r,"Fleisch")||rzHas(r,"Fisch")||rzHas(r,"Ei")||rzHas(r,"Krebstiere")) add(-1); if(g(["reis","g-mais","g-quinoa-gekocht"])>40) add(1.2);
-    if(A.art==="Animal-based"){ if(milk>=60&&!A.pickel) add(-.6); if(r.z.some(z=>RZ_FRUIT.includes(z[0]))) add(-.6,"Mit Obst, passt zu Animal-based"); }
+  if(A.primal){ if(rzHas(r,"Fleisch")||rzHas(r,"Fisch")||rzHas(r,"Ei")||rzHas(r,"Krebstiere")) add(-1); if(g(["reis","g-mais","g-quinoa-gekocht"])>40) add(2.4);
+    if(A.art==="Animal-based"){ if(milk>=60&&!A.pickel) add(-.6); if(r.z.some(z=>RZ_FRUIT.includes(z[0]))) add(-1,"Mit Obst, passt zu Animal-based"); const v=g(RZ_GREEN.filter(i=>!RZ_FRUIT.includes(i))); if(v>150) add(Math.min(1.8,(v-150)/90)); if(g(RZ_KART)>60) add(2.6); }
     if(A.art==="Low Carb"){ if(x.s.c<=20) add(-1.3,"Wenig Kohlenhydrate"); else if(x.s.c>35) add(Math.min(3,(x.s.c-35)/14)); } }
   if(A.proc&&!r.z.some(z=>RZ_FERT.includes(z[0]))) add(-.8,"Nur unverarbeitete Zutaten");
   if(A.tief&&slot!=="snack"){ if(T("slow")) add(-1.5,"Langsame Carbs, weil du nach dem Essen oft müde bist"); else if(x.s.c>=50&&x.s.b<8) add(.9); }
@@ -147,13 +149,13 @@ function rzMeBar(){
 function rzMeSheet(){
   const G=(state.coach.answers||{}).gesundheit||{}, Q=coachQuiz("gesundheit"), n=rzMem().nope.length;
   return `<button class="link rz-back" data-act="open" data-type="rezepte" data-keep="1">‹ <span>Alle Ideen</span></button><h2>Passt zu dir</h2><p class="sub">Danach richten sich Ideen, Essensplan und Bewertungen. Dein Ziel und deine Haut-, Schlaf- und Aussehen-Antworten zählen auch mit.</p>
-    ${["stil","intol","meiden","gemuese","energie","bauch"].map(k=>{ const q=Q.find(x=>x.k===k), on=[].concat(G[k]||[]); return q?`<b class="rz-gt">${q.q}</b><div class="yfilter rz-mq">${q.opts.map(o=>`<button class="${on.includes(o)?"on":""}" data-act="rz-me" data-k="${k}" data-v="${esc(o)}" aria-pressed="${on.includes(o)}">${(q.emo||{})[o]?`<span aria-hidden="true">${q.emo[o]}</span>`:""}<span>${o}</span></button>`).join("")}</div>`:""; }).join("")}
+    ${["stil","art","intol","meiden","gemuese","energie","bauch"].filter(k=>k!=="art"||primalArt()).map(k=>{ const q=Q.find(x=>x.k===k), on=[].concat(k==="art"?primalArt():G[k]||[]); return q?`<b class="rz-gt">${q.q}</b><div class="yfilter rz-mq">${q.opts.map(o=>`<button class="${on.includes(o)?"on":""}" data-act="rz-me" data-k="${k}" data-v="${esc(o)}" aria-pressed="${on.includes(o)}">${(q.emo||{})[o]?`<span aria-hidden="true">${q.emo[o]}</span>`:""}<span>${o}</span></button>`).join("")}</div>`:""; }).join("")}
     <button class="rz-have" data-act="open" data-type="rz-zutaten" data-pick="no"><span class="grow"><b>Zutaten, die du nicht magst</b><span class="sub">${n?`${n} ausgeschlossen`:"Keine ausgeschlossen"}</span></span><span class="chev">›</span></button>
     <div class="rz-foot"><button class="pill primary" data-act="open" data-type="rezepte" data-keep="1">Fertig</button></div>`;
 }
 function rzMeSet(k,v){
   const A=state.coach.answers.gesundheit||(state.coach.answers.gesundheit={}), q=coachQuiz("gesundheit").find(x=>x.k===k); if(!q||!q.opts.includes(v)) return;
-  if(q.multi) A[k]=toggleMulti(A[k],v,q.none,q.pick); else if(A[k]===v&&k!=="stil") delete A[k]; else A[k]=v;
+  if(q.multi) A[k]=toggleMulti(A[k],v,q.none,q.pick); else if(A[k]===v&&!["stil","art"].includes(k)) delete A[k]; else A[k]=v;
   if(k==="stil"&&["Vegan","Vegetarisch"].includes(v)||k==="intol"&&[].concat(A.intol||[]).includes("Fisch")) state.profile.fish="wenig";
 }
 function rzOk(r,d){
@@ -210,7 +212,7 @@ const RZ_KB={p:RZ_K.p,c:rzRange(.6,2.45,.1),f:rzRange(.5,2.1,.3),v:[1.4]};
 // Beste Mengen für Ziel-kcal T, Ziel-Eiweiß P und Fett-Rahmen Fm: nah an den kcal, genug Eiweiß, aber immer noch dasselbe Gericht.
 // Jede Rolle wird einmal je Stufe gerechnet, danach nur noch addiert (schnell, auch bei vielen Rezepten).
 function rzFit(r,T,P,Fm){
-  const K=T>1100?RZ_KC:T>850?RZ_KB:RZ_K;
+  const K=T>1100||T>650&&["Animal-based","Low Carb"].includes(primalArt())?RZ_KC:T>850?RZ_KB:RZ_K;
   const by={}; for(const role of ["p","c","f","v"]){ const Z=r.z.filter(z=>z[2]===role); by[role]=(Z.length?K[role]:[1]).map(k=>({k,s:rzSum(Z.map(z=>rzItem(z,k)))})); }
   const v=by.v[0].s; let best=null;
   for(const p of by.p) for(const c of by.c) for(const f of by.f){
@@ -223,7 +225,7 @@ function rzFit(r,T,P,Fm){
   const L=rzScale(r,best.k); return {r,L,s:rzSum(L),cost:best.cost};
 }
 // Mahlzeit schon gegessen? Ein Apfel zum Abendessen zählt noch nicht als Abendessen (unter 40 % des üblichen Anteils)
-function rzDone(slot){ const sh=slotShare(slot)*targets().kcal; return day().meals.filter(m=>m.slot===slot).reduce((n,m)=>{ const f=foods().find(x=>x.id===m.id); return n+(f?line(f,m.portion).kcal:0); },0)>=sh*.4; }
+function rzDone(slot,d){ const sh=(slotShare(slot)||.1)*targets().kcal; return ((state.days[d||state.date]||{}).meals||[]).filter(m=>m.slot===slot).reduce((n,m)=>{ const f=foods().find(x=>x.id===m.id); return n+(f?line(f,m.portion).kcal:0); },0)>=sh*.4; }
 // Höchstmenge pro Mahlzeit. Wächst mit dem Bedarf, damit auch 3.500 kcal am Tag aufgehen
 const rzCap=(slot,k)=>slot!=="snack"&&rhythm()==="spaet"?Math.min(Math.max(850,k*.47),k*.5):slot==="snack"?rhythm()==="alle"?Math.min(Math.max(350,k*.14),k*.2):Math.min(Math.max(350,k*.24),k*.28):Math.min(Math.max(slot==="breakfast"?700:850,k*(slot==="breakfast"?.29:.35)),k*.45);
 // Anteil einer Mahlzeit am Tag: Standard aus SLOTS, ab 7 vollständigen Tagen so, wie du wirklich isst (z. B. kleines Frühstück)
@@ -467,6 +469,7 @@ function rzDetail(id){
     ${ed?(x.all||x.L).map(i=>`<div class="rz-z ed ${i.g?"":"off"}"><span class="rz-nm">${RZ_EN[i.f.id]||esc(i.f.name)}</span><span class="rz-st"><button data-act="rz-step" data-id="${i.f.id}" data-v="-1" aria-label="Weniger" ${i.g?"":"disabled"}>−</button><b class="notr">${i.u&&i.u!=="g"?i.q+"×":de(i.g)+" g"}</b><button data-act="rz-step" data-id="${i.f.id}" data-v="1" aria-label="Mehr">+</button></span></div>`).join(""):x.L.map(i=>`<div class="rz-z"><span>${RZ_EN[i.f.id]&&(!i.u||LANG==="de"&&i.q*N>1)?RZ_EN[i.f.id]:esc(i.f.name)}${x.need&&RZ_NAME[i.f.id]&&x.need.miss.includes(RZ_NAME[i.f.id])?`<span class="rz-miss">Fehlt</span>`:""}</span><b><span class="notr">${esc(amt(i))}</span>${RZ_DRY[i.f.id]?` <small>ca. ${Math.max(5,Math.round(i.g*N*RZ_DRY[i.f.id]/5)*5)} g trocken</small>`:""}</b></div>`).join("")}
     <div class="row space rz-edr"><button class="link" data-act="rz-ed">${ed?"Fertig":"Mengen ändern"}</button>${chg?`<button class="link" data-act="rz-ed0">Zurücksetzen</button>`:""}</div>
     ${ed?"":epCook(plan,x)}
+    ${plan&&!ed?`<button class="link" data-act="ep-skip" data-d="${plan.d}" data-s="${plan.s}">Diese Mahlzeit weglassen</button>`:""}
     <b class="rz-h">So geht’s</b><ol class="rz-ol">${r.a.map(s=>`<li>${s}</li>`).join("")}</ol>
     ${inn.length?`<p class="sub"><span>Enthält:</span> ${inn.map(k=>`<span>${k}</span>`).join(", ")}</p>`:""}
     <p class="sub">Gewürze sind nicht mitgerechnet. Bei Allergien bitte die Packungen prüfen.</p>

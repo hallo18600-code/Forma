@@ -1110,7 +1110,7 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="rz-slot"){ ui.rzSlot=el.dataset.v; ui.rzMore=false; }
   else if(act==="rz-more"){ ui.rzMore=true; }
   else if(act==="rz-filter"){ const F=rzFs(), k=el.dataset.v; ui.rzF=F.includes(k)?F.filter(x=>x!==k):[...F,k]; ui.rzMore=false; }
-  else if(act==="rz-have"){ rzHaveToggle(el.dataset.v); save(); }
+  else if(act==="rz-have"){ rzHaveToggle(el.dataset.v); { const e=epMem(); e.miss=e.miss.filter(x=>x!==el.dataset.v); } save(); }
   else if(act==="rz-pick"){ ui.rzPick=el.dataset.v; }
   else if(act==="rz-step"){ rzStepBy(el.dataset.id,+el.dataset.v); }
   else if(act==="rz-ed"){ const id=(ui.modal||{}).payload; ui.rzEd=ui.rzEd&&ui.rzEd.id===id?Object.assign(ui.rzEd,{on:!ui.rzEd.on}):{id,g:{},on:true}; }
@@ -1119,10 +1119,10 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="rz-have0"){ rzMem()[ui.rzPick==="no"?"nope":"have"]=[]; ui.rzMore=false; save(); }
   else if(act==="rz-fav"){ rzFav(el.dataset.id); save(); }
   else if(act==="rz-me"){ rzMeSet(el.dataset.k,el.dataset.v); ui.rzMore=false; ui.rzF=null; save(); }
-  else if(act==="rz-hide"){ const c=ui.rzCtx, back=rzHide(el.dataset.id); if(c) epSwap(c.d,c.s); save(); openModal(c?"rz-plan":"rezepte"); toast("Wird nicht mehr vorgeschlagen",{fn:back}); return; }
+  else if(act==="rz-hide"){ const c=ui.rzCtx, old=JSON.stringify(epMem().d), hide=rzHide(el.dataset.id), back=()=>{ hide(); if(c) epMem().d=JSON.parse(old); }; if(c) epSwap(c.d,c.s); save(); openModal(c?"rz-plan":"rezepte"); toast("Wird nicht mehr vorgeschlagen",{fn:back}); return; }
   else if(act==="rz-allback"){ rzMem().no=[]; save(); }
   else if(act==="rz-pers"){ ui.rzP=+el.dataset.v||1; }
-  else if(act==="rz-add"){ const n=rzAdd(el.dataset.id); if(!n) return; ui.modal=null; syncAuto(state.date); save(); toast("Im Tagebuch",addedUndo(n)); }
+  else if(act==="rz-add"){ const pd=ui.rzCtx&&ui.rzCtx.d, n=rzAdd(el.dataset.id); if(!n) return; if(pd) state.date=pd; ui.modal=null; syncAuto(state.date); save(); toast("Im Tagebuch",addedUndo(n)); }
   else if(act==="undo-meal"){ const u=ui.undo; ui.undo=null; ui.toast=null; if(u&&u.fn){ u.fn(); save(); } else if(u&&u.uids){ const d=day(u.date); d.meals=d.meals.filter(x=>!u.uids.includes(x.uid)); if(u.water) d.water=Math.max(0,(d.water||0)-u.water); syncAuto(u.date); save(); } else if(u&&u.m){ day(u.date).meals.splice(Math.min(u.i,day(u.date).meals.length),0,u.m); syncAuto(u.date); save(); } }
   else if(act==="scan-tab"){ ui.scanTab=el.dataset.v==="fav"?"fav":"alle"; }
   else if(act==="fav"){ const on=favToggle(el.dataset.id); toast(on?"Zu den Favoriten":"Aus den Favoriten"); return; }

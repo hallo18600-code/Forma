@@ -5,10 +5,11 @@
 const PRIMAL_ART=["Klassisch","Animal-based","Low Carb"];
 function gesAns(){ return ((state.coach||{}).answers||{}).gesundheit||{}; }
 function primalArt(){ const g=gesAns(); return g.stil!=="Primal"?"":PRIMAL_ART.includes(g.art)?g.art:"Klassisch"; }
-// Anteil Fett an den Kalorien. Standard 28 %, Whole Foods 32 %, Primal 40 % (Fleisch, Eier und Milchprodukte bringen mehr Fett mit).
+// Anteil Fett an den Kalorien. Standard 28 %, Whole Foods 32 %, Primal 40 % (Fleisch, Eier und Milchprodukte bringen mehr Fett mit),
+// Animal-based 50 % (ohne Getreide und Kartoffeln kommen Kohlenhydrate nur aus Obst, Honig und Milch).
 // Viel Ausdauer: etwas weniger Fett, dafür mehr Kohlenhydrate.
 function fatShare(p){
-  const s=gesAns().stil, base=s==="Primal"?.40:s==="Whole Foods"?.32:.28;
+  const s=gesAns().stil, base=s==="Primal"?primalArt()==="Animal-based"?.50:.40:s==="Whole Foods"?.32:.28;
   return base-(p.trainType==="Ausdauer"&&["3–4× pro Woche","5× oder öfter"].includes(p.trainFreq)?.03:0);
 }
 // Low Carb: Kohlenhydrate rund ein Fünftel der Kalorien, mindestens 100 g am Tag. null = keine Vorgabe
@@ -17,8 +18,9 @@ function carbCap(kcal){ return primalArt()==="Low Carb"?Math.max(100,Math.round(
 // ---------- Mahlzeiten am Tag ----------
 const RHYTHM={
   alle:{l:"3 Mahlzeiten und Snacks",e:"🍽️",s:{breakfast:.25,lunch:.35,dinner:.30,snack:.10}},
-  drei:{l:"3 Mahlzeiten, kaum Snacks",e:"🥩",s:{breakfast:.28,lunch:.37,dinner:.35,snack:0}},
-  spaet:{l:"Ohne Frühstück",e:"⏳",s:{breakfast:0,lunch:.45,dinner:.43,snack:.12}} };
+  drei:{l:"3 Mahlzeiten, kaum Snacks",e:"🍳",s:{breakfast:.28,lunch:.37,dinner:.35,snack:0}},
+  spaet:{l:"Ohne Frühstück",e:"⏳",s:{breakfast:0,lunch:.45,dinner:.43,snack:.12}},
+  zwei:{l:"2 große Mahlzeiten",e:"🥩",s:{breakfast:0,lunch:.5,dinner:.5,snack:0}} };
 function rhythm(){ return RHYTHM[state.profile.rhythm]?state.profile.rhythm:"alle"; }
 function rhythmShare(){ return RHYTHM[rhythm()].s; }
 function slotUsed(id){ return rhythmShare()[id]>0; }
@@ -87,7 +89,9 @@ function eatPlan(){
   else if(g.stil==="Whole Foods"){ yes=F([["🥩 Rindfleisch",meat],["🍗 Hähnchen",!meat],["🥚 Eier",egg],["🐟 Fisch",fish],["🥔 Kartoffeln"],["🥬 Gemüse"],["🫐 Obst"],["🌰 Nüsse",nuts]]); no=["Fertigprodukte","Softdrinks","Süßes","Samenöle"]; }
   else { yes=F([["🍗 Hähnchen"],["🐟 Fisch",fish],["🥚 Eier",egg],["🥛 Skyr",milk],["🥔 Kartoffeln"],["🥣 Haferflocken",!d.noGluten],["🥬 Gemüse"],["🫐 Obst"]]); no=["Fertigprodukte","Softdrinks","Süßes"]; }
   m.filter(x=>x!=="Nichts"&&!no.includes(x)&&!(x==="Zucker"&&no.includes("Süßes"))).forEach(x=>no.push(x));
-  return {yes:yes.slice(0,7),no:no.slice(0,7)};
+  // In jeder Sprache groß anfangen (die Wörter stehen im Wörterbuch teils klein)
+  const up=x=>{ const m=x.match(/^(\p{Extended_Pictographic}\S*\s)(.*)$/u), E=m?m[1]:"", v=tr(m?m[2]:x); return `<span class="notr">${esc(E+cap(v))}</span>`; };
+  return {yes:yes.slice(0,7).map(up),no:no.slice(0,7).map(up),raw:yes.concat(no)};
 }
 function planTitle(){ const s=gesAns().stil, a=primalArt(); return !s||s==="Nichts Bestimmtes"?"Dein Essen":a&&a!=="Klassisch"?`${s} · ${a}`:s; }
 function eatCard(cls){
@@ -100,11 +104,21 @@ function eatCard(cls){
 // Unreinheiten: Trinkmilch hängt am ehesten damit zusammen, Joghurt und Käse weniger. Milch also nicht von selbst vorschlagen
 function spots(){ return [].concat(((state.coach.answers||{}).haut||{}).stoert||[]).includes("Unreinheiten"); }
 const FIT_STYLES=["Primal","Whole Foods","Vegetarisch","Vegan"];
+// Name für Anzeigen: bei Animal-based und Low Carb die Art statt pauschal „Primal“
+function fitName(){ const a=primalArt(), s=gesAns().stil; return a&&a!=="Klassisch"?a:FIT_STYLES.includes(s)?s:""; }
+// Was nicht zur gewählten Ernährung passt: Hinweise der Bewertung, Unverträglichkeiten und die Primal-Art (Menge zählt). Leer = passt
+const LC_FREE=/^(beeren|berries|protdairy|kefir|dairy|cheese|nuts|veg|skinveg|avocado)$/;
+function missFit(p,g){
+  const sc=scored(p), al=(sc.perso||[]).find(x=>/Unverträglichkeit/.test(x.src||"")), a=primalArt(); if(al) return al.t; if((sc.notes||[])[0]) return sc.notes[0];
+  if(a==="Animal-based"||a==="Low Carb"){ if(/\breis\b|risotto|reisgericht/.test(NORM(p.name||""))) return "Reis – passt nicht zu "+a; }
+  if(a==="Low Carb"&&!p.liquid){ const c=(+p.carbs||0)*g/100, k=rClassify(p); if(c>=25&&(+p.carbs||0)>=8&&!LC_FREE.test((k.cat||{}).id||"")) return `${Math.round(c)} g Kohlenhydrate – viel für Low Carb`; }
+  return "";
+}
 function planDay2(s){
-  const g=gesAns(), st=FIT_STYLES.includes(g.stil)?g.stil:"", mei=[].concat(g.meiden||[]).some(x=>x!=="Nichts"); if(!st&&!mei) return null;
+  const g=gesAns(), st=fitName(), some=k=>[].concat(g[k]||[]).some(x=>x!=="Nichts"&&x!=="Nein, alles okay"); if(!st&&!some("meiden")&&!some("intol")) return null;
   const d=state.days[s||state.date]; if(!d||!Array.isArray(d.meals)) return null;
   let all=0, ok=0; const bad=new Map();
-  d.meals.forEach(m=>{ const p=m&&m.portion>0&&foods().find(x=>x.id===m.id); if(!p||p.hidden) return; const k=Math.max(5,line(p,m.portion).kcal||0), n=(scored(p).notes||[])[0]; all+=k; if(n) bad.set(p.id,{p,n}); else ok+=k; });
+  d.meals.forEach(m=>{ const p=m&&m.portion>0&&foods().find(x=>x.id===m.id); if(!p||p.hidden) return; const k=Math.max(5,line(p,m.portion).kcal||0), n=missFit(p,m.portion); all+=k; if(n) bad.set(p.id,{p,n}); else ok+=k; });
   if(!all) return null;
   return {st, pct:Math.round(ok/all*100), bad:[...bad.values()]};
 }
@@ -116,13 +130,13 @@ function fitCard(f){
 }
 // ---------- Karte im Coach: der eigene Plan auf einen Blick ----------
 function coachPlanCard(){
-  const t=targets(), e=eatPlan(), w=planWeek(), st=gesAns().stil;
+  const t=targets(), e=eatPlan(), w=planWeek(), st=fitName();
   return `<div class="section"><h2>Dein Plan</h2><button class="link" data-act="open" data-type="rz-ich">Ändern</button></div>
     <div class="card zs"><div class="zs-h"><b>${planTitle()}</b><span class="sub">${goalName()}</span></div>
       <div class="zs-m">${[["Eiweiß",t.protein],["Kohlenhydrate",t.carbs],["Fett",t.fat]].map(([n,v])=>`<div><b>${v} g</b><span>${n}</span></div>`).join("")}</div>
       <div class="zs-chips y">${e.yes.map(x=>`<span>${x}</span>`).join("")}</div>
-      <div class="zs-l">Selten oder gar nicht</div><div class="zs-chips n">${e.no.map(x=>`<span>${x}</span>`).join("")}</div>
-      ${w?`<div class="zs-w">${FIT_STYLES.includes(st)?`Letzte 7 Tage: ${w.pct} % ${st}`:`Letzte 7 Tage: ${w.pct} % nach Plan`}</div><div class="mbar zs-bar"><i style="width:${w.pct}%"></i></div>`:""}</div>`;
+      <details class="zs-no"><summary>Selten oder gar nicht</summary><div class="zs-chips n">${e.no.map(x=>`<span>${x}</span>`).join("")}</div></details>
+      ${w?`<div class="zs-w">${st?`Letzte 7 Tage: ${w.pct} % ${st}`:`Letzte 7 Tage: ${w.pct} % nach Plan`}</div><div class="mbar zs-bar"><i style="width:${w.pct}%"></i></div>`:""}</div>`;
 }
 // ---------- Profil: Mahlzeiten am Tag ----------
 function rhythmSheet(){

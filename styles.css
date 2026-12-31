@@ -1492,3 +1492,6 @@ details.tip[open] .chev { transform:rotate(90deg); }
 .ek-own .ep-it.got .grow { text-decoration:none; } .ek-h { display:flex; justify-content:space-between; align-items:center; margin:var(--s-5) 0 var(--s-2); }
 .ek-x { flex:none; width:44px; height:44px; font-size:20px; color:var(--ink-2); } .ek-n { margin-top:var(--s-2); } .ek-b { flex-wrap:wrap; }
 .dsrow .bubble { flex:none; } .fill { margin-top:var(--s-2); }
+.section .ek-head { margin-left:auto; margin-right:var(--s-4); white-space:nowrap; } .ek-n1 { display:inline-block; min-width:20px; padding:1px 6px; border-radius:var(--r-full); background:var(--accent-soft); color:var(--on-accent-soft); text-align:center; font-size:12px; }
+.ai-warn { display:block; color:var(--on-warn-soft); }
+.zs-no { margin-top:var(--s-3); } .zs-no summary { min-height:44px; display:flex; align-items:center; font-size:var(--fs-s); color:var(--ink-2); cursor:pointer; list-style:none; } .zs-no summary::-webkit-details-marker { display:none; } .zs-no summary::after { content:"›"; margin-left:var(--s-2); transition:transform .2s; } .zs-no[open] summary::after { transform:rotate(90deg); }

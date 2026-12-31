@@ -20,7 +20,7 @@ function renderHeute(){
     </div>
     ${dayScoreRow()}
     ${adaptNote()||bkNote()}
-    <div class="section"><h2>Mahlzeiten</h2><button class="link" data-act="open" data-type="custom">Mehr</button></div>
+    <div class="section"><h2>Mahlzeiten</h2>${ekHead()}<button class="link" data-act="open" data-type="custom">Mehr</button></div>
     <div class="card meals">
       ${SLOTS.filter(slot=>slotUsed(slot.id)||d.meals.some(m=>m.slot===slot.id)).map(slot=>{
         const items=d.meals.filter(m=>m.slot===slot.id);
@@ -38,7 +38,7 @@ function renderHeute(){
       }).join("")}
       ${SLOTS.filter(slot=>!slotUsed(slot.id)&&!d.meals.some(m=>m.slot===slot.id)).map(slot=>`<button class="link meal-more" data-act="open" data-type="scan" data-slot="${slot.id}">+ <span>${slot.name}</span></button>`).join("")}
     </div>
-    ${rzRow()}${ekRow()}
+    ${rzRow()}
     ${dayBlock()}
   </div>`;
 }
