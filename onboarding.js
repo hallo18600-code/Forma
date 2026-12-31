@@ -282,7 +282,7 @@ function buildRoutine(){
     if(!Object.keys(A[t]||{}).length) return;
     // Haut-Frage im Ernährungsteil bekommt jeder: „Nichts Bestimmtes“ allein ist kein Grund für Skincare in der Routine
     if(t==="haut"&&!quizDone("haut")&&![].concat(A.haut.stoert||[]).some(x=>x!=="Nichts Bestimmtes")) return;
-    const r=coachAdvice(t).routine; if(r) c.push({id:"ob-"+t, topic:t, title:r.title, detail:r.detail, product:null, area:area[t]});
+    const r=coachAdvice(t).routine; if(r) c.push({id:"ob-"+t, topic:t, title:r.title, detail:r.detail, product:null, area:area[t], fine:!!r.ok});
   });
   // „Gewohnheiten“ gewählt: die beiden einfachen Alltagspunkte dazu (fallen weg, wenn ein Coach-Punkt sie schon abdeckt)
   const hab=(p.areas||[]).includes("Gewohnheiten");
@@ -292,9 +292,18 @@ function buildRoutine(){
   // Gewählte Bereiche und das Hauptziel zuerst (Energie = Schlaf + Ernährung, Haut-Ziel = Haut)
   const areas=(p.areas||[]).flatMap(a=>({"Körperpflege":["Aussehen"],"Ernährung":["Gesundheit"],Energie:["Schlaf","Gesundheit"]}[a]||[a]))
     .concat({skin:["Haut"],energy:["Schlaf","Gesundheit"],lose:["Aussehen"],muscle:["Aussehen"]}[p.goal]||[]);
-  c.sort((a,b)=>(areas.includes(b.area)?1:0)-(areas.includes(a.area)?1:0));
-  const max={"5 Minuten":2,"15 Minuten":4,"30 Minuten oder mehr":6}[p.routineTime]||3;
-  return noDupes(c).slice(0,max).map(({area,...r})=>r);
+  // Bereiche, in denen alles passt, ganz nach hinten
+  const rank=x=>(x.fine?2:0)+(areas.includes(x.area)?0:1);
+  c.sort((a,b)=>rank(a)-rank(b));
+  const max={"5 Minuten":2,"15 Minuten":4,"30 Minuten oder mehr":6}[p.routineTime]||3, own=x=>x.topic==="eigen", L=noDupes(c);
+  // Mehr Zeit angegeben: mit einfachen Punkten auffüllen, die noch kein Coach-Punkt abdeckt
+  const txt=L.map(x=>own(x)?x.title:rShort(x)).join(" "), more=[["ob-licht","10 Minuten Tageslicht",/licht|raus/i],["ob-dehnen","5 Minuten dehnen",/dehnen/i],["ob-lesen","10 Minuten lesen",/lesen/i]].filter(x=>!x[2].test(txt)).map(([id,title])=>({id,topic:"eigen",title,detail:"",product:null,area:"Gewohnheiten"}));
+  if(hab&&!L.some(own)&&more.length) L.push(more.shift());
+  const fill={"15 Minuten":3,"30 Minuten oder mehr":4}[p.routineTime]||0; while(L.length<fill&&more.length) L.push(more.shift());
+  let out=L.slice(0,max);
+  // „Gewohnheiten“ gewählt: mindestens ein eigener Punkt bleibt in der gekürzten Liste
+  if(hab&&!out.some(own)){ const k=L.find(own); if(k) out=out.slice(0,max-1).concat(k); }
+  return out.map(({area,fine,...r})=>r);
 }
 function renderObPlan(){
   const p=state.profile, t=targets(), rt=buildRoutine();
@@ -311,7 +320,7 @@ function renderObPlan(){
     ${safetyNote()}
     ${eatCard("obp")}
     <div class="card obp"><h3>⭐ Dein Score achtet auf</h3><div class="opts">${persoTags().map(x=>`<span class="chip">${esc(x)}</span>`).join("")}</div></div>
-    <div class="card obp"><h3>✅ Routine</h3>${rt.map(r=>`<div class="obp-li">${esc(rLabel(r))}</div>`).join("")}</div>
+    <div class="card obp"><h3>✅ Routine</h3>${rt.map(r=>`<div class="obp-li">${esc(rLabel(r))}${(x=>x?`<span class="sub">${esc(x)}</span>`:"")(rSub(r))}</div>`).join("")}</div>
     ${open.length?`<p class="sub obp-note">Später im Coach: ${open.join(", ")}</p>`:""}
     <div class="obp-2">
       <div class="card obp"><h3>🏋️ Training</h3><p>${plan}</p></div>
@@ -410,8 +419,10 @@ function obFinish(){
   if(!p.stepGoal||p.stepAuto){ p.stepGoal=stepGoalFor(); p.stepAuto=true; }
   if(!p.waterManual) p.waterTarget=waterGoal();
   // Routine: neu aus den Antworten, eigene Punkte bleiben erhalten
-  const own=(state.coach.routine||[]).filter(r=>!/^ob-|^u-s\d$/.test(r.id));
-  state.coach.routine=buildRoutine().concat(own); state.routineSeeded=true; if(!state.rStart) state.rStart=todayIso();
+  // Ein Coach-Bereich, der schon in der Routine ist, bleibt derselbe Punkt (nicht doppelt, alte Haken zählen weiter)
+  const old=state.coach.routine||[], fresh=buildRoutine().map(r=>{ const x=old.find(o=>r.topic==="eigen"?o.id===r.id&&o.own:o.topic===r.topic); return x?r.topic==="eigen"?x:{...r,id:x.id}:r; });
+  const own=old.filter(r=>(r.own||!/^ob-|^u-s\d$/.test(r.id))&&!fresh.some(x=>x.id===r.id));
+  state.coach.routine=fresh.concat(own); state.routineSeeded=true; if(!state.rStart) state.rStart=todayIso();
   if(obAutoPlan()) state.routines=[coachPlan(suggestPlanId())];
   if(first&&!state.ob.sups) state.stack=[];
   state.coach.skipped=OB_TOPICS.map(x=>x[0]).filter(t=>!quizDone(t));

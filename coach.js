@@ -212,6 +212,11 @@ const cap=t=>t?t[0].toUpperCase()+t.slice(1):"";
 const R_LABEL={haut:"Skincare", haare:"Haarpflege", schlaf:"Schlafroutine", aussehen:"Looksmaxxing", gesundheit:"Ernährung", sups:"Supplements"};
 function rLabel(r){ return R_LABEL[r.topic]||r.title; }
 function rShort(r){ if(["haut","haare","schlaf","aussehen","gesundheit"].includes(r.topic)){ try{ const x=coachAdvice(r.topic).routine; if(x&&x.short) return x.short; }catch(e){} } return r.title; }
+// Kleine zweite Zeile unter dem Namen: was der Punkt bei dieser Person heißt (höchstens zwei Stichworte)
+function rSub(r){
+  if(r.topic==="sups") return state.stack.map(id=>(SUPS.find(x=>x.id===id)||{}).name).filter(Boolean).slice(0,2).join(", ")+(state.stack.length>2?" …":"");
+  return R_LABEL[r.topic]?rShort(r).split(" · ").slice(0,2).join(", "):"";
+}
 // ---------- Aus deinen Einträgen ----------
 // Echte Durchschnitte aus dem Tagebuch der letzten 14 Tage. Nichts wird geschätzt oder hochgerechnet:
 // Ein Wert erscheint nur mit mindestens 5 Einträgen. Heute zählt nur beim Schlaf mit (die Nacht ist vorbei, der Tag noch nicht).
@@ -353,7 +358,7 @@ function strengthTrend(){
 // Routine-Treue je Thema: an wie vielen der letzten 14 Tage (seit Start, mind. 7) wurde der Punkt abgehakt?
 function rAdherence(id){
   const r=(state.coach.routine||[]).find(x=>x.topic===id); if(!r) return null;
-  const t=todayIso(), st=state.rStart||t, days=[]; for(let i=1;i<=14;i++){ const s=addDays(t,-i); if(s>=st) days.push(s); }
+  const t=todayIso(), st=state.rStart||t, days=[]; for(let i=1;i<=14;i++){ const s=addDays(t,-i); if(s>=st&&rOf(s).r.some(x=>x.topic===id)) days.push(s); }
   if(days.length<7) return null;
   return {c:days.filter(s=>routineOn(r.id,s)).length, n:days.length};
 }
@@ -367,7 +372,12 @@ function doneHabits(id){
   if(id==="aussehen"&&c.steps&&c.steps.v>=Math.max(8000,p.stepGoal||8000)*0.97) out.unshift("Schritte");
   if(id==="haut"){ if(waterOk) out.push("Wasser"); if(sleepOk) out.push("Schlaf"); if(d&&d.ds!=null&&d.ds>=75) out.push("Ernährung"); }
   if(id==="haare"&&protOk) out.push("Protein");
-  return out.slice(0,4);
+  // Antworten aus dem Fragebogen, bei denen nichts zu verbessern ist
+  const A=(state.coach.answers||{})[id]||{};
+  if(id==="haut"&&A.sonne==="Täglich") out.push("Sonnenschutz");
+  if(id==="haare"&&(A.wasch==="2–3 mal"||A.wasch==="Seltener"&&!["Fettiger Ansatz","Schuppen"].includes(A.stoert))) out.push("Haarwäsche");
+  if(id==="gesundheit"){ if(!c.water&&A.wasser==="Über 2 Liter") out.push("Wasser"); if(!d&&A.trink==="Nie") out.push("keine Softdrinks"); if(!d&&A.alk==="Selten oder nie") out.push("kaum Alkohol"); if(!d&&A.gemuese==="2× am Tag oder öfter") out.push("Gemüse"); }
+  return [...new Set(out)].slice(0,4);
 }
 // Unter der Woche passt das Protein, am Wochenende fehlt deutlich etwas
 function protWeLow(c,tp){ const w=c.protWk; return !!(w&&w.wd>=tp*0.9&&w.we<tp*0.8&&w.wd-w.we>=20); }
@@ -447,6 +457,15 @@ function pickTips(groups,max){
   }
   return out;
 }
+// Reihenfolge nach Wichtigkeit: w = Schwere (ohne Angabe 30), eigene Einträge zählen 15 dazu, „must“ steht immer vorn.
+// max = Zahl der Tipps im Normalfall. Wichtiges (w ab 50) fällt nie weg, höchstens sechs insgesamt.
+const tipW=t=>(t.must?200:0)+(t.w||30)+(t.data?15:0);
+function rankTips(groups,max){
+  const seen=new Set(), L=[];
+  groups.forEach(g=>(g||[]).filter(Boolean).forEach((t,i)=>{ const id=t.k||t.title; if(!seen.has(id)){ seen.add(id); L.push({t,p:tipW(t)-((t.w||0)>=50?0:i*4),n:L.length}); } }));
+  const by=(a,b)=>b.p-a.p||a.n-b.n, big=L.filter(x=>x.t.must||(x.t.w||0)>=50).sort(by).slice(0,6);
+  return big.concat(L.filter(x=>!big.includes(x)).sort(by).slice(0,Math.max(0,max-big.length))).sort(by).map(x=>x.t);
+}
 // Routine-Punkt = Zusammenfassung ALLER Tipps eines Themas (Details per › im Coach)
 function sumRoutine(label,items,detail,fallback,extra){
   let keys=[...new Set(items.map(i=>i.k).concat(extra||[]).filter(Boolean))];
@@ -468,7 +487,7 @@ function hautProblem(st,a,c){
     const art=a.art||"Entzündete Pickel";
     if(art==="Mitesser"){
       P.items=[bha(), nia("morgens","Reguliert den Talg und kann Mitesser verringern."), tip(null,"Nicht ausdrücken","Das reizt die Haut und kann die Poren weiten.")];
-      P.pm.push("BHA"); P.am.push("Niacinamid"); P.photo=true; P.note="Erste Ergebnisse nach 6–12 Wochen. Sonst zum Hautarzt.";
+      P.pm.push("BHA"); P.am.push("Niacinamid"); P.photo=true; P.note="Erste Ergebnisse nach 6–12 Wochen. Nach 12 Wochen nicht besser: Hautarzt.";
     } else if(art==="Tiefe, schmerzhafte Knoten"){
       // Knoten: nur ärztlich abklären lassen – keine Wirkstoff-Empfehlung (das wäre Behandlung einer Erkrankung)
       P.items=[tip(null,"Zum Hautarzt","Tiefe, schmerzhafte Knoten sollten ärztlich abgeklärt werden, weil sie Narben hinterlassen können.",{must:1}),
@@ -570,9 +589,12 @@ function hautAdvice(a){
   // Kein täglicher LSF → LSF-Tipp hat Vorrang vor einem weniger wichtigen Tipp
   const photo=!calm&&Ps.some(p=>p.photo);
   if(a.sonne!=="Täglich"&&!items.some(i=>/LSF/.test(i.k||""))){
-    const t=tip("LSF 50",`${cap(spf)} jeden Morgen`,photo?"Dein Wirkstoff macht sonnenempfindlich.":"Wichtigster Schritt jeder Routine.",{product:"spf"});
+    // „Selten“ ist dringender als „Manchmal“: dann steht der LSF ganz oben und mit deutlicherem Satz
+    const rare=a.sonne==="Selten", some=a.sonne==="Manchmal";
+    const t=tip("LSF 50",`${cap(spf)} jeden Morgen`,photo?"Dein Wirkstoff macht sonnenempfindlich.":rare?"Ohne LSF bringt die übrige Pflege viel weniger.":some?"Auch an bewölkten Tagen. Erst jeden Tag wirkt er richtig.":"Wichtigster Schritt jeder Routine.",{product:"spf",w:rare?55:40});
     let i=-1; items.forEach((x,j)=>{ if(!x.k&&!x.must) i=j; });
-    if(items.length<3) items.push(t); else if(i>=0) items[i]=t; else items[items.length-1]=t;
+    if(items.length>=3) items.splice(i>=0?i:items.length-1,1);
+    if(rare) items.splice(items.filter(x=>x.must).length,0,t); else items.push(t);
   }
   // Gereizte Haut: abends dieselbe beruhigende Creme (Urea kann auf gereizter Haut brennen)
   const pmCream=calm?cream:pick("pmCream",cream);
@@ -583,12 +605,14 @@ function hautAdvice(a){
   const hasLsfKey=items.some(i=>/LSF/.test(i.k||""));
   const routine=sumRoutine("Haut",items,"",null,hasLsfKey?[]:["LSF"]);
   routine.am=morning; routine.pm=evening;
-  const lead=list.map(st=>st==="Unreinheiten"?(a.art||st):st==="Rötung"?(a.rot||st):st).join(" + ");
+  const lead=hasVal(a.stoert)?list.map(st=>st==="Unreinheiten"?(a.art||st):st==="Rötung"?(a.rot||st):st).join(" + "):"";
+  routine.ok=list[0]==="Nichts Bestimmtes";
   // Mehrere „…: Hautarzt.“-Hinweise zu einem Satz zusammenfassen
+  notes=notes.slice(0,3).flatMap(sents);
   const doc=notes.filter(x=>/: Hautarzt\.$/.test(x)).map(x=>x.replace(/: Hautarzt\.$/,""));
   if(doc.length>1) notes=notes.filter(x=>!/: Hautarzt\.$/.test(x)).concat(`Hautarzt, wenn: ${doc.join(" · ")}`);
   // Kosmetische Pflege, keine Behandlung: immer dazuschreiben (MDR / keine Heilversprechen)
-  return {lead:`Hautbild ${typ.toLowerCase()} · ${lead}`, routine, items, note:(()=>{ const n0=notes.slice(0,2); return n0.map(x=>/[.!?]$/.test(x)?x:x+".").concat(/hautarzt/i.test(n0.join(" "))?"Pflege-Tipps, keine Behandlung von Hautkrankheiten.":"Pflege-Tipps, keine Behandlung von Hautkrankheiten. Bei starken oder anhaltenden Beschwerden: Hautarzt.").join(" "); })()};
+  return {lead:[a.bild?`Hautbild ${typ.toLowerCase()}`:"",lead].filter(Boolean).join(" · "), routine, items, note:(()=>{ const n0=notes.slice(0,3); return n0.map(x=>/[.!?]$/.test(x)?x:x+".").concat(/hautarzt/i.test(n0.join(" "))?"Pflege-Tipps, keine Behandlung von Hautkrankheiten.":"Pflege-Tipps, keine Behandlung von Hautkrankheiten. Bei starken oder anhaltenden Beschwerden: Hautarzt.").join(" "); })()};
 }
 
 // ---------- Haare ----------
@@ -596,7 +620,7 @@ function haareAdvice(a){
   const st=a.stoert||"Nichts Konkretes", heat=a.hitze&&a.hitze!=="Selten", curly=a.typ==="Lockig"||a.typ==="Kraus / Afro", w=state.profile.sex==="w";
   let tips=[], note="";
   if(st==="Fettiger Ansatz"){
-    tips=[tip("Waschen nach Bedarf",a.wasch==="Täglich"?"Täglich waschen ist in Ordnung":"Waschen, wenn die Haare fettig sind – auch täglich","Seltener waschen macht die Kopfhaut nicht weniger fettig."),
+    tips=[tip("Waschen nach Bedarf",a.wasch==="Täglich"?"Täglich waschen ist in Ordnung":a.wasch==="Seltener"?"Öfter waschen, sobald der Ansatz fettet":"Waschen, wenn die Haare fettig sind – auch täglich","Seltener waschen macht die Kopfhaut nicht weniger fettig."),
       tip("Shampoo nur am Ansatz","Shampoo oben, Conditioner nur unten","Conditioner am Ansatz lässt die Haare schneller fettig wirken."),
       tip(null,"Trockenshampoo für Tag 2","Nimmt Fett am Ansatz auf. Abends gründlich ausbürsten.")];
   } else if(st==="Trocken / Spliss"){
@@ -612,6 +636,7 @@ function haareAdvice(a){
       tips=[tip("Anti-Schuppen-Shampoo","Anti-Schuppen-Shampoo mit Piroctone Olamine, 2–3×/Woche","Wird es nach 4 Wochen nicht besser: Hautarzt."),
         tip(null,"3–5 Min einwirken lassen","Der Wirkstoff braucht Zeit, um zu wirken."),
         tip(null,"Nach 4 Wochen: 1×/Woche weiter","So kommen die Schuppen seltener zurück.")];
+      if(a.wasch==="Seltener") tips.splice(1,0,tip("2× pro Woche waschen","Mindestens 2× pro Woche waschen","Zwischen den Wäschen sammeln sich Talg und Schuppen."));
       note="Bei dicken, roten Stellen bitte zum Hautarzt.";
     }
   } else if(st==="Fallen viel aus"){
@@ -643,8 +668,8 @@ function haareAdvice(a){
   const cut=haarSchnitt(a), n=cut.length?2:3, hz=tips.find(x=>x.title==="Hitzeschutz, max. 180 °C"||x.name==="Hitzeschutz");
   let pick=tips.slice(0,n); if(hz&&!pick.includes(hz)) pick=pick.slice(0,n-1).concat(hz);
   const items=cut.concat(pick);
-  const routine=sumRoutine("Haare",items,"","Mildes Shampoo");
-  return {lead:`${a.typ||"Haar"} · ${st==="Fallen viel aus"&&a.ausfall?a.ausfall:st}`, routine, items, note};
+  const routine=sumRoutine("Haare",items,"","Mildes Shampoo"); routine.ok=st==="Nichts Konkretes"&&!heat;
+  return {lead:[a.typ,a.stoert?(st==="Fallen viel aus"&&a.ausfall?a.ausfall:st):""].filter(Boolean).join(" · "), routine, items, note};
 }
 // Schnitt-Tipp nach Gesichtsform, Geschlecht und Haartyp. Vergleicht mit dem jetzigen Schnitt (allgemeine Stilregeln).
 // Ziel-Bereiche als Index in HAAR_SEITEN / HAAR_OBEN / HAAR_LAENGE: [min, max] – müssen zum Text passen (z. B. „oben 5–8 cm“ = nur „5–10 cm“)
@@ -697,9 +722,10 @@ function haarSchnitt(a){
 // ---------- Schlaf ----------
 function hm(min){ min=((min%1440)+1440)%1440; return Math.floor(min/60)+":"+String(min%60).padStart(2,"0"); }
 function schlafAdvice(a){
-  const wake={"Vor 6 Uhr":330,"6–7 Uhr":390,"7–8 Uhr":450,"Nach 8 Uhr":510}[a.aufzeit]||420;
+  // Ohne Aufstehzeit keine Uhrzeiten nennen (sie wären geraten)
+  const timed=!!a.aufzeit, wake={"Vor 6 Uhr":330,"6–7 Uhr":390,"7–8 Uhr":450,"Nach 8 Uhr":510}[a.aufzeit]||420;
   const bed=wake-480, caf=bed-480, dim=bed-60;
-  const dAl=(coachData().diet)||null, alk=((state.coach.answers||{}).gesundheit||{}).alk==="Mehrmals pro Woche"||!!(dAl&&dAl.alc>=Math.max(3,dAl.n*0.25));
+  const dAl=(coachData().diet)||null, alk=((state.coach.answers||{}).gesundheit||{}).alk==="Mehrmals pro Woche"&&!(dAl&&!dAl.alc)||!!(dAl&&dAl.alc>=Math.max(3,dAl.n*0.25));
   const g=[];
   // Eingetragener Schlaf (mind. 5 Nächte) geht vor der Angabe aus dem Fragebogen
   const cdS=coachData(), ms=cdS.sleep, sw=cdS.sleepWk, sv=cdS.sleepVar, LK=coachLinks(), old65=(+state.profile.age||0)>=65;
@@ -707,34 +733,37 @@ function schlafAdvice(a){
   const enough=ms?(ms.v>=7&&ms.short<=ms.n*0.4):(a.stunden==="7–8"||a.stunden==="Über 8"), short=ms?(ms.v<7||ms.short>=ms.n*0.5):(a.stunden==="Unter 6"||a.stunden==="6–7");
   const wkDebt=sw&&sw.wd<7&&sw.we-sw.wd>=1.5;
   const sway=!!(sv&&(sv.sd>=1.5||sv.max-sv.min>=4));
-  if(sway) g.push([tip("Feste Schlafzeiten",`Schlaf schwankt stark (${de(sv.min,1)}–${de(sv.max,1)} h)`,LK.sleepFood?`Nach kurzen Nächten Tages-Score Ø ${LK.sleepFood.short} statt ${LK.sleepFood.ok}. Snacks vorher planen: ${foodList([["Eier",!dietCtx().noEgg],["Obst",true],["Nüsse",!dietCtx().noNuts],["Hummus",dietCtx().vegan]],3)}.`:"Möglichst gleiche Zeiten helfen der inneren Uhr, auch bei wechselnden Diensten.",{data:1})]);
-  if(wkDebt) g.push([tip("Unter der Woche früher",`Unter der Woche Ø ${de(sw.wd,1)} h`,`Am Wochenende Ø ${de(sw.we,1)} h. 30 Min früher ins Bett statt nachschlafen.`,{data:1})]);
+  if(sway) g.push([tip("Feste Schlafzeiten",`Schlaf schwankt stark (${de(sv.min,1)}–${de(sv.max,1)} h)`,LK.sleepFood?`Nach kurzen Nächten Tages-Score Ø ${LK.sleepFood.short} statt ${LK.sleepFood.ok}. Snacks vorher planen: ${foodList([["Eier",!dietCtx().noEgg],["Obst",true],["Nüsse",!dietCtx().noNuts],["Hummus",dietCtx().vegan]],3)}.`:"Möglichst gleiche Zeiten helfen der inneren Uhr, auch bei wechselnden Diensten.",{data:1,w:60})]);
+  if(wkDebt) g.push([tip("Unter der Woche früher",`Unter der Woche Ø ${de(sw.wd,1)} h`,`Am Wochenende Ø ${de(sw.we,1)} h. 30 Min früher ins Bett statt nachschlafen.`,{data:1,w:55})]);
   if(a.morgen==="Gerädert"&&enough)
     g.push([tip(null,"Schnarchen? Ärztlich abklären","Wer trotz genug Schlaf müde ist, hat manchmal nächtliche Atemaussetzer.",{must:1})]);
   // Zusammenhang aus der Hautanalyse (statistisch geprüft): nach kurzen Nächten schlechteres Hautbild
   let skSl=""; try{ const si=(typeof skinInsights==="function"?skinInsights():null)||[]; const f=(Array.isArray(si)?si:[]).find(x=>/sleep/.test((x.f&&x.f.id)||"")); if(f) skSl=`Nach kurzen Nächten war dein Hautbild Ø ${de(Math.abs(skinDiff(f)),1)} Punkte niedriger. `; }catch(e){}
   const sf=LK.sleepFood, sfT=sf?`Nach kurzen Nächten lag dein Tages-Score bei Ø ${sf.short} statt ${sf.ok}. `:"";
   if(short)
-    g.push([tip(`Bett ${hm(bed)}`,`Um ${hm(bed)} ins Bett`,(ms?`Dein Schnitt: ${de(ms.v,1)} h, ${ms.short} von ${ms.n} Nächten unter 7 h. `:"")+(skSl||sfT)+(old65?"Ziel sind 7–8 Stunden. ":"Ziel sind 7–9 Stunden. ")+"Jede Woche 15 Minuten früher.",Object.assign({s:"Früher ins Bett"},ms?{data:1}:{}))]);
+    g.push([tip(timed?`Bett ${hm(bed)}`:"Früher ins Bett",timed?`Um ${hm(bed)} ins Bett`:"30 Min früher ins Bett",(ms?`Dein Schnitt: ${de(ms.v,1)} h, ${ms.short} von ${ms.n} Nächten unter 7 h. `:"")+(skSl||sfT)+(old65?"Ziel sind 7–8 Stunden. ":"Ziel sind 7–9 Stunden. ")+(a.morgen==="Gerädert"?"Dass du dich gerädert fühlst, passt dazu. ":"")+"Jede Woche 15 Minuten früher.",Object.assign({s:"Früher ins Bett",w:a.stunden==="Unter 6"||ms&&ms.v<6?80:70},ms?{data:1}:{}))]);
   // Im Schnitt genug Schlaf, aber die kurzen Nächte zeigen sich in Haut oder Essen
   else if(!sway&&!wkDebt&&(skSl||sfT)&&ms) g.push([tip(null,"Möglichst jede Nacht 7 Stunden",(skSl||sfT)+`${ms.short} von ${ms.n} Nächten lagen unter 7 h.`,{data:1,s:"Kurze Nächte vermeiden",e:"🛏️"})]);
   // Eigene, statistisch geprüfte Zusammenhänge mit dem Tag davor (stärkster zuerst)
   const cofT=linkTxt("coffee"), alcT=linkTxt("alc"), movT=linkTxt("steps")||linkTxt("train");
-  if(cofT) g.push([tip(`Kaffee bis ${hm(caf)}`,`Letzter Kaffee bis ${hm(caf)}`,cofT,{data:1})]);
-  if(alcT) g.push([tip("Kein Alkohol abends","3 h vorm Bett kein Alkohol",alcT,{data:1})]);
+  const cafK=timed?`Kaffee bis ${hm(caf)}`:"Kaffee nur mittags", cafT=timed?`Letzter Kaffee bis ${hm(caf)}`:"8 h vorm Bett keinen Kaffee mehr";
+  if(cofT) g.push([tip(cafK,cafT,cofT,{data:1,w:50})]);
+  if(alcT) g.push([tip("Kein Alkohol abends","3 h vorm Bett kein Alkohol",alcT,{data:1,w:50,e:"🍷"})]);
   if(movT) g.push([tip(null,LK.steps?`Ab ${de(LK.steps.min)} Schritten schläfst du länger`:"Training hilft deinem Schlaf",movT,{data:1,e:LK.steps?"🚶":"🏋️",s:"Bewegung & Schlaf"})]);
-  if(a.ein==="Dauert") g.push([tip("Morgenlicht","10 Min Tageslicht nach dem Aufstehen","Stellt die innere Uhr auf Tag ein."),
-    tip("20-Min-Regel","Nach 20 Min wach: kurz aufstehen","So verbindet dein Kopf das Bett mit Schlaf statt mit Grübeln.")]);
+  if(a.ein==="Dauert") g.push([tip("Morgenlicht","10 Min Tageslicht nach dem Aufstehen","Stellt die innere Uhr auf Tag ein.",{w:45}),
+    tip("20-Min-Regel","Nach 20 Min wach: kurz aufstehen","So verbindet dein Kopf das Bett mit Schlaf statt mit Grübeln.",{w:40})]);
   if(a.ein==="Wach in der Nacht") g.push([tip("16–19 °C","Schlafzimmer auf 16–19 °C","In einem kühlen Raum schläft man besser durch."),
-    alk?tip("Kein Alkohol abends","3 h vorm Bett kein Alkohol","Alkohol macht den Schlaf in der zweiten Nachthälfte unruhig."):tip(null,"Nachts nicht auf die Uhr schauen","Wer die Stunden zählt, wird wacher.")]);
-  if(a.kaffee==="Oft"&&!avoidsCaffeine()&&!cofT) g.push([tip(`Kaffee bis ${hm(caf)}`,`Letzter Kaffee bis ${hm(caf)}`,"Nach 5 Stunden ist noch etwa die Hälfte des Koffeins im Körper.")]);
-  if(a.vorher==="Handy / Serie im Bett") g.push([tip("Handy weglegen","Handy 30 Min vorher weg","Videos und Nachrichten halten den Kopf wach.")]);
+    alk?tip("Kein Alkohol abends","3 h vorm Bett kein Alkohol","Alkohol macht den Schlaf in der zweiten Nachthälfte unruhig.",{w:58,e:"🍷"}):tip(null,"Nachts nicht auf die Uhr schauen","Wer die Stunden zählt, wird wacher.")]);
+  else if(alk&&!alcT) g.push([tip("Kein Alkohol abends","3 h vorm Bett kein Alkohol","Alkohol macht den Schlaf in der zweiten Nachthälfte unruhig.",{w:50,e:"🍷"})]);
+  if(a.kaffee==="Oft"&&!avoidsCaffeine()&&!cofT) g.push([tip(cafK,cafT,"Nach 5 Stunden ist noch etwa die Hälfte des Koffeins im Körper.",{w:52})]);
+  if(a.vorher==="Handy / Serie im Bett") g.push([tip("Handy weglegen","Handy 30 Min vorher weg","Videos und Nachrichten halten den Kopf wach.",{w:51})]);
   if(a.vorher==="Arbeit / Lernen") g.push([tip("To-do notieren","5 Min To-dos für morgen notieren","Der Kopf kommt schneller zur Ruhe.")]);
   if(a.vorher==="Sport") g.push([tip("Sport früher","Harten Sport 1–2 h vorm Bett beenden","Sonst sind Puls und Körpertemperatur noch zu hoch.")]);
-  if(a.auf==="Wechselt stark"&&!sway) g.push([tip("Feste Weckzeit",`Wochenende spätestens ${hm(wake+60)} aufstehen`,"Stark wechselnde Zeiten bringen die innere Uhr durcheinander.")]);
-  let items=pickTips(g,3);
-  if(!items.length) items=[tip(null,"Dein Schlaf passt","Behalte deine Zeiten bei.")];
-  const routine=sumRoutine("Schlaf",items,"",null);
+  if(a.auf==="Wechselt stark"&&!sway) g.push([tip("Feste Weckzeit",timed?`Wochenende spätestens ${hm(wake+60)} aufstehen`:"Auch am Wochenende ähnlich aufstehen","Stark wechselnde Zeiten bringen die innere Uhr durcheinander.",{w:56})]);
+  let items=rankTips(g,3); const fine=!items.length;
+  if(fine) items=[tip(null,"Dein Schlaf passt","Behalte deine Zeiten bei.")];
+  const routine=sumRoutine("Schlaf",items,"",timed?null:"Feste Weckzeit"); routine.ok=fine;
+  if(!timed) return {lead:"", routine, items};
   routine.times=[["⏰","Aufstehen",hm(wake)],avoidsCaffeine()||a.kaffee==="Nie"?null:["☕","Letzter Kaffee",hm(caf)],["💡","Licht runter",hm(dim)],["🛏️","Ins Bett",hm(bed)]].filter(Boolean);
   if(!routine.short.includes("Bett")){ routine.short=[`Bett ${hm(bed)}`].concat(routine.short?routine.short.split(" · "):[]).slice(0,4).join(" · "); routine.title="Schlaf: "+routine.short; }
   return {lead:`Aufstehen ${hm(wake)} → Bett ${hm(bed)}`, routine, items};
@@ -817,7 +846,8 @@ function muskelTips(a,lvl,g,fatGoal,prot,lifts){
     tip("Progressive Overload",st&&st.flat?"Kraft steht gerade":"Progressive Overload",stT||(gym==="Zuhause"?"Jede Woche mehr Wiederholungen oder eine schwerere Variante.":beginner?"Erst saubere Technik, dann jede Woche eine Wiederholung mehr.":"Jede Woche +1 Wiederholung oder +2,5 kg."),Object.assign({e:"📈",once:1},stT?{data:1}:{},G)),
     tip("Protein",pw&&!surplus?`Auch am Wochenende ${prot} g Protein`:`${prot} g Protein am Tag`,surplus?(showKcal()?`Dazu ${de(kcalFor("muscle"))} kcal (+${kcalFor("muscle")-targets(true).kcal}): Muskeln statt Fett.`:"Dazu etwas mehr essen: Muskeln statt Fett."):(pw?protWkTxt(cd):cd.protTrain&&cd.protTrain.train<prot*0.85&&cd.protTrain.train<cd.protTrain.rest-8?`An Trainingstagen Ø ${cd.protTrain.train} g, sonst Ø ${cd.protTrain.rest} g. `:cd.protein?`Dein Schnitt: ${cd.protein.v} g an ${cd.protein.n} eingetragenen Tagen. `:"")+((+state.profile.weight||70)>25*Math.pow(state.profile.height/100,2)&&!leanStated()?"1,6–2,2 g pro kg gelten als ideal – bei höherem Gewicht bezogen auf das Normalgewicht.":"1,6–2,2 g pro kg Körpergewicht gelten als ideal.")+` Am einfachsten über ${proteinFoodTxt(dietCtx())}.`,Object.assign({s:`${prot} g Protein`,e:"🍗"},G,surplus?{act:"coach-goal",v:"muscle",label:"Kalorienziel anpassen"}:{})),
     gT?tip("Kalorien fürs Wachstum",gT.t,gT.d,Object.assign({e:"🍽️",data:1},G)):null,
-    tip("Kohlenhydrate vorm Training","Schnelle Kohlenhydrate 30–60 Min. vorher",dietCtx().noSugar?"Reiswaffeln oder eine Banane.":vegan?"Reiswaffeln mit Marmelade oder eine Banane.":"Reiswaffeln mit Honig oder eine Banane.",Object.assign({e:"🍌"},G)),
+    primalArt()==="Low Carb"?tip("Kohlenhydrate vorm Training","Obst oder Beeren rund ums Training",`So nutzt du deine ${targets().carbs} g Kohlenhydrate am Tag dort, wo sie Energie bringen.`,Object.assign({e:"🍌"},G))
+      :tip("Kohlenhydrate vorm Training","Schnelle Kohlenhydrate 30–60 Min. vorher",dietCtx().art?(dietCtx().noSugar?"Eine Banane oder anderes Obst.":"Eine Banane mit Honig oder ein paar Datteln."):dietCtx().noSugar?"Reiswaffeln oder eine Banane.":vegan?"Reiswaffeln mit Marmelade oder eine Banane.":"Reiswaffeln mit Honig oder eine Banane.",Object.assign({e:"🍌"},G)),
     tip("Kreatin","3–5 g Kreatin täglich","Kreatin erhöht die körperliche Leistung bei Schnellkrafttraining im Rahmen kurzzeitiger intensiver Betätigung."+(cd.protein&&cd.protein.v>=prot*0.9?"":" Fehlt Protein im Essen, hilft "+(noWhey?"pflanzliches Proteinpulver.":"Whey.")),Object.assign({e:"💊",sup:"crea"},G,{act:"coach-sups",v:"",label:"Zum Stack"}))
   ].filter(Boolean)
    // Protein-Ziel im Schnitt schon erreicht (steht unter „✓ Läuft schon“) und kein Loch an Trainingstagen: keinen Protein-Tipp mehr
@@ -842,7 +872,7 @@ function aussehenAdvice(a){
     // Schon schlank: keine Abnehm-Tipps neben „Nicht weiter abnehmen“
     "Weniger Bauchfett":lean?[]:[cal, cd.steps&&cd.steps.v>=Math.max(8000,p.stepGoal||8000)*0.97?null:tip(`${de(Math.max(8000,p.stepGoal||8000))} Schritte`,`${de(Math.max(8000,p.stepGoal||8000))}+ Schritte am Tag`,(cd.steps?`Dein Schnitt: ${de(cd.steps.v)} Schritte an ${cd.steps.n} Tagen. `:"")+"Verbraucht Energie, ohne viel Hunger zu machen."),
       tip(null,"Bauchübungen allein reichen nicht","Fett lässt sich nicht gezielt an einer Stelle abbauen.")],
-    "Gesicht definierter":[lvl>=2?cal:null, tip("Mewing","Mewing: Zunge an den Gaumen, Lippen zu","Achte auf Nasenatmung und eine aufrechte Kopfhaltung. Dass sich die Kieferform dadurch ändert, ist nicht belegt.")],
+    "Gesicht definierter":[lvl>=2?cal:null, tip("Mewing","Mewing: Zunge an den Gaumen, Lippen zu","Achte auf Nasenatmung und eine aufrechte Kopfhaltung. Dass sich die Kieferform dadurch ändert, ist nicht belegt.",{w:10})],
     "Bessere Haltung":[tip("Rudern & Face Pulls","Mehr ziehen als drücken","Rudern und Face Pulls ziehen die Schultern nach hinten.",{once:1}),
       tip("Brust dehnen","Täglich 30 Sek. Brust dehnen (Türrahmen)","Eine verkürzte Brustmuskulatur zieht die Schultern nach vorn."), sit],
     "Frischer wirken":[(cd.sleep&&cd.sleep.v>=7&&cd.sleep.short<=2)?null:tip("7–9 h Schlaf","7–9 Stunden schlafen",(cd.sleep?`Dein Schnitt: ${de(cd.sleep.v,1)} h. `:"")+"Zu wenig Schlaf sieht man schnell im Gesicht.",cd.sleep?{data:1}:{}),
@@ -854,54 +884,60 @@ function aussehenAdvice(a){
     const ab=["Salziges / Fast Food","Alkohol","Spät gegessen"].filter(x=>(a.abend||[]).includes(x));
     const less=ab.filter(x=>x!=="Spät gegessen").map(x=>x==="Alkohol"?"Alkohol":"Salz"), early=ab.includes("Spät gegessen");
     const abT=less.length?`Abends weniger ${less.join(" und ")}${early?(less.length>1?", früher essen":" und früher essen"):""}`:"Abends früher essen";
-    groups.push([tip("Gua Sha","Morgens 2 Min Gua Sha, nach außen","Kann morgendliche Schwellungen kurz verringern. Der Effekt hält nur einige Stunden, ein dauerhafter Effekt ist nicht belegt."),
+    groups.push([tip("Gua Sha","Morgens 2 Min Gua Sha, nach außen","Kann morgendliche Schwellungen kurz verringern. Der Effekt hält nur einige Stunden, ein dauerhafter Effekt ist nicht belegt.",{w:10}),
       ab.length?tip(null,abT,"Das kann über Nacht Wasser im Gesicht einlagern."):tip(null,"Kopf beim Schlafen leicht hoch","Morgens sammelt sich weniger Wasser im Gesicht.")]);
   }
   groups.push([sit]);
   if(!ziel.length) groups.unshift([cal]);
   const mus=ziel.includes("Mehr Muskeln")?muskelTips(a,lvl,g,fatGoal,prot,lifts):[];
   let items=pickTips(groups,mus.length?3:4);   // mit Muskel-Tipps weniger andere
-  if(!items.length&&!mus.length) items=[tip("Training nach Plan","Training nach Plan halten","Regelmäßigkeit bringt mehr als jedes Extra.",{once:1})];
+  const fine=!items.length&&!mus.length;
+  if(fine) items=[tip("Training nach Plan","Training nach Plan halten","Regelmäßigkeit bringt mehr als jedes Extra.",{once:1})];
   // Routine-Zeile: abwechselnd ein täglicher Punkt aus Muskel- und aus den anderen Zielen (Bauchfett, Haltung …),
   // damit nicht nur Muskel-Punkte drinstehen; einmalige Tipps (once) gehören nicht in die tägliche Routine
   const rMus=dailyTips(mus), rOth=dailyTips(items), rItems=mus.length?[{k:"Training nach Plan"}]:[];
   for(let i=0;i<Math.max(rMus.length,rOth.length);i++){ if(rMus[i]) rItems.push(rMus[i]); if(rOth[i]) rItems.push(rOth[i]); }
   if(mus.length){ items.forEach(i=>i.grp=i.grp||"Look & Körper"); items=mus.concat(items); }
   const kfaTxt=a.kfa==="Weiß nicht"?`KFA ca. ${kfaGuess()} % (geschätzt)`:`KFA ${a.kfa||"–"}`;
-  return {lead:`${kfaTxt} · ${ziel.length?ziel.join(", "):"kein Fokus"}`,
-    routine:sumRoutine("Aussehen",rItems.length?rItems:items,"","Training nach Plan"), items};
+  return {lead:[a.kfa?kfaTxt:"",a.ziel?ziel.length?ziel.join(", "):"kein Fokus":""].filter(Boolean).join(" · "),
+    routine:Object.assign(sumRoutine("Aussehen",rItems.length?rItems:items,"","Training nach Plan"),{ok:fine}), items};
 }
 
 // ---------- Gesundheit ----------
 function gesundheitAdvice(a){
   const glasses=state.profile.waterTarget||8, intol=(a.intol||[]).filter(x=>x!=="Nein, alles okay"), g=[];
   let note="";
-  if(a.stil==="Vegan") g.push([tip("B12","Vitamin B12 täglich","Steckt fast nur in tierischen Lebensmitteln. Trägt zu normaler Blutbildung und einem normalen Nervensystem bei.",{product:"b12",sup:"b12"}),
-    tip("Jodsalz","Mit Jodsalz kochen","Bei veganer Ernährung fehlt oft Jod.")]);
-  const dc=dietCtx();
+  if(a.stil==="Vegan") g.push([tip("B12","Vitamin B12 täglich","Steckt fast nur in tierischen Lebensmitteln. Trägt zu normaler Blutbildung und einem normalen Nervensystem bei.",{product:"b12",sup:"b12",w:80,fix:1}),
+    tip("Jodsalz","Mit Jodsalz kochen","Bei veganer Ernährung fehlt oft Jod.",{w:45})]);
+  const dc=dietCtx(), art=dc.art;
   if(a.energie==="Ständig müde") g.push([tip(null,"Blutwerte ärztlich prüfen lassen","Z. B. Ferritin, B12, Vitamin D und Schilddrüse – häufige Ursachen für dauerhafte Müdigkeit.",{must:1}),
-    dc.veg?tip("Eisen",dc.noGluten?"Linsen, Quinoa, Kürbiskerne mit Paprika oder Zitrone":"Linsen, Hafer, Kürbiskerne mit Paprika oder Zitrone","Eisen aus Pflanzen wird schlechter aufgenommen. Vitamin C in derselben Mahlzeit hilft.",{e:"🫘"})
-      :tip("Eisen & B12",dc.noRed?(dc.noFish?"Geflügel und Hülsenfrüchte mit Vitamin C":"Fisch, Geflügel und Hülsenfrüchte mit Vitamin C"):"Rotes Fleisch 1–2× pro Woche, Leber gelegentlich",dc.noRed?dc.noFish?"Liefern Eisen. Vitamin C aus Paprika oder Zitrone hilft bei der Aufnahme.":"Liefern Eisen, Fisch dazu B12. Vitamin C aus Paprika oder Zitrone hilft bei der Aufnahme.":"Eisen aus Fleisch nimmt der Körper deutlich besser auf als aus Pflanzen. Leber ist sehr reich an Vitamin A, darum nur gelegentlich.",{e:"🥩"}),
+    dc.veg?tip("Eisen",dc.noGluten?"Linsen, Quinoa, Kürbiskerne mit Paprika oder Zitrone":"Linsen, Hafer, Kürbiskerne mit Paprika oder Zitrone","Eisen aus Pflanzen wird schlechter aufgenommen. Vitamin C in derselben Mahlzeit hilft.",{e:"🫘",w:50})
+      :art?tip("Eisen & B12",dc.noRed?"Zusammen essen: "+foodList([["Hähnchenschenkel"],["Eier",!dc.noEgg],["Fisch",!dc.noFish],["Kiwi"]],4):"Rindfleisch jede Woche, Leber gelegentlich",dc.noRed?"Liefern Eisen und B12. Vitamin C aus Obst hilft bei der Aufnahme.":"Eisen aus Fleisch nimmt der Körper deutlich besser auf als aus Pflanzen. Leber ist sehr reich an Vitamin A, darum nur gelegentlich.",{e:"🥩",w:50})
+      :tip("Eisen & B12",dc.noRed?(dc.noFish?"Geflügel und Hülsenfrüchte mit Vitamin C":"Fisch, Geflügel und Hülsenfrüchte mit Vitamin C"):"Rotes Fleisch 1–2× pro Woche, Leber gelegentlich",dc.noRed?dc.noFish?"Liefern Eisen. Vitamin C aus Paprika oder Zitrone hilft bei der Aufnahme.":"Liefern Eisen, Fisch dazu B12. Vitamin C aus Paprika oder Zitrone hilft bei der Aufnahme.":"Eisen aus Fleisch nimmt der Körper deutlich besser auf als aus Pflanzen. Leber ist sehr reich an Vitamin A, darum nur gelegentlich.",{e:"🥩",w:50}),
     tip("Tageslicht am Morgen","Morgens 10 Min raus","Tageslicht macht wach.")]);
-  if(a.energie==="Tief nach dem Essen") g.push([tip("Erst Gemüse & Protein","Erst Gemüse & Protein, dann Beilage","Der Blutzucker steigt langsamer, das Tief danach ist kleiner."),
-    tip("10 Min gehen","10 Min gehen nach dem Essen","Bewegung senkt den Blutzucker nach dem Essen.")]);
+  if(a.energie==="Tief nach dem Essen") g.push([art==="Animal-based"?tip("Protein vor Obst",dc.noEgg?"Erst Fleisch, dann Obst":"Erst Fleisch oder Eier, dann Obst","Der Blutzucker steigt langsamer, das Tief danach ist kleiner.",{w:45,e:"🥩"}):tip("Erst Gemüse & Protein","Erst Gemüse & Protein, dann Beilage","Der Blutzucker steigt langsamer, das Tief danach ist kleiner.",{w:45}),
+    tip("10 Min gehen","10 Min gehen nach dem Essen","Bewegung senkt den Blutzucker nach dem Essen.",{w:42})]);
   if(a.bauch==="Oft"||a.bauch==="Manchmal"){
+    const bw=a.bauch==="Oft"?48:34;
     // Hartkäse nur, wenn Milchprodukte überhaupt infrage kommen (nicht vegan, nicht „Milchprodukte meiden“)
-    g.push([intol.includes("Laktose")&&a.stil!=="Vegan"&&!(a.meiden||[]).includes("Milchprodukte")?tip("Laktosefrei","Laktosefrei essen, Hartkäse geht","Hartkäse hat kaum Laktose."):tip("Langsam essen","Langsam essen, gut kauen","So schluckst du weniger Luft."),
-      tip(null,"Testweise ohne Kohlensäure, Kaugummi, Süßstoff","Das sind häufige Auslöser für Blähungen.")]);
+    g.push([intol.includes("Laktose")&&a.stil!=="Vegan"&&!(a.meiden||[]).includes("Milchprodukte")?tip("Laktosefrei","Laktosefrei essen, Hartkäse geht","Hartkäse hat kaum Laktose.",{w:bw}):tip("Langsam essen","Langsam essen, gut kauen","So schluckst du weniger Luft.",{w:bw}),
+      tip(null,"Testweise ohne Kohlensäure, Kaugummi, Süßstoff","Das sind häufige Auslöser für Blähungen.",{w:bw})]);
     if(a.bauch==="Oft") note="Mit Schmerzen, Gewichtsverlust oder Blut im Stuhl: Arzt.";
   }
   // Tagebuch schlägt Fragebogen: Gemüse an ≥ 70 % der Tage → kein Tipp; zu selten → mit eigener Zahl
   const dt=coachData().diet, vegLow=dt?dt.veg<dt.n*0.7:(a.gemuese==="Selten"||a.gemuese==="1× am Tag");
-  if(vegLow) g.push([tip("Gemüse 2× am Tag","Mittags und abends eine Handvoll Gemüse",(dt?`Gemüse an ${dt.veg} von ${dt.n} eingetragenen Tagen. `:"")+"Liefert Ballaststoffe und Vitamine und macht satt.",dt?{data:1}:{})]);
+  // Animal-based lässt Gemüse bewusst weg: keinen Widerspruch zum eigenen Plan, sondern den Ausgleich nennen
+  if(vegLow&&art==="Animal-based") g.push([tip("Obst 2× am Tag","Zwei Portionen Obst am Tag","Mit wenig Gemüse kommen Vitamin C und Ballaststoffe vor allem aus Obst, z. B. Beeren, Kiwi und Orangen.",{e:"🫐",w:46})]);
+  else if(vegLow) g.push([tip("Gemüse 2× am Tag","Mittags und abends eine Handvoll Gemüse",(dt?`Gemüse an ${dt.veg} von ${dt.n} eingetragenen Tagen. `:"")+"Liefert Ballaststoffe und Vitamine und macht satt.",dt?{data:1,w:45}:{w:a.gemuese==="Selten"?50:36})]);
   // Eingetragenes Wasser (mind. 5 Tage) geht vor der Angabe aus dem Fragebogen
   const cd=coachData(), lowW=cd.water?cd.water.v<glasses*0.75:a.wasser==="Unter 1 Liter";
-  if(lowW) g.push([tip("Wasser zu jeder Mahlzeit","Ein Glas Wasser zu jeder Mahlzeit",(cd.water?`Dein Schnitt: ${de(cd.water.v,1)} von ${glasses} Gläsern. `:"")+"Schon leichter Flüssigkeitsmangel kann müde machen.",cd.water?{data:1}:{})]);
+  if(lowW) g.push([tip("Wasser zu jeder Mahlzeit","Ein Glas Wasser zu jeder Mahlzeit",(cd.water?`Dein Schnitt: ${de(cd.water.v,1)} von ${glasses} Gläsern. `:"")+"Schon leichter Flüssigkeitsmangel kann müde machen.",cd.water?{data:1,w:45}:{w:50})]);
+  else if(!cd.water&&a.wasser==="1–2 Liter") g.push([tip("Ein Glas mehr trinken","Morgens gleich ein Glas Wasser",`Dein Ziel sind ${glasses} Gläser am Tag.`,{e:"💧",w:26})]);
   const tp=targets().protein;
   const pt=cd.protTrain, ptLow=pt&&pt.train<tp*0.85&&pt.train<pt.rest-8;
   const pwLow=protWeLow(cd,tp);
   if(pwLow||cd.protein&&(cd.protein.v<tp*0.8||ptLow))
-    g.push([tip("Protein",pwLow?`Auch am Wochenende ${tp} g Protein`:`${tp} g Protein am Tag`,(pwLow?protWkTxt(cd):ptLow?`An Trainingstagen Ø ${pt.train} g, sonst Ø ${pt.rest} g. `:`Dein Schnitt: ${cd.protein.v} g an ${cd.protein.n} eingetragenen Tagen. `)+((+state.profile.age||0)>=50?"Ab 50 braucht der Körper mehr Protein pro Mahlzeit, ideal 25–30 g. ":"")+`Am einfachsten über ${proteinFoodTxt(dc)}.`,{e:"🍗",data:1})]);
+    g.push([tip("Protein",pwLow?`Auch am Wochenende ${tp} g Protein`:`${tp} g Protein am Tag`,(pwLow?protWkTxt(cd):ptLow?`An Trainingstagen Ø ${pt.train} g, sonst Ø ${pt.rest} g. `:`Dein Schnitt: ${cd.protein.v} g an ${cd.protein.n} eingetragenen Tagen. `)+((+state.profile.age||0)>=50?"Ab 50 braucht der Körper mehr Protein pro Mahlzeit, ideal 25–30 g. ":"")+`Am einfachsten über ${proteinFoodTxt(dc)}.`,{e:"🍗",data:1,w:50})]);
   // Ungewollte Abnahme bei normalem oder niedrigem Gewicht (Ziel ist nicht Abnehmen): ansprechen statt übergehen
   { let an=null; try{ an=adaptAnalyze(); }catch(e){} const w=+lastWeight()||70, bm=w/Math.pow(state.profile.height/100,2);
     if(an&&an.ok&&!["lose","muscle"].includes(state.profile.goal)&&bm<25&&an.kgWeek<=-w*0.004) g.push([tip("Genug essen",`Auf ${de(targets().kcal)} kcal kommen`,`Zuletzt ${kgS(an.kgWeek,1)} kg pro Woche, obwohl Abnehmen nicht dein Ziel ist. Hält das an, lass es ärztlich abklären.`,{e:"⚖️",data:1,must:1})]); }
@@ -909,31 +945,38 @@ function gesundheitAdvice(a){
   const wt=cd.waterTrain; if(wt&&wt.train<=wt.rest-2) g.push([tip("Wasser beim Training",`An Trainingstagen Ø ${de(wt.train,1)} Gläser`,`An Ruhetagen ${de(wt.rest,1)}. Eine 0,5-l-Flasche zum Training mitnehmen.`,{e:"💧",data:1})]);
   // Alkohol und Süßes aus dem Tagebuch
   const dg=cd.diet;
-  if(dg&&dg.alc>=Math.max(3,dg.n*0.25)) g.push([tip("Alkohol seltener",`Alkohol an ${dg.alc} von ${dg.n} Tagen`,`Ø ${de(dg.alcKc)} kcal pro Abend. `+(linkTxt("alc")||"Alkohol stört den Tiefschlaf."),{e:"🍺",data:1})]);
-  if(dg&&dg.sweet>=dg.n*0.5) g.push([tip("Süßes ersetzen",`Süßes an ${dg.sweet} von ${dg.n} Tagen${dg.sweetLate>=dg.sweet*0.6?", meist abends":""}`,dc.noMilk||dc.vegan?(dc.noNuts?"Statt Schokolade: Beeren oder Datteln.":"Statt Schokolade: Beeren mit Nüssen oder Datteln."):"Statt Schokolade: Beeren mit Skyr.",{e:"🍫",data:1})]);
+  if(dg&&dg.alc>=Math.max(3,dg.n*0.25)) g.push([tip("Alkohol seltener",`Alkohol an ${dg.alc} von ${dg.n} Tagen`,`Ø ${de(dg.alcKc)} kcal pro Abend. `+(linkTxt("alc")||"Alkohol stört den Tiefschlaf."),{e:"🍺",data:1,w:60})]);
+  if(dg&&dg.sweet>=dg.n*0.5) g.push([tip("Süßes ersetzen",`Süßes an ${dg.sweet} von ${dg.n} Tagen${dg.sweetLate>=dg.sweet*0.6?", meist abends":""}`,dc.noMilk||dc.vegan?(art==="Low Carb"?(dc.noNuts?"Statt Schokolade: Beeren.":"Statt Schokolade: Beeren mit Nüssen."):dc.noNuts?"Statt Schokolade: Beeren oder Datteln.":"Statt Schokolade: Beeren mit Nüssen oder Datteln."):"Statt Schokolade: Beeren mit Skyr.",{e:"🍫",data:1,w:48})]);
   // Bei Blähungen kein Sprudel empfehlen (dort steht „testweise ohne Kohlensäure“)
   const bloat=a.bauch==="Oft"||a.bauch==="Manchmal";
   const colaT=dt&&dt.softSu>=6?`Das entspricht etwa ${Math.round(dt.softSu/3)} Stück Würfelzucker.`:"0,5 l Cola enthalten rund 53 g Zucker.";
   const softT=dt?`Softdrinks an ${dt.soft} von ${dt.n} eingetragenen Tagen, Ø ${dt.softSu} g Zucker. `:"";
-  if(dt?dt.soft>=Math.max(2,dt.n*0.3):a.trink==="Täglich") g.push([bloat?tip("Wasser statt Softdrink","Softdrink gegen stilles Wasser tauschen",softT+colaT,dt?{data:1}:{}):tip("Sprudel statt Softdrink","Softdrink gegen Sprudel tauschen",softT+colaT,dt?{data:1}:{})]);
-  if(a.alk==="Mehrmals pro Woche"&&!(dg&&(dg.alc>=Math.max(3,dg.n*0.25)||!dg.alc))) g.push([tip("Mo–Do alkoholfrei","Montag bis Donnerstag alkoholfrei","Gut für Schlaf, Leber und Regeneration.")]);
+  const softX=dt?{data:1,w:55}:{w:a.trink==="Täglich"?62:28};
+  if(dt?dt.soft>=Math.max(2,dt.n*0.3):["Täglich","Manchmal"].includes(a.trink)) g.push([bloat?tip("Wasser statt Softdrink","Softdrink gegen stilles Wasser tauschen",softT+colaT,softX):tip("Sprudel statt Softdrink","Softdrink gegen Sprudel tauschen",softT+colaT,softX)]);
+  if(a.alk==="Mehrmals pro Woche"&&!(dg&&(dg.alc>=Math.max(3,dg.n*0.25)||!dg.alc))) g.push([tip("Mo–Do alkoholfrei","Montag bis Donnerstag alkoholfrei","Gut für Schlaf, Leber und Regeneration.",{w:60})]);
+  else if(a.alk==="Am Wochenende"&&!(dg&&!dg.alc)) g.push([tip("Alkohol am Wochenende","Am Wochenende höchstens an einem Abend Alkohol","Alkohol stört den Tiefschlaf und bringt zusätzliche Kalorien.",{e:"🍺",w:35})]);
   if(intol.includes("Gluten")) g.push([tip(null,"Vor glutenfrei: Zöliakie-Test","Ohne Gluten ist der Test sonst nicht aussagekräftig.",{must:1})]);
   if(a.stil==="Vegetarisch"){
     const noMilk=intol.includes("Laktose")||(a.meiden||[]).includes("Milchprodukte");
     // Bei „Ständig müde“ steht der Eisen-Tipp schon oben
-    g.push([a.energie==="Ständig müde"?null:tip("Eisen + Vitamin C",intol.includes("Gluten")||dietCtx().noGluten?"Linsen & Quinoa mit Paprika/Zitrone":"Linsen & Hafer mit Paprika/Zitrone","Vitamin C verbessert die Aufnahme von Eisen."),
-      tip("B12 im Blick",noMilk?(dietCtx().noEgg?"Vitamin B12 ergänzen":"Täglich Eier"):dietCtx().noEgg?"Täglich Milch oder Käse":"Täglich Milch, Ei oder Käse","Sonst B12 als Supplement ergänzen.",{sup:"b12"})]);
+    g.push([a.energie==="Ständig müde"?null:tip("Eisen + Vitamin C",intol.includes("Gluten")||dietCtx().noGluten?"Linsen & Quinoa mit Paprika/Zitrone":"Linsen & Hafer mit Paprika/Zitrone","Vitamin C verbessert die Aufnahme von Eisen.",{w:46,fix:1}),
+      tip("B12 im Blick",noMilk?(dietCtx().noEgg?"Vitamin B12 ergänzen":"Täglich Eier"):dietCtx().noEgg?"Täglich Milch oder Käse":"Täglich Milch, Ei oder Käse","Sonst B12 als Supplement ergänzen.",{sup:"b12",w:50,fix:1})]);
   }
   const d=dietCtx();
   // Fisch selten: Omega-3 (nicht bei vegetarisch, das deckt omegaTip mit Pflanzen/Algen ab)
-  if(d.fishRare) g.push([omegaTip(d,"EPA und DHA tragen zu einer normalen Herzfunktion bei (ab 250 mg täglich).")]);
+  if(d.fishRare) g.push([omegaTip(d,"EPA und DHA tragen zu einer normalen Herzfunktion bei (ab 250 mg täglich).",38)]);
   if(d.primal||(a.meiden||[]).includes("Fertigprodukte")) g.push([
-    (()=>{ const c=coachData(); return pwLow||c.protein&&c.protein.v>=targets().protein*0.9; })()?null:tip("Protein zuerst","Jede Mahlzeit um "+proteinFoodTxt(d)+" bauen","Eiweiß sättigt am stärksten. So bleibt weniger Hunger auf Snacks.",{e:"🍳"}),
-    tip("Echte Lebensmittel","Einkaufen: wenige Zutaten, kaum Verpackung",upfTxt(),{e:"🥩"})]);
-  if(d.primal&&!d.veg&&!d.noMilk&&!d.noEgg) g.push([tip("Echte Fette","Butter, Olivenöl, Eier statt Light-Produkte","Natürliche Fette machen satt und liefern fettlösliche Vitamine (A, D, E, K).",{e:"🧈"})]);
-  let items=pickTips(g,4);
+    (()=>{ const c=coachData(); return pwLow||c.protein&&c.protein.v>=targets().protein*0.9; })()?null:tip("Protein zuerst","Jede Mahlzeit um "+proteinFoodTxt(d)+" bauen","Eiweiß sättigt am stärksten. So bleibt weniger Hunger auf Snacks.",{e:"🍳",w:32,food:1}),
+    tip("Echte Lebensmittel","Einkaufen: wenige Zutaten, kaum Verpackung",upfTxt(),{e:"🥩",food:1})]);
+  if(d.primal&&!d.veg&&!d.noMilk&&!d.noEgg) g.push([tip("Echte Fette","Butter, Olivenöl, Eier statt Light-Produkte","Natürliche Fette machen satt und liefern fettlösliche Vitamine (A, D, E, K).",{e:"🧈",w:24,food:1})]);
+  if(d.noMilk) g.push([tip("Calcium","Mineralwasser mit über 150 mg Calcium pro Liter",art==="Animal-based"?"Ohne Milchprodukte fehlt oft Calcium.":"Ohne Milchprodukte fehlt oft Calcium. Auch Brokkoli und Grünkohl liefern welches.",{e:"💧",w:34})]);
+  // Fester Platz: ein Tipp, der genau zur gewählten Ernährung gehört
+  const sty=styleTip("gesundheit",a);
+  let items=rankTips(g,4); const fine=!items.length;
+  if(sty) items=items.slice(0,5).concat(sty); else { const f=[].concat(...g).find(t=>t&&t.fix); if(f&&!items.includes(f)) items=items.slice(0,5).concat(f); }
   if(!items.length) items=[tip("Echte Lebensmittel","Weiter so: "+(d.veg?"Gemüse, Hülsenfrüchte, Obst":d.noFish||d.noEgg?"Fleisch, Obst, Gemüse":"Fleisch, Fisch, Eier, Obst, Gemüse"),"Naturbelassene Lebensmittel sind die beste Grundlage.",{e:"🥗"})];
-  return {lead:`${a.stil||"–"} · Energie: ${a.energie||"–"}`, routine:sumRoutine("Gesundheit",items,"",`${glasses} Gläser Wasser`), items, note};
+  const ord=items.filter(t=>!t.food).concat(items.filter(t=>t.food)), day=dailyTips(ord);
+  return {lead:[a.stil?planTitle():"",a.energie?`Energie: ${a.energie}`:""].filter(Boolean).join(" · "), routine:Object.assign(sumRoutine("Gesundheit",day.length?day:items,"",`${glasses} Gläser Wasser`),{ok:fine}), items:ord, note};
 }
 // ---------- Von innen: Ernährung passend zum Thema ----------
 // Naturbelassene Lebensmittel zuerst (Fleisch, Fisch, Eier, Obst, Gemüse), immer passend zu Ernährungsform,
@@ -941,7 +984,8 @@ function gesundheitAdvice(a){
 function dietCtx(){
   const e=(state.coach.answers||{}).gesundheit||{}, m=e.meiden||[], i=e.intol||[];
   const vegan=e.stil==="Vegan", veg=vegan||e.stil==="Vegetarisch";
-  return { vegan, veg, primal:["Primal","Whole Foods"].includes(e.stil), noRed:veg||m.includes("Rotes Fleisch"), noPork:m.includes("Schweinefleisch"),
+  // primal = Primal und Whole Foods (naturbelassen). art = nur echtes Primal: „Klassisch“, „Animal-based“, „Low Carb“, sonst leer (kein Getreide, keine Hülsenfrüchte, keine Samenöle)
+  return { vegan, veg, primal:["Primal","Whole Foods"].includes(e.stil), art:primalArt(), noRed:veg||m.includes("Rotes Fleisch"), noPork:m.includes("Schweinefleisch"),
     noMilk:vegan||m.includes("Milchprodukte")||i.includes("Laktose"), noNuts:i.includes("Nüsse"), noEgg:vegan||i.includes("Ei"), noFish:veg||i.includes("Fisch"), noSugar:m.includes("Zucker"),
     fishRare:(()=>{ const x=(coachData()||{}).diet; return x&&x.fishWk!=null?x.fishWk<2:state.profile.fish!=="oft"; })(), noProc:m.includes("Fertigprodukte"), noSoy:m.includes("Soja"), noGluten:i.includes("Gluten")||m.includes("Gluten") };
 }
@@ -950,15 +994,50 @@ function foodList(pairs,n){ let l=pairs.filter(([,ok])=>ok!==false).map(([t])=>t
   // Andere Sprachen: Wörter einzeln übersetzen (klein, wie im Satz), damit der Satz-Rahmen „… {*} …“ greift
   const loc=typeof LANG!=="undefined"&&LANG!=="de"; if(loc) l=l.map(t=>tr(t).toLowerCase());
   const und=loc?tr("und"):"und"; return l.length>1?l.slice(0,-1).join(", ")+" "+und+" "+l[l.length-1]:l[0]||""; }
-function omegaTip(d,why){
-  if(d.noFish) return tip("Omega-3",d.noEgg?(d.noNuts?"Algenöl oder täglich Leinöl":"Algenöl oder täglich Leinöl & Walnüsse"):(d.noNuts?"Leinöl und Omega-3-Eier":"Leinöl, Walnüsse, Omega-3-Eier"),`${why} Pflanzen liefern nur die Vorstufe, Algenöl enthält EPA und DHA direkt.`,{e:"🐟",sup:"o3"});
-  return tip("Fetter Fisch","2× pro Woche fetter Fisch","Lachs, Makrele, Hering oder Sardinen. "+why,{e:"🐟"});
+function omegaTip(d,why,w){
+  const X={e:"🐟",w:w||30};
+  if(d.noFish&&d.art) return tip("Omega-3",d.noEgg?"Algenöl ergänzen":"Algenöl oder Omega-3-Eier",why+" Algenöl enthält EPA und DHA direkt.",{...X,sup:"o3"});
+  if(d.noFish) return tip("Omega-3",d.noEgg?(d.noNuts?"Algenöl oder täglich Leinöl":"Algenöl oder täglich Leinöl & Walnüsse"):(d.noNuts?"Leinöl und Omega-3-Eier":"Leinöl, Walnüsse, Omega-3-Eier"),`${why} Pflanzen liefern nur die Vorstufe, Algenöl enthält EPA und DHA direkt.`,{...X,sup:"o3"});
+  return tip("Fetter Fisch","2× pro Woche fetter Fisch","Lachs, Makrele, Hering oder Sardinen. "+why,X);
 }
 function proteinFoodTxt(d){
   return foodList([["Eier",!d.noEgg],["Rindfleisch",!d.noRed],["Fisch",!d.noFish],["Hähnchen",!d.veg],["Skyr oder Quark",!d.noMilk],["Linsen",d.veg],["Tofu",d.vegan&&!d.noSoy],["Bohnen",d.vegan]],3);
 }
+// Fester Platz für die gewählte Ernährung: je Bereich ein Tipp mit konkreten Lebensmitteln, bei Primal je nach Art.
+// Aussagen zu Nährstoffen nur aus der EU-Liste zugelassener Angaben (Zink, Selen, Vitamin C, Protein). null = keine besondere Ernährung
+function styleTip(id,a){
+  const g=gesAns(), st=FIT_STYLES.includes(g.stil)?g.stil:"", d=dietCtx(), art=d.art, p=state.profile, key=art||st; if(!st) return null;
+  const F={ rind:["Rindfleisch",!d.noRed], huhn:["Hähnchen",d.noRed&&!d.veg], ei:["Eier",!d.noEgg], fisch:["Fisch",!d.noFish], kaese:["Käse",!d.noMilk], skyr:["Skyr",!d.noMilk], milch:["Milch",!d.noMilk&&!spots()], butter:["Butter",!d.noMilk],
+    nuss:["Nüsse",!d.noNuts], kern:["Kürbiskerne",art!=="Animal-based"], kernX:["Kürbiskerne",d.noRed&&art!=="Animal-based"], honig:["Honig",!d.noSugar&&!d.vegan], hafer:["Haferflocken",!d.noGluten], tofu:["Tofu",!d.noSoy],
+    kart:["Kartoffeln"], suess:["Süßkartoffeln"], reis:["Reis"], linsen:["Linsen"], bohnen:["Bohnen"], beeren:["Beeren"], kiwi:["Kiwi"], orange:["Orangen"], banane:["Bananen"], obst:["Obst"], gem:["Gemüse"], pap:["Paprika"], brok:["Brokkoli"], spin:["Spinat"], avo:["Avocado"], oel:["Olivenöl"] };
+  const L=(t,n)=>foodList(t.split(" ").map(x=>F[x]),n||4), T=(k,list,detail,e)=>tip(k,"Oft auf den Teller: "+list,detail,{e,fix:1,food:1,w:40});
+  if(id==="haut"){
+    if(art==="Animal-based"&&spots()&&!d.noMilk) return tip("Joghurt statt Milch","Joghurt und Käse statt Trinkmilch","Unreinheiten hängen in Studien eher mit Trinkmilch zusammen als mit Joghurt und Käse.",{e:"🥛",fix:1,food:1,w:45});
+    return T("Zink & Vitamin C",L({Klassisch:"rind ei kernX beeren pap","Animal-based":"rind huhn ei kiwi orange","Low Carb":"rind ei kernX pap brok","Whole Foods":"rind ei kern beeren",Vegetarisch:"ei kern hafer beeren",Vegan:"kern linsen hafer pap"}[key]),
+      "Zink trägt zu normaler Haut bei, Vitamin C zur normalen Kollagenbildung der Haut."+(d.veg?" Zink aus Pflanzen wird schlechter aufgenommen, darum täglich einplanen.":art&&!d.noRed?" Leber höchstens gelegentlich, sie ist sehr reich an Vitamin A.":""),d.veg?"🫘":"🥩");
+  }
+  if(id==="haare") return d.vegan?T("Zink für die Haare",L("kern linsen hafer",3),"Zink trägt zu normalen Haaren bei. Aus Pflanzen wird es schlechter aufgenommen, darum täglich einplanen.","🫘")
+    :T("Zink & Selen",L({Klassisch:"rind huhn ei fisch","Animal-based":"rind huhn ei kaese","Low Carb":"rind huhn fisch kern","Whole Foods":"ei fisch rind kern",Vegetarisch:"ei kaese linsen"}[key],3),"Zink und Selen tragen zu normalen Haaren bei.",d.veg?"🥚":"🥩");
+  if(id==="gesundheit"){
+    const B={Klassisch:["kart gem beeren nuss","Ohne Getreide und Hülsenfrüchte liefern sie deine Ballaststoffe."],"Animal-based":["beeren kiwi orange avo","Ohne Getreide, Hülsenfrüchte und Gemüse kommen Ballaststoffe und Vitamin C vor allem aus Obst."],
+      "Low Carb":["brok spin avo nuss","Viele Ballaststoffe bei wenig Kohlenhydraten."],"Whole Foods":["gem obst linsen nuss","Als Richtwert gelten 30 g Ballaststoffe am Tag."]}[key];
+    return B?T("Ballaststoffe",L(B[0]),B[1],"🥗"):null;   // vegan und vegetarisch: B12 und Eisen haben dort ihren festen Platz
+  }
+  if(id==="aussehen"){
+    const z=a.ziel||[], bm=(+p.weight||70)/Math.pow(p.height/100,2), slim=bm<18.5||kfaLevel(a)===0;
+    const fat=!slim&&(p.goal==="lose"||p.goal!=="muscle"&&(z.includes("Weniger Bauchfett")||z.includes("Gesicht definierter"))), mus=!fat&&(p.goal==="muscle"||z.includes("Mehr Muskeln")||bm<18.5);
+    if(mus&&key==="Low Carb"&&(bm<30||leanStated())) return T("Genug essen",L("rind ei avo kaese"),"Muskeln brauchen ein leichtes Kalorienplus. Bei Low Carb kommt es aus Protein und Fett.","🥩");
+    const C={Klassisch:"kart suess banane","Animal-based":"obst honig milch","Whole Foods":"kart hafer reis banane"}[key];
+    if(mus&&C) return T("Energie fürs Training",L(C),art?"Getreide fällt bei dir weg. So kommen trotzdem genug Kohlenhydrate fürs Training zusammen.":"Naturbelassene Kohlenhydrate geben Energie fürs Training.","🥔");
+    if(mus&&d.veg) return T("Eiweiß mischen",L(d.vegan?"tofu linsen bohnen hafer":"ei skyr linsen nuss"),"Verschiedene Eiweißquellen ergänzen sich über den Tag.","🫘");
+    const sat=L({Klassisch:"rind fisch ei kart gem","Animal-based":"rind huhn ei fisch obst","Low Carb":"rind ei fisch gem","Whole Foods":"kart fisch ei gem",Vegetarisch:"ei skyr linsen gem",Vegan:"tofu linsen bohnen gem"}[key]);
+    if(!fat) return T("Protein mit Beilage",sat,"Protein trägt zum Erhalt von Muskelmasse bei.",d.veg?"🫘":"🥩");
+    return tip("Satt mit deinem Plan","Satt essen an: "+sat,"Viele Kalorien, darum abmessen: "+L({"Animal-based":"honig butter kaese oel",Vegan:"nuss oel avo"}[key]||"nuss kaese butter oel",3)+".",{e:"🍽️",fix:1,food:1,w:44});
+  }
+  return null;
+}
 function foodTips(id,a){
-  const d=dietCtx(), out=[];
+  const d=dietCtx(), out=[], sty=styleTip(id,a), had=k=>!!(sty&&sty.k===k);
   if(id==="haut"){
     const st=hautList(a);
     // Eigene Auffälligkeit aus der Hautanalyse (falls vorhanden): als Test vorschlagen, nicht als Ursache behaupten
@@ -977,17 +1056,17 @@ function foodTips(id,a){
     if(st.includes("Unreinheiten")&&a.art!=="Tiefe, schmerzhafte Knoten"&&!(own&&/sugar|dairy/.test(own.f.id))){
       // Nur testen, was man nicht schon meidet
       const dD=coachData().diet, noDairyLog=dD&&dD.dairy===0;   // laut Tagebuch keine Milchprodukte → nicht „weniger Milch“ raten
-      const L=[d.noSugar?null:"Zucker", d.noMilk||noDairyLog?null:"Milch"].filter(Boolean);
+      const L=[d.noSugar?null:"Zucker", d.noMilk||noDairyLog||had("Joghurt statt Milch")?null:"Milch"].filter(Boolean);
       const dTxt=dD&&dD.dairy>=dD.n*0.7&&L.includes("Milch")?`Milchprodukte an ${dD.dairy} von ${dD.n} eingetragenen Tagen. `:"";
       if(L.length) out.push(tip("4-Wochen-Test","4 Wochen wenig "+L.join(" und "),dTxt+`Bei manchen Menschen hängen Unreinheiten mit ${[d.noSugar?null:"stark zuckerhaltigem Essen", d.noMilk?null:"Milch"].filter(Boolean).join(" und ")} zusammen. Der Test zeigt, ob das bei dir so ist.`,{e:L[0]==="Milch"?"🥛":"🍬"}));
     }
-    if(st.includes("Unreinheiten")||st.includes("Glänzt / große Poren"))
+    if((st.includes("Unreinheiten")||st.includes("Glänzt / große Poren"))&&!had("Zink & Vitamin C"))
       out.push(tip("Zink aus dem Essen","Zinkreich essen: "+foodList([["Rindfleisch",!d.noRed],["Austern",!d.noFish],["Eier",!d.noEgg],["Kürbiskerne",true],["Linsen",d.veg]],3),"Zink trägt zur Erhaltung normaler Haut bei.",{e:d.noRed?"🫘":"🥩"}));
     if(st.some(x=>["Trockenheit","Wirkt stumpf","Rötung"].includes(x)))
       out.push(omegaTip(d,d.veg?"Omega-3 gehört zu den lebensnotwendigen Fetten.":"Fetter Fisch liefert Omega-3 (EPA und DHA)."));
-    if(st.some(x=>["Erste Fältchen","Pigmentflecken","Wirkt stumpf"].includes(x)))
+    if(st.some(x=>["Erste Fältchen","Pigmentflecken","Wirkt stumpf"].includes(x))&&!had("Zink & Vitamin C"))
       out.push(tip("Vitamin C & Protein","Beeren, Paprika, Kiwi + Protein zu jeder Mahlzeit","Für die Bildung von Kollagen braucht der Körper Vitamin C und Eiweiß.",{e:"🫐"}));
-    if(!out.length){ // mit eigenen Zahlen, wenn das Tagebuch etwas Klares zeigt
+    if(!out.length&&hasVal(a.stoert)){ // mit eigenen Zahlen, wenn das Tagebuch etwas Klares zeigt
       const dS=coachData().diet, parts=[];
       if(dS&&dS.sweet>=dS.n*0.5&&!d.noSugar) parts.push(`Süßes an ${dS.sweet} von ${dS.n} Tagen`);
       if(dS&&dS.veg<dS.n*0.5) parts.push(`Gemüse an ${dS.veg} von ${dS.n} Tagen`);
@@ -1000,7 +1079,7 @@ function foodTips(id,a){
     // Eisen nur bei gleichmäßig dünner werdendem Haar (dort kann Eisenmangel mitspielen) – nicht bei Spliss oder Geheimratsecken
     if(a.stoert==="Fallen viel aus"&&a.ausfall==="Überall dünner")
       out.push(d.noRed&&d.veg?tip("Eisen","Linsen & Kürbiskerne mit Paprika oder Zitrone","Eisen trägt zu einem normalen Sauerstofftransport bei. Vitamin C erhöht die Eisenaufnahme. Bei starkem Haarausfall Ferritin ärztlich prüfen lassen.",{e:"🫘"})
-        :tip("Eisen",d.noRed?(d.noEgg||d.noFish?"Linsen & Kürbiskerne mit Paprika oder Zitrone":"Eier, Fisch, Linsen mit Vitamin C"):"1–2× pro Woche rotes Fleisch",d.noRed?"Eisen trägt zu einem normalen Sauerstofftransport bei. Bei starkem Haarausfall Ferritin ärztlich prüfen lassen.":"Eisen aus Fleisch nimmt der Körper deutlich besser auf als aus Pflanzen. Bei starkem Haarausfall Ferritin ärztlich prüfen lassen.",{e:"🥩"}));
+        :tip("Eisen",d.art?"Zusammen essen: "+foodList([["Rindfleisch",!d.noRed],["Hähnchenschenkel",d.noRed],["Eier",!d.noEgg],["Fisch",d.noRed&&!d.noFish],["Kiwi"]],4):d.noRed?(d.noEgg||d.noFish?"Linsen & Kürbiskerne mit Paprika oder Zitrone":"Eier, Fisch, Linsen mit Vitamin C"):"1–2× pro Woche rotes Fleisch",d.noRed?"Eisen trägt zu einem normalen Sauerstofftransport bei. Bei starkem Haarausfall Ferritin ärztlich prüfen lassen.":"Eisen aus Fleisch nimmt der Körper deutlich besser auf als aus Pflanzen. Bei starkem Haarausfall Ferritin ärztlich prüfen lassen.",{e:"🥩"}));
   }
   if(id==="schlaf"){
     if(a.ein!=="Geht schnell"||a.morgen==="Gerädert")
@@ -1017,34 +1096,79 @@ function foodTips(id,a){
     const p=state.profile, slim=(+p.weight||70)/Math.pow(p.height/100,2)<18.5||kfaLevel(a)===0;
     if(!slim&&(z.includes("Weniger Bauchfett")||z.includes("Gesicht definierter"))){
       const pOk=(()=>{ const c=coachData(); return c.protein&&c.protein.v>=targets().protein*0.9; })();
-      if(!z.includes("Mehr Muskeln")&&!pOk) out.push(tip("Protein zuerst","Zu jeder Mahlzeit: "+proteinFoodTxt(d),"Eiweiß sättigt gut und trägt zur Erhaltung von Muskelmasse bei.",{e:"🍳"}));
+      if(!z.includes("Mehr Muskeln")&&!pOk&&!had("Satt mit deinem Plan")) out.push(tip("Protein zuerst","Zu jeder Mahlzeit: "+proteinFoodTxt(d),"Eiweiß sättigt gut und trägt zur Erhaltung von Muskelmasse bei.",{e:"🍳"}));
       const dsA=((coachData().diet)||{}).ds;
       if(!(dsA>=75)) out.push(tip("Echtes Essen",d.noProc?"Selbst kochen, aus wenigen Zutaten":"Hochverarbeitetes durch echte Lebensmittel ersetzen",upfTxt(),{e:"🥩"}));
     }
     const cdA=coachData(), dA=cdA.diet;
     if(z.includes("Frischer wirken")&&!(dA&&dA.soft===0&&dA.sweet<dA.n*0.3)&&!(cdA.water&&cdA.water.v>=(state.profile.waterTarget||8)&&!dA)) out.push(dA&&dA.soft===0?tip("Obst statt Süßes","Obst statt Süßes",`Süßes an ${dA.sweet} von ${dA.n} eingetragenen Tagen. Viel Zucker kann Unreinheiten fördern.`,{data:1}):tip("Wasser & Obst","Wasser statt Softdrinks, Obst statt Süßes","Viel Zucker kann Unreinheiten fördern, zu wenig Trinken kann müde machen.",{e:"💧"}));
   }
-  return out.slice(0,2);
+  // Mit eigenen Zahlen belegte Tipps zuerst, der Tipp zur gewählten Ernährung hat immer seinen Platz
+  const top=out.filter(t=>t.data).concat(out.filter(t=>!t.data)).slice(0,id==="schlaf"?3:2);
+  return sty?[sty].concat(top.filter(t=>t.k!==sty.k)):top;
 }
 function coachAdvice(id){
   const a = (state.coach.answers||{})[id]||{};
   const res=({haut:hautAdvice, haare:haareAdvice, schlaf:schlafAdvice, aussehen:aussehenAdvice, gesundheit:gesundheitAdvice}[id]||(()=>({lead:"",routine:null,items:[]})))(a);
   // Ernährungstipps als eigene Gruppe unten (zählen nicht zur Routine-Zeile, die bleibt kurz)
-  if(id!=="gesundheit"&&res.items&&res.items.length){
+  if(id==="gesundheit"){ const st=gesAns().stil; if(FIT_STYLES.includes(st)&&res.items.some(i=>i.food)&&res.items.some(i=>!i.food)) res.items.filter(i=>i.food).forEach(i=>i.grp="Passt zu "+st); }
+  else if(res.items&&res.items.length){
     const have=new Set(res.items.map(i=>i.k||i.title));
     const f=foodTips(id,a).filter(t=>!have.has(t.k)&&!(t.k==="Eiweiß für die Haare"&&have.has("Protein"))&&!(t.k==="Morgenlicht"&&res.items.some(i=>/Morgenlicht|Tageslicht/.test((i.k||"")+i.title))));
     if(f.length){ if(res.items.some(i=>i.grp)) res.items.forEach(i=>i.grp=i.grp||"Look & Körper"); else res.items.forEach(i=>i.grp={haut:"Pflege",haare:"Pflege",schlaf:"Abläufe",aussehen:"Look & Körper"}[id]||"Tipps");
-      res.items=res.items.concat(f.map(t=>Object.assign(t,{grp:{schlaf:"Umgebung & Essen",aussehen:"Ernährung"}[id]||"Von innen",once:1}))); }
+      res.items=res.items.concat(f.map(t=>Object.assign(t,{grp:id!=="schlaf"&&FIT_STYLES.includes(gesAns().stil)?"Passt zu "+gesAns().stil:{schlaf:"Umgebung & Essen",aussehen:"Ernährung"}[id]||"Von innen",once:1,food:1}))); }
   }
   return res;
 }
+// ---------- Welche Punkte und Supplements galten an welchem Tag? ----------
+// state.rLog = Änderungsliste: [{d:Tag, ab dem es galt, r:[Punkte], s:[Supplements]}]. Wer heute einen Punkt ergänzt, ändert damit keinen alten Tag.
+// Der erste Eintrag (d:"") ist die Liste vom Tag m, an dem das Mitschreiben begann. Für noch ältere Tage ist die Liste unbekannt:
+// Dort zählt ein Punkt erst ab dem Tag, an dem er zum ersten Mal abgehakt wurde (nie abgehakt = zählt mit, wie früher).
+let RL_FIRST=null;
+function rTrack(){
+  RL_FIRST=null; if(!state.onboarded) return;
+  const t=todayIso(), n={r:(state.coach.routine||[]).map(r=>r.topic==="eigen"?{id:r.id,topic:r.topic,title:r.title}:{id:r.id,topic:r.topic}), s:state.stack.slice()}, key=x=>JSON.stringify([x.r,x.s]);
+  if(!Array.isArray(state.rLog)||!state.rLog.length){ state.rLog=[{d:"",m:t,...n}]; return; }
+  const L=state.rLog; if(key(L[L.length-1])===key(n)) return;
+  while(L.length>1&&L[L.length-1].d>=t) L.pop();   // heute schon geändert: nur der letzte Stand zählt
+  if(key(L[L.length-1])!==key(n)) L.push({d:t,...n});
+}
+// Gleicher Coach-Punkt aus Fragebogen („ob-haut“) und Coach („haut-r“): beide Kennungen meinen dasselbe
+function rIds(id){ const m=/^(?:ob-)?(haut|haare|schlaf|aussehen|gesundheit)(?:-r)?$/.exec(id); return m&&m[1]!==id?["ob-"+m[1],m[1]+"-r"]:[id]; }
+function rFirst(){
+  if(RL_FIRST&&RL_FIRST.on===state) return RL_FIRST;
+  const F={on:state,r:{},s:{}}; Object.keys(state.days).sort().forEach(k=>{ const d=state.days[k]; [["routine","r"],["taken","s"]].forEach(([a,b])=>{ for(const id in d[a]||{}) if(d[a][id]&&!F[b][id]) F[b][id]=k; }); });
+  return RL_FIRST=F;
+}
+function rOf(s){
+  if(!s||s>=todayIso()||!Array.isArray(state.rLog)||!state.rLog.length) return {r:state.coach.routine||[],s:state.stack};
+  const L=state.rLog; let e=L[0]; for(const x of L) if(x.d<=s) e=x;
+  let r=e.r, S=e.s;
+  if(!e.d&&s<e.m){ const F=rFirst(), from=ids=>ids.map(i=>F[i[0]][i[1]]).filter(Boolean).sort()[0];
+    S=S.filter(x=>!(F.s[x]>s)); r=r.filter(x=>x.id===SUPS_R||!(from(rIds(x.id).map(i=>["r",i]))>s)); }
+  if(!S.length) r=r.filter(x=>x.id!==SUPS_R);
+  return {r,s:S};
+}
 function routineOn(id, s){
   const d = s? (state.days[s]||{}) : day();
-  if(id===SUPS_R) return !!(state.stack.length && state.stack.every(x=>(d.taken||{})[x]));
-  return !!(d.routine && d.routine[id]);
+  if(id===SUPS_R){ const S=rOf(s||state.date).s; return !!(S.length && S.every(x=>(d.taken||{})[x])); }
+  return !!(d.routine && rIds(id).some(x=>d.routine[x]));
 }
 function topicMark(id){ return {haut:"💧", haare:"✂️", schlaf:"🌙", aussehen:"🪞", gesundheit:"💚", sups:"💊"}[id] || "•"; }
-// Tagesbezogene Hinweise aus Ernährung, Training, Schlaf und Wasser
+// Text in Sätze teilen („z. B.“ trennt nicht)
+function sents(t){ const o=[]; String(t||"").split(". ").forEach(x=>{ const v=o[o.length-1]; if(v!=null&&(/(^|[\s(])(z|Z|B|ca)$/.test(v)||!/^[A-ZÄÖÜØ0-9]/.test(x))) o[o.length-1]=v+". "+x; else o.push(x); }); return o.map((x,i)=>i<o.length-1?x+".":x); }
+// Nur der erste Satz (gibt es ihn in der eingestellten Sprache nicht einzeln, dann der ganze Text)
+function kurz(t){ const x=sents(t)[0]||""; return LANG!=="de"&&tr(x)===x?t:x; }
+// Die stärksten eigenen Tipps aus allen Bereichen: aus Einträgen oder Antworten, gewählte Themen zuerst.
+// Nicht dabei: Arzt-Hinweise, Supplements, Unbelegtes (w unter 20) und einmalige Umstellungen (die stehen im jeweiligen Thema).
+function dayTips(){
+  const out=[]; coachTopics().forEach(({id})=>{ const a=(state.coach.answers||{})[id]||{}, known=Object.values(a).some(hasVal); let r; try{ r=coachAdvice(id); }catch(e){ return; }
+    (r.items||[]).forEach(t=>{ if(t.must||t.act||t.sup||t.w<20||!t.data&&(!known||!t.k||(r.routine||{}).ok&&!t.fix)) return; out.push({t,id,p:tipW(t)+(coachPrio(id)?8:0)}); }); });
+  out.sort((a,b)=>b.p-a.p); const seen=new Set(), L=out.filter(x=>!seen.has(x.t.k||x.t.title)&&seen.add(x.t.k||x.t.title));
+  return L.slice(0,Math.min(5,Math.max(3,L.filter(x=>x.p>=L[0].p-15).length)));
+}
+// Hinweise für heute. Reihenfolge: was heute auffällt (kurze Nacht, Protein nach dem Training, Wasser am Nachmittag),
+// dann täglich wechselnd einer der stärksten eigenen Tipps, erst danach „bitte eintragen“.
 function coachToday(){
   const t=targets(), tot=totals(), d=day(), hints=[], isToday=state.date===todayIso();
   const wo=state.workouts.filter(w=>w.date===state.date);
@@ -1055,27 +1179,31 @@ function coachToday(){
   const pBar=Math.min(1,tot.protein/t.protein);
   // Abnehmziel erreicht: zuerst feiern und auf ein neues Ziel hinweisen (die App rechnet ab jetzt mit Halten)
   { const p=state.profile; if(isToday&&p.goal==="lose"&&+p.target>0&&(+p.weight||0)<=+p.target) hints.push({e:"🎉",t:"Zielgewicht erreicht",d:"Jetzt halten oder neues Ziel setzen",go:"profil"}); }
-  if(!d.meals.length) hints.push({e:"🍽️",t:"Erste Mahlzeit eintragen",d:"Dann passen die Tipps zu deinem Tag",go:"heute"});
-  else if(wo.length&&gap>15) hints.push({e:"💪",t:`Noch ${gap} g Protein`,d:food,bar:pBar,go:"heute",rz:isToday&&"prot"});
-  else{ // Erwarteter Anteil bis jetzt (morgens nicht schon „zu wenig“ melden)
+  if(d.sleep!=null&&d.sleep<6.5) hints.push({e:"🌙",t:`Nur ${de(d.sleep,1)} h Schlaf`,d:"Heute früher Licht aus",area:"schlaf"});
+  if(d.meals.length&&wo.length&&gap>15) hints.push({e:"💪",t:`Noch ${gap} g Protein`,d:food,bar:pBar,go:"heute",rz:isToday&&"prot"});
+  else if(d.meals.length){ // Erwarteter Anteil bis jetzt (morgens nicht schon „zu wenig“ melden)
     const h=isToday?new Date().getHours():24, exp=h<11?0.25:h<15?0.5:h<19?0.75:1;
     if(tot.protein<t.protein*exp*0.6) hints.push({e:"🥚",t:`Protein ${Math.round(tot.protein)} / ${t.protein} g`,d:food,bar:pBar,go:"heute",rz:isToday&&"prot"}); }
-  let train=null;
+  if(isToday&&(d.water>0||coachData().water)&&new Date().getHours()>=14&&d.water<state.profile.waterTarget/2) hints.push({e:"💧",t:`Erst ${d.water} von ${state.profile.waterTarget} Gläsern`,d:"Jetzt ein Glas trinken",bar:d.water/state.profile.waterTarget,go:"heute"});
+  // Eigene Tipps, täglich ein anderer
+  const cd=coachData(), pool=dayTips().map(x=>({e:x.t.e||tipIcon(x.t,x.id),t:x.t.title,d:kurz(x.t.detail),area:x.id,k:x.t.k||x.t.title}));
   if(!wo.length){
     const last=[...state.workouts].filter(w=>w.date<=state.date).sort((a,b)=>a.date<b.date?1:-1)[0];
     const gapD=last?Math.round((parseIso(state.date)-parseIso(last.date))/864e5):null;
     // Abstand passend zur eigenen Trainingshäufigkeit (2× pro Woche → erst nach 4–5 Tagen erinnern)
     const fq={"1–2× pro Woche":2,"3–4× pro Woche":3.5,"5× oder öfter":5}[state.profile.trainFreq]||0;
-    if(!fq&&!last) hints.push({e:"🚶",t:"20 Min spazieren",d:"Bewegung zählt auch ohne Training",go:"heute"});
-    else if(gapD==null||gapD>=(fq?Math.ceil(7/fq)+1:3)) train={e:"🏋️",t:last?`${gapD} Tage kein Training`:"Erstes Training starten",d:"Eine kurze Einheit reicht",go:"sport"};
-    if(train&&!(gapD>7)){ hints.push(train); train=null; }   // nach über einer Woche Pause nicht jeden Tag derselbe Tipp ganz oben: andere zuerst
+    if(!fq&&!last){ // Kein Training: spazieren nur, wenn nicht ohnehin viel gegangen wird
+      const much=cd.steps?cd.steps.v>=Math.min(8000,state.profile.stepGoal||8000):+state.profile.activity>=1.55;
+      pool.push(much?{e:"🏋️",t:"2× pro Woche Kraft trainieren",d:"Schritte passen schon. Zwei kurze Einheiten reichen für den Anfang",go:"sport"}:{e:"🚶",t:"20 Min spazieren",d:"Bewegung zählt auch ohne Training",go:"heute"}); }
+    else if(gapD==null) pool.push({e:"🏋️",t:"Erstes Training starten",d:"Eine kurze Einheit reicht",go:"sport"});
+    else if(gapD>=(fq?Math.ceil(7/fq)+1:3)) pool.splice(gapD>7?1:0,0,{e:"🏋️",t:`${gapD} Tage kein Training`,d:"Eine kurze Einheit reicht",go:"sport"});   // lange Pause: nicht jeden Tag zuoberst
   }
-  if(d.sleep!=null&&d.sleep<6.5) hints.push({e:"🌙",t:`Nur ${de(d.sleep,1)} h Schlaf`,d:"Heute früher Licht aus",go:"heute"});
-  else if(d.sleep==null&&isToday) hints.push({e:"🌙",t:"Schlaf eintragen",d:"Wie lange hast du geschlafen?",go:"heute"});
-  if(isToday&&new Date().getHours()>=14&&d.water<state.profile.waterTarget/2) hints.push({e:"💧",t:`Erst ${d.water} von ${state.profile.waterTarget} Gläsern`,d:"Jetzt ein Glas trinken",bar:d.water/state.profile.waterTarget,go:"heute"});
-  if(train) hints.push(train);
-  // Lückenhaftes Tagebuch: freundlich und als letzter Hinweis (nicht als „Tipp für heute“ ganz oben)
-  try{ const cd=coachData(); if(hints.length<3&&cd.logged&&cd.logged.any>=7&&cd.logged.full<5) hints.push({e:"📝",t:"Tage vollständig eintragen",d:`Bisher ${cd.logged.full} von 14 Tagen vollständig. Dann passen die Tipps genau zu dir`,go:"heute"}); }catch(e){}
+  if(pool.length){ const n=Math.round(parseIso(state.date)/864e5)%pool.length; hints.push(...pool.slice(n).concat(pool.slice(0,n))); }
+  // Nur wenn es sonst nichts gibt: ans Eintragen erinnern
+  if(!d.meals.length) hints.push({e:"🍽️",t:"Erste Mahlzeit eintragen",d:"Dann passen die Tipps zu deinem Tag",go:"heute"});
+  if(d.sleep==null&&isToday) hints.push({e:"🌙",t:"Schlaf eintragen",d:"Wie lange hast du geschlafen?",go:"heute"});
+  // Lückenhaftes Tagebuch: freundlich und als letzter Hinweis
+  if(hints.length<3&&cd.logged&&cd.logged.any>=7&&cd.logged.full<5) hints.push({e:"📝",t:"Tage vollständig eintragen",d:`Bisher ${cd.logged.full} von 14 Tagen vollständig. Dann passen die Tipps genau zu dir`,go:"heute"});
   // Nichts offen: ein eigener, geprüfter Zusammenhang statt gar kein Tipp
   if(!hints.length&&isToday){ const L=coachLinks(), k=["coffee","alc","steps","train"].filter(x=>L[x]).sort((a,b)=>L[b].h-L[a].h)[0];
     if(k) hints.push({e:{coffee:"☕",alc:"🍺",steps:"🚶",train:"🏋️"}[k],t:{coffee:"Heute kein später Kaffee",alc:"Heute ohne Alkohol",steps:"Heute viel gehen",train:"Training hilft deinem Schlaf"}[k],d:linkTxt(k),area:"schlaf"}); }
@@ -1097,15 +1225,17 @@ function renderCoach(){
     <div class="card meals">
     ${L.map(t=>{
       const inRoutine = routine.some(r=>r.topic===t.id), done = quizDone(t.id);
-      const status = inRoutine ? (done ? "In deiner Routine ✓" : "In deiner Routine ✓ · Noch Fragen offen") : done ? "Dein Vorschlag ist fertig" : "Ein paar kurze Fragen";
+      // Fertig beantwortet: gleich zeigen, worum es bei dieser Person geht
+      const short = done ? rSub({topic:t.id}) : "";
+      const status = done ? short||"Dein Vorschlag ist fertig" : inRoutine ? "In deiner Routine ✓ · Noch Fragen offen" : "Ein paar kurze Fragen";
       return `<button class="meal-row" data-act="open" data-type="area" data-id="${t.id}">
         <div class="bubble">${topicMark(t.id)}</div>
         <div class="grow"><div class="meal-name">${t.title}</div><div class="sub">${status}</div></div>
-        ${done||inRoutine?"":`<span class="tagp open">Offen</span>`}<span class="chev">›</span>
+        ${done&&inRoutine?`<span class="c-in" role="img" aria-label="In deiner Routine">✓</span>`:done||inRoutine?"":`<span class="tagp open">Offen</span>`}<span class="chev">›</span>
       </button>`;
     }).join("")}
     </div>`).join("")}
-    <p class="sub note">Vorschläge kannst du in deine Routine übernehmen. Abhaken geht im Tagebuch unter „Dein Tag“.</p>
+    <p class="sub note">✓ = in deiner Routine. Abhaken geht im Tagebuch unter „Dein Tag“.</p>
   </div>`;
 }
 // Voreinstellung nur mit Punkten, die der Coach nicht selbst liefert (Haut und Schlaf kommen aus dem Coach)
@@ -1116,7 +1246,10 @@ function noDupes(list){
   const drop=new Set(["u-s3","u-s4"]);   // alte Voreinstellungen „Gesicht reinigen …“ / „Vor 23 Uhr ins Bett“
   if(/Wasser/.test(txt)){ drop.add("u-s1"); drop.add("ob-wasser"); }
   if(/Schritte|Kraft|Training|aufstehen|gehen|Overload/.test(txt)){ drop.add("u-s2"); drop.add("ob-bewegen"); }
-  return list.filter(r=>!drop.has(r.id));
+  const out=list.filter(r=>r.own||!drop.has(r.id));
+  // „Gewohnheiten“ gewählt: der letzte eigene Punkt bleibt, auch wenn ein Coach-Punkt Ähnliches sagt
+  if((state.profile.areas||[]).includes("Gewohnheiten")&&!out.some(r=>r.topic==="eigen")){ const k=list.find(r=>/^ob-/.test(r.id)&&r.topic==="eigen"); if(k) return list.filter(r=>r===k||!drop.has(r.id)); }
+  return out;
 }
 // Fester Routine-Punkt „Supplements“: kommt automatisch, sobald etwas im Stack ist (außer man hat ihn gelöscht)
 const SUPS_R="sups-r";
@@ -1124,11 +1257,15 @@ function supsPoint(){ return {id:SUPS_R,topic:"sups",title:"Supplements",detail:
 function ensureRoutine(){
   if(!state.routineSeeded){ state.routineSeeded=true; if(!(state.coach.routine||[]).length) state.coach.routine=starterRoutine(); if(!state.rStart) state.rStart=todayIso(); }
   let rt=state.coach.routine||[], clean=noDupes(rt);
+  clean=clean.filter((r,i)=>r.topic==="eigen"||clean.findIndex(x=>x.topic===r.topic)===i);   // jeder Coach-Bereich nur einmal
   const has=clean.some(r=>r.id===SUPS_R);
   if(state.stack.length&&!has&&!state.supsROff) clean=clean.concat(supsPoint());
   if(!state.stack.length&&has) clean=clean.filter(r=>r.id!==SUPS_R);
   if(clean.map(r=>r.id).join()!==rt.map(r=>r.id).join()){ state.coach.routine=clean; save(); }
+  rTrack();
 }
+// Eigener Name schon vorhanden (auch als Coach-Punkt)? Groß/klein und Leerzeichen egal
+function rTaken(t,not){ const n=x=>String(x||"").trim().replace(/\s+/g," ").toLowerCase(); return (state.coach.routine||[]).some(r=>r.id!==not&&[r.topic==="eigen"?r.title:rLabel(r),T(rLabel(r))].some(x=>n(x)===n(t))); }
 // Ins Stack legen (z. B. Kreatin aus dem Coach) → Supplements-Punkt kommt (wieder) in die Routine
 function addToStack(ids){
   const add=ids.filter(id=>SUPS.some(x=>x.id===id)&&!state.stack.includes(id));
@@ -1139,7 +1276,7 @@ function addToStack(ids){
 // Was davon gehört in die tägliche Routine? Nur Dinge, die man jeden Tag macht.
 // Raus: einmalige Fakten (k fehlt oder once), Supplements (eigener Punkt), Schnitt & Arzt-Tipps.
 function dailyTips(items){ return (items||[]).filter(i=>i.k&&!i.once&&!i.sup&&!i.must); }
-function rDone(s){ const rt=state.coach.routine||[]; return {c:rt.filter(r=>routineOn(r.id,s)).length, n:rt.length}; }
+function rDone(s){ const rt=rOf(s).r; return {c:rt.filter(r=>routineOn(r.id,s)).length, n:rt.length}; }
 function rState(s){ const x=rDone(s); if(!x.n) return ""; if(x.c===x.n) return "on"; if(x.c) return "part"; const st=state.rStart||(state.rStart=todayIso()); return (s<todayIso()&&s>=st)?"miss":""; }
 function rStreak(){ let n=0, s=todayIso(); if(!(state.coach.routine||[]).length) return 0; if(rState(s)!=="on") s=addDays(s,-1); while(rState(s)==="on"&&n<400){ n++; s=addDays(s,-1); } return n; }
 // Icon je Routine-Punkt (eigene Punkte bekommen ein passendes Emoji nach Stichwort)
@@ -1151,15 +1288,18 @@ function rIcon(r){
 }
 // Routine als Kacheln: Antippen = abhaken, › = was heute zu tun ist, ✕ nur im Bearbeiten-Modus
 function rTile(r,edit){
-  const on=routineOn(r.id,state.date), info=coachTopics().some(t=>t.id===r.topic)||r.topic==="sups";
+  const on=routineOn(r.id,state.date), info=coachTopics().some(t=>t.id===r.topic)||r.topic==="sups", sub=rSub(r);
+  // Eigene Punkte lassen sich beim Bearbeiten direkt umbenennen
+  if(edit&&r.topic==="eigen") return `<div class="rtile"><div class="rt-main"><span class="rt-ico">${rIcon(r)}</span><input class="rt-in notr" data-act="r-name" data-id="${r.id}" value="${esc(r.title)}" maxlength="60" autocomplete="off" aria-label="Routine-Punkt umbenennen"></div>
+    <button class="rt-x" data-act="routine-del" data-id="${r.id}" aria-label="Routine-Punkt löschen">✕</button></div>`;
   return `<div class="rtile ${on?"on":""}">
-    <button class="rt-main" data-act="routine-check" data-id="${r.id}" aria-pressed="${on}"><span class="rt-ico">${rIcon(r)}</span><b>${esc(rLabel(r))}</b>${edit?"":`<span class="rt-chk">${on?"✓":""}</span>`}</button>
+    <button class="rt-main" data-act="routine-check" data-id="${r.id}" aria-pressed="${on}"><span class="rt-ico">${rIcon(r)}</span><b>${esc(rLabel(r))}</b>${sub?`<span class="rt-sub">${esc(sub)}</span>`:""}${edit?"":`<span class="rt-chk">${on?"✓":""}</span>`}</button>
     ${edit?`<button class="rt-x" data-act="routine-del" data-id="${r.id}" aria-label="Routine-Punkt löschen">✕</button>`:info?`<button class="rt-more" data-act="open" data-type="rarea" data-id="${r.topic}" aria-label="Details">›</button>`:""}
   </div>`;
 }
-function rTiles(rt,edit){ return `<div class="rtiles">${rt.map(r=>rTile(r,edit)).join("")}${edit?"":`<button class="rtile add" data-act="r-edit"><span class="rt-ico">＋</span><b>Eigener Punkt</b></button>`}</div>`; }
+function rTiles(rt,edit){ return `<div class="rtiles">${rt.map(r=>rTile(r,edit)).join("")}${edit||state.date<todayIso()?"":`<button class="rtile add" data-act="r-edit"><span class="rt-ico">＋</span><b>Eigener Punkt</b></button>`}</div>`; }
 function routineBlock(){
-  const rt=state.coach.routine||[], wk=weekStart(state.date), t=rDone(state.date), open=!!ui.rOpen&&rt.length>0;
+  const rt=rOf(state.date).r, wk=weekStart(state.date), t=rDone(state.date), open=!!ui.rOpen&&rt.length>0;
   const when=state.date===todayIso()?"heute":labelDate(state.date);
   const list=open?`<div class="rlist">${rTiles(rt,false).replace('data-act="r-edit"','data-act="dash" data-id="routine"')}
       <button class="link mt-3" data-act="dash" data-id="routine">Kalender, Serie &amp; eigene Punkte ›</button></div>`:"";
@@ -1169,19 +1309,18 @@ function routineBlock(){
 // Was heißt dieser Routine-Punkt heute? Nur das Tägliche, ohne Fakten (die stehen im Coach).
 function routineSheet(id){
   if(id==="sups"){
-    const d=day(), all=routineOn(SUPS_R,state.date);
+    const d=day(), all=routineOn(SUPS_R,state.date), S=rOf(state.date).s;
     return `<div class="rs-head"><span class="rs-ico">💊</span><div class="grow"><h2>Supplements</h2><p class="sub">Antippen, wenn genommen</p></div></div>
-      ${state.stack.map(x=>{ const p=SUPS.find(y=>y.id===x); if(!p) return ""; const on=!!(d.taken||{})[x];
+      ${S.map(x=>{ const p=SUPS.find(y=>y.id===x); if(!p) return ""; const on=!!(d.taken||{})[x];
         return `<button class="rs-item rs-tap ${on?"on":""}" data-act="take" data-id="${x}"><span class="ti">${esc(p.emoji)}</span><div class="grow"><b>${esc(p.name)}</b><div class="sub">${esc(p.dose)} · ${esc(p.when)}</div></div><span class="rt-chk">${on?"✓":""}</span></button>`; }).join("")||`<p class="sub mt-3">Noch nichts im Stack.</p>`}
-      ${state.stack.length?`<div class="gap"></div><button class="pill ${all?"ghost":"primary"} w-full" data-act="routine-check" data-id="${SUPS_R}">${all?"Alles genommen ✓":"Alle abhaken"}</button>`:""}
+      ${S.length?`<div class="gap"></div><button class="pill ${all?"ghost":"primary"} w-full" data-act="routine-check" data-id="${SUPS_R}">${all?"Alles genommen ✓":"Alle abhaken"}</button>`:""}
       <div class="row space mt-4"><button class="link" data-act="open" data-type="area" data-id="sups-list">Stack bearbeiten ›</button><span class="sub">Kein ärztlicher Rat</span></div>`;
   }
   const topic=coachTopics().find(t=>t.id===id); if(!topic) return "<p>Kein Thema.</p>";
-  const pt=(state.coach.routine||[]).find(r=>r.topic===id), on=pt&&routineOn(pt.id,state.date);
+  const pt=rOf(state.date).r.find(r=>r.topic===id), on=pt&&routineOn(pt.id,state.date);
   const head=`<div class="rs-head"><span class="rs-ico">${topicMark(id)}</span><div class="grow"><h2>${R_LABEL[id]||topic.title}</h2><p class="sub">Jeden Tag</p></div></div>`;
   let body="";
-  if(!quizDone(id)) body=`<p class="sub mt-3">Beantworte erst die Fragen im Coach.</p>`;
-  else {
+  {
     const adv=coachAdvice(id), r=adv.routine||{};
     const steps=l=>`<ol class="rs-steps">${l.map((x,i)=>`<li><i>${i+1}</i><span>${esc(cap(x))}</span></li>`).join("")}</ol>`;
     if(id==="haut"&&r.am){
@@ -1196,6 +1335,8 @@ function routineSheet(id){
         return `<div class="rs-item"><span class="ti">${i.e||tipIcon(i,id)}</span><div class="grow"><b>${esc(l)}</b>${sub!==l?`<div class="sub">${esc(sub)}</div>`:""}</div></div>`; }).join("");
       if(!body) body=`<p class="sub mt-3">Heute nichts Festes. Tipps findest du im Coach.</p>`;
     }
+    // Noch nicht alles beantwortet: Tipps aus den vorhandenen Antworten, offene Fragen darunter
+    if(!quizDone(id)) body+=`<button class="rs-item rs-tap rs-open" data-act="open" data-type="area" data-id="${id}"><span class="ti">✏️</span><div class="grow"><b>${openTxt(id)}</b><div class="sub">Dann passen die Tipps noch genauer</div></div><span class="chev">›</span></button>`;
   }
   return `${head}${body}
     ${pt?`<div class="gap"></div><button class="pill ${on?"ghost":"primary"} w-full" data-act="routine-check" data-id="${pt.id}">${on?"Erledigt ✓":"Heute abhaken"}</button>`:""}
@@ -1209,14 +1350,14 @@ function rMonth(y,mo){
   return `<h2 class="month-h">${fmtD(first,{month:"long",year:"numeric"})}</h2><div class="calgrid">${heads}${cells}</div>`;
 }
 function renderRoutineDash(){
-  const m=ui.rcal||"day", now=new Date(), rt=state.coach.routine||[], edit=!!ui.rEdit;
+  const m=ui.rcal||"day", now=new Date(), past=state.date<todayIso(), rt=rOf(state.date).r, edit=!!ui.rEdit&&!past;   // alte Tage: Liste von damals, nur abhaken
   const modes=[["day","Tag"],["month","Monat"],["year","Jahr"]];
   const n=rDone(state.date), st=rStreak(), isToday=state.date===todayIso();
   let body="";
   if(m==="day"){
-    body=`<div class="row space rs-title"><h2>${isToday?"Heute":labelDate(state.date)}</h2>${rt.length?`<button class="link" data-act="r-edit">${edit?"Fertig":"Bearbeiten"}</button>`:""}</div>
-      ${rt.length?rTiles(rt,edit):`<p class="sub">Noch keine Routine. Leg unten deinen ersten Punkt an.</p>`}
-      ${edit||!rt.length?`<div class="row mt-3"><input id="r-new" class="input grow" placeholder="Eigener Punkt, z. B. 10 Min lesen" aria-label="Eigener Routine-Punkt"><button class="plus dark" data-act="routine-add" aria-label="Routine-Punkt hinzufügen">+</button></div>`:""}`;
+    body=`<div class="row space rs-title"><h2>${isToday?"Heute":labelDate(state.date)}</h2>${rt.length&&!past?`<button class="link" data-act="r-edit">${edit?"Fertig":"Bearbeiten"}</button>`:""}</div>
+      ${rt.length?rTiles(rt,edit):past?`<p class="sub">An diesem Tag gab es noch keine Routine.</p>`:`<p class="sub">Noch keine Routine. Leg unten deinen ersten Punkt an.</p>`}
+      ${edit||!rt.length&&!past?`<div class="row mt-3"><input id="r-new" class="input grow" placeholder="Eigener Punkt, z. B. 10 Min lesen" aria-label="Eigener Routine-Punkt"><button class="plus dark" data-act="routine-add" aria-label="Routine-Punkt hinzufügen">+</button></div>`:""}`;
   } else {
     const legend=`<div class="rlegend"><span><i class="rd on"></i>Alles</span><span><i class="rd part"></i>Teilweise</span><span><i class="rd miss"></i>Verpasst</span></div>`;
     if(m==="month") body=legend+rMonth(now.getFullYear(),now.getMonth())+rMonth(now.getFullYear(),now.getMonth()-1);
@@ -1290,34 +1431,48 @@ function areaSheet(id){
   const quiz=coachQuiz(id);
   const answers=state.coach.answers[id]||{};
   const ready=quizDone(id), edit=ui.quizEdit&&ui.quizEdit.id===id;
-  if(!ready||edit){
-    return `<h2>${topic.title}</h2><p class="sub">${topic.ask}</p>
-      ${quiz.filter(item=>qNeeded(item,answers)).map(item=>`<div class="q"><b>${item.q}</b>${item.multi?`<span class="sub"> · ${item.pick?"bis zu "+item.pick:"mehrere möglich"}</span>`:""}<div class="opts">${item.opts.map(o=>`<button class="chip ${(item.multi?(answers[item.k]||[]).includes(o):answers[item.k]===o)?"on":""}" data-act="coach-answer" data-topic="${id}" data-k="${item.k}" data-v="${o}">${o}</button>`).join("")}</div></div>`).join("")}
-      <div class="gap"></div>${ready?`<button class="pill primary" data-act="coach-ready">Fertig</button>`:""}<p class="sub t-c">${ready?"":(()=>{ const open=quiz.filter(item=>qNeeded(item,answers)&&!hasVal(answers[item.k])).length; return open===1?"Noch 1 Frage, dann kommt dein Vorschlag":`Noch ${open} Fragen, dann kommt dein Vorschlag`; })()}</p>`;
-  }
-  const advice=coachAdvice(id);
+  const known=Object.values(answers).some(hasVal), advice=coachAdvice(id), done=ready&&!edit;
   const r=advice.routine, inRt=(state.coach.routine||[]).some(x=>x.topic===id);
   // Jeder Punkt = eine kurze Zeile. Antippen klappt die Details auf (gleiche Infos, viel ruhiger).
-  const fold=(e,label,meta,more)=>`<details class="tip"><summary><span class="ti">${e}</span><span class="grow">${esc(label)}</span>${meta?`<span class="tmeta">${esc(meta)}</span>`:""}<span class="chev">›</span></summary><div class="tip-more">${more}</div></details>`;
+  const fold=(e,label,meta,more,sub)=>`<details class="tip"><summary><span class="ti">${e}</span><span class="grow">${esc(label)}${sub?`<span class="sub">${esc(sub)}</span>`:""}</span>${meta?`<span class="tmeta">${esc(meta)}</span>`:""}<span class="chev">›</span></summary><div class="tip-more">${more}</div></details>`;
+  const row=i=>{
+    const label=tipLabel(i), prod=i.product&&allItems().some(x=>x.id===i.product);
+    const more=`${label!==i.title?`<b>${esc(i.title)}</b>`:""}${i.detail?`<span>„${esc(i.detail)}“</span>`:""}`
+      +(i.act?`<button class="link" data-act="${i.act}" data-v="${i.v}">${i.label} ›</button>`:prod?`<button class="link" data-act="open" data-type="product" data-id="${i.product}">Produkt ansehen ›</button>`:"")
+      +(rzF=>rzF?`<button class="link" data-act="open" data-type="rezepte" data-f="${rzF}">Passende Rezepte ›</button>`:"")(i.act||prod?"":/Fisch|Omega-3/.test((i.k||"")+i.title)?(dietCtx().noFish?"":"fish"):/Protein/.test((i.k||"")+i.title)?"prot":"");
+    // Tipp zur gewählten Ernährung: die Lebensmittel stehen gleich sichtbar darunter
+    return fold(i.e||tipIcon(i,id),label,"",more,i.fix&&i.food?cap(i.title.replace(/^(Oft auf den Teller|Satt essen an): /,"")):"");
+  };
+  // Eigene Einträge stehen immer ganz oben, auch solange noch Fragen offen sind. Danach Ablauf, Tipps und der Teil zur gewählten Ernährung
+  const own=advice.items.filter(i=>i.data), facts=coachFactsHtml(id);
+  const top=facts+(own.length?`${facts?"":`<div class="tipgrp">Aus deinen Einträgen</div>`}<div class="tips own">${own.map(row).join("")}</div>`:"");
+  if(!done){
+    const all=edit&&ui.quizEdit.all, gen=known&&!all?advice.items.filter(i=>!i.data&&(i.k||i.must)&&!(r&&r.ok&&!i.fix)):[], rest=gen.filter(i=>!i.fix).slice(0,Math.max(1,3-own.length)).concat(gen.filter(i=>i.fix).slice(0,1));
+    const some=!all&&(top||rest.length), n=openCount(id);
+    return `<h2>${topic.title}</h2><p class="sub">${esc(!all&&advice.lead)||topic.ask}</p>
+      ${all?"":top}${rest.length?`<div class="tips">${top?`<div class="tipgrp">Aus deinen Antworten</div>`:""}${rest.map(row).join("")}</div>`:""}
+      ${some&&n?`<div class="q-open"><b>${openTxt(id)}</b><span class="sub">Dann passen die Tipps noch genauer</span></div>`:""}
+      ${quiz.filter(item=>qNeeded(item,answers)&&(all||!some||!hasVal(answers[item.k])||(ui.quizNow||[]).includes(id+item.k))).map(item=>`<div class="q"><b>${item.q}</b>${item.multi?`<span class="sub"> · ${item.pick?"bis zu "+item.pick:"mehrere möglich"}</span>`:""}<div class="opts">${item.opts.map(o=>`<button class="chip ${(item.multi?(answers[item.k]||[]).includes(o):answers[item.k]===o)?"on":""}" data-act="coach-answer" data-topic="${id}" data-k="${item.k}" data-v="${o}">${o}</button>`).join("")}</div></div>`).join("")}
+      <div class="gap"></div>${ready||all?`<button class="pill primary" data-act="coach-ready">Fertig</button>`:known&&some?`<button class="link" data-act="coach-reset" data-topic="${id}">Antworten ändern</button>`:""}<p class="sub t-c">${ready||some?"":n===1?"Noch 1 Frage, dann kommt dein Vorschlag":`Noch ${n} Fragen, dann kommt dein Vorschlag`}</p>`;
+  }
   const rows=[];
   if(r&&r.am){
     const steps=l=>`<ol class="steps">${l.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`;
     rows.push(fold("☀️","Morgens","in "+r.am.length+" Schritten",steps(r.am)), fold("🌙","Abends","in "+r.pm.length+" Schritten",steps(r.pm)));
   }
   if(r&&r.times) rows.push(fold("🕒","Dein Zeitplan","",`<ol class="steps plain">${r.times.map(([e,l,t])=>`<li>${e} ${l} <b>${t}</b></li>`).join("")}</ol>`));
-  let grp="";
-  advice.items.forEach(i=>{
-    if(i.grp&&i.grp!==grp){ grp=i.grp; rows.push(`<div class="tipgrp">${esc(grp)}</div>`); }
-    const label=tipLabel(i), prod=i.product&&allItems().some(x=>x.id===i.product);
-    const more=`${label!==i.title?`<b>${esc(i.title)}</b>`:""}${i.detail?`<span>„${esc(i.detail)}“</span>`:""}`
-      +(i.act?`<button class="link" data-act="${i.act}" data-v="${i.v}">${i.label} ›</button>`:prod?`<button class="link" data-act="open" data-type="product" data-id="${i.product}">Produkt ansehen ›</button>`:"")
-      +(rzF=>rzF?`<button class="link" data-act="open" data-type="rezepte" data-f="${rzF}">Passende Rezepte ›</button>`:"")(i.act||prod?"":/Fisch|Omega-3/.test((i.k||"")+i.title)?(dietCtx().noFish?"":"fish"):/Protein/.test((i.k||"")+i.title)?"prot":"");
-    rows.push(fold(i.e||tipIcon(i,id),label,"",more));
-  });
-  if(advice.note) rows.push(fold("⚠️",/arzt/i.test(advice.note)?"Wann zum Arzt":"Wichtig","",`<span>${esc(advice.note)}</span>`));
+  let grp=""; const G=advice.items.filter(i=>!i.data);
+  [...new Set(G.map(i=>i.grp||""))].forEach(g=>G.filter(i=>(i.grp||"")===g).forEach(i=>{
+    if(g&&g!==grp){ grp=g; rows.push(`<div class="tipgrp">${esc(g)}</div>`); }
+    rows.push(row(i));
+  }));
+  // Pflege-Hinweise und „wann zum Arzt“ getrennt
+  const N=sents(advice.note), doc=N.filter(x=>/arzt/i.test(x)), info=N.filter(x=>x&&!/arzt/i.test(x));
+  if(info.length) rows.push(fold("ℹ️","Wichtig","",`<span>${esc(info.join(" "))}</span>`));
+  if(doc.length) rows.push(fold("🩺","Wann zum Arzt","",`<span>${esc(doc.join(" "))}</span>`));
   return `<h2>${topic.title}</h2><p class="sub">${esc(advice.lead)}</p>
-    ${coachFactsHtml(id)}
-    <div class="tips">${rows.join("")}</div>
+    ${top}
+    <div class="tips">${top&&rows.length&&!/^<div class="tipgrp"/.test(rows[0])?`<div class="tipgrp">Aus deinen Antworten</div>`:""}${rows.join("")}</div>
     ${(()=>{ const h=doneHabits(id); return h.length?`<p class="sub mt-2">✓ Läuft schon: ${esc(h.join(", "))}</p>`:""; })()}
     ${(()=>{ const a=rAdherence(id); return a?`<p class="sub">Routine zuletzt an ${a.c} von ${a.n} Tagen erledigt.</p>`:""; })()}
     <div class="gap"></div>
@@ -1337,7 +1492,7 @@ function tipLabel(i){ return i.s||i.k||TIP_SHORT[i.title]||(i.title.includes(": 
 // Icon je Tipp, damit man die Liste schnell überfliegt
 function tipIcon(i,topic){
   const t=(i.k||"")+" "+i.title;
-  const M=[[/arzt|Blutbild|Zöliakie|Schnarchen/i,"🩺"],[/Handy/,"📵"],[/keine Öle/,"🧴"],[/licht/i,"🌤️"],[/Waschen,/,"💇"],[/Kohlensäure/,"🫧"],[/Nur 3 Produkte|einzeln|Reinigung, Creme/,"🧴"],[/16–19|Uhr schauen/,"🌡️"],[/Sport/,"🏃"],[/20 Min wach/,"🛏️"],
+  const M=[[/arzt|ärzt|Blutbild|Zöliakie|Schnarchen/i,"🩺"],[/Handy/,"📵"],[/keine Öle/,"🧴"],[/licht/i,"🌤️"],[/Waschen,/,"💇"],[/Kohlensäure/,"🫧"],[/Nur 3 Produkte|einzeln|Reinigung, Creme/,"🧴"],[/16–19|Uhr schauen/,"🌡️"],[/Sport/,"🏃"],[/20 Min wach/,"🛏️"],
     [/Wecker|Wochenende/,"⏰"],[/ausdrücken/,"🚫"],[/Schuppen/,"🧪"],[/Zink/,"⚪"],[/LSF/,"☀️"],[/Hitze, Alkohol/,"🌶️"],[/Jodsalz/,"🧂"],[/B12|Eisen/,"💊"],
     [/Azelain|BHA|Niacinamid|Retinol|Vitamin C|Milchsäure/,"🧪"],[/Hyaluron/,"💧"],[/Kopfhaut|Trockenshampoo|Haar|Shampoo|Conditioner|Maske|Öl|Locken|Hitzeschutz|föhnen|Waschtag|einwirken/,"💇"],
     [/Creme|Ceramid|Urea|Panthenol|Wasser,|nur Wasser|waschen/,"🧴"],[/Spitzen|Schnitt/,"✂️"],[/Mewing/,"👅"],[/Gua Sha/,"🪨"],[/Kaffee|Koffein/,"☕"],
@@ -1346,6 +1501,8 @@ function tipIcon(i,topic){
     [/Salz|Kopf beim/,"🧂"],[/Laktose/,"🥛"],[/Langsam|langsam/,"🍽️"],[/Unverarbeitet|Läuft gut/,"🥦"],[/Monaten|Dranbleiben|weiter/,"⏳"]];
   const m=M.find(([re])=>re.test(t)); return m?m[1]:topicMark(topic);
 }
+function openCount(id){ const a=(state.coach.answers||{})[id]||{}; return coachQuiz(id).filter(q=>qNeeded(q,a)&&!hasVal(a[q.k])).length; }
+function openTxt(id){ const n=openCount(id); return n===1?"Noch 1 Frage offen":`Noch ${n} Fragen offen`; }
 function planBody(id){ return areaSheet(id); }
 function supsSheet(){
   const rec=recommendStack();

@@ -27,7 +27,10 @@ HELP = r"""()=>{
   for(const t of ["gesundheit","haut","schlaf","haare","aussehen"]){ const A=state.coach.answers[t];
    for(let r=0;r<3;r++) for(const q of coachQuiz(t)) if(A[q.k]==null&&qNeeded(q,A)) A[q.k]=!q.multi?R(ans&&q.k==="stil"?["Ausgewogen","Primal","Whole Foods"]:q.opts):ans&&(q.k==="intol"||q.k==="meiden")?[q.none||q.opts[q.opts.length-1]]:[...new Set([R(q.opts),R(q.opts)])]; }
   R_SC.clear(); RZ_MEMO.k=""; };
- window.pages=()=>{ const S=new Set(); ["haut","schlaf","haare","aussehen","gesundheit"].forEach(t=>texts(areaSheet(t),S)); ui.rzSlot=R(["breakfast","lunch","dinner","snack"]); ui.rzMore=true; texts(rzSheet(),S);
+ window.pages=()=>{ const S=new Set(); ["haut","schlaf","haare","aussehen","gesundheit"].forEach(t=>{ texts(areaSheet(t),S); texts(routineSheet(t),S); });
+  // Routine-Kacheln und Coach-Start; dazu ein Bereich, in dem noch Fragen offen sind
+  state.coach.routine=buildRoutine(); texts(rTiles(state.coach.routine,false),S); texts(renderCoach(),S); { const t=R(["haut","schlaf","haare","aussehen","gesundheit"]), A=state.coach.answers, a=A[t]; A[t]={}; for(const k in a) if(R([0,1])||k==="stil"||k==="intol"||k==="meiden") A[t][k]=a[k]; texts(areaSheet(t).replace(/<div class="q">.*?<\/div><\/div>/gs,""),S); texts(routineSheet(t),S); A[t]=a; }
+  ui.rzSlot=R(["breakfast","lunch","dinner","snack"]); ui.rzMore=true; texts(rzSheet(),S);
   const L=rzList(ui.rzSlot).L; if(L.length) texts(rzDetail(R(L).r.id),S); state.tab="profil"; ui.modal=null; texts(renderProfil(),S); return S; };
 }"""
 LANG_JS = r"""(n)=>{ const keep=JSON.stringify(state), A=new Set(), bad=[];
@@ -50,7 +53,7 @@ CHECK = [("Vegan", {"stil": "Vegan"}, r"\b(Fleisch|Rindfleisch|Hähnchen|Fisch|L
  ("Soja", {"meiden": ["Soja"]}, r"\b(Tofu|Soja\w*|Edamame|Tempeh)\b"),
  ("Rotes Fleisch", {"meiden": ["Rotes Fleisch"]}, r"\b(Rindfleisch|Steak|[Rr]otes Fleisch)\b"),
  ("Koffein", {"meiden": ["Koffein"]}, r"\b(Kaffee|Espresso)\b")]
-DIET_JS = r"""([ans,re,n])=>{ const keep=JSON.stringify(state), rx=new RegExp(re), out={}; for(let i=0;i<n;i++){ person(keep,ans); pages().forEach(t=>{ if(rx.test(t)&&!/^(Ohne|Weniger) \S+( \S+)?$/.test(t)&&!Object.values(ans).flat().includes(t)) out[t.slice(0,120)]=1; }); } state=normalize(JSON.parse(keep)); return Object.keys(out); }"""
+DIET_JS = r"""([ans,re,n])=>{ const keep=JSON.stringify(state), rx=new RegExp(re), out={}; for(let i=0;i<n;i++){ person(keep,ans); pages().forEach(t=>{ if(rx.test(t.replace(/laktosefreier Skyr/gi,""))&&!/^(Ohne|Weniger) \S+( \S+)?$/.test(t)&&!Object.values(ans).flat().includes(t)) out[t.slice(0,120)]=1; }); } state=normalize(JSON.parse(keep)); return Object.keys(out); }"""
 
 
 def main():
