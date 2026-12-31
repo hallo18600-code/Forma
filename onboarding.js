@@ -43,6 +43,14 @@ function obDefaultTarget(){
   const t = p.goal==="lose" ? Math.max(w*0.92, Math.min(w-3, 24.9*m*m)) : p.goal==="muscle" ? w+(p.sex==="w"?2:3) : w;
   return Math.max(obMinTarget(), Math.round(t*2)/2);
 }
+// Wunschgewicht in die falsche Richtung (z. B. „Muskeln aufbauen“ mit einem Ziel unter dem Gewicht): neu vorschlagen
+function obFixTarget(){ const p=state.profile, w=+p.weight, t=+p.target; if(p.goal==="lose"&&t>=w||p.goal==="muscle"&&t<=w) p.target=obDefaultTarget(); }
+// Selbst gegen das Ziel eingestellt: ruhiger Hinweis statt still ändern
+function targetHint(w){
+  const p=state.profile, t=+p.target, kg=" ("+de(w,1)+" kg)"; w=+w;
+  return p.goal==="lose"&&t>w&&w>obMinTarget()?"Das Ziel liegt über deinem Gewicht"+kg+". Zum Abnehmen passt ein niedrigeres."
+    :p.goal==="muscle"&&t<w?"Das Ziel liegt unter deinem Gewicht"+kg+". Zum Muskelaufbau passt ein höheres.":"";
+}
 function obNeedsTarget(){ return ["lose","muscle"].includes(state.profile.goal); }
 
 // Alter, Größe und Gewicht stehen zusammen auf einer Seite: [Name, min, max, Schritt, Einheit]
@@ -62,7 +70,10 @@ function obSteps(){
   S.push({id:"body",sec:"Über dich",kind:"nums",q:"Deine Körperdaten",nums:OB_RANGE_KEYS});
   S.push({id:"goal",sec:"Dein Ziel",kind:"single",req:1,q:"Dein Hauptziel?",
     opts:GOALS.map(g=>({v:g.id,l:g.name,e:OB_GOALS[g.id][0]})), get:()=>obProf("goal"),
-    set:v=>{ p.goal=v; obMark("goal"); if(!state.ob.target) p.target=obDefaultTarget(); }});
+    set:v=>{ const old=p.goal, o=state.obPrev; p.goal=v; obMark("goal");
+      // Fragebogen neu: Eigener Richtwert, Zieldatum und Wunschgewicht galten dem alten Ziel. Wieder das alte gewählt: alles wie vorher
+      if(o&&o.goal&&v!==old){ const same=v===o.goal; p.kcalOwnOn=same&&!!o.own; if(same&&o.date) p.goalDate=o.date; else delete p.goalDate; if(same) p.target=o.target; }
+      if(!state.ob.target||v!==old&&!obNeedsTarget()&&!(o&&o.goal===v)) p.target=obDefaultTarget(); else obFixTarget(); }});
   if(obNeedsTarget()) num("target","Dein Ziel","Dein Wunschgewicht",obMinTarget(),200,0.5,"kg");
   if(p.goal==="lose") S.push({id:"pace",sec:"Dein Ziel",kind:"single",req:1,q:"Wie schnell willst du abnehmen?",sub:"Du kannst das später im Richtwert ändern.",
     opts:Object.entries(PACES).map(([k,v])=>({v:k,l:v.l+(k==="normal"?" (empfohlen)":""),e:v.e,d:"ca. "+de((+p.weight||70)*v.pct,2)+" kg pro Woche"})),
@@ -180,7 +191,7 @@ function obNumHint(k){
     // Gesundes Tempo: abnehmen ca. 0,5 % pro Woche, zunehmen ca. 0,25 kg pro Woche (Muskeln brauchen Zeit)
     // Abnehmen: Dauer aus dem echten Richtwert (goalWeeks). Ist kein Defizit möglich, keine Zeitangabe.
     const wk=Math.abs(d)<0.5?0:d<0?(p.goal==="lose"?(goalWeeks(+p.weight)||0):0):Math.ceil(Math.abs(d)/(p.sex==="w"?0.15:0.25));
-    return `BMI <b>${de(b,1)}</b>${wk?` · ${d<0?"−":"+"}${de(Math.abs(d),1)} kg · ca. ${wk>=8?Math.round(wk/4.3)+" Monate":wk+" Wochen"}`:""}`;
+    return `BMI <b>${de(b,1)}</b>${wk?` · ${d<0?"−":"+"}${de(Math.abs(d),1)} kg · ca. ${wk>=8?Math.round(wk/4.3)+" Monate":wk+" Wochen"}`:""}${targetHint(p.weight)?`<p class="sub mt-2">${targetHint(p.weight)}</p>`:""}`;
   }
   return "";
 }
@@ -365,6 +376,7 @@ function obNext(){
   if(st.kind==="num"){ if(obNumBad(st.k)) return; obClampNum(st.k); }
   if(st.kind==="nums"){ if(st.nums.some(obNumBad)) return; st.nums.forEach(k=>obClampNum(k)); }
   if([st].concat(st.more||[]).some(x=>x.req&&!hasVal(x.get()))) return;
+  if(st.id==="goal") obFixTarget();   // Gewicht geändert: Wunschgewicht prüfen, bevor es gleich gezeigt wird
   obGo(1);
 }
 function obNudge(d,k){
@@ -385,7 +397,8 @@ function obRedoKeep(){
   const p=state.profile, o=state.obPrev||{};
   OB_RANGE_KEYS.forEach(k=>{ if(obNumBad(k)&&+o[k]>0) p[k]=+o[k]; else p[k]=+p[k]; });
   if(o.target!=null&&!(+p.target>=obMinTarget()&&+p.target<=200)) p.target=Math.max(obMinTarget(),+o.target||0);
-  if(o.weight!=null&&Math.abs(p.weight-o.weight)>0.05) state.weights=state.weights.filter(w=>w.date!==todayIso()).concat({date:todayIso(),kg:+p.weight}).sort((a,b)=>a.date<b.date?-1:1);
+  if((o.goal&&o.goal!==p.goal||o.weight!=null&&+p.weight!==+o.weight)&&+p.target===+o.target) obFixTarget();
+  if(o.weight!=null&&Math.abs(p.weight-o.weight)>0.05) delete p.wPrev, state.weights=state.weights.filter(w=>w.date!==todayIso()).concat({date:todayIso(),kg:+p.weight}).sort((a,b)=>a.date<b.date?-1:1);
   delete state.obPrev; if(typeof autoGoals==="function") autoGoals();
 }
 function obBack(){
@@ -406,7 +419,7 @@ function obFinish(){
   if(!state.ob.target) p.target=obDefaultTarget();
   p.target=Math.max(obMinTarget(),p.target);
   if(!state.weights.length||Math.abs(lastWeight()-p.weight)>0.05)
-    state.weights=state.weights.filter(w=>w.date!==todayIso()).concat({date:todayIso(),kg:+p.weight}).sort((a,b)=>a.date<b.date?-1:1);
+    delete p.wPrev, state.weights=state.weights.filter(w=>w.date!==todayIso()).concat({date:todayIso(),kg:+p.weight}).sort((a,b)=>a.date<b.date?-1:1);
   if(!p.stepGoal||p.stepAuto){ p.stepGoal=stepGoalFor(); p.stepAuto=true; }
   if(!p.waterManual) p.waterTarget=waterGoal();
   // Routine: neu aus den Antworten, eigene Punkte bleiben erhalten
