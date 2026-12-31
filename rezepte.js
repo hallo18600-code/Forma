@@ -385,6 +385,14 @@ function rzRow(){
     if(x) return `<button class="dsrow" data-act="open" data-type="rz-plan" data-today="1">${rzImg(x.r,"rz-th",1)}<div class="grow"><span class="ep-l"><span>Dein Plan</span> · <span>${EP_N[k]}</span></span><b>${x.r.n}</b><div class="sub">${rzMeta(x)}</div></div><span class="chev">›</span></button>`; }
   // Für heute ist alles gegessen: die nächste geplante Mahlzeit zeigen
   { const nd=epDays().find(q=>q>todayIso()&&Object.keys(epDay(q).X).length); if(nd){ const D=epDay(nd), k=EP_M.find(q=>D.X[q]), x=D.X[k]; return `<button class="dsrow" data-act="open" data-type="rz-plan">${rzImg(x.r,"rz-th",1)}<div class="grow"><span class="ep-l"><span>${epLab(nd,1)}</span> · <span>${EP_N[k]}</span></span><b>${x.r.n}</b><div class="sub">${rzMeta(x)}</div></div><span class="chev">›</span></button>`; } }
+  return rzIdeaRow();
+}
+// Beide Wege auf „Heute“: erst der Plan, darunter einzelne Rezepte
+function rzRows(){
+  if(state.date!==todayIso()) return ""; const p=rzRow(), one=p.includes('data-type="rz-plan"'), d=dietCtx(), r=RZ.find(x=>x.id==="steakofen"&&rzOk(x,d))||RZ.find(x=>x.s.includes("dinner")&&rzOk(x,d))||RZ[0];
+  return (one?p:`<button class="dsrow" data-act="open" data-type="rz-plan">${rzImg(r,"rz-th",1)}<div class="grow"><b>Essensplan</b><div class="sub">Ein Tipp, und du weißt, was du isst</div></div><span class="chev">›</span></button>`)+(one?rzIdeaRow():p);
+}
+function rzIdeaRow(){
   const s=rzNextSlot(), z=rzTarget(s), pic={breakfast:"eier",lunch:"ananas",dinner:"lachs",snack:"skyr"}[s], d=dietCtx(), alt=RZ.find(r=>r.id===pic&&rzOk(r,d))||RZ.find(r=>r.s.includes(s)&&rzOk(r,d))||RZ[RZ.length-1];
   return `<button class="dsrow" data-act="open" data-type="rezepte">${rzImg(alt,"rz-th",1)}<div class="grow"><b>Was passt heute noch?</b><div class="sub">${showKcal()&&!z.done?`Rezepte für deine übrigen ${de(z.left)} kcal`:"Rezepte passend zu deinem Tag"}</div></div><span class="chev">›</span></button>`;
 }
@@ -475,23 +483,23 @@ function rzDetail(id){
   const v=cur.v, base=cur.x, x=rzEdit(base), ed=ui.rzEd&&ui.rzEd.id===id&&ui.rzEd.on, chg=x!==base||!!x.fixed, r=x.r, N=ed?1:ui.rzP||1, inn=["Milch","Ei","Gluten","Nüsse","Erdnüsse","Fisch","Krebstiere","Soja","Sesam","Sellerie"].filter(k=>rzHas(r,k)), why=rzWhy(x,v,3);
   const amt=i=>{ const g=i.g*N; return i.u&&i.u!=="g"?amtTxt(i.f,{portion:g,u:i.u,q:i.q*N}):de(g)+(i.f.liquid||i.f.id==="g-vollmilch"||i.f.id==="g-sojadrink"?" ml":" g"); };
   const tile=(a,b,c)=>`<div${c?` style="--tc:var(--c-${c})"`:""}><b>${a}</b><span>${b}</span></div>`;
-  return `<button class="link rz-back" data-act="open" data-type="${plan?"rz-plan":"rezepte"}" data-keep="1">‹ <span>${plan?"Essensplan":"Alle Ideen"}</span></button>
-    <div class="rz-ph rz-top">${rzImg(r,"rz-hero",1)}${rzHeart(r.id)}</div>
-    <h2 class="mt-3">${r.n}</h2><p class="sub">${r.ov?"<span>5 Min. am Abend vorher</span>":`<span>${r.t} Min.</span>`}${plan?` · <span>${epLab(plan.d,1)}</span> · <span>${EP_N[plan.s]}</span>`:""}</p>
-    ${rzRate(x)}${rzTraitTiles(x)}
+  const facts=`${rzRate(x)}${rzTraitTiles(x)}
     <div class="rz-bar" aria-hidden="true">${[["protein",x.s.p*4],["carbs",x.s.c*4],["fat",x.s.f*9]].map(([k,n])=>`<i style="flex:${Math.max(1,Math.round(n))};background:var(--c-${k})"></i>`).join("")}</div>
     <div class="rz-mac ${showKcal()?"":"k3"}">${showKcal()?tile(de(x.s.kcal),"kcal"):""}${tile(Math.round(x.s.p)+" g","Eiweiß","protein")}${tile(Math.round(x.s.c)+" g","Kohlenh.","carbs")}${tile(Math.round(x.s.f)+" g","Fett","fat")}</div>
     ${!plan||plan.d===todayIso()?rzAfter(x):""}
-    ${why.length?`<div class="rz-box">${why.map(w=>`<span class="rz-why">${w}</span>`).join("")}</div>`:""}
-    <div class="row space mt-3"><b>Zutaten</b>${ed?`<b class="rz-live">${showKcal()?de(x.s.kcal)+" kcal · ":""}${Math.round(x.s.p)} g <span>Eiweiß</span></b>`:`<div class="seg rz-pers" role="group" aria-label="Portionen">${[1,2,3,4].map(n=>`<button class="${n===N?"on":""}" data-act="rz-pers" data-v="${n}" aria-pressed="${n===N}" aria-label="${n===1?"1 Portion":n+" Portionen"}">${n}×</button>`).join("")}</div>`}</div>
+    ${why.length?`<div class="rz-box">${why.map(w=>`<span class="rz-why">${w}</span>`).join("")}</div>`:""}`;
+  return `<button class="link rz-back" data-act="open" data-type="${plan?"rz-plan":"rezepte"}" data-keep="1">‹ <span>${plan?"Essensplan":"Alle Ideen"}</span></button>
+    <div class="rz-ph rz-top">${rzImg(r,"rz-hero",1)}${rzHeart(r.id)}</div>
+    <h2 class="mt-3">${r.n}</h2><p class="sub">${r.ov?"<span>5 Min. am Abend vorher</span>":`<span>${r.t} Min.</span>`}${plan?`${showKcal()?` · <span>${de(x.s.kcal)} kcal</span>`:""} · <span>${epLab(plan.d,1)}</span> · <span>${EP_N[plan.s]}</span>`:""}</p>
+    ${plan?"":facts}
+    <div class="row space mt-3"><b>Zutaten</b>${ed?`<b class="rz-live">${showKcal()?de(x.s.kcal)+" kcal · ":""}${Math.round(x.s.p)} g <span>Eiweiß</span></b>`:plan?"":`<div class="seg rz-pers" role="group" aria-label="Portionen">${[1,2,3,4].map(n=>`<button class="${n===N?"on":""}" data-act="rz-pers" data-v="${n}" aria-pressed="${n===N}" aria-label="${n===1?"1 Portion":n+" Portionen"}">${n}×</button>`).join("")}</div>`}</div>
     ${ed?(x.all||x.L).map(i=>`<div class="rz-z ed ${i.g?"":"off"}"><span class="rz-nm">${RZ_EN[i.f.id]||esc(i.f.name)}</span><span class="rz-st"><button data-act="rz-step" data-id="${i.f.id}" data-v="-1" aria-label="Weniger" ${i.g?"":"disabled"}>−</button><b class="notr">${i.u&&i.u!=="g"?i.q+"×":de(i.g)+" g"}</b><button data-act="rz-step" data-id="${i.f.id}" data-v="1" aria-label="Mehr">+</button></span></div>`).join(""):x.L.map(i=>`<div class="rz-z"><span>${RZ_EN[i.f.id]&&(!i.u||LANG==="de"&&i.q*N>1)?RZ_EN[i.f.id]:esc(i.f.name)}${x.need&&RZ_NAME[i.f.id]&&x.need.miss.includes(RZ_NAME[i.f.id])?`<span class="rz-miss">Fehlt</span>`:""}</span><b><span class="notr">${esc(amt(i))}</span>${RZ_DRY[i.f.id]?` <small>ca. ${Math.max(5,Math.round(i.g*N*RZ_DRY[i.f.id]/5)*5)} g trocken</small>`:""}</b></div>`).join("")}
     <div class="row space rz-edr"><button class="link" data-act="rz-ed">${ed?"Fertig":"Mengen ändern"}</button>${chg?`<button class="link" data-act="rz-ed0">Zurücksetzen</button>`:""}</div>
     ${ed?"":epCook(plan,x)}
-    ${plan&&!ed?`<button class="link" data-act="ep-skip" data-d="${plan.d}" data-s="${plan.s}">Diese Mahlzeit weglassen</button>`:""}
     <b class="rz-h">So geht’s</b><ol class="rz-ol">${r.a.map(s=>`<li>${s}</li>`).join("")}</ol>
     ${inn.length?`<p class="sub"><span>Enthält:</span> ${inn.map(k=>`<span>${k}</span>`).join(", ")}</p>`:""}
     <p class="sub">Gewürze sind nicht mitgerechnet. Bei Allergien bitte die Packungen prüfen.</p>
-    ${!plan||plan.d===todayIso()?`<button class="pill primary w-full mt-3" data-act="rz-add" data-id="${r.id}" ${x.L.length?"":"disabled"}>1 Portion eintragen</button>`:`<button class="pill ghost w-full mt-3" data-act="ep-swap" data-d="${plan.d}" data-s="${plan.s}">Anderes Rezept</button>`}
+    ${!plan||plan.d===todayIso()?`<button class="pill primary w-full mt-3" data-act="rz-add" data-id="${r.id}" ${x.L.length?"":"disabled"}>${plan?"Gegessen":"1 Portion eintragen"}</button>`:""}${plan?`<button class="pill ghost w-full mt-3" data-act="ep-swap" data-d="${plan.d}" data-s="${plan.s}">Anderes Rezept</button><details class="fcard ep-fold rz-facts"><summary><b class="grow">Nährwerte und Bewertung</b><span class="chev">›</span></summary>${facts}</details><button class="link rz-undo" data-act="ep-skip" data-d="${plan.d}" data-s="${plan.s}">Diese Mahlzeit weglassen</button>`:""}
     <button class="link rz-undo" data-act="rz-hide" data-id="${r.id}">Nicht mehr vorschlagen</button>`;
 }
 // Merken, Ausblenden, Beilage tauschen

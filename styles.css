@@ -1495,3 +1495,10 @@ details.tip[open] .chev { transform:rotate(90deg); }
 .section .ek-head { margin-left:auto; margin-right:var(--s-4); white-space:nowrap; } .ek-n1 { display:inline-block; min-width:20px; padding:1px 6px; border-radius:var(--r-full); background:var(--accent-soft); color:var(--on-accent-soft); text-align:center; font-size:12px; }
 .ai-warn { display:block; color:var(--on-warn-soft); }
 .zs-no { margin-top:var(--s-3); } .zs-no summary { min-height:44px; display:flex; align-items:center; font-size:var(--fs-s); color:var(--ink-2); cursor:pointer; list-style:none; } .zs-no summary::-webkit-details-marker { display:none; } .zs-no summary::after { content:"›"; margin-left:var(--s-2); transition:transform .2s; } .zs-no[open] summary::after { transform:rotate(90deg); }
+
+/* Essensplan: erst das Essen, Zahlen und Einstellungen eingeklappt */
+.ep-meal { flex-direction:column; align-items:stretch; gap:0; padding-bottom:var(--s-3); } .ep-meal .rz-th { width:84px; height:84px; } .ep-meal .ep-open { padding-bottom:var(--s-2); }
+.ep-do { display:flex; gap:var(--s-2); } .ep-do .pill { flex:1; min-height:var(--tap); display:flex; align-items:center; justify-content:center; gap:6px; padding:0 var(--s-3); font-size:var(--fs-s); } .ep-do .pill:not(.ghost) { background:var(--accent-soft); color:var(--accent-text); } .ep-do svg { width:16px; height:16px; }
+.ep-fold summary { display:flex; align-items:center; gap:var(--s-2); list-style:none; cursor:pointer; min-height:28px; } .ep-fold summary::-webkit-details-marker { display:none; } .ep-fold[open] > summary .chev { transform:rotate(90deg); } .ep-fold > .macros { margin-top:var(--s-3); }
+details.ep-fold { margin-top:var(--s-3); } .ep-new:not(.fcard) { margin-top:var(--s-4); padding:var(--s-2) 0; } .ep-new:not(.fcard) summary { min-height:var(--tap); } .ep-shop { margin-top:var(--s-4); } .rz-facts > .rz-rate { padding-left:0; padding-right:0; }
+.ep-do .pill:only-child { flex:none; margin-left:calc(84px + var(--s-3)); padding:0 var(--s-4); }

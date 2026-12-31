@@ -169,6 +169,10 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
     epMem().n=3; epMake(); ok("Primal: Plan",epDays().every(d=>Object.values(epDay(d).X).every(x=>!rzClash(x.r,rzAsk())))); }
    G({stil:"Primal"}); state.profile.goal="muscle"; ok("Riesige Beilagen",RZ.every(r=>{ const x=rzFit(r,1400,60,60); return !x||x.L.every(i=>!(RZ_KART.includes(i.f.id)&&i.g>550)&&!(RZ_REIS.includes(i.f.id)&&i.g>400)); }));
    for(const st of ["Primal","Vegan",""]) for(const gp of [200,350,500]){ G({stil:st}); START_MEMO.k=""; const h=fillIdeas(gp,{p:0,c:40,f:10}); ok("Dazu-Vorschlag fehlt "+st+gp,!!h); ok("Dazu-Vorschlag: rohes Fleisch "+h.replace(/<[^>]*>/g," "),!/steak|hack|Lachs|Hähnchen|Leber|öl /i.test(h.replace(/<[^>]*>/g," "))); }
+   { // Essensplan einfach: ein Tipp genügt, Zahlen und Einstellungen sind zu
+     const e=epMem(), D0=JSON.stringify(e.d); ui.epNew=false; ui.epNum=false; e.d={}; const h0=epSheet(), w=h=>{ const x=document.createElement("div"); x.innerHTML=h; x.querySelectorAll("details:not([open]) > :not(summary)").forEach(n=>n.remove()); return x; };
+     ok("Plan leer: mehr als eine Frage",w(h0).querySelectorAll(".rz-gt").length===1&&!!w(h0).querySelector('[data-act="ep-make"]')); e.n=3; epMake(); ui.epD=epDays()[1]; const h1=w(epSheet());
+     ok("Plan: erst das Essen",h1.innerHTML.indexOf("ep-list")<h1.innerHTML.indexOf("rz-einkauf")&&!h1.querySelector(".macros,.rz-gt")); ok("Plan: Tauschen fehlt",h1.querySelectorAll('.ep-meal [data-act="ep-swap"]').length===h1.querySelectorAll(".ep-meal").length); e.d=JSON.parse(D0); ui.epD=null; }
    { // Prüfrunde 3: Reste, Püree, Haken, Ausblenden
      G({stil:"Primal"}); const e=epMem(), t0=todayIso(), t1=addDays(t0,1), t2=addDays(t0,2), D0=JSON.stringify(e.d), B0=JSON.stringify(e.buy), P0=e.pers; e.pers=1; e.buy={}; e.sig=undefined; epSync();
      e.d={[t1]:{dinner:{id:"roellchen"}},[t2]:{dinner:{id:"roellchen"}}}; const L=()=>{ const z=epShop(); return [...z.G.flatMap(g=>g[1]),...z.done]; };

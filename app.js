@@ -1008,7 +1008,7 @@ function modalBack(){
   }
   if(m.type==="scan"&&ui.scanView&&ui.scanView!=="list"){ stopCam(); ui.scanView="list"; render(); return true; }
   if(m.type==="rz-einkauf"||m.type==="rezept"&&ui.rzCtx){ openModal("rz-plan"); return true; }
-  if(["rezept","rz-zutaten","rz-plan","rz-ich"].includes(m.type)){ openModal("rezepte"); return true; }
+  if(["rezept","rz-zutaten","rz-ich"].includes(m.type)){ openModal("rezepte"); return true; }
   if(m.type==="backup"&&ui.bk&&ui.bk.back){ bkBack(); return true; }
   return false;
 }
@@ -1116,6 +1116,7 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="rz-ed"){ const id=(ui.modal||{}).payload; ui.rzEd=ui.rzEd&&ui.rzEd.id===id?Object.assign(ui.rzEd,{on:!ui.rzEd.on}):{id,g:{},on:true}; }
   else if(act==="rz-ed0"){ ui.rzEd=null; const c=ui.rzCtx; if(c){ delete ((epMem().d[c.d]||{})[c.s]||{}).g; save(); } }
   else if(act==="ek-add"){ ekAdd(epMem()); return; }   // zeichnet selbst neu und lässt die Tastatur offen
+  else if(act==="ep-eat"){ state.date=el.dataset.d; const n=epAdd(el.dataset.d,el.dataset.s); if(!n) return; syncAuto(state.date); save(); toast("Im Tagebuch",addedUndo(n)); }
   else if(/^e[pk]-/.test(act)){ if(act==="ep-swap"&&ui.modal&&ui.modal.type==="rezept"){ epAct(act,el); openModal("rz-plan"); return; } epAct(act,el); }
   else if(act==="rz-have0"){ rzMem()[ui.rzPick==="no"?"nope":"have"]=[]; ui.rzMore=false; save(); }
   else if(act==="rz-fav"){ rzFav(el.dataset.id); save(); }

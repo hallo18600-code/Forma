@@ -116,32 +116,31 @@ const EP_SWAP=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" strok
 const epLab=(d,long)=>d===todayIso()?"Heute":d===addDays(todayIso(),1)&&long?"Morgen":fmtD(parseIso(d),long?{weekday:"long"}:{weekday:"short"});
 function epSetup(first){
   const e=epMem(), seg=(act,L,on)=>`<div class="seg rz-seg">${L.map(([v,t])=>`<button class="${v===on?"on":""}" data-act="ep-set" data-k="${act}" data-v="${v}" aria-pressed="${v===on}">${t}</button>`).join("")}</div>`;
-  return `<b class="rz-gt">Wie viele Tage?</b>${seg("n",[[1,"1"],[3,"3"],[5,"5"],[7,"7"]],e.n)}
-    <b class="rz-gt">Welche Mahlzeiten?</b><div class="yfilter ep-meals">${EP_M.map(s=>`<button class="${e.slots.includes(s)?"on":""}" data-act="ep-slot" data-v="${s}" aria-pressed="${e.slots.includes(s)}">${EP_N[s]}</button>`).join("")}</div>
+  const days=`<b class="rz-gt">Für wie viele Tage?</b>${seg("n",[[1,"1"],[3,"3"],[5,"5"],[7,"7"]],e.n)}`, go=`<button class="pill primary w-full ep-go" data-act="ep-make">${first?"Plan erstellen":"Neuen Plan erstellen"}</button>`;
+  const more=`<b class="rz-gt">Welche Mahlzeiten?</b><div class="yfilter ep-meals">${EP_M.map(s=>`<button class="${e.slots.includes(s)?"on":""}" data-act="ep-slot" data-v="${s}" aria-pressed="${e.slots.includes(s)}">${EP_N[s]}</button>`).join("")}</div>
     ${e.slots.length<4?`<p class="sub mt-3">Kalorien der anderen Mahlzeiten</p>${seg("off",[["frei","Frei lassen"],["weg","Mit verteilen"]],e.off)}`:""}
     <b class="rz-gt">Wie lange kochen?</b>${seg("max",[[0,"Egal"],[30,"Bis 30 Min."],[15,"Bis 15 Min."]],e.max)}
-    ${e.n>1&&e.slots.includes("lunch")&&e.slots.includes("dinner")?`<button class="g-row ep-prep" data-act="ep-prep"><div class="grow"><b>Doppelt kochen</b><div class="sub">Abends für den nächsten Mittag mit</div></div>${tog(e.prep)}</button>`:""}
-    <button class="pill primary w-full ep-go" data-act="ep-make">${first?"Plan erstellen":"Neuen Plan erstellen"}</button>`;
+    ${e.n>1&&e.slots.includes("lunch")&&e.slots.includes("dinner")?`<button class="g-row ep-prep" data-act="ep-prep"><div class="grow"><b>Doppelt kochen</b><div class="sub">Abends für den nächsten Mittag mit</div></div>${tog(e.prep)}</button>`:""}`;
+  // Beim ersten Mal reicht ein Tipp: alles Weitere ist eingeklappt und schon passend eingestellt
+  return first?days+go+`<details class="ep-fold ep-new" ${ui.epNew?"open":""}><summary><b class="grow">Mahlzeiten und Kochzeit</b><span class="chev">›</span></summary>${more}</details>`:days+more+go;
 }
+// Der Plan zeigt zuerst, WAS es gibt. Zahlen und Einstellungen sind eingeklappt
 function epSheet(){
-  epSync(); const D=epDays(); if(!D.length) return `<button class="link rz-back" data-act="open" data-type="rezepte" data-keep="1">‹ <span>Alle Ideen</span></button><h2>Dein Essensplan</h2><p class="sub">Rezepte für mehrere Tage, genau auf deine Kalorien und dein Eiweiß gerechnet. Mit Einkaufsliste.</p>${epSetup(true)}${ekButton()}`;
-  const d=D.includes(ui.epD)?ui.epD:ui.epD=D[0], v=epDay(d), now=d===todayIso(), t=v.G.t, goal=t.kcal-v.free, pc=(a,b)=>Math.min(100,b?a/b*100:0);
+  epSync(); const D=epDays(); if(!D.length) return `<h2>Dein Essensplan</h2><p class="sub">Ein Tipp, und du hast passende Rezepte samt Einkaufsliste.</p>${epSetup(true)}`;
+  const d=D.includes(ui.epD)?ui.epD:ui.epD=D[0], v=epDay(d), now=d===todayIso(), t=v.G.t, goal=t.kcal-v.free, gap=goal-v.sum.kcal, pc=(a,b)=>Math.min(100,b?a/b*100:0);
   const rows=EP_M.map(s=>{ const y=v.P[s]; if(!y) return ""; const r=epRec(y), x=v.X[s];
     if(!x&&!epEaten(d,y)) return `<div class="ep-row done">${rzImg(r,"rz-th",1)}<div class="grow"><span class="ep-l">${EP_N[s]}</span><b>${r.n}</b><span class="sub">${y.skip?"Weggelassen":"Du hast etwas anderes gegessen"}</span></div><button class="link" data-act="ep-skip" data-d="${d}" data-s="${s}">Doch essen</button></div>`;
-    if(!x) return `<div class="ep-row done">${rzImg(r,"rz-th",1)}<div class="grow"><span class="ep-l">${EP_N[s]}</span><b>${r.n}</b><span class="sub">Eingetragen</span></div><span class="ep-ok" role="img" aria-label="Erledigt">✓</span></div>`;
-    return `<div class="ep-row"><button class="ep-open" data-act="open" data-type="rezept" data-id="${r.id}" data-pd="${d}" data-ps="${s}"><span class="ep-ph">${rzImg(r,"rz-th",1)}${x.score!=null?`<span class="score ${scoreClass(x.score)}" aria-label="Score ${x.score}">${x.score}</span>`:""}</span><span class="grow"><span class="ep-l">${EP_N[s]}${y.rest&&epRest(d,y)?` · <span>Von gestern</span>`:""}</span><b>${r.n}</b><span class="sub">${rzMeta(x)}</span></span></button><button class="ep-sw" data-act="ep-swap" data-d="${d}" data-s="${s}" aria-label="Anderes Rezept">${EP_SWAP}</button></div>`; }).join("");
-  const nf=v.G.free.length;
-  return `<button class="link rz-back" data-act="open" data-type="rezepte" data-keep="1">‹ <span>Alle Ideen</span></button><h2>Dein Essensplan</h2>
+    if(!x) return `<div class="ep-row done">${rzImg(r,"rz-th",1)}<div class="grow"><span class="ep-l">${EP_N[s]}</span><b>${r.n}</b><span class="sub">Gegessen</span></div><span class="ep-ok" role="img" aria-label="Erledigt">✓</span></div>`;
+    return `<div class="ep-row ep-meal"><button class="ep-open" data-act="open" data-type="rezept" data-id="${r.id}" data-pd="${d}" data-ps="${s}">${rzImg(r,"rz-th",1)}<span class="grow"><span class="ep-l">${EP_N[s]}${y.rest&&epRest(d,y)?` · <span>Von gestern</span>`:""}</span><b>${r.n}</b><span class="sub"><span>${rzTime(r)}</span>${showKcal()?` · <span>${de(x.s.kcal)} kcal</span>`:""}</span></span><span class="chev">›</span></button><div class="ep-do">${now?`<button class="pill" data-act="ep-eat" data-d="${d}" data-s="${s}">✓ <span>Gegessen</span></button>`:""}<button class="pill ghost" data-act="ep-swap" data-d="${d}" data-s="${s}">${EP_SWAP} <span>Tauschen</span></button></div></div>`; }).join("");
+  return `<h2>Dein Essensplan</h2>
     ${D.length>1?`<div class="ep-days">${D.map(q=>`<button class="${q===d?"on":""}" data-act="ep-day" data-v="${q}" aria-pressed="${q===d}" aria-label="${fmtD(parseIso(q),{weekday:"long",day:"numeric",month:"long"})}"><span>${epLab(q)}</span><b>${parseIso(q).getDate()}</b></button>`).join("")}</div>`:`<p class="sub">${epLab(d,1)}</p>`}
     ${ui.epAdapted?`<p class="sub ep-note">✓ An deine neuen Antworten angepasst.</p>`:""}
-    ${ekButton()}
-    <div class="fcard ep-sum"><div class="ep-k"><div class="grow">${showKcal()?`<b>${de(Math.round(v.sum.kcal))}</b> <span class="sub">von ${de(Math.round(goal))} kcal</span>`:`<b>${Math.round(v.sum.p)} g Eiweiß</b>`}${v.free>0&&nf&&showKcal()?`<div class="sub">${de(Math.round(v.free))} kcal bleiben frei</div>`:""}</div>${v.score!=null?`<span class="score ${scoreClass(v.score)}" aria-label="Score ${v.score}">${v.score}</span>`:""}</div>
-      ${showKcal()?`<div class="mbar ep-bar"><i style="width:${pc(v.sum.kcal,goal)}%"></i></div>`:""}
-      <div class="macros">${[["Eiweiß",v.sum.p,t.protein,"protein"],["Kohlenhydrate",v.sum.c,t.carbs,"carbs"],["Fett",v.sum.f,t.fat,"fat"]].map(([n,a,b,c])=>`<div class="mac" style="--mc:var(--c-${c})"><span>${n}</span><div class="dotbar"><i style="width:${pc(a,b)}%"></i><b style="left:${Math.min(96,pc(a,b))}%"></b></div><b>${Math.round(a)} / ${b} g</b></div>`).join("")}</div></div>
-    ${showKcal()&&goal-v.sum.kcal>goal*.06?(now&&goal-v.sum.kcal>600?`<p class="sub ep-note">Für heute sind nur die Mahlzeiten geplant, die noch kommen.</p>`:`<p class="sub ep-note">Noch ${de(Math.round(goal-v.sum.kcal))} kcal offen. Iss noch etwas dazu.</p>${fillIdeas(goal-v.sum.kcal,{p:t.protein-v.sum.p,c:t.carbs-v.sum.c,f:t.fat-v.sum.f})}`):""}
     <div class="ep-list">${rows}</div>
-    ${now?`<p class="sub ep-note">Isst du heute etwas anderes, passen sich die Mengen von selbst an.</p>`:""}
-    <details class="fcard ep-new" ${ui.epNew?"open":""}><summary><b class="grow">Neu planen</b><span class="chev">›</span></summary>${epSetup()}</details>`;
+    ${showKcal()&&gap>goal*.06?(now&&gap>600?`<p class="sub ep-note">Für heute sind nur die Mahlzeiten geplant, die noch kommen.</p>`:(h=>h?`<p class="ep-note"><b>Dazu noch eins davon:</b></p>${h}`:"")(fillIdeas(gap,{p:t.protein-v.sum.p,c:t.carbs-v.sum.c,f:t.fat-v.sum.f}))):""}
+    <div class="ep-shop">${ekButton()}</div>
+    <details class="fcard ep-fold ep-num" ${ui.epNum?"open":""}><summary><b class="grow">Nährwerte</b><span class="sub">${showKcal()?`${de(Math.round(v.sum.kcal))} von ${de(Math.round(goal))} kcal`:`${Math.round(v.sum.p)} g Eiweiß`}</span><span class="chev">›</span></summary>
+      <div class="macros">${[["Eiweiß",v.sum.p,t.protein,"protein"],["Kohlenhydrate",v.sum.c,t.carbs,"carbs"],["Fett",v.sum.f,t.fat,"fat"]].map(([n,a,b,c])=>`<div class="mac" style="--mc:var(--c-${c})"><span>${n}</span><div class="dotbar"><i style="width:${pc(a,b)}%"></i><b style="left:${Math.min(96,pc(a,b))}%"></b></div><b>${Math.round(a)} / ${b} g</b></div>`).join("")}</div>${v.score!=null?`<div class="row space mt-3"><span class="sub">Bewertung</span><span class="score ${scoreClass(v.score)}" aria-label="Score ${v.score}">${v.score}</span></div>`:""}${v.free>0&&v.G.free.length&&showKcal()?`<p class="sub">${de(Math.round(v.free))} kcal bleiben frei</p>`:""}</details>
+    <details class="fcard ep-fold ep-new" ${ui.epNew?"open":""}><summary><b class="grow">Plan ändern</b><span class="chev">›</span></summary>${epSetup()}</details>`;
 }
 // Aktionen (aus app.js). true = neu zeichnen
 function epAct(act,el){
@@ -156,4 +155,4 @@ function epAct(act,el){
   else if(act==="ep-swap"){ const {d,s}=el.dataset, a=((e.d[d]||{})[s]||{}).id; epSwap(d,s); if(((e.d[d]||{})[s]||{}).id===a){ save(); toast("Kein anderes Rezept passt gerade"); return; } }
   save();
 }
-document.addEventListener("toggle",x=>{ if(x.target.classList&&x.target.classList.contains("ep-new")) ui.epNew=x.target.open; },true);
+document.addEventListener("toggle",x=>{ const c=x.target.classList; if(!c) return; if(c.contains("ep-new")) ui.epNew=x.target.open; if(c.contains("ep-num")) ui.epNum=x.target.open; },true);
