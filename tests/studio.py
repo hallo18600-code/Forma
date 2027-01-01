@@ -42,9 +42,20 @@ LOGIK = '''() => { feedGen++; feed = []; const err = [], N = 150;
         if (/broccoli|matcha|orange juice|brokkoli|orangensaft/i.test(sl.hook)) err.push('abgelehntes Essen ' + sl.hook);
         if (!['rules', 'swap'].includes(s) && new Set(ids).size < ids.length) err.push(s + ' Art doppelt: ' + ids);
         if (sl.items.some(x => x.demo)) err.push(s + ' ohne Foto'); });
-      if (s === 'countries') { const f = P.slides.map(x => x.flag); if (new Set(f).size < f.length) err.push('Flagge doppelt'); }
+      if (s === 'countries') { const f = P.slides.map(x => x.flag); if (new Set(f).size < f.length) err.push('Flagge doppelt'); if (f.length !== 4) err.push('Länder nicht 4');
+        // ein Post = eine Frage, Essen passt zu Land und Frage, etwas Typisches ist immer dabei
+        const L = i % 5 ? 'en' : 'de', q = COUNTRY_Q.find(x => P.slides.every(sl => countryHook(COUNTRIES.find(c => c.flag === sl.flag), x, L) === sl.hook));
+        if (!q) err.push('Länder: Fragen gemischt ' + P.slides.map(sl => sl.hook));
+        else P.slides.forEach(sl => { const c = COUNTRIES.find(x => x.flag === sl.flag), ids = sl.items.map(x => x.food.id), ok = countryFoods(c, q);
+          if (!c.q.includes(q.id)) err.push('Frage passt nicht zu ' + c.en);
+          if (ids.some(x => !ok.includes(x))) err.push('Essen passt nicht: ' + sl.hook + ' ' + ids);
+          if (!ids.some(x => c.sig.includes(x))) err.push('nichts Typisches: ' + sl.hook + ' ' + ids);
+          if (ids.some((a, k) => ids.slice(0, k).some(b => twinOf(a, b)))) err.push('fast gleiches Essen: ' + sl.hook + ' ' + ids);
+          if (sl.items.some(x => C_NOPIC.includes(x.id))) err.push('unpassendes Foto: ' + sl.hook); }); }
       const k = JSON.stringify(P.slides.map(sl => [sl.hook, sl.items.map(x => x.id), sl.figure && sl.figure.id])); if (k === prev) same++; prev = k; }
     if (same) err.push(s + ': gleicher Post zweimal hintereinander'); }
+  { const eu = 'nl it es gr pt fr de at ch se no dk fi is ie gb pl'.split(' '); if (COUNTRIES.some(c => !eu.includes(c.flag)) || new Set(COUNTRIES.map(c => c.flag)).size < COUNTRIES.length) err.push('Länder: nur bekannte europäische, jedes einmal');
+    if (COUNTRY_Q.some(q => !/^why /.test(q.en) || COUNTRIES.filter(c => c.q.includes(q.id)).length < 5)) err.push('Länder: Frage falsch oder zu wenige Länder'); }
   // Caption: immer „Follow“, abwechselnd, nie zweimal dieselbe hintereinander
   { recent = { series: [], hooks: [], q: [] }; const C = [], M = 300; for (let i = 0; i < M; i++) C.push(captionFor(pick(Object.keys(SERIES)))); const F = C.map(c => c.split('\\n').find(l => /^Follow/.test(l)));
     if (F.some(x => !x)) err.push('Caption ohne Follow'); if (C.some(c => /better (health|looks)/i.test(c))) err.push('alte Caption'); if (F.some((x, i) => F.slice(Math.max(0, i - 10), i).includes(x))) err.push('Follow-Zeile zu schnell wiederholt');

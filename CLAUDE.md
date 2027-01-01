@@ -48,6 +48,7 @@ Server im Projektordner starten: `python3 -m http.server 8766`, dann `export APP
 - App und TikTok-Inhalte (Ordner `studio/`) strikt trennen.
 - Studio „Tier List mit Erklärung“ (`studio/tier/`): immer Englisch, Texte kurz und belegt (Quellen in `studio/tier/QUELLEN.txt`), nur Pexels-Fotos, keine Marken oder App-Werbung im Text, primale Richtung ohne falsche Behauptungen.
 - Studio-Fotoformate (`studio/foto/`: Ausrede → Antwort, Hard / Harder, Ein Teller ein paar Worte, Gleicher Ort heute und früher, Gewohnheiten): echte, natürliche Pexels-Fotos ohne Filter, kleiner Text in Kleinbuchstaben. Text passt genau zum Foto. Antwort wiederholt die Worte der Ausrede. Teller-Sätze nur, wenn belegt (nicht „no bloating“, „brain fog“, „healed gut“). Einziger erlaubter Filter: das trübe „heute“-Bild bei „heute und früher“. Quellen in `studio/foto/QUELLEN.txt`
+- Studio „Länder“: nur ganze, bekannte europäische Länder, keine Regionen (Bayern, Sardinien, Okinawa) und nichts außerhalb Europas. Immer „why … so …?“, nie „what … eat“ oder „grandmas“. Ein Post = eine Frage für alle Slides. Essen passt zum Land und zur Frage, mindestens eins ist typisch (`COUNTRIES`, `COUNTRY_Q`).
 - Zufall im Studio muss wirklich zufällig sein, keine Art doppelt. Ausschnitte müssen absolut sauber sein.
 
 ## Abgelehnt – nicht wieder einbauen
