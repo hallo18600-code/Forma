@@ -129,6 +129,15 @@ with sync_playwright() as p:
     al = pg.evaluate("()=>[foodHas({name:'Ciasteczka',allg:'gm'},'glu'),foodHas({name:'Ciasteczka',allg:'gm'},'lak'),foodHas({name:'Ciasteczka'},'glu'),foodHas({name:'Lait sans lactose',allg:'m'},'lak'),foodHas({name:'Ciasteczka',allg:'gm'},'nut')]")
     if al != [True, True, False, False, False]: fail(f"Allergene: {al}")
     # Ballaststoffe in den Kohlenhydraten (USA): nicht als „unstimmig“ melden
+    # Online-Scan: Angaben übernehmen, ohne Kategorie und mit unbekanntem Namen kein Score, mit Kategorie schon
+    def off(route):
+        c = route.request.url.split("/product/")[1].split(".")[0]; N = {"energy-kcal_100g": 118, "proteins_100g": 17, "carbohydrates_100g": 3.5, "fat_100g": 4, "sugars_100g": 3.5, "salt_100g": 0.1}
+        P = {"11111111": {"product_name": "Twaróg półtłusty", "nutriments": N}, "22222222": {"product_name": "Twaróg półtłusty", "nutriments": N, "categories_tags": ["en:dairies", "en:cheeses", "en:quarks"], "allergens_tags": ["en:milk"]},
+             "33333333": {"product_name": "Magerquark", "nutriments": N}, "44444444": {"product_name": "X1", "nutriments": {**N, "energy-kcal_100g": 30}}}[c]
+        route.fulfill(status=200, content_type="application/json", headers={"access-control-allow-origin": "*"}, body=json.dumps({"status": 1, "product": P}))
+    pg.route("https://world.openfoodfacts.org/**", off)
+    r = pg.evaluate("async()=>{ const o=[]; for(const c of ['11111111','22222222','33333333','44444444']){ const i=await offLookup(c); if(!i){ o.push(null); continue; } const s=scoreFood(i,'muscle'); o.push([i.kcal,i.kat,i.allg||'',s.score==null?'-':s.score>70?'gut':s.score]); } return o; }")
+    if r != [[118, "?", "", "-"], [118, "protdairy", "m", "gut"], [118, "?", "", "gut"], None]: fail(f"Online-Scan: {r}")
     # ---------- 6) Suche in Frankreich, Umschalten, Merken, Offline ----------
     pg.evaluate("landSet('fr')"); warte()
     # So wie beim Tippen: bekannte Marke des Landes in die Suche, oben muss diese Marke stehen

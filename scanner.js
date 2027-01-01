@@ -72,7 +72,7 @@ async function offLookup(code,signal){
   const liquid=/\d\s*(ml|cl|dl|l|ltr|liter|litre)\b|^\s*ml\s*$/i.test(qu)||/\bml\b/i.test(j.product.product_quantity_unit||"")?true:/\d\s*(g|gr|kg|gramm)\b/i.test(qu)||/^g$/i.test(j.product.product_quantity_unit||"")?false:undefined;
   const it={id:"off-"+code,type:"custom",src:"off",name,brand:brand||"Open Food Facts",emoji:"📦",kcal:Math.round(kcal),protein:p,carbs:c,fat:f,sugar:su==null?undefined:Math.min(su,c),fiber:fib,salt:opt("salt_100g"),sat:sat==null?undefined:Math.min(sat,f),processed:(+j.product.nova_group||0)>=4,nova:+j.product.nova_group||undefined,warn,liquid,bc:code};
   // Art und Allergene laut Open Food Facts: helfen bei Namen in fremden Sprachen
-  if(Array.isArray(j.product.categories_tags)){ const a=offArt(j.product.categories_tags); if(a) it.kat=a; else if(land()!=="de") it.kat="?"; }
+  it.kat=offArt(j.product.categories_tags)||"?";   // „?“: Erkennt die App auch den Namen nicht, gibt es keinen Score (nicht raten)
   { const al=[...new Set((j.product.allergens_tags||[]).map(t=>OFF_AL[t]).filter(Boolean))].sort().join(""); if(al) it.allg=al; }
   if(fib>=3&&c>=fib&&Math.abs(kcal-calc)<Math.abs(kcal-calc2)) it.fibIn=1;   // USA, Kanada, Japan: Ballaststoffe stecken in den Kohlenhydraten
   it.emoji=(typeof supEmoji==="function"&&(supEmoji(it)||catEmoji(it)))||"📦";
