@@ -73,10 +73,10 @@ function rbTiles(S){
 function rbTitle(mode){ return mode==="m"?"Monatsrückblick":"Wochenrückblick"; }
 
 // Zeile im Verlauf (unter den Wochentagen)
-function rbRow(){
-  const S=rbStats("w",0);
+function rbRow(off){
+  const S=rbStats("w",off||0);
   const bits=[S.logged?S.logged+" "+(S.logged===1?"Tag":"Tage")+" eingetragen":"Noch keine Einträge", S.wo?S.wo+" "+(S.wo===1?"Training":"Trainings"):""].filter(Boolean).join(" · ");
-  return `<button class="dsrow" data-act="open" data-type="rueckblick"><div class="score ${scoreClass(S.score)}">${S.score!=null?S.score:"–"}</div><div class="grow"><b>Wochenrückblick</b><div class="sub">${bits}</div></div><span class="chev">›</span></button>`;
+  return `<button class="dsrow" data-act="open" data-type="rueckblick" data-off="${off||0}"><div class="score ${scoreClass(S.score)}">${S.score!=null?S.score:"–"}</div><div class="grow"><b>Wochenrückblick</b><div class="sub">${bits}</div></div><span class="chev">›</span></button>`;
 }
 
 // Blatt

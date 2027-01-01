@@ -17,10 +17,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install duckdb
+      - run: pip install duckdb playwright
       - run: |
+          # Automatisch nach Änderungen: nur Deutschland. Alle Länder: alle 3 Monate oder von Hand starten (Actions → Build food data)
+          if [ "${{ github.event_name }}" = "push" ]; then export NUR=de; fi
           if [ "${{ github.event_name }}" = "schedule" ] && [ $(( 10#$(date +%m) % 3 )) -ne 1 ]; then export NUR=de; fi
           python build_foods.py
+          NUR_LISTEN=1 python tests/laender.py      # erst prüfen, dann speichern
       - run: |
           git config user.name "foods-bot"
           git config user.email "bot@users.noreply.github.com"

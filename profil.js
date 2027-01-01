@@ -16,14 +16,15 @@ function renderProfil(){
     <div class="section"><h2>Körper</h2></div>
     <div class="group">
       <button class="g-row" data-act="open" data-type="goal"><span class="bubble">🎯</span><div class="grow"><b>Ziel</b><div class="sub">${goalName()}</div></div><span class="chev">›</span></button>
-      <button class="g-row" data-act="open" data-type="body"><span class="bubble">📏</span><div class="grow"><b>Körperdaten</b><div class="sub">${p.height} cm · ${p.age} Jahre · ${!p.trainFreq?"Training offen":p.trainFreq==="Gar nicht"?"kein Training":`<span class="nw">Training ${p.trainFreq.replace(" pro Woche","").replace(" oder öfter","+")}/Woche</span>`}</div></div><span class="chev">›</span></button>
-      <button class="g-row" data-act="open" data-type="weigh"><span class="bubble">⚖️</span><div class="grow"><b>Gewicht</b><div class="sub">${de(lastWeight(),1)} kg · Ziel ${de(p.target,1)} kg</div></div><span class="chev">›</span></button>
-      <button class="g-row" data-act="ob-redo"><span class="bubble">📝</span><div class="grow"><b>Fragebogen</b><div class="sub">Antworten ändern, Plan neu berechnen</div></div><span class="chev">›</span></button>
+      <button class="g-row" data-act="open" data-type="body"><span class="bubble">📏</span><div class="grow"><b>Körperdaten</b><div class="sub">${p.height} cm · ${p.age} Jahre</div><div class="sub">${!p.trainFreq?"Training offen":p.trainFreq==="Gar nicht"?"kein Training":`Training ${p.trainFreq.replace(" pro Woche","").replace(" oder öfter","+")}/Woche`}</div></div><span class="chev">›</span></button>
+      <button class="g-row" data-act="open" data-type="weigh"><span class="bubble">⚖️</span><div class="grow"><b>Gewicht</b><div class="sub">${state.weights.length?`<span>Zuletzt gewogen</span>: <span>${labelDate(state.weights[state.weights.length-1].date)}</span>`:"Noch keine Einträge"}</div></div><span class="chev">›</span></button>
       <button class="g-row" data-act="open" data-type="details"><span class="bubble">🍽️</span><div class="grow"><b>Richtwert</b><div class="sub">${p.calories?de(t.kcal)+" kcal · ":""}${t.protein} g Protein · ${ownKcal()?"eigener Wert":p.adaptive===false?"fest":adaptRatio()!==1?"lernt mit ✓":"lernt mit"}</div></div><span class="chev">›</span></button>
+      <button class="g-row" data-act="ob-redo"><span class="bubble">📝</span><div class="grow"><b>Fragebogen</b><div class="sub">Antworten ändern, Plan neu berechnen</div></div><span class="chev">›</span></button>
     </div>
     <div class="section"><h2>Ernährung & Haut</h2></div>
     <div class="group">
-      ${PREFS.map(([t,k,icon,label])=>`<button class="g-row" data-act="open" data-type="pref" data-id="${t}:${k}"><span class="bubble">${icon}</span><div class="grow"><b>${label}</b><div class="sub">${esc(prefTxt(t,k))}</div></div><span class="chev">›</span></button>`).join("")}
+      ${PREFS.filter(x=>x[1]!=="art"||primalArt()).map(([t,k,icon,label])=>`<button class="g-row" data-act="open" data-type="pref" data-id="${t}:${k}"><span class="bubble">${icon}</span><div class="grow"><b>${label}</b><div class="sub">${esc(prefTxt(t,k))}</div></div><span class="chev">›</span></button>`).join("")}
+      <button class="g-row" data-act="open" data-type="rhythm"><span class="bubble">🕐</span><div class="grow"><b>Mahlzeiten</b><div class="sub">${RHYTHM[rhythm()].l}</div></div><span class="chev">›</span></button>
     </div>
     <div class="section"><h2>App</h2></div>
     <div class="group">
@@ -36,16 +37,19 @@ function renderProfil(){
       <button class="g-row" data-act="toggle" data-k="calories"><div class="grow"><b>Kalorien anzeigen</b></div>${tog(p.calories)}</button>
       ${PARTNERS_ENABLED?`<button class="g-row" data-act="toggle" data-k="affiliates"><div class="grow"><b>Partnerlinks</b><div class="sub">Anzeige, Score bleibt unabhängig</div></div>${tog(p.affiliates)}</button>`:""}
     </div>
-    <div class="section"><h2>Konto</h2></div>
+    <div class="section"><h2>Daten</h2></div>
     <div class="group">
       <button class="g-row" data-act="open" data-type="privacy"><span class="bubble">🔒</span><div class="grow"><b>Datenschutz</b><div class="sub">Deine Daten bleiben auf dem Gerät</div></div><span class="chev">›</span></button>
+      <button class="g-row" data-act="backup"><span class="bubble">⬇️</span><div class="grow"><b>Daten exportieren</b><div class="sub">${bkLast()}</div></div></button>
+      <button class="g-row" data-act="import-pick"><span class="bubble">⬆️</span><div class="grow"><b>Daten importieren</b><div class="sub">Aus einer gesicherten Datei wiederherstellen</div></div></button>
+      <button class="g-row" data-act="open" data-type="gym"><span class="bubble">🏋️</span><div class="grow"><b>Aus anderer Gym-App übernehmen</b><div class="sub">Hevy, Strong, Fitbod, FitNotes und mehr</div></div><span class="chev">›</span></button>
+      <button class="g-row" data-act="reset"><div class="grow"><b class="t-bad">Alles löschen</b><div class="sub">Mit Sicherheitsabfrage</div></div></button>
+    </div>
+    <div class="section"><h2>Rechtliches</h2></div>
+    <div class="group">
       <button class="g-row" data-act="open" data-type="legal"><div class="grow"><b>Hinweise</b></div><span class="chev">›</span></button>
       <button class="g-row" data-act="open" data-type="quellen"><div class="grow"><b>Quellen</b></div><span class="chev">›</span></button>
       <button class="g-row" data-act="open" data-type="impressum"><div class="grow"><b>Impressum</b></div><span class="chev">›</span></button>
-      <button class="g-row" data-act="backup"><span class="bubble">⬇️</span><div class="grow"><b>Daten exportieren</b><div class="sub">${bkLast()}</div></div></button>
-      <button class="g-row" data-act="open" data-type="gym"><span class="bubble">🏋️</span><div class="grow"><b>Aus anderer Gym-App übernehmen</b><div class="sub">Hevy, Strong, Fitbod, FitNotes und mehr</div></div><span class="chev">›</span></button>
-      <button class="g-row" data-act="import-pick"><span class="bubble">⬆️</span><div class="grow"><b>Daten importieren</b><div class="sub">Aus einer gesicherten Datei wiederherstellen</div></div></button>
-      <button class="g-row" data-act="reset"><div class="grow"><b class="t-bad">Alles löschen</b><div class="sub">Mit Sicherheitsabfrage</div></div></button>
     </div>
   </div>`;
 }
@@ -61,15 +65,16 @@ function bkNote(){
 function bkLast(){ if(!state.bk) return "Noch nie gesichert"; const l=labelDate(state.bk);
   return `<span>Zuletzt gesichert</span>: <span${/^(Heute|Gestern)$/.test(l)?"":` class="notr"`}>${l}</span>`; }
 // Ernährung & Haut: fließt in jede Lebensmittel-Bewertung ein
-const PREFS=[["gesundheit","stil","🥗","Ernährung"],["gesundheit","meiden","🚫","Meiden"],["gesundheit","intol","⚠️","Unverträglichkeiten"],["haut","stoert","💧","Haut-Probleme"]];
+const PREFS=[["gesundheit","stil","🥗","Ernährung"],["gesundheit","art","🍖","Primal-Art"],["gesundheit","meiden","🚫","Meiden"],["gesundheit","intol","⚠️","Unverträglichkeiten"],["haut","stoert","💧","Haut-Probleme"]];
 function prefTxt(t,k){
   const v=((state.coach.answers||{})[t]||{})[k], arr=[].concat(v||[]).filter(x=>!["Nichts","Nein, alles okay","Nichts Bestimmtes"].includes(x));
+  if(k==="art") return primalArt();
   if(k==="stil") return v?String(v).replace("Alles","Nichts Bestimmtes").replace("Wenig Fleisch","Ausgewogen"):"Nichts Bestimmtes";
   return arr.length?arr.join(", "):"Keine";
 }
 function prefSheet(id){
   const [t,k]=String(id).split(":"), q=coachQuiz(t).find(x=>x.k===k); if(!q) return "";
-  const cur=((state.coach.answers||{})[t]||{})[k], on=o=>q.multi?[].concat(cur||[]).includes(o):cur===o;
+  const cur=k==="art"?primalArt():((state.coach.answers||{})[t]||{})[k], on=o=>q.multi?[].concat(cur||[]).includes(o):cur===o;
   const title={stil:"Ernährung",meiden:"Was willst du meiden?",intol:"Unverträglichkeiten",stoert:"Haut-Probleme"}[k]||q.q;
   return `<h2>${esc(title)}</h2><p class="sub">${q.multi?"Mehrere möglich. ":""}Jede Bewertung richtet sich danach.</p><div class="gap"></div>
     ${q.opts.map(o=>`<button class="choice pref ${on(o)?"on":""}" aria-pressed="${!!on(o)}" data-act="pref" data-id="${t}:${k}" data-v="${esc(o)}"><span>${qEmo(t,q,o)}</span><div class="grow"><b>${esc(o)}</b>${(q.desc||{})[o]?`<div class="sub">${esc(q.desc[o])}</div>`:""}</div>${on(o)?"<i>✓</i>":""}</button>`).join("")}

@@ -27,8 +27,8 @@ function dsLabel(n){ return n>=85?"Sehr gut":n>=75?"Gut":n>=50?"Okay":n>=30?"Mä
 
 // Schmale Zeile unter der Kalorien-Karte
 function dayScoreRow(){
-  const ds=dayScore(state.date); if(!ds) return "";
-  return `<button class="dsrow" data-act="open" data-type="dayscore"><div class="score ${scoreClass(ds.score)}">${ds.score}</div><div class="grow"><b>Tages-Score · ${dsLabel(ds.score)}</b><div class="sub">Top: <span>${esc(ds.best.p.name)}</span></div>${ds.worst?`<div class="sub">Schwächste: <span>${esc(ds.worst.p.name)}</span></div>`:""}</div><span class="chev">›</span></button>`;
+  const ds=dayScore(state.date); if(!ds) return ""; const f=planDay2(state.date);
+  return `<button class="dsrow" data-act="open" data-type="dayscore"><div class="score ${scoreClass(ds.score)}">${ds.score}</div><div class="grow"><b>Tages-Score · ${dsLabel(ds.score)}</b>${f?`<div class="sub"><span>${f.st?`${f.pct} % ${f.st}`:`${f.pct} % passen zu deinem Plan`}</span>${f.bad.length?` · <span>Passt nicht: </span><span>${esc(f.bad[0].p.name)}</span>`:""}</div>`:`<div class="sub">Top: <span>${esc(ds.best.p.name)}</span></div>${ds.worst?`<div class="sub">Schwächste: <span>${esc(ds.worst.p.name)}</span></div>`:""}`}</div><span class="chev">›</span></button>`;
 }
 // Blatt: Ring + alle Lebensmittel des Tages mit ihrem Score
 function dayScoreSheet(){
@@ -37,6 +37,7 @@ function dayScoreSheet(){
   return `<h2>Tages-Score</h2><p class="sub">${labelDate(state.date)} · ${goalName()}</p>
     <div class="dsring">${rateRing(ds.score)}</div>
     <p class="sub">Durchschnitt deiner Lebensmittel, gewichtet nach Kalorien. Die Bewertung passt sich deinem Ziel an.</p>
+    ${fitCard(planDay2(state.date))}
     <div class="gap"></div>
     ${ds.items.map(x=>`<button class="yrow w-full" data-act="open" data-type="product" data-id="${x.p.id}"><span class="grow ynm"><b>${esc(x.p.name)}</b><span class="sub">${showKcal()?x.kcal+" kcal":""}</span></span><div class="score ${scoreClass(x.score)}">${x.score}</div></button>`).join("")}
     <div class="gap"></div><button class="pill primary" data-act="close">OK</button>`;

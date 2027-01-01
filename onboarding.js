@@ -31,7 +31,7 @@ function obTopics(){
   return OB_TOPICS.filter(([t])=>set.has(t));
 }
 // Ernährungsfragen, die jeder beantwortet (Score warnt sonst nicht bei Unverträglichkeiten)
-const OB_CORE=["stil","intol","meiden"];
+const OB_CORE=["stil","art","intol","meiden"];
 function obAns(t){ return state.coach.answers[t] || (state.coach.answers[t]={}); }
 function obProf(k){ return (state.ob||{})[k] ? state.profile[k] : undefined; }
 function obMark(k){ state.ob = state.ob||{}; state.ob[k]=1; }
@@ -42,6 +42,14 @@ function obDefaultTarget(){
   const p=state.profile, w=+p.weight||70, m=(+p.height||175)/100;
   const t = p.goal==="lose" ? Math.max(w*0.92, Math.min(w-3, 24.9*m*m)) : p.goal==="muscle" ? w+(p.sex==="w"?2:3) : w;
   return Math.max(obMinTarget(), Math.round(t*2)/2);
+}
+// Wunschgewicht in die falsche Richtung (z. B. „Muskeln aufbauen“ mit einem Ziel unter dem Gewicht): neu vorschlagen
+function obFixTarget(){ const p=state.profile, w=+p.weight, t=+p.target; if(p.goal==="lose"&&t>=w||p.goal==="muscle"&&t<=w) p.target=obDefaultTarget(); }
+// Selbst gegen das Ziel eingestellt: ruhiger Hinweis statt still ändern
+function targetHint(w){
+  const p=state.profile, t=+p.target, kg=" ("+de(w,1)+" kg)"; w=+w;
+  return p.goal==="lose"&&t>w&&w>obMinTarget()?"Das Ziel liegt über deinem Gewicht"+kg+". Zum Abnehmen passt ein niedrigeres."
+    :p.goal==="muscle"&&t<w?"Das Ziel liegt unter deinem Gewicht"+kg+". Zum Muskelaufbau passt ein höheres.":"";
 }
 function obNeedsTarget(){ return ["lose","muscle"].includes(state.profile.goal); }
 
@@ -62,7 +70,10 @@ function obSteps(){
   S.push({id:"body",sec:"Über dich",kind:"nums",q:"Deine Körperdaten",nums:OB_RANGE_KEYS});
   S.push({id:"goal",sec:"Dein Ziel",kind:"single",req:1,q:"Dein Hauptziel?",
     opts:GOALS.map(g=>({v:g.id,l:g.name,e:OB_GOALS[g.id][0]})), get:()=>obProf("goal"),
-    set:v=>{ p.goal=v; obMark("goal"); if(!state.ob.target) p.target=obDefaultTarget(); }});
+    set:v=>{ const old=p.goal, o=state.obPrev; p.goal=v; obMark("goal");
+      // Fragebogen neu: Eigener Richtwert, Zieldatum und Wunschgewicht galten dem alten Ziel. Wieder das alte gewählt: alles wie vorher
+      if(o&&o.goal&&v!==old){ const same=v===o.goal; p.kcalOwnOn=same&&!!o.own; if(same&&o.date) p.goalDate=o.date; else delete p.goalDate; if(same) p.target=o.target; }
+      if(!state.ob.target||v!==old&&!obNeedsTarget()&&!(o&&o.goal===v)) p.target=obDefaultTarget(); else obFixTarget(); }});
   if(obNeedsTarget()) num("target","Dein Ziel","Dein Wunschgewicht",obMinTarget(),200,0.5,"kg");
   if(p.goal==="lose") S.push({id:"pace",sec:"Dein Ziel",kind:"single",req:1,q:"Wie schnell willst du abnehmen?",sub:"Du kannst das später im Richtwert ändern.",
     opts:Object.entries(PACES).map(([k,v])=>({v:k,l:v.l+(k==="normal"?" (empfohlen)":""),e:v.e,d:"ca. "+de((+p.weight||70)*v.pct,2)+" kg pro Woche"})),
@@ -97,6 +108,10 @@ function obSteps(){
   const gq=coachQuiz("gesundheit"), veg=["Vegan","Vegetarisch"].includes(obAns("gesundheit").stil);
   quizStep("gesundheit","Ernährung",gq.find(q=>q.k==="stil"),{opt:0,req:1,
     set:v=>{ obAns("gesundheit").stil=v; if(["Vegan","Vegetarisch"].includes(v)){ p.fish="wenig"; obMark("fish"); } }});
+  if(obAns("gesundheit").stil==="Primal") quizStep("gesundheit","Ernährung",gq.find(q=>q.k==="art"),{opt:0,
+    note:()=>obAns("gesundheit").art==="Low Carb"?`<p class="sub mt-3">Mit Diabetes oder Medikamenten vorher ärztlich klären.</p>`:""});
+  S.push({id:"rhythm",sec:"Ernährung",kind:"single",q:"Wie isst du über den Tag?",sub:"So teilen wir deine Kalorien auf.",
+    opts:Object.entries(RHYTHM).map(([k,v])=>({v:k,l:v.l,e:v.e})), get:()=>p.rhythm, set:v=>{ p.rhythm=v; SHARE_MEMO.k=""; }});
   quizStep("gesundheit","Ernährung",gq.find(q=>q.k==="intol"),{opt:0,req:1,two:1,set:v=>{ obAns("gesundheit").intol=v; if((v||[]).includes("Fisch")){ p.fish="wenig"; obMark("fish"); } }, more:veg||(obAns("gesundheit").intol||[]).includes("Fisch")?[]:[{id:"fish",req:1,q:"Wie oft isst du Fisch?",
     opts:list([["wenig","Selten","🥦"],["oft","Jede Woche","🐟"]]), get:()=>obProf("fish"), set:v=>{ p.fish=v; obMark("fish"); }}]});
   quizStep("gesundheit","Ernährung",gq.find(q=>q.k==="meiden"),{opt:0});
@@ -176,7 +191,7 @@ function obNumHint(k){
     // Gesundes Tempo: abnehmen ca. 0,5 % pro Woche, zunehmen ca. 0,25 kg pro Woche (Muskeln brauchen Zeit)
     // Abnehmen: Dauer aus dem echten Richtwert (goalWeeks). Ist kein Defizit möglich, keine Zeitangabe.
     const wk=Math.abs(d)<0.5?0:d<0?(p.goal==="lose"?(goalWeeks(+p.weight)||0):0):Math.ceil(Math.abs(d)/(p.sex==="w"?0.15:0.25));
-    return `BMI <b>${de(b,1)}</b>${wk?` · ${d<0?"−":"+"}${de(Math.abs(d),1)} kg · ca. ${wk>=8?Math.round(wk/4.3)+" Monate":wk+" Wochen"}`:""}`;
+    return `BMI <b>${de(b,1)}</b>${wk?` · ${d<0?"−":"+"}${de(Math.abs(d),1)} kg · ca. ${wk>=8?Math.round(wk/4.3)+" Monate":wk+" Wochen"}`:""}${targetHint(p.weight)?`<p class="sub mt-2">${targetHint(p.weight)}</p>`:""}`;
   }
   return "";
 }
@@ -278,7 +293,7 @@ function buildRoutine(){
     if(!Object.keys(A[t]||{}).length) return;
     // Haut-Frage im Ernährungsteil bekommt jeder: „Nichts Bestimmtes“ allein ist kein Grund für Skincare in der Routine
     if(t==="haut"&&!quizDone("haut")&&![].concat(A.haut.stoert||[]).some(x=>x!=="Nichts Bestimmtes")) return;
-    const r=coachAdvice(t).routine; if(r) c.push({id:"ob-"+t, topic:t, title:r.title, detail:r.detail, product:null, area:area[t]});
+    const r=coachAdvice(t).routine; if(r) c.push({id:"ob-"+t, topic:t, title:r.title, detail:r.detail, product:null, area:area[t], fine:!!r.ok});
   });
   // „Gewohnheiten“ gewählt: die beiden einfachen Alltagspunkte dazu (fallen weg, wenn ein Coach-Punkt sie schon abdeckt)
   const hab=(p.areas||[]).includes("Gewohnheiten");
@@ -288,9 +303,18 @@ function buildRoutine(){
   // Gewählte Bereiche und das Hauptziel zuerst (Energie = Schlaf + Ernährung, Haut-Ziel = Haut)
   const areas=(p.areas||[]).flatMap(a=>({"Körperpflege":["Aussehen"],"Ernährung":["Gesundheit"],Energie:["Schlaf","Gesundheit"]}[a]||[a]))
     .concat({skin:["Haut"],energy:["Schlaf","Gesundheit"],lose:["Aussehen"],muscle:["Aussehen"]}[p.goal]||[]);
-  c.sort((a,b)=>(areas.includes(b.area)?1:0)-(areas.includes(a.area)?1:0));
-  const max={"5 Minuten":2,"15 Minuten":4,"30 Minuten oder mehr":6}[p.routineTime]||3;
-  return noDupes(c).slice(0,max).map(({area,...r})=>r);
+  // Bereiche, in denen alles passt, ganz nach hinten
+  const rank=x=>(x.fine?2:0)+(areas.includes(x.area)?0:1);
+  c.sort((a,b)=>rank(a)-rank(b));
+  const max={"5 Minuten":2,"15 Minuten":4,"30 Minuten oder mehr":6}[p.routineTime]||3, own=x=>x.topic==="eigen", L=noDupes(c);
+  // Mehr Zeit angegeben: mit einfachen Punkten auffüllen, die noch kein Coach-Punkt abdeckt
+  const txt=L.map(x=>own(x)?x.title:rShort(x)).join(" "), more=[["ob-licht","10 Minuten Tageslicht",/licht|raus/i],["ob-dehnen","5 Minuten dehnen",/dehnen/i],["ob-lesen","10 Minuten lesen",/lesen/i]].filter(x=>!x[2].test(txt)).map(([id,title])=>({id,topic:"eigen",title,detail:"",product:null,area:"Gewohnheiten"}));
+  if(hab&&!L.some(own)&&more.length) L.push(more.shift());
+  const fill={"15 Minuten":3,"30 Minuten oder mehr":4}[p.routineTime]||0; while(L.length<fill&&more.length) L.push(more.shift());
+  let out=L.slice(0,max);
+  // „Gewohnheiten“ gewählt: mindestens ein eigener Punkt bleibt in der gekürzten Liste
+  if(hab&&!out.some(own)){ const k=L.find(own); if(k) out=out.slice(0,max-1).concat(k); }
+  return out.map(({area,fine,...r})=>r);
 }
 function renderObPlan(){
   const p=state.profile, t=targets(), rt=buildRoutine();
@@ -305,8 +329,9 @@ function renderObPlan(){
       <div class="obp-mac">${t.carbs} g Kohlenhydrate · ${t.fat} g Fett</div>
     </div>
     ${safetyNote()}
+    ${eatCard("obp")}
     <div class="card obp"><h3>⭐ Dein Score achtet auf</h3><div class="opts">${persoTags().map(x=>`<span class="chip">${esc(x)}</span>`).join("")}</div></div>
-    <div class="card obp"><h3>✅ Routine</h3>${rt.map(r=>`<div class="obp-li">${esc(rLabel(r))}</div>`).join("")}</div>
+    <div class="card obp"><h3>✅ Routine</h3>${rt.map(r=>`<div class="obp-li">${esc(rLabel(r))}${(x=>x?`<span class="sub">${esc(x)}</span>`:"")(rSub(r))}</div>`).join("")}</div>
     ${open.length?`<p class="sub obp-note">Später im Coach: ${open.join(", ")}</p>`:""}
     <div class="obp-2">
       <div class="card obp"><h3>🏋️ Training</h3><p>${plan}</p></div>
@@ -360,6 +385,7 @@ function obNext(){
   if(st.kind==="num"){ if(obNumBad(st.k)) return; obClampNum(st.k); }
   if(st.kind==="nums"){ if(st.nums.some(obNumBad)) return; st.nums.forEach(k=>obClampNum(k)); }
   if([st].concat(st.more||[]).some(x=>x.req&&!hasVal(x.get()))) return;
+  if(st.id==="goal") obFixTarget();   // Gewicht geändert: Wunschgewicht prüfen, bevor es gleich gezeigt wird
   obGo(1);
 }
 function obNudge(d,k){
@@ -380,7 +406,8 @@ function obRedoKeep(){
   const p=state.profile, o=state.obPrev||{};
   OB_RANGE_KEYS.forEach(k=>{ if(obNumBad(k)&&+o[k]>0) p[k]=+o[k]; else p[k]=+p[k]; });
   if(o.target!=null&&!(+p.target>=obMinTarget()&&+p.target<=200)) p.target=Math.max(obMinTarget(),+o.target||0);
-  if(o.weight!=null&&Math.abs(p.weight-o.weight)>0.05) state.weights=state.weights.filter(w=>w.date!==todayIso()).concat({date:todayIso(),kg:+p.weight}).sort((a,b)=>a.date<b.date?-1:1);
+  if((o.goal&&o.goal!==p.goal||o.weight!=null&&+p.weight!==+o.weight)&&+p.target===+o.target) obFixTarget();
+  if(o.weight!=null&&Math.abs(p.weight-o.weight)>0.05) delete p.wPrev, state.weights=state.weights.filter(w=>w.date!==todayIso()).concat({date:todayIso(),kg:+p.weight}).sort((a,b)=>a.date<b.date?-1:1);
   delete state.obPrev; if(typeof autoGoals==="function") autoGoals();
 }
 function obBack(){
@@ -401,12 +428,14 @@ function obFinish(){
   if(!state.ob.target) p.target=obDefaultTarget();
   p.target=Math.max(obMinTarget(),p.target);
   if(!state.weights.length||Math.abs(lastWeight()-p.weight)>0.05)
-    state.weights=state.weights.filter(w=>w.date!==todayIso()).concat({date:todayIso(),kg:+p.weight}).sort((a,b)=>a.date<b.date?-1:1);
+    delete p.wPrev, state.weights=state.weights.filter(w=>w.date!==todayIso()).concat({date:todayIso(),kg:+p.weight}).sort((a,b)=>a.date<b.date?-1:1);
   if(!p.stepGoal||p.stepAuto){ p.stepGoal=stepGoalFor(); p.stepAuto=true; }
   if(!p.waterManual) p.waterTarget=waterGoal();
   // Routine: neu aus den Antworten, eigene Punkte bleiben erhalten
-  const own=(state.coach.routine||[]).filter(r=>!/^ob-|^u-s\d$/.test(r.id));
-  state.coach.routine=buildRoutine().concat(own); state.routineSeeded=true; if(!state.rStart) state.rStart=todayIso();
+  // Ein Coach-Bereich, der schon in der Routine ist, bleibt derselbe Punkt (nicht doppelt, alte Haken zählen weiter)
+  const old=state.coach.routine||[], fresh=buildRoutine().map(r=>{ const x=old.find(o=>r.topic==="eigen"?o.id===r.id&&o.own:o.topic===r.topic); return x?r.topic==="eigen"?x:{...r,id:x.id}:r; });
+  const own=old.filter(r=>(r.own||!/^ob-|^u-s\d$/.test(r.id))&&!fresh.some(x=>x.id===r.id));
+  state.coach.routine=fresh.concat(own); state.routineSeeded=true; if(!state.rStart) state.rStart=todayIso();
   if(obAutoPlan()) state.routines=[coachPlan(suggestPlanId())];
   if(first&&!state.ob.sups) state.stack=[];
   state.coach.skipped=OB_TOPICS.map(x=>x[0]).filter(t=>!quizDone(t));

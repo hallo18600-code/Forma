@@ -52,7 +52,8 @@ PAARE = [
  ["energy","Linsen gekocht","Brötchen"], ["energy","Ei","Donut"], ["energy","Apfel","Apfelsaft"],
  # alle Ziele
  ["*","Vollmilch","Milchshake"], ["*","Skyr Natur","Pudding"], ["*","Naturjoghurt 3,5 %","Fruchtjoghurt"],
- ["*","Rindersteak (roh)","Salami"], ["*","Kartoffeln gekocht","Kartoffelchips"], ["*","Haferflocken","Granola"],
+ ["*","Rindfleisch-Patty","Burger"], ["*","Rindfleisch-Patty","Cheeseburger"], ["*","Rindfleisch-Patty","Bratwurst"], ["lose","Rindersteak (roh)","Rindfleisch-Patty"],   # reines Fleisch ist kein Fast Food
+ ["*","Honig","Zucker"], ["*","Rindersteak (roh)","Salami"], ["*","Kartoffeln gekocht","Kartoffelchips"], ["*","Haferflocken","Granola"],
 ]
 
 PROFILE = {
@@ -100,7 +101,7 @@ def main():
         b = p.chromium.launch(); pg = b.new_page(locale="de-DE")
         errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.goto(URL); pg.wait_for_timeout(500)
-        pg.evaluate("()=>{ seedDemo(); }")
+        pg.evaluate("()=>{ seedDemo(); state.customs.push({id:'c-patty',type:'custom',name:'Rindfleisch-Patty',brand:'',kcal:254,protein:18,carbs:.5,fat:20,sugar:0,salt:1.1,processed:false}); }")   # Patty ohne Brot, Werte wie üblich auf der Packung
         r = pg.evaluate(JS, [PAARE + PAARE_EXT, PROFILE, PROFIL_PAARE, RP.PROFIL_PAARE_NEU, RP.BASIS_PROFIL])
         print(f"=== Rangfolge: {r['n']} Vergleiche geprüft")
         for f in r["fails"]: print("    ❌", f); ok = False

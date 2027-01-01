@@ -39,6 +39,7 @@ for k in [*LAENDER, "welt", "top"]:
         art += x[13] != "?"
         if len(F) > 25: sys.exit("Zu viele Fehler")
 print(f"Listen: {n} Zeilen geprüft")
+if os.environ.get("NUR_LISTEN"): sys.exit(1 if F else 0)
 
 def tabelle(kopf, zeilen, x=(0, 400, 700), b=60, schief=0, zusammen=True):
     """Baut die Ausgabe der Texterkennung nach: Zellen mit Rahmen (Spalten bei x)"""
@@ -125,10 +126,24 @@ with sync_playwright() as p:
     # Falsche Kategorie (Limo als „Obst“ einsortiert, Hähnchen als „Obst“): zählt nicht
     if G("Xyz", "fruit", kcal=200, protein=20, carbs=2, fat=10, sugar=1, salt=1)["c"] == "fruit": fail("Unpassende Kategorie übernommen")
     # Allergene laut Packung in fremder Sprache
-    al = pg.evaluate("()=>[foodHas({name:'Ciasteczka',al:'gm'},'glu'),foodHas({name:'Ciasteczka',al:'gm'},'lak'),foodHas({name:'Ciasteczka'},'glu'),foodHas({name:'Lait sans lactose',al:'m'},'lak'),foodHas({name:'Ciasteczka',al:'gm'},'nut')]")
+    al = pg.evaluate("()=>[foodHas({name:'Ciasteczka',allg:'gm'},'glu'),foodHas({name:'Ciasteczka',allg:'gm'},'lak'),foodHas({name:'Ciasteczka'},'glu'),foodHas({name:'Lait sans lactose',allg:'m'},'lak'),foodHas({name:'Ciasteczka',allg:'gm'},'nut')]")
     if al != [True, True, False, False, False]: fail(f"Allergene: {al}")
     # Ballaststoffe in den Kohlenhydraten (USA): nicht als „unstimmig“ melden
     # ---------- 6) Suche in Frankreich, Umschalten, Merken, Offline ----------
+    pg.evaluate("landSet('fr')"); warte()
+    # So wie beim Tippen: bekannte Marke des Landes in die Suche, oben muss diese Marke stehen
+    MARKEN = dict(fr="président", gb="warburtons", ie="brennans", es="hacendado", it="mulino bianco", pl="mlekovita", nl="campina", be="delhaize", at="ja natürlich", ch="migros", lu="luxlait", pt="continente", mt="lidl", se="arla",
+      no="tine", dk="arla", fi="valio", cz="madeta", sk="rajo", hu="spar", ro="zuzu", bg="верея", gr="δελτα", cy="χαραλαμπίδης", hr="dukat", si="mercator", rs="imlek", lt="rimi", lv="rimi", ee="tere", ua="яготинське", tr="ülker",
+      us="chobani", ca="president's choice", mx="bimbo", br="sadia", ar="la serenísima", cl="colun", co="alpina", au="woolworths", nz="anchor", jp="明治", sg="fairprice", th="ซีพี", ph="nestlé", hk="vitasoy", my="nestlé", tw="統一", kr="오뚜기",
+      il="תנובה", ae="almarai", sa="almarai", za="woolworths", ma="jaouda", tn="délice", dz="soummam", welt="nutella")
+    MARKEN["in"] = "amul"; MARKEN["is"] = "ms"
+    for k, q in MARKEN.items():
+        pg.evaluate("k=>landSet(k)", k); warte()
+        r = pg.evaluate("""q=>{ const h=document.createElement('div'), t=performance.now(); ui.query=q; h.innerHTML=scanResults(); ui.query=''; const R=[...h.querySelectorAll('.yrow')].map(x=>x.querySelector('.ynm').textContent);
+          const N=s=>NORM(s).replace(/[^\\p{L}\\p{N}]/gu,''); return {n:R.length,top:R.slice(0,3),hit:R.slice(0,8).filter(x=>N(x).includes(N(q))).length,ms:Math.round(performance.now()-t)}; }""".replace("\\\\", "\\"), q)
+        if r["hit"] < 2: fail(f"Suche {k} „{q}“: {r}")
+        if r["ms"] > 1500: fail(f"Suche {k} zu langsam: {r['ms']} ms")
+    if set(MARKEN) | {"de"} != set(LAENDER) | {"welt"}: fail(f"Land ohne Such-Test: {set(LAENDER) ^ set(MARKEN)}")
     pg.evaluate("landSet('fr')"); warte()
     for q in ["harrys", "st moret", "bonne maman"]:
         if pg.evaluate("q=>dbTop(q,5).length", q) < 3: fail(f"Frankreich: „{q}“ nicht gefunden")

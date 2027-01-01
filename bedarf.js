@@ -142,6 +142,7 @@ function detailsSheet(){
     ${ownWarn(own,raw)}`:""}`;
   return `<h2>Richtwert</h2>
     <p class="sub">${de(t.kcal)} kcal · ${t.protein} g Protein. ${own?"Eigener Wert, auf eigene Verantwortung.":"Berechnet aus Körper, Alltag, Training pro Woche und Ziel."} Kein ärztlicher Wert. <button class="link" data-act="open" data-type="quellen">Quellen</button></p>
+    ${primalArt()?`<p class="sub mt-3">Für Primal: ${t.fat} g Fett und ${t.carbs} g Kohlenhydrate. Das ist mehr Fett als der EFSA-Richtwert (20 bis 35 % der Kalorien).</p>`:""}
     ${paceRow}${ownRow}
     <div class="group mt-3"><button class="g-row" data-act="adapt-toggle"><div class="grow"><b>Bedarf lernt mit</b><div class="sub">${esc(st.short)}${st.delta!=null?" "+adSigned(st.delta,"kcal"):""}</div></div>${tog(p.adaptive!==false)}</button></div>
     <div class="gap"></div>${body}

@@ -630,7 +630,7 @@ function rKatOk(k,n){ const {kc,pr,cb,fa,su,fi}=n;
   return true; }
 function rKat(k,cat,nut,heavy,h){
   const a0=cat&&cat.id;
-  if(!R_BYID[k]) return cat;
+  if(!Object.prototype.hasOwnProperty.call(R_BYID,k)) return cat;
   if(!cat&&["poultry","leanfish","fattyfish"].includes(k)&&nut.cb>=8&&nut.pr>=6) return R_BYID.fastfood;   // paniert
   if(["poultry","redmeat"].includes(k)&&nut.sa>=1.4&&(!cat||cat.id===k)) k="processedmeat";                // so viel Salz: gepökelt oder gewürzt, kein frisches Fleisch
   if(!cat&&k==="sweets"&&nut.kc<200&&nut.pr>=6) return R_BYID.proteinbar;                                  // Protein-Pudding & Co.
@@ -652,6 +652,13 @@ function rClassify(item){
   let r=R_CLS.get(k); if(r) return r;
   r=rClassify0(item); if(item.src==="bls") r=rBls(item,r); if(R_CLS.size>20000) R_CLS.clear(); R_CLS.set(k,r); return r;
 }
+// Burger-Patty aus reinem Rindfleisch, ohne Brot: praktisch keine Kohlenhydrate, Eiweiß und Fett wie Hackfleisch.
+// Das ist rotes Fleisch und kein Fast Food. Käse, Aufschnitt, Geflügel, Fisch und Ersatzprodukte zählen nicht dazu.
+function rPatty(h,n){
+  const x=h.replace(R_PLACEBURGER," ");
+  return /burger|\bpatt(y|ys|ie|ies)\b/.test(x)&&n.pr>=15&&n.cb<=1.5&&n.su<=1.5&&n.fa>=3&&n.fa<=27&&n.kc>=100
+    &&!/(kase|cheese|chedda|gouda|scheibe|slice|toast|brot|\bbuns?\b|sauce|sosse|gewurz|salat|vega|vegg?i|tofu|tempeh|soja|pflanz|plant|beyond|alternativ|bacon|speck|schinken|leber|wurst|sausage|ryg|poll?o|chicken|hahnchen|huhn|geflugel|pute|turkey|fisch|fish|lachs|salmon|garnel|schwein|pork|hofburger)/.test(x);
+}
 function rClassify0(item){
   const pr=+item.protein||0, cb=+item.carbs||0, fa=+item.fat||0, fi=+item.fiber||0, sa=+item.salt||0;
   let su=+item.sugar||0;
@@ -663,7 +670,8 @@ function rClassify0(item){
   if(calc>30&&!kcOwn&&(kc<calc*0.6||kc>calc*1.6)) kc=Math.round(calc);
   const nova=+item.nova||0; let heavy=nova>=4||(!nova&&item.processed);
   const h=" "+NORM(item.name||"")+" ", words=rWords(h), nut={kc,pr,cb,fa,su,fi,sa,fiU:item.fiber==null||item.fiber==="",liq:item.liquid===true};
-  let cat=foodCat(item); const cat0=cat?cat.id:"";
+  const patty=rPatty(h,nut);   // Burger-Pattys aus reinem Fleisch
+  let cat=patty?R_BYID.redmeat:foodCat(item); const cat0=cat?cat.id:"";
   const bc=brandCat(item), skip=new Set(); let drinkLike=false;
   // Marke hilft, wenn der Name nichts sagt oder nur eine Geschmacksrichtung nennt ("Original Taste" von Coca-Cola, "Pfirsiche" von Haribo)
   const brandUse=b=>{ let x=R_BYID[b];
@@ -688,7 +696,7 @@ function rClassify0(item){
   for(let t=0;t<4;t++){
     if(cat&&cat.id==="mixedmeal"&&heavy) cat=R_BYID.readymeal;
     // Gerichte mit Fleisch/Fisch (z. B. "Bauerntopf mit Hackfleisch", "Tagliatelle Wildlachs") als Gericht werten
-    if(cat&&R_ANIMAL.includes(cat.id)&&!["broth","organ","cheese"].includes(cat.id)&&/(sauce|sosse|topf\b|salatbox|schlemmerfilet|frikassee|a la |bordelaise|gratin|lasagne|tagliatelle|nudel|pasta|spaghetti|pizza|wrap|sandwich|burger|risotto|fertiggericht|mahlzeit|menu|suppe|eintopf)/.test(h.replace(R_PLACEBURGER,""))) cat=R_BYID[heavy?"readymeal":"mixedmeal"];
+    if(cat&&!patty&&R_ANIMAL.includes(cat.id)&&!["broth","organ","cheese"].includes(cat.id)&&/(sauce|sosse|topf\b|salatbox|schlemmerfilet|frikassee|a la |bordelaise|gratin|lasagne|tagliatelle|nudel|pasta|spaghetti|pizza|wrap|sandwich|burger|risotto|fertiggericht|mahlzeit|menu|suppe|eintopf)/.test(h.replace(R_PLACEBURGER,""))) cat=R_BYID[heavy?"readymeal":"mixedmeal"];
     const pc=rPlausible(cat,nut,heavy,h);
     // Getränk nur, wenn der Name auch nach Getränk klingt (sonst würde z. B. eine Banane mit zu niedrigen Kalorien zur Limo)
     if(pc==="RETRY"){ if(["fruit","berries","vitc","banana","veg","skinveg"].includes(cat.id)&&nut.kc<70&&R_DRINKW.test(rNoJuice(h))) drinkLike=true; skip.add(cat.id); cat=foodCat(item,skip); continue; }
@@ -1156,7 +1164,7 @@ function scoreFood0(item,goal){
   rTextCheck(pros,cons,{kc,kcL:+item.kcal||0,pr,fa,su,cb,sa,saKnown:item.salt!=null&&item.salt!=="",fiber:item.fiber,h,id,heavy});
   if(pros.some(x=>/pro stück/i.test(x.t))) for(let i=cons.length-1;i>=0;i--) if(/kalorienreich/i.test(cons[i].t)) cons.splice(i,1);
   // 7) Immer mindestens zwei sachliche Gründe aus den echten Nährwerten
-  const out=rFill(pros,cons,Math.min(98,score),ctx); out.notes=notes; out.perso=pers.list;
+  const out=rFill(pros,cons,Math.min(98,score),ctx); out.notes=notes; out.perso=pers.list; if(pers.fits) out.fits=pers.fits;
   if(item.warn) out.warn=1;
   out.base=Math.max(5,Math.min(98,preP));   // ohne persönliche Anpassung (für die Zucker-Gegenprobe)
   // Kein Widerspruch zwischen „Für dich“ und allgemeinen Gründen
@@ -1197,6 +1205,8 @@ function rPersonal(c,AA){
   if((ea.stil==="Whole Foods"||ea.stil==="Primal")&&heavy) NOTE("Stark verarbeitet – passt nicht zu "+ea.stil);
   if(ea.stil==="Primal"&&(plant||/(soja|\bsoy\b|tofu)/.test(h))) NOTE("Ersatzprodukt – passt nicht zu Primal");
   else if(ea.stil==="Primal"&&(["legume","wholewheat","oats"].includes(id)||id==="refined"&&!/(glasnudel|starke|kartoffel|gnocchi|konjak|reis)/.test(h))) NOTE(id==="legume"?"Hülsenfrucht – passt nicht zu Primal":"Getreide – passt nicht zu Primal");
+  else if(ea.stil==="Primal"&&!heavy){ const x=rNotPrimal(id,h); if(x) NOTE(x+" – passt nicht zu Primal"); }
+  if((ea.stil==="Whole Foods"||ea.stil==="Primal")&&!heavy&&(id==="margarine"||rSeedOil(item,id)>1)) NOTE("Samenöl – passt nicht zu "+ea.stil);
   const meiden=(ea.meiden||[]).filter(x=>x!=="Nichts");
   if(meiden.includes("Zucker")&&su>=8&&!R_FRUITY.includes(id)) NOTE("Viel Zucker – du willst Zucker meiden");
   if(meiden.includes("Milchprodukte")&&(["protdairy","kefir","dairy","cheese","butter","whey","coffeemilk"].includes(id)||foodHas(item,"lak"))&&!plant) NOTE("Du willst Milchprodukte meiden");
@@ -1311,7 +1321,35 @@ function rPersonal(c,AA){
   if(AA===undefined&&Object.keys(A).length){ const keep=state.coach.answers; let s0; try{ state.coach.answers={}; s0=rPersonal(c,{}).sd; } finally{ state.coach.answers=keep; } sd=s0+Math.max(-14,Math.min(10,sd-s0)); }
   else sd=Math.max(-14,Math.min(10,sd));
   const list=hard.concat(softL).sort((a,b)=>Math.abs(b.v)-Math.abs(a.v)).slice(0,4);
-  return {delta:hard.reduce((s,x)=>s+x.v,0)+sd, sd, list, notes};
+  const fits=!notes.length&&!hard.length&&nat&&rFits(ea.stil,id,item,h,c)?ea.stil:"";
+  return {delta:hard.reduce((s,x)=>s+x.v,0)+sd, sd, list, notes, fits};
+}
+// Getreide, Hülsenfrüchte und Zucker, die nur im Namen eines Gerichts stecken („Spaghetti Bolognese“, „Erbsensuppe“, „Pfannkuchen“, „Bier“).
+// Reis zählt nicht: Er gilt bei Primal als in Ordnung. Leer = nichts gefunden.
+const R_NOGRAIN=/(glasnudel|reisnudel|konjak\w*|shirataki|zucchininudel|reis (mehl|gries)\w*|reismehl|bologneser fenchel|mandel ?mehl|kokos ?mehl|kastanien ?mehl|brotfrucht|buchweizen\w*( mehl| gries\w*)?|kartoffel ?(knodel|kloss|klosse|kuchen|puffer)|reibekuchen|reis ?waffel|pizza ?(gewurz|kase|tomate|sauce|sosse)\w*|brot ?(aufstrich|gewurz|belag)|(bologne\w*|carbonara|lasagne) ?(sauce|sosse)|(sauce|sosse|sugo) (alla )?bolognese|unpaniert\w*|nicht paniert)/g;
+const R_GRAIN=/(nudel|teigwaren|\bpasta\b|spaghetti|bolognese|carbonara|penne|fusilli|farfalle|tagliatelle|makkaroni|maccheroni|tortellini|tortelloni|ravioli|cannelloni|lasagne|maultasche|spatzle|\bramen\b|\budon\b|couscous|bulgur|hirse|gerste|graupen|grunkern|dinkel|roggen|weizen|hafer(?!l)|musli|porridge|cornflakes|gries|brot(?!wurst)|brotchen|semmel|toast|brezel|breze|baguette|ciabatta|croissant|sandwich|\bwraps?\b|burrito|\btacos?\b|doner|hot ?dog|burger(?! ?(patt|vom))|pizza|calzone|flammkuchen|quiche|langos|pfannkuchen|eierkuchen|crepe|pancake|schmarr|strudel|kuchen|torte|muffin|keks|cookie|biskuit|zwieback|waffel|cracker|knacke|\bteig|teigmantel|teigtasche|mehl(?!ig)|paniert|knodel|\bkloss|klosse|seitan|popcorn|polenta)/;
+const R_PULSE=/(linse(?!nw)|kichererb|falafel|hummus|chili (con|sin) carne|kidney|bohne|erbse|\bdh?al\b|erdnuss|peanut|lupine)/;
+function rNotPrimal(id,h){
+  h=h.replace(R_PLACEBURGER," ");
+  if(id==="alcohol") return /(\bbier|bier\b|\bbeer\b|\bpils|radler|weizen|helles|lager|\bmalz)/.test(h)?"Getreide":"";
+  if(["sweets","sugar"].includes(id)&&!/reis/.test(h)&&!R_GRAIN.test(h.replace(R_NOGRAIN," "))) return "Zugesetzter Zucker";
+  if(R_PULSE.test(h.replace(/(grune?r? bohne|bohnen?,? grun|brechbohne|prinzessbohne|stangenbohne|buschbohne|wachsbohne|schnittbohne|kaffee ?bohne|kakao ?bohne|vanille|zucker ?erbse|erbsenschote|bohnenkraut|ohne bohnen|schokolinse|mungbohnenstark)\w*/g," "))) return "Hülsenfrucht";
+  return R_GRAIN.test(h.replace(R_NOGRAIN," "))?"Getreide":"";
+}
+// Nicht bei Produkten aus anderen Ländern (item.kat): Zusätze wie „gesüßt“ erkennt die App dort nicht sicher am Namen.
+// Positiver Hinweis („Passt zu Primal“): nur bei einfachen, naturbelassenen Lebensmitteln, nie bei Gerichten oder Unklarem. Ändert den Score nicht.
+const R_FIT="poultry redmeat organ broth fattyfish leanfish egg protdairy kefir dairy cheese butter fruit berries banana vitc driedfruit veg skinveg fermentedveg avocado potato sweetpotato honey nuts coconut goodfat".split(" ");
+const R_FIT_WHOLE=R_FIT.concat("legume oats rice pseudograin".split(" "));
+function rFits(stil,id,item,h,c){
+  if(item.kat||!["Primal","Whole Foods"].includes(stil)||c.nova>=4||item.processed||"XY".includes(String(item.code||"-")[0])&&!(["poultry","redmeat","organ","fattyfish","leanfish","egg"].includes(id)&&!/( mit (?!fett)| auf | in (?!butter)|mantel|mariniert|spiess|russisch)/.test(h))) return false;
+  if(!(stil==="Primal"?R_FIT:R_FIT_WHOLE).includes(id)) return false;
+  if(["dairy","kefir","protdairy"].includes(id)&&c.su>6.5) return false;   // gesüßt (Kakao, Fruchtjoghurt)
+  if(/(knodel|kloss|puree|puffer|chips|salat (mit|aus)|gezuckert|gesusst|kandiert|paniert|frittiert|backteig|teig|sauce|sosse|aufstrich|zubereitung|mischung|studentenfutter|riegel|schmelz|pokel|sussungsmittel|sussstoff|dillcreme|tomatencreme)/.test(h.replace(/un(gesusst|gezuckert)/g,""))) return false;
+  if(id==="veg"&&/(\bmais\b|zuckermais|erbse)/.test(h)) return stil!=="Primal";
+  const a=stil==="Primal"&&typeof primalArt==="function"?primalArt():"";
+  if(a==="Low Carb") return c.cb<=12||["veg","skinveg","nuts","avocado"].includes(id);
+  if(a==="Animal-based") return !["veg","skinveg","fermentedveg","nuts","potato","sweetpotato"].includes(id)||/(gurke|kurbis|zucchini|olive)/.test(h);
+  return true;
 }
 // Ergänzt sachliche Gründe aus den Nährwerten, bis mindestens zwei da sind.
 // Gute Zahl → zuerst Stärken, schlechte Zahl → zuerst Schwächen; im Mittelfeld (45–79) möglichst beides,

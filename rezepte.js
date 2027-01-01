@@ -79,11 +79,36 @@ const RZ=[
  {id:"tofubrot",n:"Tofu-Pilz-Pfanne mit Spinat und Brot",t:20,s:["breakfast","lunch","dinner"],z:[["tofu",180,"p"],["g-champignons",100,"v"],["g-spinat",60,"v"],["g-tomate",60,"v"],["brot",1,"c","st"],["g-hummus",25,"f"],["g-olivenol",8,"f"]],a:["Tofu würfeln, mit Kurkuma, Salz und Pfeffer würzen und in Olivenöl goldbraun braten.","Champignons in Scheiben und Tomaten in Stücken 5 Minuten mitbraten, dann den Spinat zusammenfallen lassen.","Brot mit Hummus bestreichen und dazu servieren. Mit Petersilie bestreuen."]},
  {id:"edamame",n:"Edamame mit Meersalz",t:8,s:["snack"],z:[["g-edamame",130,"p"]],a:["Tiefgekühlte Edamame 5 Minuten in Salzwasser kochen und abgießen.","Mit etwas Meersalz bestreuen und die Bohnen aus der Hülse drücken.","Die Menge gilt für die Bohnen ohne Hülse. Mit Hülse etwa doppelt so viel nehmen."]},
  {id:"kichersnack",n:"Knusprige Kichererbsen aus dem Ofen",t:35,s:["snack"],z:[["g-kichererbsen",130,"p"],["g-olivenol",5,"f"]],a:["Kichererbsen abspülen und gut trocken tupfen.","Mit Olivenöl, Paprikapulver, Salz und Pfeffer mischen.","Bei 200 °C etwa 30 Minuten rösten, bis sie knusprig sind. Zwischendurch wenden."]},
- {id:"kiwismoothie",n:"Beeren-Smoothie-Bowl mit Kiwi und Erdbeeren",t:10,s:["breakfast","snack"],z:[["banane",150,"c"],["beeren",130,"v"],["g-kiwi",70,"v"],["g-erdbeeren",80,"v"],["g-orange",30,"v"],["g-kokosraspel",8,"f"]],a:["Banane mit den meisten Blaubeeren cremig pürieren. Mit gefrorenem Obst wird die Bowl fester.","In eine Schale füllen und mit Kiwi, Erdbeeren, Orange und den restlichen Blaubeeren belegen.","Mit Kokosraspeln und etwas Minze bestreuen."]}
+ {id:"kiwismoothie",n:"Beeren-Smoothie-Bowl mit Kiwi und Erdbeeren",t:10,s:["breakfast","snack"],z:[["banane",150,"c"],["beeren",130,"v"],["g-kiwi",70,"v"],["g-erdbeeren",80,"v"],["g-orange",30,"v"],["g-kokosraspel",8,"f"]],a:["Banane mit den meisten Blaubeeren cremig pürieren. Mit gefrorenem Obst wird die Bowl fester.","In eine Schale füllen und mit Kiwi, Erdbeeren, Orange und den restlichen Blaubeeren belegen.","Mit Kokosraspeln und etwas Minze bestreuen."]},
+ {id:"steakpilz",n:"Steak mit Champignons und Salat",t:20,s:["breakfast","lunch","dinner"],z:[["g-rindersteak",180,"p"],["g-champignons",120,"v"],["g-feldsalat",40,"v"],["g-rucola",20,"v"],["g-tomate",80,"v"],["g-olivenol",12,"f"]],a:["Steak in der Hälfte des Olivenöls von jeder Seite 2–4 Minuten braten, dann 5 Minuten ruhen lassen.","Champignons in Scheiben schneiden und mit den Tomaten im restlichen Öl braten.","Steak aufschneiden, mit Feldsalat, Rucola, Pilzen und Tomaten anrichten und mit Salz und Pfeffer würzen."]},
+ {id:"kohlburger",n:"Cheeseburger im Kohlblatt",t:20,s:["lunch","dinner"],z:[["rind",150,"p"],["kaese",25,"f"],["quark",40,"p"],["g-chinakohl",80,"v"],["g-salat",20,"v"],["g-tomate",70,"v"]],a:["Hackfleisch mit Salz und Pfeffer flach formen und ohne Öl von jeder Seite etwa 4 Minuten braten, bis es durch ist. Käse darauf schmelzen lassen.","Quark mit Kräutern und Salz verrühren, Tomaten in Scheiben schneiden.","Alles mit Salat in große Blätter Chinakohl legen und wie einen Burger zusammenklappen."]},
+ {id:"baellchen",n:"Hähnchenbällchen mit Grillgemüse",t:35,s:["lunch","dinner"],z:[["huhn",180,"p"],["g-zucchini",120,"v"],["g-aubergine",80,"v"],["g-paprika",80,"v"],["g-tomate",80,"v"],["g-olivenol",15,"f"]],a:["Hähnchen im Mixer fein zerkleinern, mit Salz, Pfeffer und Oregano würzen und zu Bällchen formen.","Zucchini, Aubergine und Paprika schneiden, mit der Hälfte des Olivenöls und Salz mischen und grillen oder braten. Tomaten kurz mitgaren.","Bällchen im restlichen Öl rundum etwa 10 Minuten braten, bis sie innen nicht mehr rosa sind."]},
+ {id:"lachsgurke",n:"Lachs mit Avocado und Gurke",t:15,s:["lunch","dinner"],z:[["lachs",150,"p"],["avocado",70,"f"],["g-gurke",100,"v"],["g-radieschen",50,"v"],["g-salat",40,"v"],["g-olivenol",8,"f"]],a:["Lachs in Olivenöl von jeder Seite 3–4 Minuten braten, bis er innen nicht mehr glasig ist, dann in Stücke teilen.","Gurke, Radieschen und Avocado in Scheiben schneiden.","Alles auf dem Salat anrichten und mit Salz und Pfeffer würzen."]},
+ {id:"pfirsich",n:"Pfirsich-Salat mit Käse und Walnüssen",t:10,s:["breakfast","snack"],z:[["g-pfirsich",220,"c"],["kaese",30,"p"],["g-walnusse",12,"f"],["g-gurke",40,"v"]],a:["Pfirsich in Spalten, Gurke in Scheiben und Käse in Würfel schneiden.","Alles auf einem Teller mischen.","Mit gehackten Walnüssen und frischem Basilikum bestreuen."]},
+ {id:"birne",n:"Ofenbirne mit Hüttenkäse und Honig",t:25,s:["snack"],z:[["g-birne",180,"c"],["g-huttenkase",120,"p"],["g-honig",8,"c"],["g-butter",4,"f"]],a:["Birne halbieren, das Kerngehäuse herauslösen und eine kleine Form mit Butter einfetten.","Hüttenkäse auf die Hälften geben und bei 180 °C etwa 20 Minuten backen, bis die Birne weich ist.","Mit Honig beträufeln und mit Zimt bestreuen."]},
+ {id:"joghurtpekan",n:"Griechischer Joghurt mit Honig und Pekannüssen",t:5,s:["breakfast","snack"],z:[["g-griechischer-joghurt",200,"p"],["g-pekannusse",15,"f"],["g-honig",10,"c"]],a:["Joghurt auf einen Teller geben und glatt streichen.","Pekannüsse grob hacken und darüberstreuen.","Mit Honig beträufeln."]},
+ {id:"huettenlauch",n:"Hüttenkäse mit Frühlingszwiebel",t:5,s:["breakfast","snack"],z:[["g-huttenkase",200,"p"],["g-fruhlingszwiebel",20,"v"],["g-olivenol",6,"f"]],a:["Hüttenkäse in eine Schale geben.","Frühlingszwiebel in feine Ringe schneiden und darüberstreuen.","Mit Olivenöl beträufeln und mit Salz und Pfeffer würzen."]},
+ {id:"huettenbeeren",n:"Hüttenkäse mit Blaubeeren und Himbeeren",t:5,s:["breakfast","snack"],z:[["g-huttenkase",200,"p"],["beeren",70,"v"],["g-himbeeren",40,"v"]],a:["Hüttenkäse in eine Schale geben.","Blaubeeren und Himbeeren darauf verteilen. Gefrorene Beeren vorher kurz antauen lassen."]},
+ {id:"garnknobi",n:"Knoblauch-Garnelen",t:15,s:["snack"],z:[["g-garnelen",180,"p"],["g-olivenol",10,"f"],["g-knoblauch",6,"v"],["g-zitrone",15,"v"]],a:["Knoblauch fein hacken und in Olivenöl kurz anbraten.","Garnelen dazugeben und 3–4 Minuten braten, bis sie rosa sind.","Mit Salz, Petersilie und Zitronensaft würzen."]},
+ // Fleisch und Fisch mit Obst oder Milchprodukten (Animal-based)
+ {id:"steakananas",n:"Steak mit gebratener Ananas",t:20,s:["breakfast","lunch","dinner"],z:[["g-rindersteak",200,"p"],["g-ananas",180,"c"],["g-olivenol",10,"f"],["g-feldsalat",30,"v"]],a:["Steak in der Hälfte des Olivenöls von jeder Seite 3–4 Minuten braten, dann 5 Minuten ruhen lassen.","Ananas in dicke Scheiben schneiden und im restlichen Öl goldbraun braten.","Mit Feldsalat anrichten und mit Salz und Pfeffer würzen."]},
+ {id:"steakmango",n:"Steak mit Mango-Salsa",t:20,s:["lunch","dinner"],z:[["g-rindersteak",200,"p"],["g-mango",130,"c"],["g-paprika",50,"v"],["g-tomate",30,"v"],["g-salat",20,"v"],["g-olivenol",12,"f"]],a:["Mango und Paprika fein würfeln, mit der Hälfte des Olivenöls, Petersilie und Salz mischen.","Steak im restlichen Öl von jeder Seite 2–4 Minuten braten, dann 5 Minuten ruhen lassen.","Mango-Salsa auf dem Steak verteilen und mit Salat und Tomate servieren."]},
+ {id:"huhnorange",n:"Ofen-Hähnchen mit Orangen und Oliven",t:40,s:["lunch","dinner"],z:[["huhn",200,"p"],["g-orange",160,"c"],["g-oliven",40,"f"],["g-olivenol",10,"f"],["g-paprika",80,"v"],["g-zwiebel",30,"v"]],a:["Orangen mit Schale heiß waschen und in Spalten schneiden, Paprika und Zwiebel grob schneiden.","Alles mit Hähnchen, Oliven, Olivenöl, Salz und Pfeffer in eine Form geben.","Bei 200 °C etwa 30 Minuten im Ofen garen, bis das Hähnchen innen nicht mehr rosa ist. Die Orangenschale nicht mitessen."]},
+ {id:"kaesehuhn",n:"Hähnchen in Käse-Sahne-Sauce",t:25,s:["lunch","dinner"],z:[["huhn",200,"p"],["g-sahne",60,"f"],["kaese",30,"f"],["g-tomate",60,"v"],["g-butter",5,"f"],["g-zitrone",15,"v"]],a:["Hähnchen mit Salz und Paprikapulver würzen und in Butter braten, bis es innen nicht mehr rosa ist.","Sahne mit einem Schuss Wasser dazugeben, Käse darin schmelzen lassen und 3 Minuten köcheln lassen.","Tomaten halbieren und darauflegen, mit Zitronen- oder Limettensaft beträufeln und mit Dill bestreuen."]},
+ {id:"lachsmango",n:"Lachs auf Spinat mit Mango-Sauce",t:20,s:["lunch","dinner"],z:[["lachs",170,"p"],["g-mango",130,"c"],["g-spinat",120,"v"],["g-rucola",10,"v"],["g-butter",10,"f"]],a:["Mango mit einem Schuss Wasser und etwas Salz fein pürieren und kurz erwärmen.","Lachs in der Hälfte der Butter von jeder Seite 3–4 Minuten braten, bis er innen nicht mehr glasig ist.","Spinat in der restlichen Butter zusammenfallen lassen, Lachs darauflegen und mit Mango-Sauce und Rucola anrichten."]},
+ // Wenig Kohlenhydrate, viel Fett (Low Carb)
+ {id:"steakbutter",n:"Steak in Rosmarin-Butter",t:15,s:["lunch","dinner"],z:[["g-rindersteak",220,"p"],["g-butter",20,"f"],["g-olivenol",5,"f"]],a:["Steak in Olivenöl von jeder Seite 2–4 Minuten scharf braten.","Hitze klein stellen, Butter und Rosmarin dazugeben und das Steak 1 Minute mit der flüssigen Butter übergießen.","5 Minuten ruhen lassen, aufschneiden und mit Salz, Pfeffer und der Butter aus der Pfanne servieren."]},
+ {id:"steakbrokkoli",n:"Steak mit Brokkoli in Sahnesauce",t:25,s:["lunch","dinner"],z:[["g-rindersteak",200,"p"],["brokkoli",250,"v"],["g-zwiebel",15,"v"],["g-sahne",60,"f"],["g-butter",15,"f"]],a:["Brokkoli in Salzwasser 5–6 Minuten kochen und in der Hälfte der Butter schwenken.","Steak mit viel Pfeffer einreiben, in der restlichen Butter von jeder Seite 3–4 Minuten braten und 5 Minuten ruhen lassen.","Sahne in der Pfanne kurz einkochen und salzen. Steak aufschneiden und mit der Sauce, dem Brokkoli und feinen Zwiebelstreifen anrichten."]},
+ {id:"lachsgrill",n:"Lachs mit gegrilltem Gemüse",t:25,s:["lunch","dinner"],z:[["lachs",180,"p"],["g-zucchini",120,"v"],["g-paprika",100,"v"],["g-champignons",80,"v"],["g-zitrone",15,"v"],["g-olivenol",15,"f"]],a:["Zucchini, Paprika und Champignons schneiden, mit der Hälfte des Olivenöls und Salz mischen und in der Grillpfanne etwa 10 Minuten braten.","Lachs im restlichen Öl von jeder Seite 3–4 Minuten braten, bis er innen nicht mehr glasig ist.","Etwas von der Paprika fein hacken und auf den Lachs geben. Mit Zitronensaft und Pfeffer würzen."]},
+ {id:"steakzucchini",n:"Steak mit Zucchini und Kräuteröl",t:20,s:["lunch","dinner"],z:[["g-rindersteak",200,"p"],["g-zucchini",150,"v"],["g-rucola",20,"v"],["g-salat",20,"v"],["g-tomate",50,"v"],["joghurt",40,"f"],["g-olivenol",20,"f"]],a:["Basilikum und Petersilie fein hacken und mit der Hälfte des Olivenöls und Salz verrühren.","Zucchini längs in Scheiben schneiden und im restlichen Öl braten, dann das Steak von jeder Seite 2–4 Minuten braten und 5 Minuten ruhen lassen.","Zucchini mit Joghurt bestreichen und mit Steak, Rucola, Salat, Tomaten und dem Kräuteröl anrichten."]},
+ // Herzhaftes Frühstück ohne Ei und ohne Milchprodukte
+ {id:"thunsalat",n:"Thunfisch-Salat mit Gurke und Tomate",t:10,s:["breakfast","lunch","dinner"],z:[["thunfisch",150,"p"],["g-salat",60,"v"],["g-gurke",80,"v"],["g-tomate",80,"v"],["g-karotte",30,"v"],["g-zitrone",15,"v"],["g-olivenol",18,"f"]],a:["Salat, Gurke, Tomaten und Karotte klein schneiden.","Mit Olivenöl, Zitronensaft, Salz und Pfeffer mischen.","Thunfisch abtropfen lassen und in groben Stücken darauflegen."]},
+ {id:"lachsavo",n:"Lachs mit Avocado und grünem Salat",t:15,s:["breakfast","lunch","dinner"],z:[["lachs",150,"p"],["avocado",80,"f"],["g-salat",40,"v"],["g-rucola",20,"v"],["g-tomate",60,"v"],["g-zitrone",15,"v"],["g-olivenol",6,"f"]],a:["Lachs mit Salz und Paprikapulver würzen und in Olivenöl von jeder Seite 3–4 Minuten braten, bis er innen nicht mehr glasig ist.","Avocado in Spalten schneiden und mit Salat, Rucola und Tomaten anrichten.","Lachs darauflegen, mit Zitronensaft beträufeln und mit Dill bestreuen. Dazu passen ein paar Tropfen Balsamico."]},
+ {id:"steaktomate",n:"Steak mit gebratenen Tomaten",t:15,s:["breakfast","lunch","dinner"],z:[["g-rindersteak",180,"p"],["g-tomate",150,"v"],["g-olivenol",12,"f"]],a:["Steak in der Hälfte des Olivenöls von jeder Seite 2–4 Minuten braten, dann 5 Minuten ruhen lassen.","Kleine Tomaten im restlichen Öl braten, bis die Haut aufplatzt.","Steak aufschneiden, mit Rosmarin, Salbei, Salz und Pfeffer würzen und mit den Tomaten servieren."]}
 ];
 // Was steckt drin? (für Ernährungsform, Unverträglichkeiten und die Zeile „Enthält“)
 const RZ_IN={
-  Milch:["g-vollmilch","skyr","joghurt","g-butter","g-feta","g-parmesan","g-mozzarella","g-huttenkase","g-sahne","g-kartoffelpuree","quark","g-griechischer-joghurt"], Ei:["ei"],
+  Milch:["kaese","g-vollmilch","skyr","joghurt","g-butter","g-feta","g-parmesan","g-mozzarella","g-huttenkase","g-sahne","g-kartoffelpuree","quark","g-griechischer-joghurt"], Ei:["ei"],
   Gluten:["hafer","g-vollkorntoast","brot","g-knackebrot","g-vollkornnudeln-gekocht","g-sojasauce"], Nüsse:["g-walnusse","mandeln","g-cashewkerne","g-pekannusse"], Erdnüsse:["erdnuss"],
   Fisch:["lachs","g-kabeljau","thunfisch"], Krebstiere:["g-garnelen"], Soja:["tofu","g-sojasauce","g-sojadrink","g-edamame"], Sesam:["g-hummus","g-sesam"], Sellerie:["g-staudensellerie"], Fleisch:["huhn","g-rindersteak","rind","g-hahnchenschenkel"], Rot:["g-rindersteak","rind"], Honig:["g-honig"] };
 const rzHas=(r,k)=>r.z.some(x=>RZ_IN[k].includes(x[0]));
@@ -93,20 +118,26 @@ const RZ_LEG=["linsen","g-edamame","g-kichererbsen","g-kidneybohnen","g-weisse-b
 const RZ_FERT=["brot","g-knackebrot","g-vollkornnudeln-gekocht","tofu","g-sojadrink","g-sojasauce","g-hummus","erdnuss","g-kartoffelpuree","g-gewurzgurken"];
 function rzAsk(){
   const A=state.coach.answers||{}, g=A.gesundheit||{}, h=A.haut||{}, l=A.aussehen||{}, arr=x=>[].concat(x||[]), m=arr(g.meiden), st=arr(h.stoert), p=state.profile;
-  return { stil:g.stil||"", primal:g.stil==="Primal", proc:g.stil==="Whole Foods"||m.includes("Fertigprodukte"), sugar:m.includes("Zucker"),
-    tief:g.energie==="Tief nach dem Essen", muede:g.energie==="Ständig müde", veg:g.gemuese==="Selten", bauch:g.bauch==="Oft",
+  return { stil:g.stil||"", primal:g.stil==="Primal", art:primalArt(), proc:g.stil==="Whole Foods"||m.includes("Fertigprodukte"), sugar:m.includes("Zucker"),
+    tief:g.energie==="Tief nach dem Essen", muede:g.energie==="Ständig müde", veg:g.gemuese==="Selten"&&primalArt()!=="Animal-based", bauch:g.bauch==="Oft",
     pickel:st.includes("Unreinheiten"), haut:st.some(x=>["Trockenheit","Wirkt stumpf","Erste Fältchen"].includes(x)), salz:l.bloat==="Oft"||arr(l.abend).includes("Salziges / Fast Food"),
     satt:p.goal==="lose"||arr(l.ziel).includes("Weniger Bauchfett"), kraft:p.goal==="muscle"||arr(l.ziel).includes("Mehr Muskeln"), frueh:(A.schlaf||{}).aufzeit==="Vor 6 Uhr", eisen:p.sex==="w"&&(+p.age||30)<50 };
 }
 // Passt das Gericht nicht zur gewählten Ernährung? Primal: kein Getreide, keine Hülsenfrüchte, kein Soja. Unverarbeitet: keine verarbeiteten Hauptzutaten
-const rzClash=(r,A)=>A.primal&&r.z.some(z=>RZ_GRAIN.includes(z[0])||RZ_LEG.includes(z[0])||RZ_IN.Soja.includes(z[0]))||A.proc&&r.z.some(z=>RZ_FERT.includes(z[0])&&(z[2]==="p"||z[2]==="c"||z[1]>=50));
+// Animal-based und Low Carb: auch kein Reis, Mais und Quinoa. Low Carb: keine Kartoffeln
+const RZ_REIS=["reis","g-mais","g-quinoa-gekocht"], RZ_KART=["kartoffel","g-kartoffelpuree","g-susskartoffel"];
+const rzClash=(r,A)=>A.primal&&r.z.some(z=>RZ_GRAIN.includes(z[0])||RZ_LEG.includes(z[0])||RZ_IN.Soja.includes(z[0]))||(A.art==="Animal-based"||A.art==="Low Carb")&&r.z.some(z=>RZ_REIS.includes(z[0]))||A.art==="Low Carb"&&r.z.some(z=>RZ_KART.includes(z[0]))||A.proc&&r.z.some(z=>RZ_FERT.includes(z[0])&&(z[2]==="p"||z[2]==="c"||z[1]>=50));
 // Unpassende fallen weg, solange mindestens zwei andere übrig bleiben (z. B. Primal mit vielen Allergien)
 function rzStyle(L,A){ if(!A.primal&&!A.proc) return L; const G=L.filter(x=>!rzClash(x.r||x,A)); return G.length>=2?G:L; }
 // Punkte für und gegen ein Gericht aus den Antworten (c: kleiner ist besser), dazu die Gründe zum Anzeigen
+// Fleisch und Fisch zum Frühstück: ohne Primal eher weiter hinten
+const RZ_FHERZ=["steakei","steakananas","steaktomate","lachsavo","thunsalat"];
 function rzFor(x,slot,A){
   const r=x.r, tr=x.tr||(x.tr=rzTraits(x)), T=k=>tr.some(t=>t.k===k), g=ids=>x.L.reduce((n,i)=>n+(ids.includes(i.f.id)?i.g:0),0), W=[], milk=g(RZ_IN.Milch.filter(k=>k!=="g-butter"&&k!=="g-parmesan")), salt=x.L.reduce((n,i)=>n+(+i.f.salt||0)*i.g/100,0);
   let c=0; const add=(n,t)=>{ c+=n; if(t&&n<0) W.push([n,t]); };
-  if(A.primal){ if(rzHas(r,"Fleisch")||rzHas(r,"Fisch")||rzHas(r,"Ei")||rzHas(r,"Krebstiere")) add(-1); if(g(["reis","g-mais","g-quinoa-gekocht"])>40) add(1.2); }
+  if(A.primal){ if(rzHas(r,"Fleisch")||rzHas(r,"Fisch")||rzHas(r,"Ei")||rzHas(r,"Krebstiere")) add(-1); if(g(["reis","g-mais","g-quinoa-gekocht"])>40) add(2.4);
+    if(A.art==="Animal-based"){ if(milk>=60&&!A.pickel) add(-.6); if(r.z.some(z=>RZ_FRUIT.includes(z[0]))) add(-1,"Mit Obst, passt zu Animal-based"); const v=g(RZ_GREEN.filter(i=>!RZ_FRUIT.includes(i))); if(v>150) add(Math.min(1.8,(v-150)/90)); if(g(RZ_KART)>60) add(4.2); }
+    if(A.art==="Low Carb"){ if(x.s.c<=20) add(-1.3,"Wenig Kohlenhydrate"); else if(x.s.c>35) add(Math.min(3,(x.s.c-35)/14)); } }
   if(A.proc&&!r.z.some(z=>RZ_FERT.includes(z[0]))) add(-.8,"Nur unverarbeitete Zutaten");
   if(A.tief&&slot!=="snack"){ if(T("slow")) add(-1.5,"Langsame Carbs, weil du nach dem Essen oft müde bist"); else if(x.s.c>=50&&x.s.b<8) add(.9); }
   if(A.muede||A.eisen){ const fe=rzMic(x.L,"Fe"); if(fe>=.25) add(A.muede?-.9:-.4,A.muede?"Eisen trägt zur Verringerung von Müdigkeit bei":""); }
@@ -124,7 +155,7 @@ function rzFor(x,slot,A){
 // Woran die Ideen angepasst sind, in kurzen Worten
 function rzMeList(){
   const A=rzAsk(), g=(state.coach.answers||{}).gesundheit||{}, L=[], arr=x=>[].concat(x||[]), N={"Laktose":"Ohne Laktose","Gluten":"Ohne Gluten","Nüsse":"Ohne Nüsse","Ei":"Ohne Ei","Fisch":"Ohne Fisch"}, M={"Zucker":"Wenig Zucker","Milchprodukte":"Ohne Milchprodukte","Gluten":"Ohne Gluten","Soja":"Ohne Soja","Rotes Fleisch":"Ohne rotes Fleisch","Schweinefleisch":"Ohne Schweinefleisch","Fertigprodukte":"Unverarbeitet"};
-  if(A.stil&&A.stil!=="Nichts Bestimmtes") L.push(A.stil); arr(g.intol).forEach(k=>N[k]&&L.push(N[k])); arr(g.meiden).forEach(k=>M[k]&&L.push(M[k]));
+  if(A.stil&&A.stil!=="Nichts Bestimmtes") L.push(A.art&&A.art!=="Klassisch"?A.art:A.stil); arr(g.intol).forEach(k=>N[k]&&L.push(N[k])); arr(g.meiden).forEach(k=>M[k]&&L.push(M[k]));
   if(A.veg) L.push("Mehr Gemüse"); if(A.tief) L.push("Langsame Carbs"); if(A.muede) L.push("Mehr Eisen"); if(A.bauch) L.push("Weniger Blähendes"); if(A.pickel) L.push("Weniger Milch"); if(A.haut) L.push("Gute Fette"); if(A.salz) L.push("Wenig Salz"); if(A.frueh) L.push("Schnelles Frühstück");
   return [...new Set(L)];
 }
@@ -135,13 +166,13 @@ function rzMeBar(){
 function rzMeSheet(){
   const G=(state.coach.answers||{}).gesundheit||{}, Q=coachQuiz("gesundheit"), n=rzMem().nope.length;
   return `<button class="link rz-back" data-act="open" data-type="rezepte" data-keep="1">‹ <span>Alle Ideen</span></button><h2>Passt zu dir</h2><p class="sub">Danach richten sich Ideen, Essensplan und Bewertungen. Dein Ziel und deine Haut-, Schlaf- und Aussehen-Antworten zählen auch mit.</p>
-    ${["stil","intol","meiden","gemuese","energie","bauch"].map(k=>{ const q=Q.find(x=>x.k===k), on=[].concat(G[k]||[]); return q?`<b class="rz-gt">${q.q}</b><div class="yfilter rz-mq">${q.opts.map(o=>`<button class="${on.includes(o)?"on":""}" data-act="rz-me" data-k="${k}" data-v="${esc(o)}" aria-pressed="${on.includes(o)}">${(q.emo||{})[o]?`<span aria-hidden="true">${q.emo[o]}</span>`:""}<span>${o}</span></button>`).join("")}</div>`:""; }).join("")}
+    ${["stil","art","intol","meiden","gemuese","energie","bauch"].filter(k=>k!=="art"||primalArt()).map(k=>{ const q=Q.find(x=>x.k===k), on=[].concat(k==="art"?primalArt():G[k]||[]); return q?`<b class="rz-gt">${q.q}</b><div class="yfilter rz-mq">${q.opts.map(o=>`<button class="${on.includes(o)?"on":""}" data-act="rz-me" data-k="${k}" data-v="${esc(o)}" aria-pressed="${on.includes(o)}">${(q.emo||{})[o]?`<span aria-hidden="true">${q.emo[o]}</span>`:""}<span>${o}</span></button>`).join("")}</div>`:""; }).join("")}
     <button class="rz-have" data-act="open" data-type="rz-zutaten" data-pick="no"><span class="grow"><b>Zutaten, die du nicht magst</b><span class="sub">${n?`${n} ausgeschlossen`:"Keine ausgeschlossen"}</span></span><span class="chev">›</span></button>
     <div class="rz-foot"><button class="pill primary" data-act="open" data-type="rezepte" data-keep="1">Fertig</button></div>`;
 }
 function rzMeSet(k,v){
   const A=state.coach.answers.gesundheit||(state.coach.answers.gesundheit={}), q=coachQuiz("gesundheit").find(x=>x.k===k); if(!q||!q.opts.includes(v)) return;
-  if(q.multi) A[k]=toggleMulti(A[k],v,q.none,q.pick); else if(A[k]===v&&k!=="stil") delete A[k]; else A[k]=v;
+  if(q.multi) A[k]=toggleMulti(A[k],v,q.none,q.pick); else if(A[k]===v&&!["stil","art"].includes(k)) delete A[k]; else A[k]=v;
   if(k==="stil"&&["Vegan","Vegetarisch"].includes(v)||k==="intol"&&[].concat(A.intol||[]).includes("Fisch")) state.profile.fish="wenig";
 }
 function rzOk(r,d){
@@ -159,11 +190,11 @@ function rzMem(){ const o=x=>x&&typeof x==="object"&&!Array.isArray(x), A=x=>Arr
 // [id, kurzer Name, Emoji, weitere Zutaten, die damit auch als vorhanden gelten]
 const RZ_PICK=[
   ["Fleisch, Fisch und Ei",[["huhn","Hähnchen","🍗",["g-hahnchenschenkel"]],["rind","Hackfleisch","🥩"],["g-rindersteak","Steak","🥩"],["lachs","Lachs","🐟"],["g-kabeljau","Kabeljau","🐟"],["thunfisch","Thunfisch","🐟"],["g-garnelen","Garnelen","🦐"],["ei","Eier","🥚"]]],
-  ["Tofu und Hülsenfrüchte",[["tofu","Tofu","🥢"],["g-kichererbsen","Kichererbsen","🫛"],["linsen","Linsen","🫘"],["g-kidneybohnen","Kidneybohnen","🫘"],["g-weisse-bohnen","Weiße Bohnen","🫘"],["g-schwarze-bohnen","Schwarze Bohnen","🫘"],["g-edamame","Edamame","🫛"],["g-hummus","Hummus","🥣"]]],
+  ["Tofu und Hülsenfrüchte",[["tofu","Tofu","🥢"],["g-kichererbsen","Kichererbsen","🫛"],["linsen","Linsen","🫘"],["g-kidneybohnen","Kidneybohnen","🫘"],["g-weisse-bohnen","Weiße Bohnen","🫘"],["g-schwarze-bohnen","Schwarze Bohnen","🫘"],["g-edamame","Edamame","🫛"],["g-hummus","Hummus","🥣"],["g-sojadrink","Sojadrink","🥛"]]],
   ["Beilagen und Getreide",[["reis","Reis","🍚"],["kartoffel","Kartoffeln","🥔",["g-kartoffelpuree"]],["g-susskartoffel","Süßkartoffel","🍠"],["g-vollkornnudeln-gekocht","Vollkornnudeln","🍝"],["g-quinoa-gekocht","Quinoa","🌾"],["hafer","Haferflocken","🥣"],["brot","Vollkornbrot","🍞",["g-vollkorntoast","g-knackebrot"]]]],
-  ["Gemüse",[["g-tomate","Tomaten","🍅"],["g-paprika","Paprika","🫑"],["brokkoli","Brokkoli","🥦"],["g-karotte","Karotten","🥕"],["g-gurke","Gurke","🥒"],["g-gewurzgurken","Gewürzgurken","🥒"],["g-salat","Salat","🥬",["g-rucola","g-feldsalat"]],["g-spinat","Spinat","🥬"],["avocado","Avocado","🥑"],["g-champignons","Champignons","🍄"],["g-grune-bohnen","Grüne Bohnen","🫛"],["g-lauch","Lauch","🥬",["g-fruhlingszwiebel"]],["g-zucchini","Zucchini","🥒"],["g-zuckerschoten","Zuckerschoten","🫛"],["g-staudensellerie","Staudensellerie","🥬"],["g-grunkohl","Grünkohl","🥬"],["g-aubergine","Aubergine","🍆"],["g-kurbis","Kürbis","🎃"],["g-mais","Mais","🌽"],["g-spargel","Spargel","🌱"],["g-rotkohl","Rotkohl","🥬"],["g-radieschen","Radieschen","🌱"],["g-oliven","Oliven","🫒"]]],
-  ["Obst",[["banane","Banane","🍌"],["apfel","Apfel","🍎"],["beeren","Blaubeeren","🫐"],["g-erdbeeren","Erdbeeren","🍓"],["g-himbeeren","Himbeeren","🍓"],["g-brombeeren","Brombeeren","🫐"],["g-kiwi","Kiwi","🥝"],["g-mango","Mango","🥭"],["g-ananas","Ananas","🍍"],["g-granatapfel","Granatapfel","🍎"],["g-orange","Orange","🍊"],["g-datteln","Datteln","🌴",["g-rosinen"]]]],
-  ["Milch und Käse",[["skyr","Skyr","🥛"],["quark","Quark","🥛"],["joghurt","Joghurt","🥛",["g-griechischer-joghurt"]],["g-huttenkase","Hüttenkäse","🧀"],["g-feta","Feta","🧀"],["g-mozzarella","Mozzarella","🧀"],["g-parmesan","Parmesan","🧀"],["g-vollmilch","Milch","🥛"],["g-sahne","Sahne","🥛"],["g-sojadrink","Sojadrink","🥛"]]],
+  ["Gemüse",[["g-tomate","Tomaten","🍅"],["g-paprika","Paprika","🫑"],["brokkoli","Brokkoli","🥦"],["g-karotte","Karotten","🥕"],["g-gurke","Gurke","🥒"],["g-gewurzgurken","Gewürzgurken","🥒"],["g-salat","Salat","🥬",["g-rucola","g-feldsalat","g-chinakohl"]],["g-spinat","Spinat","🥬"],["avocado","Avocado","🥑"],["g-champignons","Champignons","🍄"],["g-grune-bohnen","Grüne Bohnen","🫛"],["g-lauch","Lauch","🥬",["g-fruhlingszwiebel"]],["g-zucchini","Zucchini","🥒"],["g-zuckerschoten","Zuckerschoten","🫛"],["g-staudensellerie","Staudensellerie","🥬"],["g-grunkohl","Grünkohl","🥬"],["g-aubergine","Aubergine","🍆"],["g-kurbis","Kürbis","🎃"],["g-mais","Mais","🌽"],["g-spargel","Spargel","🌱"],["g-rotkohl","Rotkohl","🥬"],["g-radieschen","Radieschen","🌱"],["g-oliven","Oliven","🫒"]]],
+  ["Obst",[["banane","Banane","🍌"],["apfel","Apfel","🍎"],["beeren","Blaubeeren","🫐"],["g-erdbeeren","Erdbeeren","🍓"],["g-himbeeren","Himbeeren","🍓"],["g-brombeeren","Brombeeren","🫐"],["g-kiwi","Kiwi","🥝"],["g-mango","Mango","🥭"],["g-ananas","Ananas","🍍"],["g-granatapfel","Granatapfel","🍎"],["g-orange","Orange","🍊"],["g-pfirsich","Pfirsich","🍑"],["g-birne","Birne","🍐"],["g-datteln","Datteln","🌴",["g-rosinen"]]]],
+  ["Milch und Käse",[["skyr","Skyr","🥛"],["quark","Quark","🥛"],["joghurt","Joghurt","🥛",["g-griechischer-joghurt"]],["g-huttenkase","Hüttenkäse","🧀"],["g-feta","Feta","🧀"],["g-mozzarella","Mozzarella","🧀"],["kaese","Gouda","🧀"],["g-parmesan","Parmesan","🧀"],["g-vollmilch","Milch","🥛"],["g-sahne","Sahne","🥛"]]],
   ["Nüsse und Kerne",[["g-walnusse","Walnüsse","🌰",["g-pekannusse"]],["mandeln","Mandeln","🌰"],["g-cashewkerne","Cashewkerne","🥜"],["erdnuss","Erdnussbutter","🥜"],["g-chiasamen","Chiasamen","🌱",["g-leinsamen"]],["g-kokosraspel","Kokosraspel","🥥"],["g-kurbiskerne","Kürbiskerne","🎃",["g-sonnenblumenkerne"]]]] ];
 const RZ_NAME={}; RZ_PICK.forEach(([,L])=>L.forEach(([id,n,e,al])=>[id,...(al||[])].forEach(x=>RZ_NAME[x]={id,n,e})));
 // Kurzer Name einer Zutat (Rucola bleibt Rucola, auch wenn sie bei „Salat“ mitzählt)
@@ -183,20 +214,23 @@ const RZ_DRY={reis:.33,"g-vollkornnudeln-gekocht":.37,"g-quinoa-gekocht":.29,lin
 const rzFood=id=>BASE_FOODS.find(f=>f.id===id);
 const rzStep=g=>g<20?1:g<60?5:10;
 // Zutatenliste mit Faktoren je Rolle → [{f,g,u,q}], gerundet auf küchentaugliche Mengen
+const RZ_OEL=["g-olivenol","g-kokosol","g-butter"];
 function rzItem([id,n,role,st],k){
   const f=rzFood(id), x=n*k;
   if(st){ const u=unitsFor(f).find(y=>y.d&&y.k!=="g")||{g:60,k:"g"}, q=Math.min(id==="ei"?4:3,Math.max(1,Math.round(x))); return {f,g:Math.round(u.g*q),u:u.k,q,role}; }
-  const s=rzStep(x), g=Math.max(s,Math.round(x/s)*s); return {f,g:RZ_IN.Fleisch.includes(id)||RZ_IN.Fisch.includes(id)?Math.min(250,g):g,role};   // Fleisch und Fisch: höchstens 250 g pro Portion
+  const s=rzStep(x), g=Math.max(s,Math.round(x/s)*s); return {f,g:RZ_IN.Fleisch.includes(id)||RZ_IN.Fisch.includes(id)?Math.min(250,g):RZ_KART.includes(id)?Math.min(550,g):RZ_REIS.includes(id)||id==="g-vollkornnudeln-gekocht"?Math.min(400,g):RZ_OEL.includes(id)?Math.min(35,g):RZ_FRUIT.includes(id)&&id!=="avocado"?Math.min(350,g):g,role};   // Fleisch und Fisch höchstens 250 g pro Portion, Kartoffeln 550 g, Reis und Nudeln gekocht 400 g, Öl und Butter 35 g, Obst 350 g
 }
 function rzScale(r,k){ return r.z.map(z=>rzItem(z,k[z[2]]||1)); }
 function rzSum(L){ return L.reduce((a,x)=>{ const l=line(x.f,x.g); a.kcal+=l.kcal; a.p+=l.protein; a.c+=l.carbs; a.f+=l.fat; a.b+=(+x.f.fiber||0)*x.g/100; a.g+=x.g; return a; },{kcal:0,p:0,c:0,f:0,b:0,g:0}); }
 const rzRange=(a,b,s)=>{ const o=[]; for(let x=a;x<b;x+=s) o.push(x); return o; }, RZ_K={p:rzRange(.6,1.65,.1),c:rzRange(.3,1.75,.1),f:rzRange(.5,1.45,.3),v:[1]};
 // Große Portionen (ab 850 kcal, z. B. bei viel Sport): mehr Beilage, etwas mehr Gemüse und Fett
+// Zwei große Mahlzeiten am Tag (ab 1.100 kcal): noch etwas mehr, aber weiter dasselbe Gericht
+const RZ_KC={p:rzRange(.8,2.05,.1),c:rzRange(.6,2.95,.1),f:rzRange(.5,3.1,.3),v:[1.6]};
 const RZ_KB={p:RZ_K.p,c:rzRange(.6,2.45,.1),f:rzRange(.5,2.1,.3),v:[1.4]};
 // Beste Mengen für Ziel-kcal T, Ziel-Eiweiß P und Fett-Rahmen Fm: nah an den kcal, genug Eiweiß, aber immer noch dasselbe Gericht.
 // Jede Rolle wird einmal je Stufe gerechnet, danach nur noch addiert (schnell, auch bei vielen Rezepten).
 function rzFit(r,T,P,Fm){
-  const K=T>850?RZ_KB:RZ_K;
+  const K=T>1100||T>650&&["Animal-based","Low Carb"].includes(primalArt())?RZ_KC:T>850?RZ_KB:RZ_K;
   const by={}; for(const role of ["p","c","f","v"]){ const Z=r.z.filter(z=>z[2]===role); by[role]=(Z.length?K[role]:[1]).map(k=>({k,s:rzSum(Z.map(z=>rzItem(z,k)))})); }
   const v=by.v[0].s; let best=null;
   for(const p of by.p) for(const c of by.c) for(const f of by.f){
@@ -209,16 +243,16 @@ function rzFit(r,T,P,Fm){
   const L=rzScale(r,best.k); return {r,L,s:rzSum(L),cost:best.cost};
 }
 // Mahlzeit schon gegessen? Ein Apfel zum Abendessen zählt noch nicht als Abendessen (unter 40 % des üblichen Anteils)
-function rzDone(slot){ const sh=slotShare(slot)*targets().kcal; return day().meals.filter(m=>m.slot===slot).reduce((n,m)=>{ const f=foods().find(x=>x.id===m.id); return n+(f?line(f,m.portion).kcal:0); },0)>=sh*.4; }
+function rzDone(slot,d){ const sh=(slotShare(slot)||.1)*targets().kcal; return ((state.days[d||state.date]||{}).meals||[]).filter(m=>m.slot===slot).reduce((n,m)=>{ const f=foods().find(x=>x.id===m.id); return n+(f?line(f,m.portion).kcal:0); },0)>=sh*.4; }
 // Höchstmenge pro Mahlzeit. Wächst mit dem Bedarf, damit auch 3.500 kcal am Tag aufgehen
-const rzCap=(slot,k)=>slot==="snack"?Math.min(Math.max(350,k*.14),k*.2):Math.min(Math.max(slot==="breakfast"?700:850,k*(slot==="breakfast"?.29:.35)),k*.45);
+const rzCap=(slot,k)=>slot!=="snack"&&rhythm()==="zwei"?Math.min(Math.max(850,k*.52),1900):slot!=="snack"&&rhythm()==="spaet"?Math.min(Math.max(850,k*.47),k*.5):slot==="snack"?rhythm()==="alle"?Math.min(Math.max(350,k*.14),k*.2):Math.min(Math.max(350,k*.24),k*.28):Math.min(Math.max(slot==="breakfast"?700:850,k*(slot==="breakfast"?.29:.35)),k*.45);
 // Anteil einer Mahlzeit am Tag: Standard aus SLOTS, ab 7 vollständigen Tagen so, wie du wirklich isst (z. B. kleines Frühstück)
 let SHARE_MEMO={k:"",v:null};
 function slotShare(id){
   const t=todayIso(), D=[]; for(let i=1;i<=28;i++){ const d=state.days[addDays(t,-i)]; if(d&&Array.isArray(d.meals)&&d.meals.length>1) D.push(d); }
-  const goal=targets().kcal, k=t+goal+"|"+D.map(d=>d.meals.length+":"+d.meals.reduce((n,m)=>n+(+m.portion||0),0)).join();
+  const goal=targets().kcal, k=t+goal+rhythm()+"|"+D.map(d=>d.meals.length+":"+d.meals.reduce((n,m)=>n+(+m.portion||0),0)).join();
   if(SHARE_MEMO.k!==k){
-    const std=Object.fromEntries(SLOTS.map(s=>[s.id,s.share])), sum={breakfast:0,lunch:0,dinner:0,snack:0}, F=new Map(); let n=0;
+    const std=Object.assign({},rhythmShare()), sum={breakfast:0,lunch:0,dinner:0,snack:0}, F=new Map(); let n=0;
     D.forEach(d=>{ const o={breakfast:0,lunch:0,dinner:0,snack:0}; let all=0; d.meals.forEach(m=>{ if(!F.has(m.id)) F.set(m.id,foods().find(f=>f.id===m.id)); const f=F.get(m.id); if(!f) return; const c=line(f,m.portion).kcal; o[m.slot]+=c; all+=c; }); if(all<goal*.7||all>goal*1.5) return; n++; for(const s in o) sum[s]+=o[s]/all; });
     const w=n<7?0:Math.min(.85,n/20), v={}; for(const s in std) v[s]=Math.max(s==="snack"?.04:.03,Math.min(s==="snack"?.35:.55,std[s]*(1-w)+(n?sum[s]/n:0)*w)); if(w){ const a=Object.values(v).reduce((x,y)=>x+y,0); for(const s in v) v[s]/=a; } else Object.assign(v,std);
     SHARE_MEMO={k,v,own:w>0&&Object.keys(std).some(s=>Math.abs(v[s]-std[s])>=.05)};
@@ -235,7 +269,7 @@ function rzNextSlot(){
 // Ziel für eine Mahlzeit: Anteil an dem, was heute übrig ist – aufgeteilt auf alle Mahlzeiten, die noch kommen. Nie unrealistisch groß.
 function rzTarget(slot){
   const t=targets(), tot=totals(), left=Math.round(t.kcal-tot.kcal), pLeft=Math.max(0,t.protein-tot.protein), fLeft=Math.max(0,t.fat-tot.fat), M=["breakfast","lunch","dinner"];
-  const sh=slotShare, next=rzNextSlot(), i0=next==="snack"?3:M.indexOf(next);
+  const sh=s=>slotShare(s)||(s===slot?SLOTS.find(x=>x.id===s).share:0), next=rzNextSlot(), i0=next==="snack"?3:M.indexOf(next);
   const open=[...M.filter((m,i)=>i>=i0),"snack"].filter(m=>m===slot||!rzDone(m)); if(!open.includes(slot)) open.push(slot);
   const part=sh(slot)/open.reduce((n,m)=>n+sh(m),0), done=left<120;
   const cap=rzCap(slot,t.kcal);
@@ -316,7 +350,7 @@ function rzList(slot){
       +(main&&eaten.includes(main)?1.2:0)+(main&&Y.recent.has(main)?.9/Y.recent.get(main):0)+(ago>=0&&ago<=1?2:ago<=4?1:0)
       +(Y.milk&&rzHas(r,"Milch")?1:0)+(Y.sugar&&rzHas(r,"Honig")?.8:0)
       -(d.fishRare&&rzHas(r,"Fisch")?.5:0)-(Y.trained&&x.s.p>=30&&x.s.c>=40?.5:0)
-      +(slot==="breakfast"&&r.id==="steakei"&&!A.primal?1.2:0)+(late&&r.t>25?.8:0)+(slot==="snack"&&r.t>15?.4:0)+(r.ov?1.5:0)
+      +(slot==="breakfast"&&RZ_FHERZ.includes(r.id)&&!A.primal?1.2:0)+(late&&r.t>25?.8:0)+(slot==="snack"&&r.t>15?.4:0)+(r.ov?1.5:0)
       +rzFib(x.s.b,fib)
       +(x.need?x.need.w*9-Math.min(4,x.need.hit.length)*.5:0)
       +rzHash(state.date+slot+r.id)*.9;
@@ -347,8 +381,18 @@ const rzMeta=x=>`<span>${rzTime(x.r)}</span>${showKcal()?` · <span>${de(x.s.kca
 function rzRow(){
   if(state.date!==todayIso()) return "";
   // Gibt es für heute einen Plan, steht hier das nächste Gericht daraus
-  if(epMem().d[todayIso()]){ const D=epDay(todayIso()), nx=rzNextSlot(), k=EP_M.slice(EP_M.indexOf(nx)).find(q=>D.X[q])||EP_M.find(q=>D.X[q]), x=D.X[k];
+  epSync(); if(epMem().d[todayIso()]){ const D=epDay(todayIso()), nx=rzNextSlot(), k=EP_M.slice(EP_M.indexOf(nx)).find(q=>D.X[q])||EP_M.find(q=>D.X[q]), x=D.X[k];
     if(x) return `<button class="dsrow" data-act="open" data-type="rz-plan" data-today="1">${rzImg(x.r,"rz-th",1)}<div class="grow"><span class="ep-l"><span>Dein Plan</span> · <span>${EP_N[k]}</span></span><b>${x.r.n}</b><div class="sub">${rzMeta(x)}</div></div><span class="chev">›</span></button>`; }
+  // Für heute ist alles gegessen: die nächste geplante Mahlzeit zeigen
+  { const nd=epDays().find(q=>q>todayIso()&&Object.keys(epDay(q).X).length); if(nd){ const D=epDay(nd), k=EP_M.find(q=>D.X[q]), x=D.X[k]; return `<button class="dsrow" data-act="open" data-type="rz-plan">${rzImg(x.r,"rz-th",1)}<div class="grow"><span class="ep-l"><span>${epLab(nd,1)}</span> · <span>${EP_N[k]}</span></span><b>${x.r.n}</b><div class="sub">${rzMeta(x)}</div></div><span class="chev">›</span></button>`; } }
+  return rzIdeaRow();
+}
+// Beide Wege auf „Heute“: erst der Plan, darunter einzelne Rezepte
+function rzRows(){
+  if(state.date!==todayIso()) return ""; const p=rzRow(), one=p.includes('data-type="rz-plan"'), d=dietCtx(), r=RZ.find(x=>x.id==="steakofen"&&rzOk(x,d))||RZ.find(x=>x.s.includes("dinner")&&rzOk(x,d))||RZ[0];
+  return (one?p:`<button class="dsrow" data-act="open" data-type="rz-plan">${rzImg(r,"rz-th",1)}<div class="grow"><b>Essensplan</b><div class="sub">Ein Tipp, und du weißt, was du isst</div></div><span class="chev">›</span></button>`)+(one?rzIdeaRow():p);
+}
+function rzIdeaRow(){
   const s=rzNextSlot(), z=rzTarget(s), pic={breakfast:"eier",lunch:"ananas",dinner:"lachs",snack:"skyr"}[s], d=dietCtx(), alt=RZ.find(r=>r.id===pic&&rzOk(r,d))||RZ.find(r=>r.s.includes(s)&&rzOk(r,d))||RZ[RZ.length-1];
   return `<button class="dsrow" data-act="open" data-type="rezepte">${rzImg(alt,"rz-th",1)}<div class="grow"><b>Was passt heute noch?</b><div class="sub">${showKcal()&&!z.done?`Rezepte für deine übrigen ${de(z.left)} kcal`:"Rezepte passend zu deinem Tag"}</div></div><span class="chev">›</span></button>`;
 }
@@ -423,9 +467,9 @@ function rzEdit(x){
 function rzStepBy(id,dir){
   const c=rzCur((ui.modal||{}).payload); if(!c) return; const x=c.x, i=(x.all||x.L).find(y=>y.f.id===id); if(!i) return;
   // Im Plan: die Mengen werden gespeichert und gelten ab jetzt fest
-  const y=ui.rzCtx&&epMem().d[ui.rzCtx.d][ui.rzCtx.s]; if(y){ if(!y.g){ y.g={}; x.L.forEach(k=>y.g[k.f.id]=k.u&&k.u!=="g"?k.q:k.g); } const pc=i.u&&i.u!=="g", now=y.g[id], st=pc?1:dir<0?rzStep(now-1):rzStep(now); y.g[id]=Math.max(0,Math.min(pc?8:800,Math.round((now+dir*st)/st)*st)); if(!Object.values(y.g).some(n=>n>0)) y.g[id]=pc?1:st; save(); return; }
+  const y=ui.rzCtx&&epMem().d[ui.rzCtx.d][ui.rzCtx.s]; if(y){ if(!y.g){ y.g={}; x.L.forEach(k=>y.g[k.f.id]=k.u&&k.u!=="g"?k.q:k.g); } const pc=i.u&&i.u!=="g", now=y.g[id], st=pc?1:dir<0?rzStep(now-1):rzStep(now); y.g[id]=Math.max(0,Math.min(pc?8:1000,Math.round((now+dir*st)/st)*st)); if(!Object.values(y.g).some(n=>n>0)) y.g[id]=pc?1:st; save(); return; }
   if(!ui.rzEd||ui.rzEd.id!==x.r.id) ui.rzEd={id:x.r.id,g:{},on:true};
-  const pc=i.u&&i.u!=="g", now=ui.rzEd.g[id]!=null?ui.rzEd.g[id]:pc?i.q:i.g, st=pc?1:dir<0?rzStep(now-1):rzStep(now), n=Math.max(0,Math.min(pc?8:800,Math.round((now+dir*st)/st)*st));
+  const pc=i.u&&i.u!=="g", now=ui.rzEd.g[id]!=null?ui.rzEd.g[id]:pc?i.q:i.g, st=pc?1:dir<0?rzStep(now-1):rzStep(now), n=Math.max(0,Math.min(pc?8:1000,Math.round((now+dir*st)/st)*st));
   if(n===(pc?i.q:i.g)) delete ui.rzEd.g[id]; else ui.rzEd.g[id]=n;
 }
 const rzMeals=(x,slot)=>x.L.map(i=>Object.assign({uid:uid(),id:i.f.id,slot,portion:i.g},i.u&&i.u!=="g"?{u:i.u,q:i.q}:{}));
@@ -439,21 +483,23 @@ function rzDetail(id){
   const v=cur.v, base=cur.x, x=rzEdit(base), ed=ui.rzEd&&ui.rzEd.id===id&&ui.rzEd.on, chg=x!==base||!!x.fixed, r=x.r, N=ed?1:ui.rzP||1, inn=["Milch","Ei","Gluten","Nüsse","Erdnüsse","Fisch","Krebstiere","Soja","Sesam","Sellerie"].filter(k=>rzHas(r,k)), why=rzWhy(x,v,3);
   const amt=i=>{ const g=i.g*N; return i.u&&i.u!=="g"?amtTxt(i.f,{portion:g,u:i.u,q:i.q*N}):de(g)+(i.f.liquid||i.f.id==="g-vollmilch"||i.f.id==="g-sojadrink"?" ml":" g"); };
   const tile=(a,b,c)=>`<div${c?` style="--tc:var(--c-${c})"`:""}><b>${a}</b><span>${b}</span></div>`;
-  return `<button class="link rz-back" data-act="open" data-type="${plan?"rz-plan":"rezepte"}" data-keep="1">‹ <span>${plan?"Essensplan":"Alle Ideen"}</span></button>
-    <div class="rz-ph rz-top">${rzImg(r,"rz-hero",1)}${rzHeart(r.id)}</div>
-    <h2 class="mt-3">${r.n}</h2><p class="sub">${r.ov?"<span>5 Min. am Abend vorher</span>":`<span>${r.t} Min.</span>`}${plan?` · <span>${epLab(plan.d,1)}</span> · <span>${EP_N[plan.s]}</span>`:""}</p>
-    ${rzRate(x)}${rzTraitTiles(x)}
+  const facts=`${rzRate(x)}${rzTraitTiles(x)}
     <div class="rz-bar" aria-hidden="true">${[["protein",x.s.p*4],["carbs",x.s.c*4],["fat",x.s.f*9]].map(([k,n])=>`<i style="flex:${Math.max(1,Math.round(n))};background:var(--c-${k})"></i>`).join("")}</div>
     <div class="rz-mac ${showKcal()?"":"k3"}">${showKcal()?tile(de(x.s.kcal),"kcal"):""}${tile(Math.round(x.s.p)+" g","Eiweiß","protein")}${tile(Math.round(x.s.c)+" g","Kohlenh.","carbs")}${tile(Math.round(x.s.f)+" g","Fett","fat")}</div>
     ${!plan||plan.d===todayIso()?rzAfter(x):""}
-    ${why.length?`<div class="rz-box">${why.map(w=>`<span class="rz-why">${w}</span>`).join("")}</div>`:""}
-    <div class="row space mt-3"><b>Zutaten</b>${ed?`<b class="rz-live">${showKcal()?de(x.s.kcal)+" kcal · ":""}${Math.round(x.s.p)} g <span>Eiweiß</span></b>`:`<div class="seg rz-pers" role="group" aria-label="Portionen">${[1,2,3,4].map(n=>`<button class="${n===N?"on":""}" data-act="rz-pers" data-v="${n}" aria-pressed="${n===N}" aria-label="${n===1?"1 Portion":n+" Portionen"}">${n}×</button>`).join("")}</div>`}</div>
+    ${why.length?`<div class="rz-box">${why.map(w=>`<span class="rz-why">${w}</span>`).join("")}</div>`:""}`;
+  return `<button class="link rz-back" data-act="open" data-type="${plan?"rz-plan":"rezepte"}" data-keep="1">‹ <span>${plan?"Essensplan":"Alle Ideen"}</span></button>
+    <div class="rz-ph rz-top">${rzImg(r,"rz-hero",1)}${rzHeart(r.id)}</div>
+    <h2 class="mt-3">${r.n}</h2><p class="sub">${r.ov?"<span>5 Min. am Abend vorher</span>":`<span>${r.t} Min.</span>`}${plan?`${showKcal()?` · <span>${de(x.s.kcal)} kcal</span>`:""} · <span>${epLab(plan.d,1)}</span> · <span>${EP_N[plan.s]}</span>`:""}</p>
+    ${plan?"":facts}
+    <div class="row space mt-3"><b>Zutaten</b>${ed?`<b class="rz-live">${showKcal()?de(x.s.kcal)+" kcal · ":""}${Math.round(x.s.p)} g <span>Eiweiß</span></b>`:plan?"":`<div class="seg rz-pers" role="group" aria-label="Portionen">${[1,2,3,4].map(n=>`<button class="${n===N?"on":""}" data-act="rz-pers" data-v="${n}" aria-pressed="${n===N}" aria-label="${n===1?"1 Portion":n+" Portionen"}">${n}×</button>`).join("")}</div>`}</div>
     ${ed?(x.all||x.L).map(i=>`<div class="rz-z ed ${i.g?"":"off"}"><span class="rz-nm">${RZ_EN[i.f.id]||esc(i.f.name)}</span><span class="rz-st"><button data-act="rz-step" data-id="${i.f.id}" data-v="-1" aria-label="Weniger" ${i.g?"":"disabled"}>−</button><b class="notr">${i.u&&i.u!=="g"?i.q+"×":de(i.g)+" g"}</b><button data-act="rz-step" data-id="${i.f.id}" data-v="1" aria-label="Mehr">+</button></span></div>`).join(""):x.L.map(i=>`<div class="rz-z"><span>${RZ_EN[i.f.id]&&(!i.u||LANG==="de"&&i.q*N>1)?RZ_EN[i.f.id]:esc(i.f.name)}${x.need&&RZ_NAME[i.f.id]&&x.need.miss.includes(RZ_NAME[i.f.id])?`<span class="rz-miss">Fehlt</span>`:""}</span><b><span class="notr">${esc(amt(i))}</span>${RZ_DRY[i.f.id]?` <small>ca. ${Math.max(5,Math.round(i.g*N*RZ_DRY[i.f.id]/5)*5)} g trocken</small>`:""}</b></div>`).join("")}
     <div class="row space rz-edr"><button class="link" data-act="rz-ed">${ed?"Fertig":"Mengen ändern"}</button>${chg?`<button class="link" data-act="rz-ed0">Zurücksetzen</button>`:""}</div>
+    ${ed?"":epCook(plan,x)}
     <b class="rz-h">So geht’s</b><ol class="rz-ol">${r.a.map(s=>`<li>${s}</li>`).join("")}</ol>
     ${inn.length?`<p class="sub"><span>Enthält:</span> ${inn.map(k=>`<span>${k}</span>`).join(", ")}</p>`:""}
     <p class="sub">Gewürze sind nicht mitgerechnet. Bei Allergien bitte die Packungen prüfen.</p>
-    ${!plan||plan.d===todayIso()?`<button class="pill primary w-full mt-3" data-act="rz-add" data-id="${r.id}" ${x.L.length?"":"disabled"}>1 Portion eintragen</button>`:`<button class="pill ghost w-full mt-3" data-act="ep-swap" data-d="${plan.d}" data-s="${plan.s}">Anderes Rezept</button>`}
+    ${!plan||plan.d===todayIso()?`<button class="pill primary w-full mt-3" data-act="rz-add" data-id="${r.id}" ${x.L.length?"":"disabled"}>${plan?"Gegessen":"1 Portion eintragen"}</button>`:""}${plan?`<button class="pill ghost w-full mt-3" data-act="ep-swap" data-d="${plan.d}" data-s="${plan.s}">Anderes Rezept</button><details class="fcard ep-fold rz-facts"><summary><b class="grow">Nährwerte und Bewertung</b><span class="chev">›</span></summary>${facts}</details><button class="link rz-undo" data-act="ep-skip" data-d="${plan.d}" data-s="${plan.s}">Diese Mahlzeit weglassen</button>`:""}
     <button class="link rz-undo" data-act="rz-hide" data-id="${r.id}">Nicht mehr vorschlagen</button>`;
 }
 // Merken, Ausblenden, Beilage tauschen

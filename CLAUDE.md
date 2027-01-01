@@ -19,6 +19,7 @@ Server im Projektordner starten: `python3 -m http.server 8766`, dann `export APP
 - Immer: `python3 tests/browser.py` (Chrome und Safari-Technik, hell/dunkel, Logik; `AXE` = Pfad zu axe.min.js)
 - Funktionen und Klick-Test: `python3 tests/funktionen.py`, `python3 tests/pruefung.py`
 - Bewertungen: `python3 tests/werte.py`, `rangfolge.py`, `alternativen.py`, `bewertung_daten.py`
+- Länder und Nährwerttabelle: `python3 tests/laender.py`
 - Schnelligkeit: `python3 tests/tempo.py`
 - Nach Änderungen im Ordner `studio/`: `python3 tests/studio.py`
 - Sprachen und Widersprüche (Tipps passen zu Ernährung und Allergien): `python3 tests/sprachen.py`
@@ -27,14 +28,20 @@ Server im Projektordner starten: `python3 -m http.server 8766`, dann `export APP
 
 ## Feste Regeln
 - Rezepte (`rezepte.js`): Texte selbst schreiben, nur frei nutzbare Fotos, Quelle in `rezepte/QUELLEN.txt`. Nährwerte immer aus den Zutaten rechnen.
-  Fotos als `.webp` (960×720). Neue Zutat: Allergene in `RZ_IN` eintragen. Fleisch und Fisch höchstens 250 g pro Portion.
+  Fotos als `.webp` (960×720). Neue Zutat: Allergene in `RZ_IN` eintragen. Höchstens pro Portion: Fleisch und Fisch 250 g, Kartoffeln 550 g, Obst 350 g, Öl und Butter 35 g (`rzItem`).
 - Rezeptfoto und Rezept zeigen dasselbe Gericht: Jede Hauptzutat auf dem Foto steht in der Liste und im Kochtext, nichts Auffälliges fehlt. Im Zweifel anderes Foto. Kein Beilagen-Tausch.
 - Ideen und Essensplan richten sich nach allen Fragebogen-Antworten (`rzAsk`, `rzFor`, `rzClash`). Neue Frage zu Essen oder Körper: dort mit einbauen und testen.
 - Essens-Ideen: Merkmale (Viel Eiweiß, Langsame Carbs, Gute Fette …) nur mit festen Grenzen in `rzTraits`, nie von Hand am Rezept. Neue Zutat auch in `RZ_PICK` eintragen.
+- Essensplan einfach halten: ein Tipp erstellt ihn, zuerst steht das Essen da, Zahlen und Einstellungen bleiben eingeklappt.
 - Essensplan (`essensplan.js`): gespeichert wird nur Rezept + Tag, die Mengen werden bei jeder Anzeige neu gerechnet. Ein geplanter Tag muss die Kalorien auf ±6 % treffen (Test).
 - Mögliche Hauterkrankungen (Knoten, dauerhafte Rötung, schuppige Stellen): nur zum Hautarzt schicken, keine Anwendung empfehlen.
 - Unverträglichkeiten (Laktose, Gluten, Nüsse, Ei, Fisch) gelten überall: Rezepte, Coach-Tipps, Scores. Immer über `dietCtx()` prüfen.
+- Zuschnitt (`zuschnitt.js`): Alles, was sich nach Ernährung, Primal-Art und Tagesablauf richtet (Makros, Mahlzeiten, Startliste, „So isst du“), steht dort. Neue Funktion zu Essen: immer für Primal zuerst durchdenken (größte Zielgruppe).
+- Einkaufsliste (`einkauf.js`): gespeichert wird die gekaufte Menge je Zutat, nicht nur ein Haken. Neue Zutat, die man stückweise oder in Packungen kauft: in `EK_UNIT` eintragen.
 - Grundlebensmittel: Werte aus dem BLS mit `tools/bls_basis.py` erzeugen, `bls-basis.js` nie von Hand ändern.
+- Produktlisten: Deutschland `foods.json`, andere Länder `laender/<land>.json`, gebaut mit `build_foods.py` (nie von Hand ändern). Länder und Kategorien stehen in `laender.js`.
+  Alle Länder neu bauen: GitHub → Actions → „Build food data“ von Hand starten. Spalte 13 = Art nach Kategorie. Art unsicher → kein Score, nie raten.
+- Nährwerttabelle fotografieren (`packung.js`): nur iPhone, nur „pro 100 g“, nur wenn die Rechnung aufgeht. Auf Android nicht (Googles Texterkennung sendet Nutzungsdaten).
 - Alle Daten bleiben auf dem Gerät. Kein Server, kein Konto, kein Tracking.
 - Nur für Erwachsene. Keine medizinischen Versprechen, keine Arzneimittel-Empfehlungen.
 - Nährwerte nie erfinden oder schätzen. Fehlt Zucker oder Salz, gibt es keinen Score (Ausnahme: reine Supplements).

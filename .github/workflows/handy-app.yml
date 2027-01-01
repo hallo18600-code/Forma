@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, handy-test]
-    paths: ["handy/**", ".github/workflows/handy-app.yml"]
+    paths: ["handy/**", ".github/workflows/handy-app.yml", "packung.js", "tests/packung/**"]
 permissions:
   contents: read
 jobs:
@@ -26,6 +26,12 @@ jobs:
           $AAPT dump permissions android/app/build/outputs/apk/debug/app-debug.apk | tee rechte.txt
           test "$(grep -c 'permission.health' rechte.txt)" = 3
           ! grep -E "EXACT_ALARM|LOCATION|RECORD_AUDIO|CONTACTS" rechte.txt
+      - name: Keine Google-Texterkennung (sendet Nutzungsdaten) und alle Länder-Listen dabei
+        run: |
+          unzip -l android/app/build/outputs/apk/debug/app-debug.apk > inhalt.txt
+          ! grep -iE "mlkit|libmlkit" inhalt.txt
+          test "$(grep -c 'assets/public/laender/.*json' inhalt.txt)" -ge 55
+          ls -lh android/app/build/outputs/apk/debug/app-debug.apk
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
@@ -50,6 +56,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: "24" }
+      - name: Nährwerttabelle lesen (Apples Texterkennung)
+        working-directory: .
+        run: |
+          python3 -m pip install --break-system-packages -q pillow || python3 -m pip install -q pillow
+          python3 tests/packung/bilder.py /tmp/pk && swift tests/packung/lesen.swift /tmp/pk && node tests/packung/vergleich.mjs /tmp/pk
       - run: npm ci && npm run ios && xcodebuild -version
       - run: bash ios-start.sh
       - uses: actions/upload-artifact@v4
