@@ -280,8 +280,12 @@ const FOOD_KW={
   egg:{has:["=ei","=eier","eier","ruhrei","spiegelei","omelett","mayonnaise","=mayo","honig","pfannkuchen","eierkuchen","kaiserschmarrn","carbonara","tiramisu"],not:["vegan"]},
   caf:{has:["kaffee","espresso","cappuccino","cola","=latte","=energy","energydrink","=mate","matcha","schwarztee"],not:["entkoffeiniert","koffeinfrei"]}
 };
+const AL_KW={lak:"m",glu:"g",nut:"n",egg:"e"};
+const AL_FREI={lak:/(laktosefrei|lactosefrei|lactose.?free|sans lactose|sin lactosa|senza lattosio|lactosevrij|laktosfri|laktosefri|laktoositon|bez laktozy|bez laktozy|sem lactose|laktozmentes)/,glu:/(glutenfrei|gluten.?free|sans gluten|sin gluten|senza glutine|glutenvrij|glutenfri|gluteeniton|bezglutenow|bez glutenu|sem gluten|glutenmentes)/,nut:/$^/,egg:/$^/};
 function foodHas(item,kind){
   const h=NORM(item.name||""), kw=FOOD_KW[kind]; if(!h||!kw) return false;
+  // Allergene laut Packung (Open Food Facts): zählen zusätzlich zum Namen, in jeder Sprache. Fehlt die Angabe, heißt das nicht „frei davon“.
+  const al=AL_KW[kind]; if(al&&item.al&&item.al.includes(al)&&!AL_FREI[kind].test(h)) return true;
   if(kw.not.some(x=>h.includes(x))) return false;
   const words=h.split(/[^a-z0-9]+/);
   return kw.has.some(x=>x[0]==="="?words.includes(x.slice(1)):h.includes(x));
@@ -729,7 +733,7 @@ function cleanNums(d){
   p.adult=p.adult===true&&num(p.age,0,200,0)>=18;   // unter 18 oder ohne Alter: erst wieder die Altersfrage
   p.name=String(p.name==null?"":p.name).slice(0,30);
   if(!["m","w"].includes(p.sex)) p.sex=f.sex; if(!GOALS.some(g=>g.id===p.goal)) p.goal=f.goal; if(!["light","dark","system"].includes(p.theme)) p.theme=f.theme;
-  if(p.pace!==undefined&&!own(PACES,p.pace)) delete p.pace; if(p.lang!==undefined&&!own(LANGS,p.lang)) delete p.lang;
+  if(p.pace!==undefined&&!own(PACES,p.pace)) delete p.pace; if(p.lang!==undefined&&!own(LANGS,p.lang)) delete p.lang; if(p.land!==undefined&&!landOk(p.land)) delete p.land;
   set(p,"age",18,90,f.age); set(p,"height",140,220,f.height); set(p,"activity",1.2,1.9,f.activity); set(p,"waterTarget",4,14,f.waterTarget); set(p,"restSec",15,600,f.restSec); set(p,"stepGoal",1000,50000); set(p,"kcalOwn",kcalFloor(p),6000);
   d.weights=d.weights.filter(w=>w.kg>=35&&w.kg<=220).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
   p.weight=d.weights.length?d.weights[d.weights.length-1].kg:num(p.weight,40,200,f.weight);   // gleiche Zahl wie im Verlauf (Untergewichts-Schutz rechnet damit)
@@ -780,6 +784,8 @@ function renderModal(){
   if(type==="product") inner=productSheet(payload);
   if(type==="area") inner=areaSheet(payload);
   if(type==="rarea") inner=routineSheet(payload);
+  if(type==="land"){ const cur=land(), L=Object.keys(LAENDER).map(k=>[k,landName(k)]).sort((a,b)=>a[1].localeCompare(b[1],LOC)).concat([["welt",landName("welt")]]);
+    inner=`<h2>Land für Lebensmittel</h2><p class="sub">Bestimmt, welche Markenprodukte du in der Suche findest. Der Barcode-Scan findet Produkte aus allen Ländern.</p><div class="group mt-3">${L.map(([k,n])=>`<button class="g-row" data-act="set-land" data-v="${k}" aria-pressed="${k===cur}"><div class="grow notr"><b>${esc(n)}</b></div>${k===cur?"✓":""}</button>`).join("")}</div>`; }
   if(type==="lang") inner=`<h2>Sprache</h2><div class="group mt-3">${Object.keys(LANGS).map(k=>`<button class="g-row" data-act="set-lang" data-v="${k}"><div class="grow notr"><b>${LANGS[k]}</b></div>${k===LANG?"✓":""}</button>`).join("")}</div>`;
   if(type==="details") inner=detailsSheet();
   if(type==="rem") inner=remSheet();
@@ -1204,6 +1210,7 @@ document.getElementById("app").addEventListener("click", e=>{
     const id=el.dataset.id; ensureDb(id); const c=(state.customs||[]).find(x=>x&&x.id===id); if(!c) return;
     c.ok=rImplSig(c); if(typeof SK_CAT!=="undefined") SK_CAT.clear(); save(); toast("Bestätigt"); return;
   }
+  else if(act==="pack-foto"){ packFoto(el.dataset.v); return; }
   else if(act==="fix-open"){ ui.fixFor=el.dataset.id; ui.fixDraft=null; ui.fixWarn=null; render(); setTimeout(()=>{ const i=document.getElementById("fx-k"); if(i) i.focus(); },60); return; }
   else if(act==="fix-save"){
     const id=el.dataset.id; ensureDb(id); const c=(state.customs||[]).find(x=>x&&x.id===id); if(!c) return;
@@ -1347,6 +1354,7 @@ document.getElementById("app").addEventListener("click", e=>{
   else if(act==="own-nudge"){ p.kcalOwn=(ownKcal()||targets(true).kcal)+(+el.dataset.d); p.kcalOwn=ownKcal(); save(); }
   else if(act==="adapt-seen"){ if(state.adapt){ state.adapt.seen=true; save(); } }
   else if(act==="bk-seen"){ state.bkSeen=todayIso(); save(); }
+  else if(act==="set-land"){ ui.modal=null; if(el.dataset.v!==land()) landSet(el.dataset.v); toast("Gespeichert"); render(); return; }
   else if(act==="set-lang"){ p.lang=el.dataset.v; ui.modal=null; save(); render(); setTimeout(()=>location.reload(),60); return; }
   else if(act==="theme"){ p.theme=el.dataset.v; save(); applyTheme(); }
   else if(act==="start-empty"){

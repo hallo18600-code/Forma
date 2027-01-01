@@ -4,9 +4,9 @@ on:
   # Neu bauen, sobald sich die Aufbereitung ändert (z. B. Kalorien-Prüfung, NOVA-Schätzung)
   push:
     branches: [main]
-    paths: [build_foods.py]
+    paths: [build_foods.py, laender.js]
   schedule:
-    - cron: "0 3 1 * *"
+    - cron: "0 3 1 * *"      # Deutschland jeden Monat, die übrigen Länder alle 3 Monate (sonst wird das Repo zu groß)
 permissions:
   contents: write
 jobs:
@@ -18,10 +18,12 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install duckdb
-      - run: python build_foods.py
+      - run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && [ $(( 10#$(date +%m) % 3 )) -ne 1 ]; then export NUR=de; fi
+          python build_foods.py
       - run: |
           git config user.name "foods-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add foods.json
-          git commit -m "Update foods.json" || echo "no changes"
+          git add foods.json laender
+          git commit -m "Produktlisten aktualisiert" || echo "no changes"
           git push

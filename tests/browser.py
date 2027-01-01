@@ -16,7 +16,7 @@ VIEWS = [(t, f"ui.dash=null;ui.modal=null;state.tab='{t}';render()") for t in ["
 VIEWS += [("mahlzeit", "state.tab='heute';ui.addSlot='breakfast';ui.dash='meal';render()")]
 VIEWS += [(m + a, f"ui.dash=null;openModal('{m}'{','+repr(a) if a else ''})") for m, a in [("scan", ""), ("product", "skyr"), ("product", "cola"), ("details", ""), ("rem", ""), ("dayscore", ""),
     ("rueckblick", ""), ("pref", "gesundheit:stil"), ("goal", ""), ("body", ""), ("weigh", ""), ("stack", ""), ("custom", ""), ("steps", ""), ("entries", ""), ("gym", ""), ("reset", ""), ("privacy", ""),
-    ("impressum", ""), ("quellen", ""), ("lang", ""), ("micok", ""), ("dish-save", ""), ("area", "haut"), ("area", "schlaf"), ("area", "haare"), ("area", "aussehen"), ("area", "gesundheit"), ("ph-add", ""), ("rezepte", "")]]
+    ("impressum", ""), ("quellen", ""), ("lang", ""), ("land", ""), ("micok", ""), ("dish-save", ""), ("area", "haut"), ("area", "schlaf"), ("area", "haare"), ("area", "aussehen"), ("area", "gesundheit"), ("ph-add", ""), ("rezepte", "")]]
 VIEWS += [("sichern", "ui.dash=null;ui.modal=null;ui.bk={ph:true,file:null};openModal('backup');bkPrep()")]
 VIEWS += [("rz-zutaten", "ui.dash=null;rzMem().have=['huhn','reis'];openModal('rz-zutaten')"), ("rezept-zutaten", "ui.dash=null;ui.rzSlot='dinner';openModal('rezepte')"), ("rezept-wert", "ui.dash=null;ui.rzRate=true;openModal('rezept',rzList('dinner').L[0].r.id);rzMem().have=[]")]
 VIEWS += [("plan-leer", "ui.dash=null;state.rz=null;openModal('rz-plan')"), ("plan", "ui.dash=null;epMem().n=3;epMake();ui.epD=epDays()[1];openModal('rz-plan')"), ("plan-neu", "ui.epNew=true;epMem().slots=['breakfast','dinner'];openModal('rz-plan')"), ("einkauf", "ui.epNew=false;epMem().got=[epShop().G[0][1][0].id];openModal('rz-einkauf')"),

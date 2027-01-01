@@ -34,7 +34,7 @@ async function startCam(){
 let offPart=null;   // zuletzt gefundenes, aber unvollständiges Produkt: Name und bekannte Werte für das Formular
 async function offLookup(code,signal){
   offPart=null;
-  const r=await fetch("https://world.openfoodfacts.org/api/v2/product/"+code+".json?fields=product_name,product_name_de,generic_name_de,brands,nutriments,nova_group,quantity,product_quantity_unit",{signal,credentials:"omit",referrerPolicy:"no-referrer"});
+  const r=await fetch("https://world.openfoodfacts.org/api/v2/product/"+code+".json?fields=product_name,product_name_de,generic_name_de,brands,nutriments,nova_group,quantity,product_quantity_unit,categories_tags,allergens_tags",{signal,credentials:"omit",referrerPolicy:"no-referrer"});
   if(!r.ok){ if(r.status===404) return null; throw new Error("http"); }   // überlastet/gestört ist nicht „gibt es nicht“
   const j=await r.json(); if(j.status!==1||!j.product) return null;
   const n=j.product.nutriments||{};
@@ -71,6 +71,10 @@ async function offLookup(code,signal){
   const qu=String(j.product.quantity||"")+" "+String(j.product.product_quantity_unit||"");
   const liquid=/\d\s*(ml|cl|dl|l|ltr|liter|litre)\b|^\s*ml\s*$/i.test(qu)||/\bml\b/i.test(j.product.product_quantity_unit||"")?true:/\d\s*(g|gr|kg|gramm)\b/i.test(qu)||/^g$/i.test(j.product.product_quantity_unit||"")?false:undefined;
   const it={id:"off-"+code,type:"custom",src:"off",name,brand:brand||"Open Food Facts",emoji:"📦",kcal:Math.round(kcal),protein:p,carbs:c,fat:f,sugar:su==null?undefined:Math.min(su,c),fiber:fib,salt:opt("salt_100g"),sat:sat==null?undefined:Math.min(sat,f),processed:(+j.product.nova_group||0)>=4,nova:+j.product.nova_group||undefined,warn,liquid,bc:code};
+  // Art und Allergene laut Open Food Facts: helfen bei Namen in fremden Sprachen
+  if(Array.isArray(j.product.categories_tags)){ const a=offArt(j.product.categories_tags); if(a) it.kat=a; else if(land()!=="de") it.kat="?"; }
+  { const al=[...new Set((j.product.allergens_tags||[]).map(t=>OFF_AL[t]).filter(Boolean))].sort().join(""); if(al) it.al=al; }
+  if(fib>=3&&c>=fib&&Math.abs(kcal-calc)<Math.abs(kcal-calc2)) it.fibIn=1;   // USA, Kanada, Japan: Ballaststoffe stecken in den Kohlenhydraten
   it.emoji=(typeof supEmoji==="function"&&(supEmoji(it)||catEmoji(it)))||"📦";
   return it;
 }

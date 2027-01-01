@@ -607,9 +607,48 @@ function rTopic(t){
 // Art erkennen + Nährwerte aufbereiten (auch für die Median-Tabelle genutzt)
 // Ergebnis hängt nur vom Produkt ab (Name, Marke, Nährwerte) → merken, damit Suche und Listen nicht stocken.
 // Das Ergebnis wird nirgends verändert, nur gelesen.
+// Kategorie bei Open Food Facts (item.kat): hilft bei Namen in fremden Sprachen. Regeln:
+//  - Sie zählt nur, wenn die Nährwerte dazu passen (rKatOk).  - Sagt der Name nichts, gilt die Kategorie.
+//  - Verwandte Arten: Der Name ist genauer und bleibt.  - Widerspruch: Kategorie, außer sie würde ein stark verarbeitetes Produkt zum Naturprodukt machen.
+const R_FAM=["dairy protdairy kefir cheese","sweets cereal sugar proteinbar ricecake darkchoc chips oats driedfruit","refined wholewheat pseudograin rice ricecake","readymeal mixedmeal fastfood sauce chips refined soy ersatz","skinveg veg fermentedveg vegjuice sauce spice","fruit berries vitc banana driedfruit","juice nectar softdrink vegjuice water tea","nuts peanut","poultry redmeat organ","leanfish fattyfish","plantmilk ersatz soy coconut oats","butter margarine","coffee coffeemilk","processedmeat readymeal"].map(x=>new Set(x.split(" ")));
+const R_WHOLE=new Set("vegjuice juice goodfat peanut organ fattyfish leanfish poultry redmeat protdairy kefir egg avocado nuts legume fermentedveg sweetpotato potato oats rice pseudograin wholewheat driedfruit berries banana vitc fruit skinveg veg honey mixedmeal".split(" "));
+const R_PROCD=new Set("alcohol softdrink nectar ersatz proteinbar ricecake sugar sweets cereal chips fastfood readymeal sauce margarine processedmeat".split(" "));
+function rKatOk(k,n){ const {kc,pr,cb,fa,su,fi}=n;
+  if(["fruit","berries","vitc","banana"].includes(k)) return su<=22&&fa<=3&&pr<=2.5&&kc<=115;
+  if(["veg","skinveg","fermentedveg"].includes(k)) return kc<=250&&cb<=20&&su<=12;
+  if(["poultry","redmeat","leanfish","organ"].includes(k)) return pr>=12&&cb<=4;
+  switch(k){
+    case "fattyfish": return pr>=10&&cb<=5; case "egg": return pr>=8&&cb<=4&&kc<=400; case "legume": return cb+fi>=5&&fa<=16&&su<=10&&pr>=3&&kc<=420;
+    case "nuts": case "peanut": return fa>=35&&kc>=480&&su<=12; case "goodfat": case "seedoil": return fa>=80; case "butter": return fa>=35&&cb<=4; case "margarine": return fa>=20;
+    case "cheese": return pr>=3&&cb<=12&&kc>=50; case "protdairy": return pr>=6&&su<=15&&kc<=170; case "kefir": return pr>=2&&su<=9&&kc<=110; case "dairy": return kc<=450&&cb<=60;
+    case "water": return kc<=2&&cb<=0.5; case "tea": case "coffee": return kc<=5||su<=4&&kc<=420; case "coffeemilk": return su<=70;
+    case "honey": return su>=55; case "oats": return su<=8&&(kc>=300||kc<=130); case "rice": case "refined": case "wholewheat": case "pseudograin": return cb>=8&&su<=13;
+    case "potato": case "sweetpotato": return fa<=4&&kc<=130; case "driedfruit": return cb>=40&&su>=20&&fa<=6; case "darkchoc": return su<=32&&fa>=28||su<=3&&fa>=8;
+    case "juice": case "nectar": return kc<=85&&su<=18&&pr<2.5&&fa<=1.5; case "vegjuice": return kc<=50&&su<=10&&fa<=1.5; case "softdrink": case "alcohol": return pr<=4&&fa<=3; case "coconut": return fa>=1; case "plantmilk": return kc<=100;
+    case "whey": return pr>=40||pr>=5&&kc<=120; case "soy": return pr>=3; case "avocado": return fa>=8; case "ricecake": return cb>=50; case "mixedmeal": return kc<=350; case "proteinbar": return pr>=8; case "sugar": return su>=25||kc<=60;
+    case "sweets": return cb>=4; case "cereal": case "chips": return kc>=300; }
+  return true; }
+function rKat(k,cat,nut,heavy,h){
+  const a0=cat&&cat.id;
+  if(!R_BYID[k]) return cat;
+  if(!cat&&["poultry","leanfish","fattyfish"].includes(k)&&nut.cb>=8&&nut.pr>=6) return R_BYID.fastfood;   // paniert
+  if(["poultry","redmeat"].includes(k)&&nut.sa>=1.4&&(!cat||cat.id===k)) k="processedmeat";                // so viel Salz: gepökelt oder gewürzt, kein frisches Fleisch
+  if(!cat&&k==="sweets"&&nut.kc<200&&nut.pr>=6) return R_BYID.proteinbar;                                  // Protein-Pudding & Co.
+  // Skyr, Quark, Joghurt stehen oft auch unter „Desserts“: Der Name gilt. Nur Pudding & Co. bleiben Dessert.
+  if(k==="sweets"&&["protdairy","kefir","dairy"].includes(a0)&&!(a0==="dairy"&&nut.su>=12)) return /(pudding|dessert|mousse|budino|flan|natilla)/.test(h||"")&&nut.pr>=6?R_BYID.proteinbar:cat;
+  if(a0==="processedmeat"&&["poultry","redmeat","leanfish","fattyfish"].includes(k)) return cat;   // Name sagt Wurst oder Schinken
+  if(!rKatOk(k,nut)) return cat;
+  const K=R_BYID[k];
+  const dish=x=>x.id==="mixedmeal"&&heavy?R_BYID.readymeal:x, a=cat&&cat.id;
+  if(!cat) return dish(K);
+  if(a===k) return cat;
+  if(k==="cheese"&&a==="dairy"&&nut.kc>=90&&nut.su<=7||k==="darkchoc"&&a==="sweets"||k==="wholewheat"&&a==="refined"&&nut.fi>=5||k==="protdairy"&&a==="dairy"&&nut.pr>=8) return K;   // hier ist die Kategorie genauer
+  if(R_FAM.some(f=>f.has(a)&&f.has(k))) return cat;
+  if(R_WHOLE.has(k)&&R_PROCD.has(a)&&heavy) return cat;
+  return dish(K); }
 const R_CLS=new Map();
 function rClassify(item){
-  const k=[item.name,item.brand,item.kcal,item.protein,item.carbs,item.fat,item.sugar,item.fiber,item.salt,item.nova,item.processed?1:0,item.code].map(v=>v==null?"":String(v)).join("\u0001");
+  const k=[item.name,item.brand,item.kcal,item.protein,item.carbs,item.fat,item.sugar,item.fiber,item.salt,item.nova,item.processed?1:0,item.code,item.kat].map(v=>v==null?"":String(v)).join("\u0001");
   let r=R_CLS.get(k); if(r) return r;
   r=rClassify0(item); if(item.src==="bls") r=rBls(item,r); if(R_CLS.size>20000) R_CLS.clear(); R_CLS.set(k,r); return r;
 }
@@ -655,6 +694,7 @@ function rClassify0(item){
     if(pc==="RETRY"){ if(["fruit","berries","vitc","banana","veg","skinveg"].includes(cat.id)&&nut.kc<70&&R_DRINKW.test(rNoJuice(h))) drinkLike=true; skip.add(cat.id); cat=foodCat(item,skip); continue; }
     cat=pc; break;
   }
+  if(item.kat) cat=rKat(item.kat,cat,nut,heavy,h);
   // „Wasser“ mit Süßstoff (Sirup ohne Zucker, Zero, Getränkepulver) ist wie Limo Zero, nicht wie pures Wasser
   if(cat&&cat.id==="water"&&nut.kc<=15&&R_SWEETENED.test(hk)) cat=R_BYID.softdrink;
   // Mineralwasser ohne das Wort „Wasser“ (… Quelle, Brunnen, Naturell, Medium): keine Nährwerte, kein Geschmack
@@ -685,7 +725,7 @@ function rClassify0(item){
   if(!cat){
     const {kc,pr,cb,fa,su}=nut;
     if(sa>=30) cat=R_BYID.spice;                 // Salz & Würzsalz
-    else if(fa>=85) cat=R_BYID.seedoil;
+    else if(fa>=85&&item.kat!=="?") cat=R_BYID.seedoil;
     else if(su>=25&&kc>=300) cat=R_BYID.sweets;
     // Fettes Knabberzeug (Röstzwiebeln, Cracker, Kekse): ohne harte Carb-/Zucker-Kante, sonst springt der Wert (8 ↔ 37)
     else if(kc>=430&&fa>=18&&cb>=25&&pr<14) cat=R_BYID[su>=15||/(schoko|chocolat|chocolate|cioccolat|kakao|cacao|praline|nougat|vollmilch)/.test(h)?"sweets":"chips"];
@@ -848,7 +888,7 @@ function rImplausible(item){
   let id=null; try{ const C=rClassify(item); id=C.cat&&C.cat.id; }catch(e){}
   if(k===0&&p===0&&c===0&&f===0) return !id||["water","softdrink","tea","coffee","spice","sugar","alcohol","sauce","broth"].includes(id)||/(gemahlen|ground|pulver|powder|granuliert|rosenscharf|edelsuss|hot sauce|chili sauce|picante|bouillon|bruhe|fenchel)/.test(h)||R_ZERO_OK.test(h)?[]:["zero"];
   if(p+c+f>102||su!=null&&su>c+1||sat!=null&&sat>f+1||sa!=null&&sa>100) out.push("amount");
-  const calc=4*p+4*c+9*f+2*fi, alc=R_ALC.test(h)&&!/(alkoholfrei|alcohol free|sans alcool|analcol|0,0|0\.0)/.test(h);
+  const calc=4*p+4*c+9*f+(item.fibIn?0:2*fi), alc=R_ALC.test(h)&&!/(alkoholfrei|alcohol free|sans alcool|analcol|0,0|0\.0)/.test(h);
   const sweet=/(erythrit|stevia|sussstoff|sweetener|edulcorant|sucralose|allulose|xylit|birkenzucker|sukrin|aspartam|zuckerersatz)/.test(h);
   if(!alc&&!sweet&&!["coffee","tea"].includes(id)&&!/(extrakt|extract|essenz)/.test(h)){
     const near=Math.abs(k-calc)<=Math.max(40,0.25*Math.max(k,calc));
@@ -904,6 +944,8 @@ function scoreFoodNow(item,goal){
   if(impl.length) return {score:null,noScore:true,missing:[],implaus:impl,good:[],bad:[],notes:[],perso:[],reasons:[]};
   const miss=rMissing(item);
   if(miss.length) return {score:null,noScore:true,missing:miss,good:[],bad:[],notes:[],perso:[],reasons:[]};
+  // Produkt aus einem anderen Land, Name und Kategorie sagen nichts Sicheres: nicht raten (z. B. könnte reines Öl Oliven- oder Sonnenblumenöl sein)
+  if(item.kat&&!rPureSup(item)&&!rClassify(item).cat) return {score:null,noScore:true,unkind:true,missing:[],good:[],bad:[],notes:[],perso:[],reasons:[]};
   const out=scoreFood1(item,goal);
   // Niedrige Zahl immer mit Grund (z. B. Dinkelwaffel mit 12 g Protein: „Kaum Protein“ passt nicht, „gepufft“ schon)
   if(out.score!=null&&out.score<50&&!(out.bad||[]).length&&item.type!=="sup"){ const c=rClassify(item).cat, w=((c&&c.x)||[]).find(t=>t&&!/^[~%]|protein/i.test(t)); if(w) out.bad=[w]; }

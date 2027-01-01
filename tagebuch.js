@@ -119,7 +119,7 @@ function formDraft(){ const d={}; FORM_IDS.forEach(id=>{ const el=document.getEl
 function fdv(id,fallback){ const v=(ui.fDraft||{})[id]; return esc(v!=null?v:(fallback||"")); }
 function customFields(){
   const f=(id,l,mode)=>`<div class="field"><label for="${id}">${l}</label><input id="${id}" inputmode="${mode||"decimal"}" autocomplete="off" value="${fdv(id)}"></div>`;
-  return f("c-kcal","kcal / 100 g")+f("c-p","Protein / 100 g")+f("c-c","Kohlenhydrate / 100 g")+f("c-s","davon Zucker / 100 g (freiwillig)")+f("c-f","Fett / 100 g")+f("c-sa","Salz / 100 g (freiwillig)")
+  return packBtn("c")+f("c-kcal","kcal / 100 g")+f("c-p","Protein / 100 g")+f("c-c","Kohlenhydrate / 100 g")+f("c-s","davon Zucker / 100 g (freiwillig)")+f("c-f","Fett / 100 g")+f("c-sa","Salz / 100 g (freiwillig)")
     +`<p class="sub">Werte von der Packung. Ohne Zucker und Salz gibt es keinen Score.</p>`
     +`<div class="field"><label for="c-g">Gegessene Menge (g)</label><input id="c-g" inputmode="decimal" autocomplete="off" value="${fdv("c-g","100")}"></div>`;
 }
@@ -149,7 +149,7 @@ function implCard(it,sc){
   return `<div class="fcard fhint"><b class="fcard-t">Werte prüfen</b>
     <p class="sub">Hier stimmt offensichtlich etwas nicht. Deshalb gibt es keinen Score, und das Produkt lässt sich erst eintragen, wenn die Werte geprüft sind.</p>
     <ul class="fpc">${rImplTxt(sc.implaus).map(x=>`<li class="c">${esc(x)}</li>`).join("")}</ul>
-    ${open?`<div class="ffill">${f("fx-k","Kalorien (kcal)",d.k!=null?d.k:v(it.kcal))}${f("fx-p","Eiweiß (g)",d.p!=null?d.p:v(it.protein))}${f("fx-c","Kohlenhydrate (g)",d.c!=null?d.c:v(it.carbs))}${f("fx-s","davon Zucker (g)",d.s!=null?d.s:v(it.sugar))}${f("fx-f","Fett (g)",d.f!=null?d.f:v(it.fat))}${f("fx-sa","Salz (g)",d.sa!=null?d.sa:v(it.salt))}
+    ${open?`<div class="ffill">${packBtn("fx")}${f("fx-k","Kalorien (kcal)",d.k!=null?d.k:v(it.kcal))}${f("fx-p","Eiweiß (g)",d.p!=null?d.p:v(it.protein))}${f("fx-c","Kohlenhydrate (g)",d.c!=null?d.c:v(it.carbs))}${f("fx-s","davon Zucker (g)",d.s!=null?d.s:v(it.sugar))}${f("fx-f","Fett (g)",d.f!=null?d.f:v(it.fat))}${f("fx-sa","Salz (g)",d.sa!=null?d.sa:v(it.salt))}
       <p class="sub">Nur eintragen, was auf der Packung steht (pro ${per}).</p>
       <button class="pill primary w-full" data-act="fix-save" data-id="${esc(it.id)}">Speichern</button></div>`
     :`<button class="pill primary w-full ffill-btn" data-act="fix-open" data-id="${esc(it.id)}">Werte von der Packung eintragen</button>
@@ -206,7 +206,7 @@ function foodSheet(it,sc){
     ${ui.editUid?slotSeg():""}
     <div class="fhead"><span class="femo">${esc(it.emoji||"🍽️")}</span><div class="grow"><h2>${esc(it.name)}</h2>${it.brand?`<div class="sub">${esc(it.brand)}</div>`:""}</div></div>
     ${rateRing(sc.score,(sc.implaus||[]).length?"Werte unstimmig":"")}
-    ${(sc.implaus||[]).length?implCard(it,sc):sc.noScore?`<div class="fcard fhint"><b class="fcard-t">Kein Score</b><p class="sub">${esc(sc.missing.join(" und "))} ${sc.missing.length>1?"fehlen":"fehlt"} ${it.src==="off"?"in der Datenbank":"in deinen Angaben"}. Wir schätzen nichts, deshalb gibt es hier keine Bewertung.</p>${it.src==="off"||it.type==="custom"&&!it.hidden?fillForm(it,sc):""}</div>`:`<div class="fcard"><div class="fcard-h"><b>Deine Ziele</b><span class="sub">${esc(persoTags().slice(1,3).join(" · "))}</span></div>
+    ${(sc.implaus||[]).length?implCard(it,sc):sc.noScore?`<div class="fcard fhint"><b class="fcard-t">Kein Score</b><p class="sub">${sc.unkind?"Die App erkennt nicht sicher, was das für ein Lebensmittel ist. Wir raten nicht, deshalb gibt es hier keine Bewertung. Die Nährwerte kannst du trotzdem eintragen.":`${esc(sc.missing.join(" und "))} ${sc.missing.length>1?"fehlen":"fehlt"} ${it.src==="off"?"in der Datenbank":"in deinen Angaben"}. Wir schätzen nichts, deshalb gibt es hier keine Bewertung.`}</p>${sc.unkind?"":it.src==="off"||it.type==="custom"&&!it.hidden?fillForm(it,sc):""}</div>`:`<div class="fcard"><div class="fcard-h"><b>Deine Ziele</b><span class="sub">${esc(persoTags().slice(1,3).join(" · "))}</span></div>
       ${order.map(id=>{ const v=all[id]; return `<div class="fgoal ${id===main?"main":""}"><span>${GOAL_SHORT[id]}</span><i class="${qClass(v)}"><u style="width:${v}%"></u></i><b class="${qClass(v)}">${v}</b></div>`; }).join("")}
     </div>`}
     ${(sc.good||[]).length?`<div class="fcard"><b class="fcard-t">Stärken</b><ul class="fpc">${list(sc.good,"p")}</ul></div>`:""}
@@ -223,7 +223,7 @@ function foodSheet(it,sc){
       <div class="ftable" id="ftable">${fTable(it,g)}</div>
     </div>
     ${micCard(it)}
-    <p class="sub fnote">${src}${it.fill&&Object.keys(it.fill).length?" · "+(it.fill.sugar!=null&&it.fill.salt!=null?"Zucker und Salz von dir ergänzt":it.fill.sugar!=null?"Zucker von dir ergänzt":"Salz von dir ergänzt"):""}${(sc.unknown||[]).length?" · Keine Angabe: "+sc.unknown.join(", "):""}</p>
+    <p class="sub fnote">${src}${it.src==="off"&&(it.fix||it.ok)&&!(sc.implaus||[]).length?" · mit der Packung geprüft":""}${it.fill&&Object.keys(it.fill).length?" · "+(it.fill.sugar!=null&&it.fill.salt!=null?"Zucker und Salz von dir ergänzt":it.fill.sugar!=null?"Zucker von dir ergänzt":"Salz von dir ergänzt"):""}${(sc.unknown||[]).length?" · Keine Angabe: "+sc.unknown.join(", "):""}</p>
     ${sc.warn&&!(sc.implaus||[]).length?`<p class="sub fnote">⚠️ Kalorien und Makros passen hier nicht ganz zusammen. Bitte mit der Packung vergleichen.</p>`:""}
     ${(()=>{ const d=typeof rDupKcal==="function"&&!(sc.implaus||[]).length&&!it.ok?rDupKcal(it):null; return d?`<p class="sub fnote">ℹ️ Dieses Produkt steht auch mit anderen Werten in der Datenbank${showKcal()?` (${[...new Set(d)].slice(0,2).join(" bzw. ")} kcal)`:""}. Bitte kurz mit der Packung vergleichen.</p>`:""; })()}
     <div class="amt ${ui.amtOpen?"open":""}" ${ui.amtOpen?`data-once="amt"`:""}>

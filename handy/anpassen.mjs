@@ -15,7 +15,7 @@ if(process.argv[2]==="android"){
   edit(P("android/app/src/main/res/values/strings.xml"),s=>s.replace("</resources>",`    <string name="health_connect_privacy_policy_url">${WEB}datenschutz.html</string>\n</resources>`));
   icons("android");
 } else {
-  const T={ NSCameraUsageDescription:"Die Kamera scannt Barcodes und macht deine Fortschrittsfotos. Bilder bleiben auf dem Gerät.",
+  const T={ NSCameraUsageDescription:"Die Kamera scannt Barcodes, liest Nährwerttabellen und macht deine Fortschrittsfotos. Bilder bleiben auf dem Gerät.",
     NSPhotoLibraryUsageDescription:"Damit du Fortschrittsfotos aus deiner Mediathek wählen kannst. Sie bleiben auf dem Gerät.",
     NSHealthShareUsageDescription:`${name} liest Schritte, Schlaf und Gewicht, um sie in deinem Verlauf zu zeigen. Die Daten bleiben auf dem Gerät.`,
     NSHealthUpdateUsageDescription:`${name} schreibt nichts in Apple Health.` };

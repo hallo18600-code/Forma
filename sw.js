@@ -1,8 +1,8 @@
 // Life Maxxing – Service Worker: macht die App offline nutzbar.
 // C = App-Dateien (Version bei jeder Änderung an index.html/JS hochzählen).
 // D = Produktdatenbank (bleibt über App-Updates erhalten, wird im Hintergrund aktualisiert).
-const C="forma-v190", D="forma-data",
-  A=["./","index.html","styles.css","data.js","bls-basis.js","bls.json","foods-search.js","portionen.js","texterkennung.js","scanner.js","vorschlaege.js","rezepte.js","essensplan.js","bedarf.js","erinnerungen.js","tagesscore.js","hautcheck.js","fotos.js","tagebuch.js","coach.js","onboarding.js","training.js","verlauf.js","rueckblick.js","wrapped.js","profil.js","figur.js","uebungen.js","gymimport.js","bewertung.js","alternativen.js","recht.js","gesundheit.js","i18n.js","app.js","manifest.webmanifest","impressum.html","datenschutz.html","vendor/zxing.min.js","i18n/en.js","i18n/fr.js","i18n/es.js","i18n/it.js","i18n/nl.js","icon.svg","icon-192.png","icon-512.png","apple-touch-icon.png"];
+const C="forma-v191", D="forma-data",
+  A=["./","index.html","styles.css","data.js","bls-basis.js","bls.json","laender.js","foods-search.js","portionen.js","texterkennung.js","scanner.js","packung.js","vorschlaege.js","rezepte.js","essensplan.js","bedarf.js","erinnerungen.js","tagesscore.js","hautcheck.js","fotos.js","tagebuch.js","coach.js","onboarding.js","training.js","verlauf.js","rueckblick.js","wrapped.js","profil.js","figur.js","uebungen.js","gymimport.js","bewertung.js","alternativen.js","recht.js","gesundheit.js","i18n.js","app.js","manifest.webmanifest","impressum.html","datenschutz.html","vendor/zxing.min.js","i18n/en.js","i18n/fr.js","i18n/es.js","i18n/it.js","i18n/nl.js","icon.svg","icon-192.png","icon-512.png","apple-touch-icon.png"];
 // cache:"reload": beim Einrichten immer die frischen Dateien vom Server holen (nicht aus dem Browser-Zwischenspeicher)
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(A.map(a=>new Request(a,{cache:"reload"})))).then(()=>self.skipWaiting()));});
 // App-Dateien dieser Version: sofort aus dem Speicher (schneller Start, auch bei schlechtem Empfang).
@@ -17,8 +17,8 @@ self.addEventListener("fetch",e=>{
   const u=new URL(e.request.url);
   if(e.request.method!=="GET"||u.hostname.endsWith("openfoodfacts.org")) return;
   if(u.pathname.includes("/studio/")) return;   // Slide-Studio (Marketing) gehört nicht in den App-Speicher
-  // Produktdatenbank: sofort aus dem Speicher, im Hintergrund auffrischen
-  if(u.origin===location.origin&&u.pathname.endsWith("/foods.json")){
+  // Produktdatenbank (Deutschland: foods.json, andere Länder: laender/…): sofort aus dem Speicher, im Hintergrund auffrischen
+  if(u.origin===location.origin&&/\/(foods|laender\/[a-z]+)\.json$/.test(u.pathname)){
     e.respondWith(caches.open(D).then(c=>c.match(e.request).then(h=>{
       const tag=x=>x&&(x.headers.get("etag")||x.headers.get("last-modified"));
       // Unverändert? Dann die 9 MB nicht bei jedem Start neu auf das Handy schreiben

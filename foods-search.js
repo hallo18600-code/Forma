@@ -5,35 +5,79 @@ const BC_ICON=`<svg width="34" height="34" viewBox="0 0 34 34"><g fill="currentC
 const FOODDB={rows:[],nm:[],lc:[],by:new Map(),ok:false};
 // Große Datei in Häppchen lesen und aufbereiten: zwischendurch darf das Handy zeichnen und auf Tippen reagieren.
 // Am Stück gelesen (JSON.parse über 9 MB) stand die App auf einfachen Handys beim Start etwa eine Sekunde still.
-async function jsonRows(t,each){
+async function jsonRows(t,each,file){
   // Abgebrochener Download (schlechtes Netz): nicht still mit einer halben Datenbank weiterarbeiten, gespeicherte Kopie weg, nächster Start lädt neu
-  if(!/\]\s*\}\s*$/.test(t.slice(-40))){ if(window.caches) caches.open("forma-data").then(c=>c.delete("foods.json")).catch(()=>{}); throw new Error("unvollständig"); }
+  if(!/\]\s*\}\s*$/.test(t.slice(-40))){ if(window.caches&&file) caches.open("forma-data").then(c=>c.delete(file)).catch(()=>{}); throw new Error("unvollständig"); }
   let a=t.indexOf('"rows":['), n=0; const z=t.lastIndexOf("]");
   try{ if(a<0) throw 0; a+=8;
     while(a<z){ let e=a+250000<z?t.indexOf('],["',a+250000):-1; e=e<0?z:e+1; const L=JSON.parse("["+t.slice(a,e)+"]"); each(L); n+=L.length; a=e+1; await new Promise(r=>setTimeout(r,0)); }
   }catch(e){ if(n) throw e; each(JSON.parse(t).rows||[]); }   // andere Schreibweise der Datei: am Stück lesen
 }
+// ---------- Land: welche Produktliste passt? (Tabelle LAENDER in laender.js) ----------
+// Erkannt an der Zeitzone des Handys, ohne Standort-Abfrage. Wird einmal gemerkt (sonst wechselt die Liste im Urlaub) und ist im Profil änderbar.
+// "welt" = Land ohne eigene Liste.
+function landGuess(){
+  let z=""; try{ z=Intl.DateTimeFormat().resolvedOptions().timeZone||""; }catch(e){}
+  for(const k of Object.keys(LAENDER)) if(LAENDER[k].z.split(" ").some(x=>x.endsWith("/*")?z.startsWith(x.slice(0,-1)):x===z)) return k;
+  // Zeitzone unbekannt oder UTC: Land aus der Spracheinstellung („pt-BR“)
+  if(!z||/^(UTC|GMT|Etc\/)/.test(z)){ const l=(navigator.languages&&navigator.languages[0])||navigator.language||"", r=(l.match(/-([A-Za-z]{2})\b/)||[])[1]; if(r&&LAENDER[r.toLowerCase()]) return r.toLowerCase(); if(/^de\b/i.test(l)) return "de"; }
+  return "welt";
+}
+function landOk(k){ return k==="welt"||Object.prototype.hasOwnProperty.call(LAENDER,k); }
+function land(){
+  const p=state.profile; if(landOk(p.land)) return p.land;
+  let k=landGuess();
+  // Wer die App schon auf Deutsch nutzt, behält die deutsche Liste (z. B. gerade im Urlaub beim Update)
+  if(state.onboarded&&LANG==="de"&&!["at","ch"].includes(k)) k="de";
+  if(state.onboarded){ p.land=k; save(); }
+  return k;
+}
+function landName(k){ if(k==="welt") return T("Anderes Land"); try{ return new Intl.DisplayNames([LOC],{type:"region"}).of(k.toUpperCase()); }catch(e){ return k.toUpperCase(); } }
+// Dateien eines Landes: eigene Liste, bei kleinen Ländern die der Nachbarn dazu, am Ende weltweit bekannte Produkte
+const LAND_MIN=30000;
+const landFile=k=>k==="de"?"foods.json":"laender/"+k+".json";
+function landFiles(k){ return k==="de"?["foods.json"]:k==="welt"?["laender/welt.json"]:[k,...LAENDER[k].n.split(" ").filter(Boolean)].map(landFile).concat("laender/top.json"); }
+let dbRun=0;
 async function loadFoodDb(){
   if(!webOk()) return;
-  try{ const r=await fetch("foods.json"); if(!r.ok) return;
-    // Erster Besuch (noch ohne Service Worker): Datei gleich für offline speichern, sonst fehlt sie beim ersten Offline-Start
-    if(window.caches&&!(navigator.serviceWorker&&navigator.serviceWorker.controller)){ const cp=r.clone(); caches.open("forma-data").then(c=>c.put("foods.json",cp)).catch(()=>{}); }
-    // Fehlen Protein, Kohlenhydrate oder Fett, müsste die App 0 g anzeigen – solche Zeilen fliegen raus (auch aus einer alten gespeicherten Datei)
-    const rows=[], nm=[], lc=[], bn=new Map(), by=new Map();
-    await jsonRows(await r.text(),L=>{ for(const x of L){ if(!x||x[3]==null||x[4]==null||x[5]==null||x[6]==null) continue;
-      const n=NORM(x[1]).replace(/'/g,""); let b=bn.get(x[2]); if(b===undefined){ b=NORM(x[2]||"").replace(/'/g,""); bn.set(x[2],b); }
-      by.set(x[0],rows.length); rows.push(x); nm.push(n); lc.push(n+" "+b); } });
-    Object.assign(FOODDB,{rows,nm,lc,by,ok:rows.length>0}); dbLast=null;
-    if(!FOODDB.ok) return;
-    dbRefresh();
-    // Tippt jemand gerade (Suche, Name, Text)? Dann nur die Trefferliste auffrischen, sonst geht die Tastatur zu.
-    const a=document.activeElement;
-    if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)){
-      const box=document.getElementById("scan-results"); if(box) box.innerHTML=scanResults();
-      if(a.id==="ai-text"&&typeof aiTyped==="function") aiTyped(a.value);
-    } else render();
-  }catch(e){}
+  const run=++dbRun, files=landFiles(land()), rows=[], nm=[], lc=[], bn=new Map(), by=new Map(), used=[]; let own=0;
+  for(const file of files){
+    if(file!==files[0]&&file!=="laender/top.json"&&rows.length>=LAND_MIN) continue;   // Nachbarn nur, solange die Auswahl klein ist
+    try{ const r=await fetch(file); if(!r.ok) continue;
+      // Erster Besuch (noch ohne Service Worker): Datei gleich für offline speichern, sonst fehlt sie beim ersten Offline-Start
+      if(window.caches&&!(navigator.serviceWorker&&navigator.serviceWorker.controller)){ const cp=r.clone(); caches.open("forma-data").then(c=>c.put(file,cp)).catch(()=>{}); }
+      // Fehlen Protein, Kohlenhydrate oder Fett, müsste die App 0 g anzeigen – solche Zeilen fliegen raus (auch aus einer alten gespeicherten Datei)
+      await jsonRows(await r.text(),L=>{ if(run!==dbRun) throw new Error("anderes Land"); for(const x of L){ if(!x||x[3]==null||x[4]==null||x[5]==null||x[6]==null||by.has(x[0])) continue;
+        const n=NORM(x[1]).replace(/'/g,""); let b=bn.get(x[2]); if(b===undefined){ b=NORM(x[2]||"").replace(/'/g,""); bn.set(x[2],b); }
+        by.set(x[0],rows.length); rows.push(x); nm.push(n); lc.push(n+" "+b); } },file);
+      used.push(file); if(file===files[0]) own=rows.length;
+    }catch(e){}
+    if(run!==dbRun) return;   // inzwischen anderes Land gewählt
+  }
+  if(!rows.length) return;
+  Object.assign(FOODDB,{rows,nm,lc,by,ok:true,own}); dbLast=null; if(typeof R_DUP!=="undefined") R_DUP=null;
+  // Listen eines früher gewählten Landes löschen (nur wenn alles Neue da ist)
+  if(window.caches&&own) caches.open("forma-data").then(async c=>{ for(const q of await c.keys()){ const f=(q.url.match(/(laender\/[a-z]+\.json|foods\.json)$/)||[])[1]; if(f&&!files.includes(f)) await c.delete(q); } }).catch(()=>{});
+  dbRefresh();
+  // Tippt jemand gerade (Suche, Name, Text)? Dann nur die Trefferliste auffrischen, sonst geht die Tastatur zu.
+  const a=document.activeElement;
+  if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)){
+    const box=document.getElementById("scan-results"); if(box) box.innerHTML=scanResults();
+    if(a.id==="ai-text"&&typeof aiTyped==="function") aiTyped(a.value);
+  } else render();
 }
+function landSet(k){ if(!landOk(k)) return; state.profile.land=k; save(); Object.assign(FOODDB,{rows:[],nm:[],lc:[],by:new Map(),ok:false}); dbLast=null; loadFoodDb(); }
+// Art aus der Kategorie bei Open Food Facts (gleich wie art() in build_foods.py): die genaueste bekannte Kategorie zählt
+let OFF_ART=null;
+function offArt(tags){
+  if(!Array.isArray(tags)) return null;
+  if(!OFF_ART){ OFF_ART=new Map(); Object.keys(OFF_KAT).forEach(a=>OFF_KAT[a].split(" ").forEach(t=>OFF_ART.set(t.includes(":")?t:"en:"+t,a))); }
+  if(tags.includes("en:protein-powders")) return "whey"; if(tags.includes("en:protein-bars")) return "proteinbar";
+  if(["en:dietary-supplements","en:baby-foods","en:baby-milks","en:bodybuilding-supplements","en:food-additives"].some(t=>tags.includes(t))) return null;
+  for(let i=tags.length-1;i>=0;i--) if(OFF_ART.has(tags[i])) return OFF_ART.get(tags[i]);
+  return null;
+}
+const OFF_AL={"en:milk":"m","en:gluten":"g","en:nuts":"n","en:peanuts":"n","en:eggs":"e","en:fish":"f","en:crustaceans":"f","en:molluscs":"f"};
 // ---------- Bundeslebensmittelschlüssel (bls.json, gebaut mit tools/build_bls.py): ca. 6.300 Grundnahrungsmittel und Gerichte ----------
 const BLSDB={rows:[],nm:[],by:new Map(),ok:false};
 async function loadBls(){
@@ -75,10 +119,11 @@ function blsSearch(q,limit){
     out.push([sc,i]); }
   return out.sort((a,b)=>b[0]-a[0]||a[1]-b[1]).slice(0,limit||8).map(x=>blsItem(BLSDB.rows[x[1]]));
 }
-function dbItem(x){ const it={id:"db-"+x[0],type:"custom",src:"off",name:x[1],brand:x[2]||"",emoji:"📦",kcal:Math.round(x[3]),protein:x[4]||0,carbs:x[5]||0,fat:x[6]||0,sugar:x[7]??undefined,fiber:x[8]??undefined,salt:x[9]??undefined,sat:x[10]??undefined,processed:(x[11]||0)>=4,nova:x[11]>0?x[11]:undefined,warn:x[12]&1?1:undefined,liquid:x[12]&2?true:x[12]&4?false:undefined,bc:x[0]};
+function dbItem(x){ const it={id:"db-"+x[0],type:"custom",src:"off",name:x[1],brand:x[2]||"",emoji:"📦",kcal:Math.round(x[3]),protein:x[4]||0,carbs:x[5]||0,fat:x[6]||0,sugar:x[7]??undefined,fiber:x[8]??undefined,salt:x[9]??undefined,sat:x[10]??undefined,processed:(x[11]||0)>=4,nova:x[11]>0?x[11]:undefined,warn:x[12]&1?1:undefined,liquid:x[12]&2?true:x[12]&4?false:undefined,fibIn:x[12]&8?1:undefined,kat:x[13]||undefined,al:x[14]||undefined,bc:x[0]};
   if(typeof supEmoji==="function") it.emoji=supEmoji(it)||catEmoji(it)||"📦";
   return it; }
-// Spalte 12 (Bits, siehe build_foods.py): 1 = Kalorien passen nicht zu den Makros, 2 = Packung in ml, 4 = Packung in g
+// Spalte 12 (Bits, siehe build_foods.py): 1 = Kalorien passen nicht zu den Makros, 2 = Packung in ml, 4 = Packung in g, 8 = Ballaststoffe in den Kohlenhydraten enthalten
+// Spalte 13 und 14 (nur laender/): Art nach Kategorie („?“ = unbekannt), Allergene laut Packung
 // „Kelloggs“ = „Kellogg's“, „gut und günstig“ = „GUT&GÜNSTIG“: Apostroph und „und“/„&“ zählen beim Suchen nicht
 function qTokens(q){ const t0=NORM(q).replace(/'/g,"").split(/\s+/).filter(Boolean), t1=t0.filter(w=>!/^(und|&|\+)$/.test(w)); return (t1.length?t1:t0).map(w=>w.length>=7?w.replace(/(en|n|e|s)$/,""):w); }
 // Tippfehler-Toleranz für die Grundlebensmittel: „bannane“, „jogurt“, „kartofeln“, „hänchen“, „skir“ finden trotzdem.
@@ -210,7 +255,7 @@ function dbRefresh(){
     // Selbst von der Packung ergänzte Werte (Zucker, Salz) bleiben, solange die Datenbank dazu nichts hat
     if(c.fill){ for(const k of ["sugar","salt"]) if(c.fill[k]!=null){ if(f[k]==null) f[k]=k==="sugar"?Math.min(c.fill[k],+f.carbs||0):c.fill[k]; else { delete c.fill[k]; ch=true; } } if(!Object.keys(c.fill).length){ delete c.fill; ch=true; } }
     if(c.emoji==="📦"&&f.emoji&&f.emoji!=="📦"){ c.emoji=f.emoji; ch=true; }   // altes Kisten-Bild durch passendes ersetzen
-    for(const k of ["name","brand","kcal","protein","carbs","fat","sugar","fiber","salt","sat","nova","processed","warn","liquid"]) if(c[k]!==f[k]&&!(c[k]==null&&f[k]==null)){ if(f[k]==null) delete c[k]; else c[k]=f[k]; ch=true; } });
+    for(const k of ["name","brand","kcal","protein","carbs","fat","sugar","fiber","salt","sat","nova","processed","warn","liquid","fibIn","kat","al"]) if(c[k]!==f[k]&&!(c[k]==null&&f[k]==null)){ if(f[k]==null) delete c[k]; else c[k]=f[k]; ch=true; } });
   if(ch){ if(typeof SK_CAT!=="undefined") SK_CAT.clear(); save(); }
 }
 function ensureDb(id){ id=String(id);

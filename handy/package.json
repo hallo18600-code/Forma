@@ -3,7 +3,11 @@
   "private": true,
   "description": "Baut aus den Web-Dateien die iPhone- und Android-App (Capacitor). Anleitung: LIESMICH.md",
   "type": "module",
-  "scripts": { "web": "node web.mjs", "android": "node web.mjs && npx cap add android && node anpassen.mjs android && npx cap sync android", "ios": "node web.mjs && npx cap add ios && node anpassen.mjs ios && npx cap sync ios" },
+  "scripts": {
+    "web": "node web.mjs",
+    "android": "node web.mjs && npx cap add android && node anpassen.mjs android && npx cap sync android",
+    "ios": "node web.mjs && npx cap add ios && node anpassen.mjs ios && npx cap sync ios"
+  },
   "dependencies": {
     "@capacitor/android": "9.2.1",
     "@capacitor/core": "9.2.1",
@@ -11,7 +15,11 @@
     "@capacitor/ios": "9.2.1",
     "@capacitor/local-notifications": "9.0.1",
     "@capacitor/share": "9.0.3",
-    "@capgo/capacitor-health": "9.0.1"
+    "@capgo/capacitor-health": "9.0.1",
+    "@capgo/capacitor-ocr": "9.0.3"
   },
-  "devDependencies": { "@capacitor/assets": "4.0.0", "@capacitor/cli": "9.2.1" }
+  "devDependencies": {
+    "@capacitor/assets": "4.0.0",
+    "@capacitor/cli": "9.2.1"
+  }
 }
