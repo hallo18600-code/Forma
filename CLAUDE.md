@@ -38,6 +38,7 @@ Server im Projektordner starten: `python3 -m http.server 8766`, dann `export APP
 - Zuschnitt (`zuschnitt.js`): Alles, was sich nach Ernährung, Primal-Art und Tagesablauf richtet (Makros, Mahlzeiten, Startliste, „So isst du“), steht dort. Neue Funktion zu Essen: immer für Primal zuerst durchdenken (größte Zielgruppe).
 - Einkaufsliste (`einkauf.js`): gespeichert wird die gekaufte Menge je Zutat, nicht nur ein Haken. Neue Zutat, die man stückweise oder in Packungen kauft: in `EK_UNIT` eintragen.
 - Grundlebensmittel: Werte aus dem BLS mit `tools/bls_basis.py` erzeugen, `bls-basis.js` nie von Hand ändern.
+- Abstände nur aus `--s-*` (4-px-Raster): 8 in Gruppen, 12 zwischen Karten, 16 Innenrand, 24 vor Abschnitten. Text neben einem Symbol beginnt in jeder Karte bei 72 px (16 + 44 + 12). Karten haben oben und unten gleich viel Luft. Kleinste Schrift 12 px (11 px nur, wo der Platz sonst nicht reicht).
 - Alle Daten bleiben auf dem Gerät. Kein Server, kein Konto, kein Tracking.
 - Nur für Erwachsene. Keine medizinischen Versprechen, keine Arzneimittel-Empfehlungen.
 - Nährwerte nie erfinden oder schätzen. Fehlt Zucker oder Salz, gibt es keinen Score (Ausnahme: reine Supplements).

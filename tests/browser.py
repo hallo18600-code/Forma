@@ -24,6 +24,9 @@ VIEWS += [("plan-leer", "ui.dash=null;state.rz=null;openModal('rz-plan')"), ("li
 VIEWS += [("rezept", "ui.dash=null;openModal('rezepte');ui.rzSlot='dinner';openModal('rezept',rzList('dinner').L[0].r.id)")]
 VIEWS += [("live", "ui.dash=null;ui.modal=null;ui.workout={name:'T',t0:Date.now(),exercises:[{id:'bp',sets:[{kg:60,reps:6,done:true},{kg:60,reps:6,done:false}]},{id:'plank',sets:[{kg:0,reps:0,sec:30,done:false}]}]};addWarm(ui.workout.exercises[0]);ui.rest=60;render()"), ("uebungsmenue", "openModal('ex-menu',{d:null,e:0})"), ("tauschen", "ui.swap={d:null,e:0};openModal('ex-swap')"),
     ("planmenue", "ui.workout=null;ui.rest=0;ui.swap=null;ui.plan=JSON.parse(JSON.stringify(defaultRoutines()[0]));openModal('ex-menu',{d:0,e:1})"), ("kalender", "ui.plan=null;ui.modal=null;ui.dash='calendar';ui.cal='month';render()"), ("kalender-jahr", "ui.cal='year';render()"), ("nachtragen", "ui.cal='month';openModal('wo-day','2026-01-05')"), ("statistik", "ui.modal=null;ui.dash='stats';render()"), ("masse", "state.measures=[{date:todayIso(),waist:84}];ui.dash='measures';render()"), ("mass-aendern", "openModal('m-edit',todayIso())"), ("zieldatum", "ui.dash=null;state.profile.goalDate=todayIso();openModal('goaldate')")]
+# Design: Text neben einem Symbol beginnt in jeder Karte an derselben Linie (16 Rand + 44 Symbol + 12 Lücke = 72 px)
+KANTE = r"""()=>{ const F=[]; for(const e of document.querySelectorAll(".scroll .meal-row,.scroll .dsrow,.scroll .adnote,.scroll .tipcard")){ const t=e.querySelector(".grow b,.grow .meal-name"); if(!t||!e.querySelector(".bubble,.score,.rz-th,.tip-ico,.adnote-go>span")) continue;
+ const c=e.closest(".card")||e, x=t.getBoundingClientRect().left-c.getBoundingClientRect().left; if(Math.abs(x-72)>1) F.push("Text beginnt bei "+Math.round(x)+" statt 72 px: "+t.textContent.trim().slice(0,30)); } return F; }"""
 LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.stringify(state);
  const back=()=>{ state=normalize(JSON.parse(keep)); state.date=todayIso(); ui.modal=null; ui.dash=null; R_SC.clear(); };
  // Suche und Text: Alltagswörter der Primal-Zielgruppe
@@ -514,7 +517,8 @@ LOGIK = r"""async()=>{ const F=[], ok=(n,c)=>{ if(!c) F.push(n); }, keep=JSON.st
    for(const stil of ["Vegan","Vegetarisch","Whole Foods"]){ set({stil}); for(const b of bereiche) ok("Kein Tipp zur Ernährung: "+stil+" "+b,coachAdvice(b).items.some(t=>t.fix)); }
    set({stil:"Primal",art:"Animal-based",energie:"Tief nach dem Essen",gemuese:"Selten",bauch:"Oft",wasser:"Unter 1 Liter",trink:"Täglich",alk:"Mehrmals pro Woche"}); { const k=coachAdvice("gesundheit").items.map(t=>t.title).join("|"); ok("Softdrinks oder Alkohol fallen weg: "+k,/Softdrink/.test(k)&&/alkoholfrei/.test(k)); }
    state.coach.answers.schlaf={aufzeit:"6–7 Uhr",ein:"Dauert",auf:"Wechselt stark",kaffee:"Oft",stunden:"6–7",vorher:"Handy / Serie im Bett",morgen:"Gerädert"}; { const A=coachAdvice("schlaf").items, k=A.map(t=>t.title).join("|"); ok("Handy, Aufstehzeit oder „gerädert“ fallen weg: "+k,/Handy/.test(k)&&/Wochenende spätestens/.test(k)&&/gerädert/.test(JSON.stringify(A))&&/ins Bett/.test(A[0].title)); }
-   { const d=coachToday()[0]; ok("Tipp für heute ist nur eine Erinnerung: "+d.t,d.area&&!/eintragen/.test(d.t)); const D0=state.date, S=new Set(); for(let i=0;i<4;i++){ state.date=addDays(D0,-i); S.add(coachToday()[0].t); } ok("Tipp für heute wechselt nicht",S.size>1); }
+   { const D0=state.date, L=[]; for(let i=0;i<6;i++){ state.date=addDays(D0,-i); L.push(coachToday()[0]); } state.date=D0;   // mehrere Tage: der Trainings-Tipp ist reihum auch mal dran
+     ok("Tipp für heute ist nur eine Erinnerung: "+L.map(d=>d.t).join("|"),L.every(d=>!/eintragen/.test(d.t))&&L.filter(d=>d.area).length>=4); ok("Tipp für heute wechselt nicht",new Set(L.map(d=>d.t)).size>1); }
    back(); state.coach.answers={}; state.workouts=[]; state.profile.trainFreq="Gar nicht"; for(let i=1;i<15;i++) state.days[addDays(todayIso(),-i)].steps=11000; ok("Spazieren trotz 11.000 Schritten",!coachToday().some(x=>/spazieren/.test(x.t)));
    back(); state.coach.answers={}; for(let i=0;i<15;i++) state.days[addDays(todayIso(),-i)].sleep=5.8; { const h=areaSheet("schlaf"); ok("Eigene Schlafzahlen bei offenen Fragen versteckt",/5,8 h/.test(h)&&h.indexOf("5,8")<h.indexOf("coach-answer")&&!/\d+:\d\d ins Bett/.test(h)); }
    set({stil:"Primal",art:"Klassisch",meiden:["Nichts"],intol:[]}); ok("Routine-Blatt ohne Tipps bei offenen Fragen",/rs-item/.test(routineSheet("gesundheit"))&&/Noch \d+ Fragen offen/.test(routineSheet("gesundheit")));
@@ -552,6 +556,8 @@ def run():
                 for n, js in VIEWS:
                     g.evaluate("()=>{" + js + "}"); g.wait_for_timeout(350)
                     o = g.evaluate("()=>{const a=document.getElementById('app').getBoundingClientRect();const t=document.getElementById('app').innerText;return [document.documentElement.scrollWidth>innerWidth+1,/undefined|NaN|\\[object/.test(t)]}")
+                    if theme == "light" and n in ("heute", "coach", "verlauf", "profil"):
+                        for x in g.evaluate(KANTE): bad.append(f"{eng} {n}: {x}")
                     if o[0]: bad.append(f"{eng} {theme} {n}: breiter als der Bildschirm")
                     if o[1]: bad.append(f"{eng} {theme} {n}: undefined/NaN im Text")
                     if axe and eng == "chromium":
