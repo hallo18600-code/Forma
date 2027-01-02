@@ -10,7 +10,7 @@ if(process.argv[2]==="android"){
   // Das Health-Plugin meldet rund 45 Gesundheits-Berechtigungen an. Google erlaubt nur, was die App nutzt: Schritte, Schlaf, Gewicht (nur lesen).
   const mf=fs.readFileSync(P("node_modules/@capgo/capacitor-health/android/src/main/AndroidManifest.xml"),"utf8"), keep=["READ_STEPS","READ_SLEEP","READ_WEIGHT"];
   const raus=[...mf.matchAll(/android\.permission\.health\.(\w+)/g)].map(m=>m[1]).filter(x=>!keep.includes(x)).map(x=>"android.permission.health."+x).concat("android.permission.SCHEDULE_EXACT_ALARM");
-  edit(P("android/app/src/main/AndroidManifest.xml"),s=>s.replace("<manifest ",'<manifest xmlns:tools="http://schemas.android.com/tools" ').replace("</manifest>",
+  edit(P("android/app/src/main/AndroidManifest.xml"),s=>s.replace("<manifest ",'<manifest xmlns:tools="http://schemas.android.com/tools" ').replace("<activity",'<activity\n            android:screenOrientation="portrait"').replace("</manifest>",
     `    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n${raus.map(x=>`    <uses-permission android:name="${x}" tools:node="remove" />`).join("\n")}\n</manifest>`));
   edit(P("android/app/src/main/res/values/strings.xml"),s=>s.replace("</resources>",`    <string name="health_connect_privacy_policy_url">${WEB}datenschutz.html</string>\n</resources>`));
   icons("android");
@@ -19,6 +19,8 @@ if(process.argv[2]==="android"){
     NSPhotoLibraryUsageDescription:"Damit du Fortschrittsfotos aus deiner Mediathek wählen kannst. Sie bleiben auf dem Gerät.",
     NSHealthShareUsageDescription:`${name} liest Schritte, Schlaf und Gewicht, um sie in deinem Verlauf zu zeigen. Die Daten bleiben auf dem Gerät.`,
     NSHealthUpdateUsageDescription:`${name} schreibt nichts in Apple Health.` };
+  // Nur Hochformat (wie im Web-Manifest)
+  edit(P("ios/App/App/Info.plist"),s=>s.replace(/(<key>UISupportedInterfaceOrientations<\/key>\s*<array>)[\s\S]*?(<\/array>)/,"$1<string>UIInterfaceOrientationPortrait</string>$2"));
   edit(P("ios/App/App/Info.plist"),s=>s.replace(/<\/dict>\s*<\/plist>\s*$/,`${Object.entries(T).map(([k,v])=>`\t<key>${k}</key>\n\t<string>${v}</string>`).join("\n")}\n\t<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>\n\t<key>CFBundleLocalizations</key>\n\t<array>${["de","en","fr","es","it","nl"].map(l=>`<string>${l}</string>`).join("")}</array>\n</dict>\n</plist>\n`));
   // Apple verlangt eine Datenschutz-Datei: kein Tracking, keine Datensammlung, Grund für die Dateizugriffe der eigenen App
   fs.writeFileSync(P("ios/App/App/PrivacyInfo.xcprivacy"),`<?xml version="1.0" encoding="UTF-8"?>

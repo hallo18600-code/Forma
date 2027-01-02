@@ -13,3 +13,4 @@ adb logcat -d | grep -iE "Capacitor|chromium|AndroidRuntime" > bild/android-log.
 adb shell pidof $ID
 adb shell run-as $ID ls files | tee bild/dateien.txt
 ! grep -E "FATAL EXCEPTION|Uncaught|Refused to" bild/android-log.txt
+node android-test.mjs   # echte Bedienung: Zurück, Tastatur, Teilen, Erinnerungen, Kamera, große Schrift
