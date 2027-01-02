@@ -71,7 +71,7 @@ async function remPlanNative(){
           const at=new Date(base.getTime()); at.setHours(Math.floor(r.min/60),r.min%60,0,0);
           if(at<=now) return;
           // An künftigen Tagen ist noch nichts eingetragen: neutraler Text ohne Zahlen
-          list.push({ id:remNid(o,i), title:T(r.title), body:T(o===0?r.body:r.body.replace(/^Heute: .*$/,"Bleib bei deinem Wasserziel.")), schedule:{at, allowWhileIdle:true}, extra:{tab:"heute"} });
+          list.push({ id:remNid(o,i), title:T(r.title), body:T(o===0?r.body:r.body.replace(/^Heute: .*$/,"Bleib bei deinem Wasserziel.")), isExactNotification:false, schedule:{at, allowWhileIdle:true}, extra:{tab:"heute"} });   // Android: ein paar Minuten Abweichung sind okay. „Genau“ (Standard) öffnet sonst eine Systemseite, auf der man nichts einschalten kann
         });
       }
       // iPhone behält höchstens 64 geplante Mitteilungen: die nächsten 60 nehmen

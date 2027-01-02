@@ -975,6 +975,14 @@ window.addEventListener("popstate",()=>{
   else if(ui.plan){ render(); toast("Zum Verlassen ✕ tippen (ungespeicherte Änderungen gehen verloren)"); }
   else if(ui.workout){ render(); toast("Training läuft – mit ✕ abbrechen oder Fertig tippen"); }   // Training nicht per Zurück verlieren
 });
+// Android-App: Ohne diesen Empfänger beendet die Zurück-Taste die ganze App, auch mitten im Training.
+// Offenes Fenster → schließen (gleicher Weg wie im Browser), anderer Reiter → Tagebuch, sonst App in den Hintergrund.
+function natBack(){
+  if(histOpen||histWant()){ if(histOpen) history.back(); else if(ui.modal){ if(!modalBack()) closeModal(); } return; }
+  if(state.onboarded&&state.tab!=="heute"){ state.tab="heute"; render(); return; }
+  const A=natPlugins().App; if(A&&A.minimizeApp) A.minimizeApp();
+}
+try{ const A=natPlugins().App; if(A&&A.addListener) A.addListener("backButton",natBack); }catch(e){}
 function seedDemo(){
   state = fresh();
   state.onboarded=true; state.step=0;

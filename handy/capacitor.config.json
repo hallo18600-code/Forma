@@ -4,7 +4,7 @@
   "webDir": "www",
   "backgroundColor": "#f3f4f6",
   "android": { "minWebViewVersion": 111, "allowMixedContent": false,
-    "includePlugins": ["@capacitor/filesystem", "@capacitor/local-notifications", "@capacitor/share", "@capgo/capacitor-health"] },
+    "includePlugins": ["@capacitor/app", "@capacitor/filesystem", "@capacitor/local-notifications", "@capacitor/share", "@capgo/capacitor-health"] },
   "ios": { "contentInset": "never" },
   "plugins": { "LocalNotifications": { "iconColor": "#0f7f45" } }
 }

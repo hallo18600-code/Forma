@@ -65,6 +65,8 @@ def main():
             pg.on("pageerror", lambda e: errs.append(str(e)))
             pg.goto(URL); pg.wait_for_timeout(800); pg.evaluate(SEED); pg.wait_for_timeout(1500); pg.evaluate(HELP)
             n, r = pg.evaluate(LANG_JS, 300)
+            # Mehrfaches Übersetzen darf nichts mehr ändern (Pause → Rest → „Others“)
+            r += pg.evaluate("""()=>{ if(LANG==="de") return []; const b=[]; for(const [k,v] of Object.entries(I18N[LANG])){ if(typeof v!=="string"||v===k||I18N[LANG][v]==null||I18N[LANG][v]===v||/[{]/.test(k)) continue; const d=document.createElement("div"); d.innerHTML="<b></b>"; d.firstChild.textContent=k; trDom(d); trDom(d); trDom(d); if(d.textContent!==v) b.push([k,v,d.textContent]); } return b; }""")
             r = [x for x in r if not set(x[0].split(",")) <= OK.get(lg, set())]
             print(f"=== Sprache {lg}: {n} Texte geprüft")
             for x in r[:10]: print("    ❌", *x, sep=" | ")
