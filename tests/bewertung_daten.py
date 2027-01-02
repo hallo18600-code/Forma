@@ -66,7 +66,7 @@ JS = r"""()=>{
   if(x[11]!=null&&![1,2,3,4].includes(x[11])) fail("Geschätzter oder ungültiger NOVA-Wert",x[1]+" "+x[11]);
   if(x.length>12){ if(!(x[12]>=1&&x[12]<=7)||(x[12]&6)===6) fail("Ungültige Markierung",x[1]+" "+x[12]);
    const it=dbItem(x), gu=(unitsFor(it).find(u=>u.k==="g")||{}).ml;
-   if(x[12]&2&&!gu) fail("Packung in ml, App zeigt g",x[1]); if(x[12]&4&&gu) fail("Packung in g, App zeigt ml",x[1]);
+   if(x[12]&2&&!gu&&!neverMl({protein:x[4]||0,name:x[1]})) fail("Packung in ml, App zeigt g",x[1]); if(x[12]&4&&gu) fail("Packung in g, App zeigt ml",x[1]);
    if(x[12]&2) est++; if(x[12]&1){ warn++; continue; } }
   if(x[4]==null||x[5]==null||x[6]==null||SK.test(x[1]+" "+(x[2]||""))) continue;
   const calc=x[4]*4+x[5]*4+x[6]*9+(x[8]||0)*2; if(calc<30&&x[3]<60) continue; chk++;

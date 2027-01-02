@@ -131,7 +131,10 @@ function blsSearch(q,limit){
     out.push([sc,i]); }
   return out.sort((a,b)=>b[0]-a[0]||a[1]-b[1]).slice(0,limit||8).map(x=>blsItem(BLSDB.rows[x[1]]));
 }
+const neverMl=p=>p.protein>=15&&/steak|entrec[oô]te|schnitzel|filet|hackfleisch|schinken|salami|lachs|hähnchen|rinder/i.test(p.name);
 function dbItem(x){ const it={id:"db-"+x[0],type:"custom",src:"off",name:x[1],brand:x[2]||"",emoji:"📦",kcal:Math.round(x[3]),protein:x[4]||0,carbs:x[5]||0,fat:x[6]||0,sugar:x[7]??undefined,fiber:x[8]??undefined,salt:x[9]??undefined,sat:x[10]??undefined,processed:(x[11]||0)>=4,nova:x[11]>0?x[11]:undefined,warn:x[12]&1?1:undefined,liquid:x[12]&2?true:x[12]&4?false:undefined,fibIn:x[12]&8?1:undefined,kat:x[13]||undefined,allg:x[14]||undefined,bc:x[0]};
+  // Fleisch und Fisch sind nie flüssig, auch wenn die Packung bei Open Food Facts versehentlich in ml steht (sonst „1 EL Entrecôte“)
+  if(it.liquid&&neverMl(it)) it.liquid=false;
   if(typeof supEmoji==="function") it.emoji=supEmoji(it)||catEmoji(it)||"📦";
   return it; }
 // Spalte 12 (Bits, siehe build_foods.py): 1 = Kalorien passen nicht zu den Makros, 2 = Packung in ml, 4 = Packung in g, 8 = Ballaststoffe in den Kohlenhydraten enthalten

@@ -149,6 +149,8 @@ function rhythmSheet(){
 function trainDue(){
   const f=TRAIN_PER_WEEK[state.profile.trainFreq]||0; if(!f) return false;
   const last=state.workouts.filter(w=>w.date<state.date).map(w=>w.date).sort().pop(); if(!last) return true;
+  // Schon deutlich öfter trainiert als geplant (z. B. 6 der letzten 7 Tage): heute ist Pause in Ordnung
+  const w=new Set(state.workouts.filter(x=>x.date<state.date&&x.date>=addDays(state.date,-7)).map(x=>x.date)).size; if(w>=(f>=5?6:Math.ceil(f)+1)) return false;
   return Math.round((parseIso(state.date)-parseIso(last))/864e5)>=Math.max(1,Math.floor(7/f));
 }
 // Konkrete Kleinigkeiten, die eine Lücke im Essensplan füllen (passend zur Ernährung, übliche Portionen, höchstens drei Stück bzw. Portionen)

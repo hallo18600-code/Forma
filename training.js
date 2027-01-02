@@ -54,11 +54,14 @@ function planSets(e){
   const l=lastDone(e.id), use=l&&!(e.ed&&e.ed>l.date);
   return (e.sets||[]).map((s,i)=>Object.assign({done:false},setCopy(use?l.sets[i]||l.sets[l.sets.length-1]:s)));
 }
+const stepBreak=l=>Math.round((parseIso(todayIso())-parseIso(l.date))/864e5)>=21;
 // Nächster kleiner Schritt (wie im Coach: +1 Wiederholung oder mehr Gewicht). Erst Wiederholungen sammeln, dann Gewicht rauf.
 // Nach dem Gewichtssprung so viele Wdh, wie rechnerisch gleich schwer sind (Epley-Formel), nie mehr als vorher.
 function nextStep(id){
   const l=lastDone(id); if(!l) return null;
   if(l.sets.some(s=>s.sec>0&&!(s.reps>0))) return (EX[id]||{}).pattern==="plank"?l.sets.map(s=>({kg:+s.kg||0,reps:0,sec:Math.min(180,(s.sec||30)+5)})):null;
+  // Nach 3 Wochen Pause leichter einsteigen statt steigern (etwa 10 % weniger Gewicht bzw. 20 % weniger Wiederholungen)
+  if(stepBreak(l)) return exAssist(id)?null:l.sets.map(s=>{ const k=+s.kg||0, i=k<10?1:2.5; return k?{kg:Math.max(i,Math.min(k-i,Math.round(k*.9/i)*i)), reps:s.reps}:{kg:0, reps:Math.max(3,Math.round(s.reps*.8))}; });
   const top=Math.max(...l.sets.map(s=>+s.kg||0)), low=Math.min(...l.sets.map(s=>s.reps)), inc=top<10?1:2.5;
   if(exAssist(id)) return l.sets.map(s=>{ const k=+s.kg||0; return low>=10&&k>0?{kg:Math.max(0,k-inc), reps:Math.max(5,s.reps-3)}:{kg:k, reps:s.reps+1}; });   // Steigern heißt hier: weniger Unterstützung
   if(top>0&&low>=(top<20?12:10)) return l.sets.map(s=>{ const k=+s.kg||0, n=k?k+inc:0; return {kg:n, reps:n?Math.max(5,Math.min(s.reps,Math.floor(30*(k*(1+s.reps/30)/n-1)+.01))):s.reps}; });
@@ -68,7 +71,7 @@ function nextStep(id){
 function stepChip(e,ei){
   const L=workSets(e); if(L.some(s=>s.done)) return "";
   const n=nextStep(e.id); if(!n||L.every((s,i)=>{ const x=n[i]||n[n.length-1]; return (+s.kg||0)===x.kg&&(x.sec?s.sec===x.sec:s.reps===x.reps); })) return "";
-  return `<button class="ex-chip" data-act="step-up" data-e="${ei}">📈 Steigern: ${n[0].kg||n[0].sec?setTxt(n[0]):n[0].reps+" Wdh"}</button>`;
+  return `<button class="ex-chip" data-act="step-up" data-e="${ei}">${stepBreak(lastDone(e.id))?"📉 Nach der Pause":"📈 Steigern"}: ${n[0].kg||n[0].sec?setTxt(n[0]):n[0].reps+" Wdh"}</button>`;
 }
 // Aufwärmsätze (w:1) stehen nur während des Trainings bei den Sätzen. Beim Speichern kommen sie nach e.warm:
 // So zählen sie nirgends mit – nicht beim Volumen, bei Rekorden, bei „Zuletzt“ und auch nicht beim nächsten Start.

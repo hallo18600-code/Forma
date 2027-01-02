@@ -393,6 +393,7 @@ function loseCalTip(cd,t){
   const wk=cd.kcalWk, lt=loseTrend(cd.kcal&&cd.kcal.v>t.kcal*1.1);
   if(wk&&wk.we-wk.wd>=500) return tip("Wochenende im Blick","Wochenende im Blick",`Mo–Fr Ø ${de(wk.wd)} kcal, Sa–So Ø ${de(wk.we)}. Das Wochenende hebt dein Defizit auf.`,{data:1});
   if(cd.kcal&&cd.kcal.v>t.kcal*1.1) return tip("Defizit",showKcal()?`Auf ${de(t.kcal)} kcal kommen`:"Etwas weniger essen",(showKcal()?`Ø ${de(cd.kcal.v)} kcal, ${de(cd.kcal.v-t.kcal)} über deinem Richtwert. `:"Dein Schnitt liegt über deinem Richtwert. ")+lt,{data:1});
+  if(/schneller ab als geplant/.test(lt)) return tip("Genug essen",showKcal()&&cd.kcal&&cd.kcal.v<t.kcal*.95?`Auf ${de(t.kcal)} kcal kommen`:"Etwas mehr essen",lt+(showKcal()&&cd.kcal?`Dein Schnitt: ${de(cd.kcal.v)} kcal an ${cd.kcal.n} eingetragenen Tagen.`:""),{data:1,w:60,e:"🍽️"});
   return tip("Defizit halten",`Bei ${de(t.kcal)} kcal bleiben`,(cd.kcal&&!/ kcal/.test(lt)?`Dein Schnitt: ${de(cd.kcal.v)} kcal an ${cd.kcal.n} eingetragenen Tagen. `:"")+(lt||"So verlierst du Fett und behältst deine Muskeln."),lt?{data:1}:{});
 }
 // Muskelaufbau: wächst das Gewicht? (gleiche Datengrenzen wie der mitlernende Bedarf)
@@ -422,7 +423,8 @@ function loseTrend(over){
   // Deutlich über dem Richtwert gegessen und Gewicht gleich: passt zusammen, da fehlt kein Eintrag
   if(over) return kw>=0.1?`Dein Gewicht steigt damit um ${de(kw,1)} kg pro Woche. `:"Damit verändert sich dein Gewicht kaum. ";
   if(Math.abs(kw)<0.1){ const kw2=coachData().kcalWk; return kw2&&kw2.we-kw2.wd>=500?"":"Dein Gewicht ist zuletzt gleich geblieben. Prüfe, ob wirklich alles eingetragen ist, z. B. Getränke und Öl. "; }
-  return "";
+  // Steigt oder sinkt kaum, obwohl der Richtwert laut Einträgen passt: nicht „So verlierst du Fett“ behaupten
+  return kw>=0.1?`Dein Gewicht steigt trotzdem um ${de(kw,1)} kg pro Woche. Prüfe, ob wirklich alles eingetragen ist, z. B. Getränke und Öl. `:`Zuletzt nur ${kgS(kw,1)} kg pro Woche. ${state.profile.adaptive===false?"Mehr Schritte helfen, ohne weniger zu essen.":"Der Richtwert passt sich automatisch an."} `;
 }
 // Bis zu 3 Zahlen je Thema für die Kacheln oben im Coach-Thema
 function coachFacts(id){
@@ -793,7 +795,7 @@ function muskelPlanId(a,lifts){
   const gym=gymAns(a)||(lifts?"Gym, schon länger":"Noch gar nicht");
   let t=a.tage||knownTage()||"2–3 Tage";
   // Eingetragene Häufigkeit schlägt die Angabe, wenn sie deutlich abweicht
-  const ct=coachData().train; if(ct){ const v=Math.round(ct.v); t=v<=3?"2–3 Tage":v===4?"4 Tage":"5–6 Tage"; }
+  const ct=coachData().train; if(ct){ const v=Math.round(ct.v); if(!(t==="4 Tage"&&v===3)) t=v<=3?"2–3 Tage":v===4?"4 Tage":"5–6 Tage"; }   // 3× pro Woche gehört noch zu „3–4×“: kein anderer Plan als der, der schon läuft
   if(gym==="Zuhause") return "home";
   if(t==="4 Tage") return "tl";
   if(t==="5–6 Tage") return gym==="Gym, schon länger"?"ppl":"tl";
@@ -931,7 +933,7 @@ function gesundheitAdvice(a){
   const obst=dt&&dt.fruit>=dt.n*.7; if(vegLow&&art==="Animal-based"){ if(!obst) g.push([tip("Obst 2× am Tag","Zwei Portionen Obst am Tag","Mit wenig Gemüse kommen Vitamin C und Ballaststoffe vor allem aus Obst, z. B. Beeren, Kiwi und Orangen.",{e:"🫐",w:46})]); }
   else if(vegLow) g.push([tip("Gemüse 2× am Tag","Mittags und abends eine Handvoll Gemüse",(dt?`Gemüse an ${dt.veg} von ${dt.n} eingetragenen Tagen. `:"")+"Liefert Ballaststoffe und Vitamine und macht satt.",dt?{data:1,w:45}:{w:a.gemuese==="Selten"?50:36})]);
   // Eingetragenes Wasser (mind. 5 Tage) geht vor der Angabe aus dem Fragebogen
-  const cd=coachData(), lowW=cd.water?cd.water.v<glasses*0.75:a.wasser==="Unter 1 Liter";
+  const cd=coachData(), lowW=cd.water?cd.water.v<Math.min(glasses*0.75,7.5):a.wasser==="Unter 1 Liter";
   if(lowW) g.push([tip("Wasser zu jeder Mahlzeit","Ein Glas Wasser zu jeder Mahlzeit",(cd.water?`Dein Schnitt: ${de(cd.water.v,1)} von ${glasses} Gläsern. `:"")+"Schon leichter Flüssigkeitsmangel kann müde machen.",cd.water?{data:1,w:45}:{w:50})]);
   else if(!cd.water&&a.wasser==="1–2 Liter") g.push([tip("Ein Glas mehr trinken","Morgens gleich ein Glas Wasser",`Dein Ziel sind ${glasses} Gläser am Tag.`,{e:"💧",w:26})]);
   const tp=targets().protein;
@@ -944,6 +946,8 @@ function gesundheitAdvice(a){
     if(an&&an.ok&&!["lose","muscle"].includes(state.profile.goal)&&bm<25&&an.kgWeek<=-w*0.004) g.push([tip("Genug essen",`Auf ${de(targets().kcal)} kcal kommen`,`Zuletzt ${kgS(an.kgWeek,1)} kg pro Woche, obwohl Abnehmen nicht dein Ziel ist. Hält das an, lass es ärztlich abklären.`,{e:"⚖️",data:1,must:1})]); }
   // Muskelziel, aber laut Tagebuch deutlich zu wenig gegessen
   if(showKcal()&&cd.kcal&&cd.kcal.n>=4&&state.profile.goal==="muscle"&&cd.kcal.v<targets().kcal*.9) g.push([tip("Genug essen",`Ø ${de(cd.kcal.v)} statt ${de(targets().kcal)} kcal`,`Für Muskeln braucht dein Körper ein leichtes Plus. Einfach mehr davon: ${foodList([["Rindfleisch",!dc.noRed&&!!art],["Kartoffeln",art!=="Low Carb"&&art!=="Animal-based"],["Käse",!dc.noMilk],["Nüsse",!dc.noNuts],["Avocado"],["Bananen",art!=="Low Carb"]],3)}.`,{e:"🍽️",data:1,w:68})]);
+  // Fast jeden Tag Training: ohne Pause leiden auf Dauer Leistung und Energie
+  if(cd.train&&(cd.train.v>=6.5||cd.train.v>=5.5&&(a.energie==="Ständig müde"||cd.sleep&&cd.sleep.v<7))) g.push([tip("Ruhetag","1–2 Ruhetage pro Woche einplanen",`Zuletzt ${de(cd.train.v,1)}× Training pro Woche. `+(cd.sleep&&cd.sleep.v<7?`Dazu Ø ${de(cd.sleep.v,1)} h Schlaf. `:"")+"In der Erholung passt sich der Körper an.",{s:"Ruhetage einplanen",e:"🛋️",data:1,w:56,once:1})]);
   // Wasser an Trainingstagen
   const wt=cd.waterTrain; if(wt&&wt.train<=wt.rest-2) g.push([tip("Wasser beim Training",`An Trainingstagen Ø ${de(wt.train,1)} Gläser`,`An Ruhetagen ${de(wt.rest,1)}. Eine 0,5-l-Flasche zum Training mitnehmen.`,{e:"💧",data:1})]);
   // Alkohol und Süßes aus dem Tagebuch
@@ -1164,10 +1168,13 @@ function sents(t){ const o=[]; String(t||"").split(". ").forEach(x=>{ const v=o[
 function kurz(t){ const x=sents(t)[0]||""; return LANG!=="de"&&tr(x)===x?t:x; }
 // Die stärksten eigenen Tipps aus allen Bereichen: aus Einträgen oder Antworten, gewählte Themen zuerst.
 // Nicht dabei: Arzt-Hinweise, Supplements, Unbelegtes (w unter 20) und einmalige Umstellungen (die stehen im jeweiligen Thema).
+// Worum geht es? Zwei Themen nennen oft dasselbe (z. B. „Gemüse“ bei Haut und Gesundheit): auf „Heute“ steht es nur einmal
+const tipTopic=t=>/^(Oft auf den Teller|Satt essen an|Zu jeder Mahlzeit)/.test(t.title)?"teller":/Alkohol|alkoholfrei/.test(t.title)?"alk":/Gemüse an \d/.test(t.detail)?"veg":/ kcal/.test(t.title)?"kcal":/LSF/.test(t.title)?"lsf":/\d g Protein|Ziel \d+ g/.test(t.title+t.detail)?"prot":t.k||t.title;
 function dayTips(){
+  const winter=[10,11,0,1].includes(new Date().getMonth())&&/^(de|at|ch|fr|be|lu|nl|gb|ie|it|se|no|dk|fi|is|pl|cz|sk|hu|ro|bg|hr|si|rs|lt|lv|ee|ua)$/.test(land());   // November bis Februar ist die Sonne in Europa schwach: Sonnenschutz steht dann nicht ganz oben
   const out=[]; coachTopics().forEach(({id})=>{ const a=(state.coach.answers||{})[id]||{}, known=Object.values(a).some(hasVal); let r; try{ r=coachAdvice(id); }catch(e){ return; }
-    (r.items||[]).forEach(t=>{ if(t.must||t.act||t.sup||t.w<20||!t.data&&(!known||!t.k||(r.routine||{}).ok&&!t.fix)) return; out.push({t,id,p:tipW(t)+(coachPrio(id)?8:0)}); }); });
-  out.sort((a,b)=>b.p-a.p); const seen=new Set(), L=out.filter(x=>!seen.has(x.t.k||x.t.title)&&seen.add(x.t.k||x.t.title));
+    (r.items||[]).forEach(t=>{ if(t.must||t.act||t.sup||t.w<20||!t.data&&(!known||!t.k||(r.routine||{}).ok&&!t.fix)) return; out.push({t,id,p:tipW(t)+(coachPrio(id)?8:0)-(winter&&/LSF/.test(t.title)?30:0)}); }); });
+  out.sort((a,b)=>b.p-a.p); const seen=new Set(), L=out.filter(x=>!seen.has(tipTopic(x.t))&&seen.add(tipTopic(x.t)));
   return L.slice(0,Math.min(5,Math.max(3,L.filter(x=>x.p>=L[0].p-15).length)));
 }
 // Hinweise für heute. Reihenfolge: was heute auffällt (kurze Nacht, Protein nach dem Training, Wasser am Nachmittag),

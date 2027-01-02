@@ -16,8 +16,11 @@ function weightView(){
   const span = Math.abs(goal-start) || 1;
   const moved = Math.max(0, dir*(last-start));
   // Zwischenziel nie hinter dem Ziel; Ziel erreicht → Ziel selbst
-  const reached = dir>0 ? last>=goal : last<=goal;
-  const pct = reached ? 1 : Math.min(1, moved/span);
+  // Gewicht halten (Ziel = Start, z. B. bei „Haut & Look“): kein „Fortschritt 0 %“, sondern ob es im Zielbereich liegt
+  const tol = Math.max(1,goal*0.015), keep = !want&&goal>0&&Math.abs(goal-start)<=tol, off1 = +(last-goal).toFixed(1), inR = keep&&Math.abs(off1)<=tol;
+  const reached = keep ? inR : dir>0 ? last>=goal : last<=goal;
+  if(keep) dir = last<goal ? 1 : -1;
+  const pct = reached ? 1 : keep ? Math.max(.05,1-Math.abs(off1)/(goal*.06)) : Math.min(1, moved/span);
   const next = reached ? goal : +(dir>0 ? Math.min(goal,last+0.5) : Math.max(goal,last-0.5)).toFixed(1);
   const avg = ws.length ? ws.reduce((n,w)=>n+w.kg,0)/ws.length : last;
   const C = 2*Math.PI*70;
@@ -69,9 +72,9 @@ function weightView(){
           <circle cx="84" cy="84" r="70" fill="none" stroke="${tc("track")}" stroke-width="12"/>
           <circle cx="84" cy="84" r="70" fill="none" stroke="${tc("accent")}" stroke-width="12" stroke-linecap="round" transform="rotate(-90 84 84)" stroke-dasharray="${C}" stroke-dashoffset="${off}"/>
         </svg>
-        <div class="mid"><span class="sub">Fortschritt ${Math.round(pct*100)} %</span><b>${de(last,1)}</b><span class="sub">kg · ${(x=>x>=addDays(todayIso(),-1)?labelDate(x):fmtD(parseIso(x),{day:"numeric",month:"short"}))(all.length?all[all.length-1].date:todayIso())}</span></div>
+        <div class="mid"><span class="sub">${keep?(inR?"Im Zielbereich":off1<0?"Unter dem Ziel":"Über dem Ziel"):`Fortschritt ${Math.round(pct*100)} %`}</span><b>${de(last,1)}</b><span class="sub">kg · ${(x=>x>=addDays(todayIso(),-1)?labelDate(x):fmtD(parseIso(x),{day:"numeric",month:"short"}))(all.length?all[all.length-1].date:todayIso())}</span></div>
       </div>
-      <div class="wside"><span class="sub">Zwischenziel</span><b>${de(next,1)}</b><span class="sub">kg</span></div>
+      <div class="wside"><span class="sub">${keep?"Abstand":"Zwischenziel"}</span><b>${keep?rbSigned(off1,1):de(next,1)}</b><span class="sub">kg</span></div>
     </div>
     <div class="row space mt-2">
       <div><span class="sub">Start</span><b class="d-block">${de(start,1)} kg</b><span class="sub">${startDate.split("-").reverse().join(".")}</span></div>
