@@ -97,9 +97,11 @@ async function bcLookup(code,cam1){   // cam1: von der Kamera gelesen, Prüfziff
   if(f){ openModal("product",f.id); ui.amtFor=null; render(); return; }
   ui.newBc=code; ui.newBack="barcode"; const part=netErr?null:offPart; offPart=null; ui.fDraft=part; ui.scanView="newfood"; toast(part?"Angaben unvollständig, bitte ergänzen":netErr?"Offline – Produkt nicht gefunden. Leg es kurz an.":"Nicht gefunden, leg es kurz an"); render();
 }
+// In der Store-App gibt es keinen eigenen Mikrofon-Knopf: Dafür bräuchte sie weitere Berechtigungen (ohne sie beendet das iPhone die App). Diktieren geht dort über die Tastatur.
+function speechApi(){ return istStoreApp()?null:window.SpeechRecognition||window.webkitSpeechRecognition||null; }
 // Spracheingabe: Text wird angehängt und sofort erkannt. Zweites Tippen beendet das Zuhören.
 function aiMic(){
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition; if(!SR) return;
+  const SR=speechApi(); if(!SR) return;
   if(ui.listening&&ui.rec){ try{ ui.rec.stop(); }catch(e){} return; }
   const ta=document.getElementById("ai-text"); if(ta) ui.aiText=ta.value;
   const r=new SR(); r.lang=LOC; r.interimResults=false; ui.rec=r; ui.listening=true; render();
@@ -183,7 +185,7 @@ function aiResults(){
     <div class="yfoot"><button class="yfertig" data-act="ai-add">${r.length===1?"Hinzufügen":`Alle ${r.length} hinzufügen`}</button></div>`;
 }
 function aiView(){
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  const SR=speechApi();
   return `${yHead("Sprache/Text","list")}
     <p class="sub">Schreib oder sprich, was du gegessen hast. Mengen, Portionen und Tippfehler erkennt die App selbst.</p>
     <div class="aibox ${SR?"mic":""}"><textarea id="ai-text" class="aitext" data-act="ai-type" aria-label="Essen beschreiben" rows="3" placeholder="${esc(T("z. B.")+" "+T(aiEx()[0]||"2 Bananen und ein Apfel"))}" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">${esc(ui.aiText||"")}</textarea>

@@ -83,6 +83,8 @@ function tr(s){
   const r=lead+out+tail; if(I18N_CACHE.size<20000) I18N_CACHE.set(s,r); return r;
 }
 // Texte und Beschriftungen eines Bereichs übersetzen. Elemente mit class="notr" (z. B. Lebensmittelnamen) bleiben.
+// Schon Übersetztes merken: Der Beobachter unten läuft nach jeder Änderung über die ganze Seite. Ohne das würde aus „Pause“ → „Rest“ beim zweiten Mal „Others“.
+const TR_DONE=new WeakMap();
 function trDom(root){
   if(LANG==="de"||!root) return;
   const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
@@ -90,9 +92,9 @@ function trDom(root){
     if(p.closest(".notr,script,style,textarea")) return NodeFilter.FILTER_REJECT;
     return NodeFilter.FILTER_ACCEPT; }});
   const list=[]; while(w.nextNode()) list.push(w.currentNode);
-  list.forEach(n=>{ const t=tr(n.nodeValue); if(t!==n.nodeValue) n.nodeValue=t; });
+  list.forEach(n=>{ if(TR_DONE.get(n)===n.nodeValue) return; const t=tr(n.nodeValue); if(t!==n.nodeValue) n.nodeValue=t; TR_DONE.set(n,t); });
   root.querySelectorAll("[placeholder],[aria-label],[title]").forEach(el=>{
-    ["placeholder","aria-label","title"].forEach(a=>{ const v=el.getAttribute(a); if(v){ const t=tr(v); if(t!==v) el.setAttribute(a,t); } });
+    ["placeholder","aria-label","title"].forEach(a=>{ const v=el.getAttribute(a); if(v){ const M=TR_DONE.get(el)||{}; if(M[a]===v) return; const t=tr(v); if(t!==v) el.setAttribute(a,t); M[a]=t; TR_DONE.set(el,M); } });
   });
 }
 // Für Texte außerhalb der Seite (z. B. confirm/alert)

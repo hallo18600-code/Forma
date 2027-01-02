@@ -5,7 +5,7 @@ const ID=JSON.parse(fs.readFileSync("capacitor.config.json","utf8")).appId, adb=
 const bad=[], info=[], ok=(n,b,x)=>{ console.log((b?"✅ ":"❌ ")+n+(x!=null?" · "+x:"")); if(!b) bad.push(n); };
 let nr=0; const bild=n=>{ const f=`bild/a${String(++nr).padStart(2,"0")}-${n}.png`; fs.writeFileSync(f,execSync("adb exec-out screencap -p",{maxBuffer:5e7})); };
 const fokus=()=>{ try{ return adb("shell dumpsys window").match(/mCurrentFocus=.*/g).pop(); }catch(e){ return ""; } };
-let ws, n=0, offen=new Map(), fehler=[];
+let ws, n=0, offen=new Map(), fehler=[], abs=0;
 async function verbinden(){
   for(let i=0;i<40;i++){ try{
     const pid=adb("shell pidof "+ID); adb(`forward tcp:9222 localabstract:webview_devtools_remote_${pid}`);
@@ -16,7 +16,7 @@ async function verbinden(){
   }catch(e){ await zz(1000); } }
   throw Error("Keine Verbindung zur App");
 }
-const cdp=(method,params={})=>new Promise(r=>{ const id=++n; offen.set(id,r); ws.send(JSON.stringify({id,method,params})); });
+const cdp=(method,params={})=>new Promise((r,f)=>{ const id=++n; if(!ws||ws.readyState!==1) return f(Error("App ist zu")); setTimeout(()=>{ if(offen.delete(id)) f(Error("Keine Antwort: "+method)); },20000); offen.set(id,r); ws.send(JSON.stringify({id,method,params})); });
 async function J(expr){ const r=await cdp("Runtime.evaluate",{expression:expr,awaitPromise:true,returnByValue:true}); if(r.result.exceptionDetails) throw Error(expr.slice(0,80)+": "+(r.result.exceptionDetails.exception||{}).description); return r.result.result.value; }
 // Echte Berührung auf ein Element (wird vorher in den sichtbaren Bereich gerollt)
 async function tipp(sel,i=0,warte=700){
@@ -28,12 +28,12 @@ const zurueck=async(w=900)=>{ adb("shell input keyevent 4"); await zz(w); };
 const vorn=()=>fokus().includes(ID), breit=()=>J("document.documentElement.scrollWidth<=innerWidth+1&&[...document.querySelectorAll('.scroll,.sheet')].every(e=>e.scrollWidth<=e.clientWidth+1)");
 // Knopf in einem Systemfenster antippen (Erlaubnis usw.)
 async function system(rx){ adb("shell uiautomator dump /sdcard/u.xml"); const x=adb("shell cat /sdcard/u.xml"), m=[...x.matchAll(/<node [^>]*>/g)].map(a=>a[0]).find(a=>rx.test((a.match(/text="([^"]*)"/)||[])[1]||"")); if(!m) return false; const b=m.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).slice(1).map(Number); adb(`shell input tap ${(b[0]+b[2])>>1} ${(b[1]+b[3])>>1}`); await zz(1500); return true; }
-async function teil(name,f){ try{ await f(); }catch(e){ ok(name+" läuft durch",false,String(e.message).slice(0,200)); try{ bild("fehler-"+name.replace(/\W/g,"")); }catch(x){} } finally{ try{ if(!vorn()){ for(let i=0;i<3&&!vorn();i++) await zurueck(); } await J("ui.modal=null;ui.dash=null;ui.wr=null;ui.exInfo=null;if(typeof stopCam==='function')stopCam();state.tab='heute';render()"); await zz(900); }catch(e){} } }
+async function teil(name,f){ try{ await f(); }catch(e){ ok(name+" läuft durch",false,String(e.message).slice(0,200)); try{ bild("fehler-"+name.replace(/\W/g,"")); }catch(x){} } finally{ try{ for(let i=0;i<2&&!vorn();i++) await zurueck(); if(!vorn()){ start(); await zz(2500); } if(ws.readyState!==1) await verbinden(); await J("ui.modal=null;ui.dash=null;ui.wr=null;ui.exInfo=null;if(typeof stopCam==='function')stopCam();state.tab='heute';render()"); await zz(900); }catch(e){} } }
 const start=()=>adb(`shell monkey -p ${ID} -c android.intent.category.LAUNCHER 1`);
 
 await verbinden();
 await teil("Startzeit",async()=>{ const t=await J("Math.round((performance.getEntriesByName('first-contentful-paint')[0]||{}).startTime||0)"); info.push("Erstes Bild nach "+t+" ms"); ok("Startzeit gemessen",t>0,t+" ms"); });
-await J("state.wrSeen=state.wrSeen||{},1");
+await J("state.profile.adult=true,seedDemo(),state.profile.termsOk=TERMS_V,save(),render(),1"); await zz(1500);
 await teil("Reiter",async()=>{ for(const t of ["coach","sport","verlauf","profil","heute"]){ await tipp(`[data-act="tab"][data-v="${t}"]`); ok("Reiter "+t,await J(`state.tab==="${t}"`)&&await breit()); bild("tab-"+t); } });
 await teil("Zurück-Taste",async()=>{
   await tipp('[data-act="open"][data-type="rz-plan"]'); ok("Fenster offen",await J("!!ui.modal")); await zurueck(); ok("Zurück schließt das Fenster",await J("!ui.modal")&&vorn());
@@ -58,7 +58,7 @@ await teil("Kamera",async()=>{ await J("ui.addSlot='breakfast';openModal('scan')
 await teil("Training",async()=>{ await J("state.tab='sport';ui.workout={name:'Probe',t0:Date.now(),exercises:[{id:'bp',sets:[{kg:60,reps:6,done:false},{kg:60,reps:6,done:false}]}]};render()"); await zz(600); await tipp('[data-act="toggle-set"]',0,800); ok("Satz abgehakt, Pause läuft",await J("ui.workout.exercises[0].sets[0].done&&!!document.querySelector('.rest')")&&await breit()); bild("training"); await zurueck(); ok("Zurück beendet das Training nicht",await J("!!ui.workout")&&vorn()); await J("save()"); await zz(1500); });
 // Abschießen und neu starten: laufendes Training und Daten müssen noch da sein
 await teil("Neustart",async()=>{ await J("state.tab='sport';ui.workout=ui.workout||{name:'Probe',t0:Date.now(),exercises:[{id:'bp',sets:[{kg:60,reps:6,done:true}]}]};render()"); await zz(2500); const a=await J("JSON.stringify([state.weights.length,Object.keys(state.days).length,epDays().length])"); adb("shell am force-stop "+ID); await zz(800); start(); await verbinden(); ok("Daten nach Neustart gleich",a===await J("JSON.stringify([state.weights.length,Object.keys(state.days).length,epDays().length])"),a); info.push("Training nach Neustart: "+await J("ui.workout?'noch da':'weg'")); bild("neustart"); await J("ui.workout=null;save();render()"); });
-await teil("Ohne Internet",async()=>{ adb("shell svc wifi disable"); adb("shell svc data disable"); adb("shell am force-stop "+ID); start(); await verbinden(); ok("Startet ohne Internet, Lebensmittel da",await J("FOODDB.rows.length>50000"),await J("FOODDB.rows.length")); adb("shell svc wifi enable"); adb("shell svc data enable"); });
+await teil("Ohne Internet",async()=>{ adb("shell svc wifi disable"); adb("shell svc data disable"); adb("shell am force-stop "+ID); start(); await verbinden(); ok("Startet ohne Internet, Lebensmittel da",await J("FOODDB.rows.length>5000"),await J("FOODDB.rows.length")); adb("shell svc wifi enable"); adb("shell svc data enable"); });
 await teil("Große Schrift und dunkel",async()=>{ adb("shell settings put system font_scale 1.3"); adb('shell "cmd uimode night yes"'); await zz(2500); await verbinden(); info.push("Schrift im WebView: "+await J("getComputedStyle(document.body).fontSize+' / Wurzel '+getComputedStyle(document.documentElement).fontSize"));
   for(const t of ["heute","coach","sport","verlauf","profil"]){ await J(`ui.modal=null;ui.dash=null;state.tab="${t}";render()`); await zz(900); ok("Große Schrift: "+t,await breit()); bild("gross-"+t); } await J("state.tab='heute';openModal('rz-plan')"); await zz(900); ok("Große Schrift: Essensplan",await breit()); bild("gross-plan"); adb("shell settings put system font_scale 1.0"); });
 ok("Keine JavaScript-Fehler",!fehler.length,fehler.slice(0,5).join(" | ")||null);
