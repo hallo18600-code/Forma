@@ -199,8 +199,8 @@ function barcodeView(){
     <div class="bcbox"><video id="bc-video" playsinline muted></video><div class="bcframe"></div>${ui.camMsg?`<p class="bcmsg">${ui.camMsg}</p>`:""}</div>
     <button class="pill dark w-full" data-act="cam-start">Kamera starten</button>
     <div class="field"><label for="bc-input">Oder Code eingeben</label><input id="bc-input" aria-label="Barcode-Nummer" inputmode="numeric" placeholder="EAN, 8 oder 13 Ziffern"></div>
-    <button class="pill primary w-full" data-act="bc-lookup">Suchen</button>
-    <p class="sub">Produktdaten kommen von Open Food Facts. Fehlt ein Produkt, legst du es selbst an.</p>`;
+    <button class="pill primary w-full mt-3" data-act="bc-lookup">Suchen</button>
+    <p class="sub mt-3">Produktdaten kommen von Open Food Facts. Fehlt ein Produkt, legst du es selbst an.</p>`;
 }
 function moreView(){
   return `${yHead("Was möchtest du erstellen?","list")}

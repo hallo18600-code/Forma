@@ -43,6 +43,7 @@ Server im Projektordner starten: `python3 -m http.server 8766`, dann `export APP
   Alle Länder neu bauen: GitHub → Actions → „Build food data“ von Hand starten. Spalte 13 = Art nach Kategorie. Art unsicher → kein Score, nie raten.
 - Nährwerttabelle fotografieren (`packung.js`): nur iPhone, nur „pro 100 g“, nur wenn die Rechnung aufgeht. Auf Android nicht (Googles Texterkennung sendet Nutzungsdaten).
 - Abstände nur aus `--s-*` (4-px-Raster): 8 in Gruppen, 12 zwischen Karten, 16 Innenrand, 24 vor Abschnitten. Text neben einem Symbol beginnt in jeder Karte bei 72 px (16 + 44 + 12). Karten haben oben und unten gleich viel Luft. Kleinste Schrift 12 px (11 px nur, wo der Platz sonst nicht reicht).
+- Handy-App (`handy/`): Android und iPhone werden im Testbau auf GitHub echt bedient (`android-test.mjs`, `ios-test.js`). Vorher auf dem Branch `handy-test` laufen lassen. Zurück-Taste läuft über `natBack`, Erinnerungen immer mit `isExactNotification:false`, kein Mikrofon-Knopf in der Store-App (`speechApi`).
 - Alle Daten bleiben auf dem Gerät. Kein Server, kein Konto, kein Tracking.
 - Nur für Erwachsene. Keine medizinischen Versprechen, keine Arzneimittel-Empfehlungen.
 - Nährwerte nie erfinden oder schätzen. Fehlt Zucker oder Salz, gibt es keinen Score (Ausnahme: reine Supplements).

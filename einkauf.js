@@ -4,6 +4,8 @@
 const EK_MAX=100, EK_DAYS=10, EK_BASIS=["g-olivenol","g-kokosol","g-butter","g-honig","g-sojasauce","g-sesam"];   // Vorrat: hat man meist da, wird nur zum Prüfen gezeigt
 const EK_EX={"g-zwiebel":["🧅","Gemüse"],"g-knoblauch":["🧄","Gemüse"],"g-zitrone":["🍋","Obst"]};
 // So steht es im Laden: [essbare Gramm pro Einheit, Einzahl, Mehrzahl]. Übliche Größen, immer aufgerundet, die genaue Menge steht daneben.
+// So viel darf fehlen, ohne dass etwas Gekauftes wieder auf die Liste kommt: kleine Schwankungen der Mengen, bei ganzen Stücken etwas mehr (160 oder 200 g Birne ist beides „1 Stück“)
+const ekTol=(id,g)=>Math.max(10,g*.12,EK_UNIT[id]?Math.min(EK_UNIT[id][0],g)*.25:0);
 const EK_UNIT={ "g-zitrone":[80,"Stück"],"avocado":[150,"Stück"],"g-gurke":[300,"Stück"],"g-paprika":[150,"Stück"],"g-tomate":[100,"Stück"],"g-zwiebel":[80,"Stück"],"g-karotte":[80,"Stück"],"g-zucchini":[250,"Stück"],"g-aubergine":[250,"Stück"],
   "g-susskartoffel":[200,"Stück"],"banane":[120,"Stück"],"apfel":[180,"Stück"],"g-orange":[150,"Stück"],"g-kiwi":[75,"Stück"],"g-pfirsich":[150,"Stück"],"g-birne":[170,"Stück"],"g-mango":[200,"Stück"],"g-ananas":[500,"Stück"],"g-granatapfel":[150,"Stück"],"g-kurbis":[800,"Stück"],
   "g-knoblauch":[40,"Knolle","Knollen"],"g-lauch":[150,"Stange","Stangen"],"g-fruhlingszwiebel":[100,"Bund"],"g-radieschen":[150,"Bund"],"brokkoli":[350,"Kopf","Köpfe"],"g-blumenkohl":[600,"Kopf","Köpfe"],"g-salat":[250,"Kopf","Köpfe"],"g-chinakohl":[700,"Kopf","Köpfe"],"g-staudensellerie":[400,"Staude","Stauden"],
@@ -44,7 +46,7 @@ function epShop(){
   { const k="g-kartoffelpuree", p=S.get(k); if(p){ const f=rzFood("kartoffel"), o=S.get("kartoffel")||{f,g:0,days:new Set()}; o.g+=p.g; p.days.forEach(d=>o.days.add(d)); S.set("kartoffel",o); S.delete(k); } }
   if(Array.isArray(e.got)){ e.got.forEach(id=>{ const o=S.get(id); if(o&&!e.buy[id]) e.buy[id]={g:o.g,d:todayIso()}; }); delete e.got; }   // Haken aus älteren Versionen übernehmen
   const L=[...S.values()].map(o=>{
-    const id=o.f.id, basis=EK_BASIS.includes(id), dry=RZ_DRY[id]||1, U=EK_UNIT[id], have=(e.buy[id]||{}).g||0, open=o.g-have, got=!basis&&have>0&&open<=Math.max(10,o.g*.12), g=got?o.g:open, X=RZ_NAME[id]||null;
+    const id=o.f.id, basis=EK_BASIS.includes(id), dry=RZ_DRY[id]||1, U=EK_UNIT[id], have=(e.buy[id]||{}).g||0, open=o.g-have, got=!basis&&have>0&&open<=ekTol(id,o.g), g=got?o.g:open, X=RZ_NAME[id]||null;
     let a, sub="", full=o.g;   // full: was nach dem Abhaken als gekauft gilt (ganze Packungen)
     if(id==="ei"){ const n=Math.ceil(g/60-.05); a=`${n} Stück`; full=Math.max(o.g,have+n*60); }
     else if(["brot","g-knackebrot"].includes(id)){ const w=id==="brot"?45:10, n=Math.ceil(g/w-.05); a=n===1?"1 Scheibe":`${n} Scheiben`; }
@@ -93,7 +95,7 @@ function ekAdd(e){
 // Aktionen der Liste. true = erledigt
 function ekAct(act,el,e){
   const id=el.dataset.id;
-  if(act==="ep-got"){ const x=[...epShop().G.flatMap(g=>g[1]),...epShop().done].find(y=>y.id===id); if(!x) return true; const was=(e.buy[id]||{}).was; if(x.got){ if(was&&x.g-was>Math.max(10,x.g*.12)) e.buy[id]={g:was,d:todayIso()}; else delete e.buy[id]; } else { const h=(e.buy[id]||{}).g||0; e.buy[id]=Object.assign({g:x.full,d:todayIso()},h>5?{was:h}:{}); } }
+  if(act==="ep-got"){ const x=[...epShop().G.flatMap(g=>g[1]),...epShop().done].find(y=>y.id===id); if(!x) return true; const was=(e.buy[id]||{}).was; if(x.got){ if(was&&x.g-was>ekTol(id,x.g)) e.buy[id]={g:was,d:todayIso()}; else delete e.buy[id]; } else { const h=(e.buy[id]||{}).g||0; e.buy[id]=Object.assign({g:x.full,d:todayIso()},h>5?{was:h}:{}); } }
   else if(act==="ek-buy") e.miss=[...e.miss.filter(x=>x!==id),id];
   else if(act==="ek-own"){ const x=e.items.find(y=>y.i===id); if(x) x.got=!x.got; }
   else if(act==="ek-del"){ const i=e.items.findIndex(y=>y.i===id); if(i<0) return true; const x=e.items.splice(i,1)[0]; save(); toast("Entfernt",{fn:()=>{ epMem().items.splice(i,0,x); }}); return true; }
